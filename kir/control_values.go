@@ -66,5 +66,10 @@ func validateControlValues(function Function, statement Statement, valueType fun
 }
 
 func borrowedControlValueType(f Function, typ Type) bool {
-	return isOwnedArray(typ) || isOwnedScalar(typ) || isOwnedRecord(typ) || isBoundedBox(typ) || isSharedHandle(typ) || isSharedAtomic(typ) || isNativeObject(typ) || isScalarRef(typ) || scalarLoopValueType(f, typ)
+	// Task handles copy a shared future. Replacing one binding never consumes
+	// another, even across a case exit or a loop backedge. Keep them outside
+	// the structural copy proof used for containers and generic arguments.
+	return isTask(typ) || isSharedHandle(typ) || isSharedAtomic(typ) ||
+		isOwnedArray(typ) || isOwnedScalar(typ) || isOwnedRecord(typ) ||
+		isBoundedBox(typ) || isNativeObject(typ) || isScalarRef(typ) || scalarLoopValueType(f, typ)
 }

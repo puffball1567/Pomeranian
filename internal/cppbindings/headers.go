@@ -11,6 +11,11 @@ func (c *Catalog) Headers() []string {
 			seen[function.ForeignCPP.Header] = true
 		}
 	}
+	for _, library := range c.enumTypes {
+		for _, binding := range library {
+			seen[binding.header] = true
+		}
+	}
 	var result []string
 	for header := range seen {
 		result = append(result, header)

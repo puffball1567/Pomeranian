@@ -68,6 +68,8 @@ func helper() int {
 				report.Scope = append(report.Scope, report.Scope[0])
 			case "vouch":
 				report.Coverage.UnsafeVouches = []any{"override"}
+			case "coded-vouch":
+				report.Coverage.UnsafeVouches = []any{map[string]any{"function": "read", "line": 18, "code": "USE_AFTER_MOVE"}}
 			case "finding":
 				report.Findings = []koichirogate.Finding{{Code: "LEAK", Severity: "error"}}
 			case "malformed":
@@ -245,12 +247,14 @@ func TestBuildFindsKoichiroOnPath(t *testing.T) {
 	}
 }
 func TestBuildRejectsUncheckedSourcesBeforeCompiler(t *testing.T) {
-	for _, mode := range []string{"missing-control", "missing-scope", "disabled-axis", "duplicate-scope", "vouch", "finding", "malformed"} {
+	for _, mode := range []string{"missing-control", "missing-scope", "disabled-axis", "duplicate-scope", "vouch", "coded-vouch", "finding", "malformed"} {
 		t.Run(mode, func(t *testing.T) {
 			o, log := fixture(t)
 			t.Setenv("POMERANIAN_BOOTSTRAP_CASE", mode)
 			if err := Build(context.Background(), o, &bytes.Buffer{}); err == nil {
 				t.Fatal("unchecked source accepted")
+			} else if mode == "coded-vouch" && !strings.Contains(err.Error(), `unsafeVouches=1 [code="USE_AFTER_MOVE" function="read" line=18]`) {
+				t.Fatal("lost Koichiro vouch diagnostic", err)
 			}
 			calls, _ := os.ReadFile(log)
 			if bytes.Contains(calls, []byte("cxx")) || bytes.Contains(calls, []byte("go")) {

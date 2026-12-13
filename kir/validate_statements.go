@@ -14,6 +14,14 @@ func validateStatements(function Function, statements []Statement, scope map[str
 	terminated := false
 	for index, statement := range statements {
 		context := fmt.Sprintf("KIR function %s statement %d", function.Name, index)
+		if statement.Destructor && (index == 0 || !validLocalDestructor(statements[index-1], statement, functions)) {
+			return false, fmt.Errorf("%s: destructor requires a fresh scalar record and its matching cleanup", context)
+		}
+		if statement.CPPAlias != "" {
+			if err := validateCPPLocalAlias(statement); err != nil {
+				return false, fmt.Errorf("%s: %w", context, err)
+			}
+		}
 		if statement.ReadOnly && statement.Op != "declare" {
 			return false, fmt.Errorf("%s readOnly requires a declaration", context)
 		}
@@ -135,7 +143,7 @@ func validateStatements(function Function, statements []Statement, scope map[str
 			if statement.Condition == nil || !isBoolean(statement.Condition.Type) {
 				return false, fmt.Errorf("%s while condition must be boolean", context)
 			}
-			if err := validateBorrowLoop(function, statement, scope, functions); err != nil {
+			if err := validateLoopValues(function, statement, borrowedControlValueType); err != nil {
 				return false, fmt.Errorf("%s: %w", context, err)
 			}
 			if err := validateExpression(function, *statement.Condition, scope, functions, intrinsics); err != nil {

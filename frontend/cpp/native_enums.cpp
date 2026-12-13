@@ -3,7 +3,9 @@
 #include "native_objects.hpp"
 #include "function_types.hpp"
 #include "scalar_types.hpp"
+#include <charconv>
 #include <stdexcept>
+#include <string_view>
 
 namespace source_frontend {
 std::string native_enum_type(const std::string& header,const std::string& symbol,const std::string& underlying) {
@@ -36,16 +38,43 @@ void check_native_enum(Expression& e) {
   e.text.clear();
 }
 namespace {
+bool uses_enum_type(std::string_view type) {
+  if (type.find("cpp-enum:") != std::string_view::npos) return true;
+  // Symbolic alignas operands use hex so nested type punctuation cannot
+  // collide with the alignment descriptor separators.
+  for (auto start = type.find("align="); start != std::string_view::npos;
+       start = type.find("align=", start + 6)) {
+    auto slots = type.substr(start + 6);
+    slots = slots.substr(0, slots.find(':'));
+    for (auto marker = slots.find('@'); marker != std::string_view::npos;
+         marker = slots.find('@', marker + 1)) {
+      auto hex = slots.substr(marker + 1);
+      hex = hex.substr(0, hex.find_first_of(",+"));
+      std::string decoded;
+      for (std::size_t i = 0; i + 1 < hex.size(); i += 2) {
+        const auto pair = hex.substr(i, 2);
+        unsigned byte = 0;
+        const auto last = pair.data() + pair.size();
+        const auto parsed = std::from_chars(pair.data(), last, byte, 16);
+        if (parsed.ec != std::errc{} || parsed.ptr != last) break;
+        decoded.push_back(static_cast<char>(byte));
+      }
+      if (decoded.size() * 2 == hex.size() && uses_enum_type(decoded)) return true;
+    }
+  }
+  return false;
+}
+
 bool uses_enum(const Expression& e) {
-  if (e.type.find("cpp-enum:")!=std::string::npos) return true;
-  if ((e.kind=="layout-size"||e.kind=="layout-align"||e.kind=="layout-offset")&&e.text.find("cpp-enum:")!=std::string::npos) return true;
-  for (const auto& t:e.type_arguments) if(t.find("cpp-enum:")!=std::string::npos) return true;
+  if (uses_enum_type(e.type)) return true;
+  if ((e.kind=="layout-size"||e.kind=="layout-align"||e.kind=="layout-offset") && uses_enum_type(e.text)) return true;
+  for (const auto& t:e.type_arguments) if(uses_enum_type(t)) return true;
   for (const auto& a:e.arguments) if(uses_enum(a)) return true;
   return false;
 }
 bool uses_enum(const std::vector<Statement>& body) {
   for(const auto& s:body) {
-    if(s.type.find("cpp-enum:")!=std::string::npos||uses_enum(s.value)||uses_enum(s.index)||uses_enum(s.body)||uses_enum(s.alternative))return true;
+    if(uses_enum_type(s.type)||uses_enum(s.value)||uses_enum(s.index)||uses_enum(s.body)||uses_enum(s.alternative))return true;
     for(const auto& i:s.indices)if(uses_enum(i))return true;
     for(const auto& p:s.path)if(uses_enum(p.index))return true;
     for(const auto& c:s.cases)if(uses_enum(c.value)||uses_enum(c.body))return true;
@@ -55,8 +84,8 @@ bool uses_enum(const std::vector<Statement>& body) {
 }
 bool functions_use_native_enums(const std::vector<Function>& functions) {
   for(const auto& f:functions) {
-    if(f.result_type.find("cpp-enum:")!=std::string::npos||uses_enum(f.body))return true;
-    for(const auto& p:f.parameters)if(p.type.find("cpp-enum:")!=std::string::npos||uses_enum(p.default_value))return true;
+    if(uses_enum_type(f.result_type)||uses_enum(f.body))return true;
+    for(const auto& p:f.parameters)if(uses_enum_type(p.type)||uses_enum(p.default_value))return true;
   }
   return false;
 }

@@ -2,6 +2,7 @@
 #include "records.hpp"
 #include <map>
 #include <stdexcept>
+#include <utility>
 
 namespace source_frontend {
 void lower_record_spreads(Expression& expression) {
@@ -9,20 +10,18 @@ void lower_record_spreads(Expression& expression) {
   for (const auto& field : expression.fields) spread = spread || field.empty();
   if (!spread) return;
   std::vector<Expression> pieces;
-  Expression segment{"record-new", "", {}};
+  bool in_segment = false;
   for (std::size_t i = 0; i < expression.fields.size(); ++i) {
     if (expression.fields.at(i).empty()) {
-      if (!segment.fields.empty()) {
-        pieces.push_back(std::move(segment));
-        segment = Expression{"record-new", "", {}};
-      }
-      pieces.push_back(expression.arguments.at(i));
+      in_segment = false;
+      pieces.push_back(std::move(expression.arguments.at(i)));
     } else {
-      segment.fields.push_back(expression.fields.at(i));
-      segment.arguments.push_back(expression.arguments.at(i));
+      if (!in_segment) pieces.push_back(Expression{"record-new", "", {}});
+      in_segment = true;
+      pieces.back().fields.push_back(std::move(expression.fields.at(i)));
+      pieces.back().arguments.push_back(std::move(expression.arguments.at(i)));
     }
   }
-  if (!segment.fields.empty()) pieces.push_back(std::move(segment));
   expression = Expression{"record-merge", "", std::move(pieces)};
 }
 

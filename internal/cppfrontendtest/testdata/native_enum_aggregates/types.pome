@@ -1,0 +1,8 @@
+export type Mode = CppEnum<"modes.hpp", "native_fixture::Mode", uint16>;
+export type Packet = struct {
+  tag: uint8;
+  current: Mode;
+  history: Mode[2][3];
+  valid: boolean;
+};
+export type Status = union { mode: Mode; sequence: uint64; };

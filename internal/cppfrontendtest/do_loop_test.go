@@ -65,7 +65,7 @@ func TestCPPFrontendDoLoopDifferential(t *testing.T) {
 func TestCPPFrontendDoLoopRejections(t *testing.T) {
 	frontend := buildFrontend(t)
 	for _, body := range []string{
-		`do {} while(1);return 0;`,
+		`do {} while([1]);return 0;`,
 		`do {} while(true) return 0;`,
 		`do {} (false);return 0;`,
 		`do return 0; while(false);`,

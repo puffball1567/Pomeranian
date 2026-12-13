@@ -17,6 +17,7 @@ import (
 type ForeignCPP struct {
 	ObjectOperation        string                    `json:"objectOperation,omitempty"`
 	ReceiverQualifier      string                    `json:"receiverQualifier,omitempty"`
+	DeclaringClass         string                    `json:"declaringClass,omitempty"`
 	Header                 string                    `json:"header"`
 	Symbol                 string                    `json:"symbol"`
 	LanguageLinkage        string                    `json:"languageLinkage,omitempty"`
@@ -58,6 +59,9 @@ func validateForeignCPP(module Module, function Function) error {
 	}
 	if err := validateNativeReceiverQualifier(f); err != nil {
 		return fail(err.Error())
+	}
+	if f.DeclaringClass != "" && (!nativeMethodOperation(f.ObjectOperation) || !validForeignSymbol(f.DeclaringClass)) {
+		return fail("declaringClass requires a native method and a valid C++ class name")
 	}
 	if f.ResultPassing == "enum-member" {
 		return validateNativeEnumMember(function)

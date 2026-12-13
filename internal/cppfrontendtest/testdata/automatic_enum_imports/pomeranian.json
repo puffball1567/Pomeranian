@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "entry": "main.pome",
+  "includeDirs": ["."],
+  "cppHeaders": [
+    {
+      "name": "modes",
+      "header": "api.hpp",
+      "namespace": "app",
+      "trustReason": "Reviewed by-value enum operations and declarations."
+    }
+  ]
+}

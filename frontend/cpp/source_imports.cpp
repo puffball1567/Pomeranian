@@ -115,6 +115,20 @@ SourceImports extract_source_imports(const std::vector<Token>& tokens, std::size
   if (!closing.empty()) throw std::runtime_error("unbalanced source module delimiters");
   return out;
 }
+
+std::map<std::string, std::string> collect_cpp_type_imports(const std::vector<Token>& tokens,
+                                                          const CPPTypeBindings& bindings) {
+  std::map<std::string, std::string> result;
+  if (bindings.empty()) return result;
+  for (const auto& clause : extract_source_imports(tokens, 0, true).cpp_imports) {
+    for (const auto& [name, alias] : clause.names) {
+      const auto type = bindings.find({clause.path, name});
+      if (type != bindings.end() && !result.emplace(alias, type->second).second)
+        throw std::runtime_error("duplicate C++ type import: " + alias);
+    }
+  }
+  return result;
+}
 }
 
 // @spatial

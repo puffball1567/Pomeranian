@@ -1,0 +1,73 @@
+type Ticket = { value: Box<int64>; tag: int64 };
+
+function Take(p: Box<int64>, trace: Box<int64>, digit: int64): int64 {
+    const moved = p;
+    boxWrite(trace, boxRead(trace) * 10 + digit);
+    return boxRead(moved);
+}
+
+function Match(ticket: Ticket, trace: Box<int64>): int64 {
+    const moved = ticket;
+    boxWrite(trace, boxRead(trace) * 10 + moved.tag);
+    return boxRead(moved.value);
+}
+
+function Pick(key: int64, p: Box<int64>, trace: Box<int64>): int64 {
+    switch (key) {
+        case 0: return boxRead(p);
+        case Take(p, trace, 4): return 20;
+        default: return 30;
+    }
+}
+
+function Evaluate(x: int64, bits: uint64): int64 {
+    const key = x % 5;
+    let trace = box(0);
+    let subject = box(key);
+    let first = box(-1);
+    let last: Ticket = { value: box(2), tag: 3 };
+    let score = 0;
+    switch (Take(subject, trace, 1)) {
+        case 0:
+            score = boxRead(first) + boxRead(last.value);
+            break;
+        case Take(first, trace, 2):
+            score = boxRead(last.value) + 10;
+            first = box(11);
+            break;
+        default:
+            score = 100;
+        case Match(last, trace):
+            first = box(22);
+            score += 3;
+    }
+    score += boxRead(first) + Pick(key, box(-2), trace);
+    let next = box(1);
+    switch (key) {
+        case -1: score += boxRead(next);
+        case Take(next, trace, 5): score += 7; break;
+    }
+    next = box(0);
+    let index = 0;
+    while (index < 2) {
+        index += 1;
+        switch ((bits & 1) == 0) {
+            case index == 1 && Take(next, trace, 6) == 0:
+                next = box(index);
+                continue;
+            default:
+                next = box(index + 1);
+        }
+        score += boxRead(next);
+    }
+    let fallback = box(1);
+    switch (key) {
+        case 0: score += boxRead(fallback);
+        default: score += 4;
+        case Take(fallback, trace, 7): score += 8; break;
+        case -2: score += 16; break;
+    }
+    return (score + boxRead(next)) * 100000000 + boxRead(trace);
+}
+
+function result(): int64 { return Evaluate(2, 1); }

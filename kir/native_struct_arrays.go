@@ -50,7 +50,7 @@ func nativeStructArrayLayout(t Type) ([]uint64, Type, uint64, bool) {
 }
 
 func nativeStructMemberStorage(t Type) (uint64, bool) {
-	if isRuntimeType(t) {
+	if nativeAggregateScalar(t) {
 		return 1, true
 	}
 	if strings.HasPrefix(string(t), "array:") {

@@ -1,9 +1,9 @@
 # Native C++ unions
 
 Declare a native union with named fixed-width integers, `float32`, `float64`,
-or boolean members. Use ordinary member assignment and reads. Floating members
-select the hosted IEEE floating-point profile. The integer-only freestanding
-profile rejects even layout queries on a union with a floating member.
+booleans or [scoped C++ enums](cpp-native-enums.md#native-aggregate-members).
+Use ordinary member assignment and reads. Floating-point and enum members
+require the hosted profile, including for layout queries.
 
 ```ts
 type Payload = union {
@@ -31,7 +31,7 @@ follow C++20 for these scalar unions.
 | Pomeranian | C++ equivalent | Active member immediately after declaration |
 | --- | --- | --- |
 | `let p: Payload;` | `Payload p;` | None until the first member assignment |
-| `let p: Payload = {};` | `Payload p{};` | The first declared member, initialized to zero or `false` |
+| `let p: Payload = {};` | `Payload p{};` | The first declared member, value-initialized |
 | `let p: Payload = {timestamp: 42};` | `Payload p{.timestamp = 42};` | The explicitly named member |
 
 An immutable `const` union requires an initializer.

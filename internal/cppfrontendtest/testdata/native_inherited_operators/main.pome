@@ -1,0 +1,14 @@
+import * as console from "std/console";
+import cpp { Create, Set, Index, AddSmall, AddWide, Apply, live_count as Live, released_count as Released } from "operators";
+
+function result(): int64 {
+  let owner = Create(uint64(10));
+  console.log(Set(owner, uint64(20)));
+  console.log(Index(owner, uint16(3)));
+  console.log(AddSmall(owner, uint16(5)));
+  console.log(AddWide(owner, uint64(5)));
+  console.log(Live());
+  console.log(Apply(owner, uint64(3)));
+  console.log(Live());
+  return int64(Released());
+}

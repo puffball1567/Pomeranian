@@ -6,4 +6,4 @@ const CompilerCommand = "pomec"
 
 // Version stays a development version until a release is explicitly prepared.
 // Release builds can set it with -ldflags=-X=go-to-nim/internal/buildinfo.Version=… .
-var Version = "0.1.0-dev"
+var Version = "0.2.0-dev"

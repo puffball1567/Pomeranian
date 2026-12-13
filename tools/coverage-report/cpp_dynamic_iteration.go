@@ -21,7 +21,7 @@ func connectCPPSourceDynamicIteration(rows []backendCapability) {
 		rows[i].Implementation = append(rows[i].Implementation, "frontend/cpp/range_access.cpp", "frontend/cpp/range_lower.cpp")
 		rows[i].Evidence = append(rows[i].Evidence, cppDynamicIterationEvidence()...)
 		if rows[i].ID == "for-loops" {
-			rows[i].Remaining = "Move-only/shared/task/reference and unconstrained generic loop backedges; general guaranteed-return analysis."
+			rows[i].Remaining = "Generic loop arguments without a structural copy proof; general guaranteed-return analysis."
 		}
 	}
 }

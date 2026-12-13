@@ -163,7 +163,7 @@ func Verify(ctx context.Context, o Options) (string, error) {
 		}
 	}
 	if err != nil || len(result.Coverage.UnsafeVouches) != 0 {
-		return "", fmt.Errorf("koichiro findings/unchecked overrides: %v; findings=%+v unsafeVouches=%d", err, result.Findings, len(result.Coverage.UnsafeVouches))
+		return "", fmt.Errorf("koichiro findings/unchecked overrides: %v; findings=%+v %s", err, result.Findings, unsafeVouchSummary(result.Coverage.UnsafeVouches))
 	}
 	if *result.Coverage.Red != 0 {
 		return "", fmt.Errorf("koichiro reported Red for %d memory functions", *result.Coverage.Red)

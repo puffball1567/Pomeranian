@@ -106,19 +106,31 @@ func cppBoundedBoxPrelude(slots uint32) string {
 	return fmt.Sprintf(`
 #include <array>
 #include <atomic>
+#include <bit>
 #include <cstddef>
-#include <cstring>
 #include <utility>
 namespace {
 constexpr std::size_t kir_box_capacity = %d;
+using kir_box_payload = std::array<unsigned char, sizeof(std::uint64_t)>;
 struct kir_box_slot {
   std::atomic<bool> occupied{false};
-  unsigned char payload[sizeof(std::uint64_t)]{};
+  kir_box_payload payload{};
 };
 static_assert(std::atomic<bool>::is_always_lock_free);
 std::array<kir_box_slot, kir_box_capacity> kir_box_slots{};
 template<class T> class kir_bounded_box {
   static_assert(sizeof(T) <= sizeof(std::uint64_t));
+  using representation = std::array<unsigned char, sizeof(T)>;
+  template<std::size_t... I>
+  static kir_box_payload pack(T value, std::index_sequence<I...>) noexcept {
+    const auto bytes = std::bit_cast<representation>(value);
+    return {std::get<I>(bytes)...};
+  }
+  template<std::size_t... I>
+  static T unpack(const kir_box_payload& bytes, std::index_sequence<I...>) noexcept {
+    return std::bit_cast<T>(representation{std::get<I>(bytes)...});
+  }
+  using payload_indices = std::make_index_sequence<sizeof(T)>;
   std::size_t slot = kir_box_capacity;
   void release() noexcept {
     if constexpr (kir_box_capacity != 0) {
@@ -131,7 +143,7 @@ public:
     for (std::size_t i = 0; i != kir_box_capacity; ++i) {
       bool free = false;
       if (kir_box_slots[i].occupied.compare_exchange_strong(free, true, std::memory_order_acquire, std::memory_order_relaxed)) {
-        slot = i; std::memcpy(kir_box_slots[slot].payload, &value, sizeof(T)); return;
+        slot = i; kir_box_slots[slot].payload = pack(value, payload_indices{}); return;
       }
     }
   }
@@ -143,6 +155,7 @@ public:
     return *this;
   }
   ~kir_bounded_box() noexcept { release(); }
+  // @invalidates()
   bool has() const noexcept {
     if constexpr (kir_box_capacity == 0) return false;
     else return slot != kir_box_capacity;
@@ -150,7 +163,7 @@ public:
   template<class Result> Result read() const noexcept {
     T value{};
     if constexpr (kir_box_capacity != 0) {
-      if (has()) std::memcpy(&value, kir_box_slots[slot].payload, sizeof(T));
+      if (has()) value = unpack(kir_box_slots[slot].payload, payload_indices{});
     }
     return Result{has(), value};
   }
@@ -158,7 +171,7 @@ public:
     if constexpr (kir_box_capacity == 0) { static_cast<void>(value); return false; }
     else {
       if (!has()) return false;
-      std::memcpy(kir_box_slots[slot].payload, &value, sizeof(T)); return true;
+      kir_box_slots[slot].payload = pack(value, payload_indices{}); return true;
     }
   }
 };

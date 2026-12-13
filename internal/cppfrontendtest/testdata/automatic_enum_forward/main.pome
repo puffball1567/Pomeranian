@@ -1,0 +1,13 @@
+import * as console from "std/console";
+import cpp { State, sample } from "wire";
+import cpp { State as CompleteState, advance } from "playback";
+
+const Ready: State = State.Ready;
+
+function result(): int64 {
+  staticAssert(Ready == CompleteState.Ready);
+  const running: State = advance(sample());
+  console.log(enumValue(Ready));
+  console.log(enumValue(running));
+  return int64(enumValue(advance(State.Running)));
+}

@@ -1,6 +1,6 @@
 package main
 
-const cppGenericLoopScope = " Generic while/for and array snapshot iteration admit recursively copyable value shapes proven by integer/signedInteger/unsignedInteger/comparable constraints. Comparable includes owning byte strings and comparable fixed-array/record string storage with typed value equality. All 12 dynamic scalar/string element families support constrained iteration, copy, equality-count, indexed let bindings, snapshot mutation, nested/labeled jumps, early return and constraint-preserving forwarding. Eight integer widths support while/for/fixed-array accumulators. Unconstrained parameters and move-only/shared/task/reference loop backedges remain rejected."
+const cppGenericLoopScope = " Generic while/for and array snapshot iteration admit recursively copyable value shapes proven by integer/signedInteger/unsignedInteger/comparable constraints. Comparable includes owning byte strings and comparable fixed-array/record string storage with typed value equality. All 12 dynamic scalar/string element families support constrained iteration, copy, equality-count, indexed let bindings, snapshot mutation, nested/labeled jumps, early return and constraint-preserving forwarding. Eight integer widths support while/for/fixed-array accumulators. Generic loop arguments still exclude unconstrained parameters, move-only owners, shared handles, tasks and references."
 
 func cppGenericLoopEvidence() []backendEvidence {
 	return []backendEvidence{
@@ -25,7 +25,7 @@ func connectCPPSourceGenericLoops(rows []backendCapability) {
 			rows[i].Implementation = append(rows[i].Implementation, "frontend/cpp/check.cpp", "frontend/cpp/lower.cpp", "frontend/cpp/range_lower.cpp", "frontend/cpp/range_access.cpp")
 			rows[i].Evidence = append(rows[i].Evidence, cppGenericLoopSourceEvidence()...)
 			if rows[i].ID == "while-loops" || rows[i].ID == "for-loops" {
-				rows[i].Remaining = "Move-only/shared/task/reference and unconstrained generic loop backedges; general guaranteed-return analysis."
+				rows[i].Remaining = "Generic loop arguments without a structural copy proof; general guaranteed-return analysis."
 			}
 		}
 	}
@@ -50,7 +50,7 @@ func connectCPPBackendGenericLoops(rows []backendCapability) {
 			rows[i].Implementation = append(rows[i].Implementation, "kir/generic_loops.go", "kir/value_storage.go", "kir/validate_statements.go", "kir/foreign_effects.go")
 			rows[i].Evidence = append(rows[i].Evidence, cppGenericLoopEvidence()...)
 			if rows[i].ID == "while-loops" || rows[i].ID == "for-loops" {
-				rows[i].Remaining = "Move-only/shared/task/reference and unconstrained generic loop backedges; checked-Go source connection and general guaranteed-return analysis."
+				rows[i].Remaining = "Generic loop arguments without a structural copy proof; checked-Go source connection and general guaranteed-return analysis."
 			}
 		}
 	}

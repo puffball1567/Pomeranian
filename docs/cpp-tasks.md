@@ -58,6 +58,35 @@ There is no detach, explicit free, cancellation or manual release API. Tasks
 cannot outlive automatic state cleanup as detached background work. A worker
 that never terminates can prevent final cleanup from completing.
 
+## Control flow
+
+A loop or switch can retain, copy, replace or clear a local task handle.
+The original and a saved copy refer to the same operation until one is
+reassigned. A switch can use a scalar result as its subject or case label.
+A skipped label never starts or joins a task.
+
+```ts
+function drain(job: Task<int64>): int64 {
+    let total = 0;
+    while (taskHas(job)) {
+        const saved = job;
+        job = null;
+        const result = taskJoin(saved);
+        switch (result.ok) {
+            case true: total += result.value; break;
+            default: break;
+        }
+    }
+    return total;
+}
+```
+
+Use `taskHas(job)` to test for an associated operation. A task itself is
+neither a boolean condition nor a switch subject. A join can wait for its
+worker even when it appears in a guard. Leaving a case or continuing a loop
+destroys its locals and can release the final handle. See the
+[handwritten C++ comparison](verification/control-values.md).
+
 ## Worker boundary
 
 After ordinary type checking, KIR checks every function transitively reachable
@@ -93,9 +122,8 @@ Source-module function imports can transport task-bearing arguments/results;
 private helpers are included in worker-graph validation. Native C++ and C export
 wrappers can expose scalar operations that use tasks internally. Task handles
 themselves are not accepted in public native signatures, callback signatures,
-foreign bindings, records, arrays, dynamic collections or captures. Task-bearing
-ownership backedges in loops/switches and generic specializations remain
-unsupported. Importing source type aliases is still separate pending work.
+foreign bindings, records, arrays, dynamic collections, captures or generic
+specializations. Importing source type aliases is still separate pending work.
 
 Tasks require the hosted heap/thread runtime and are rejected in freestanding
 profiles. On POSIX toolchains, compile and link generated programs with

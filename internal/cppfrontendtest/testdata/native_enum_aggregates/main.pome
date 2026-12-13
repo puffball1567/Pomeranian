@@ -1,0 +1,36 @@
+import * as console from "std/console";
+import type { Mode, Packet, Status } from "./types.pome";
+
+function update(packet: Packet, row: int64, column: int64, mode: Mode): Packet {
+  packet.current = mode;
+  packet.history[row][column] = mode;
+  return packet;
+}
+
+function result(): int64 {
+  const idle = enumFromValue<Mode>(uint16(5));
+  const ready = enumFromValue<Mode>(uint16(42));
+  const original: Packet = { tag: 9, current: idle, history: [[idle]], valid: true };
+  const changed = update(original, 1, 2, ready);
+  const historyValue: Mode = changed.history[1][2];
+  let status: Status = {};
+  console.log(enumValue(status.mode));
+  status.sequence = 17;
+  console.log(status.sequence);
+  status.mode = historyValue;
+  const saved: Status = status;
+  status.sequence = 18;
+  console.log(enumValue(saved.mode));
+  console.log(enumValue(original.current));
+  console.log(enumValue(original.history[1][2]));
+  console.log(enumValue(changed.current));
+  console.log(enumValue(changed.history[0][0]));
+  console.log(enumValue(changed.history[0][2]));
+  console.log(sizeOf<Packet>());
+  console.log(alignOf<Packet>());
+  console.log(offsetOf<Packet>(history[1][2]));
+  console.log(sizeOf<Status>());
+  console.log(offsetOf<Status>(mode));
+  if (historyValue != ready || !changed.valid) { return 0; }
+  return int64(enumValue(historyValue));
+}

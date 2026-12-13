@@ -1,0 +1,12 @@
+import * as console from "std/console";
+import cpp { initial, StepValue, StepRef, StepInteger } from "operations";
+
+function result(): int64 {
+  const first = initial();
+  const running = StepValue(first);
+  const paused = StepRef(running);
+  console.log(enumValue(first));
+  console.log(enumValue(running));
+  console.log(enumValue(paused));
+  return int64(StepInteger(uint16(77)));
+}

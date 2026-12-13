@@ -61,7 +61,7 @@ func parseNativeAlignment(value string) (nativeAlignment, bool) {
 }
 
 func validNativeAlignmentType(typ Type) bool {
-	if isRuntimeType(typ) || isNativeStruct(typ) || isNativeUnion(typ) {
+	if nativeAggregateScalar(typ) || isNativeStruct(typ) || isNativeUnion(typ) {
 		return true
 	}
 	_, _, ok := NativeStructArrayShape(typ)

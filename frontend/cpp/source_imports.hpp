@@ -21,4 +21,6 @@ struct SourceImports {
 };
 SourceImports extract_source_imports(const std::vector<Token>& tokens, std::size_t extra_clauses = 0,
                                      bool collect_cpp = false);
+std::map<std::string, std::string> collect_cpp_type_imports(const std::vector<Token>& tokens,
+                                                          const CPPTypeBindings& bindings);
 }

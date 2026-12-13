@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "entry": "main.pome",
+  "includeDirs": ["."],
+  "cppHeaders": [
+    {"name": "model", "header": "model.hpp", "namespace": "model", "trustReason": "Reviewed native enum API."},
+    {"name": "facade", "header": "facade.hpp", "namespace": "facade", "trustReason": "Reviewed native enum API."},
+    {"name": "alternate", "header": "alternate.hpp", "namespace": "model", "trustReason": "Reviewed native enum API."},
+    {"name": "separate", "header": "separate.hpp", "namespace": "model", "trustReason": "Reviewed native enum API."}
+  ]
+}

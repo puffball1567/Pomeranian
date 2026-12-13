@@ -28,7 +28,7 @@ func TestCPPFrontendDestructuringDifferential(t *testing.T) {
 		row := rows[0]
 		row[1] += 5
 		var total int64
-		for i, end := int64(0), int64(3); i < end; i, end = i+1, end {
+		for i, end := int64(0), int64(3); i < end; i++ {
 			if i == 1 {
 				continue
 			}

@@ -3,11 +3,21 @@ package kir
 import (
 	"context"
 	"encoding/json"
+	"fmt"
+	"go-to-nim/testsupport/koichirotest"
 	"os"
 	"os/exec"
 	"testing"
 	"time"
 )
+
+func TestMain(m *testing.M) {
+	if err := koichirotest.Configure(".."); err != nil {
+		fmt.Fprintln(os.Stderr, err)
+		os.Exit(1)
+	}
+	os.Exit(m.Run())
+}
 
 // Native emitter regressions must inspect both generated and client code
 // before invoking a C++ compiler. A missing checker is not a passing test.

@@ -55,11 +55,11 @@ func TestNativeControlsOwnershipBoundaries(t *testing.T) {
 			c.Body = []Statement{c.Body[0], {Op: "break"}}
 			m.Functions[4].Body[1].Body = append(m.Functions[4].Body[1].Body, Statement{Op: "break"})
 		}, "used after consume"},
-		{"subject consumes", func(m *Module) {
+		{"case consumes moved subject again", func(m *Module) {
 			o := m.Functions[0].Result
 			m.Functions = append(m.Functions, Function{Name: "Drain", Symbol: "drain_native", Parameters: []Value{{Name: "p", Type: o}}, Result: TypeI64, Body: []Statement{ownedDeclare("moved", ownedVar("p", o)), ownedReturn(Expression{Op: "constant", Type: TypeI64, Value: "0"})}})
 			m.Functions[4].Body[1].Body[0].Value = ptrExpression(ownedCall("drain_native", TypeI64, ownedVar("c", o)))
-		}, "subject cannot consume"},
+		}, "used after consume"},
 		{"const mutation", func(m *Module) {
 			m.Functions[4].Body[0].ReadOnly = true
 			m.Functions[4].Body[1].Body = []Statement{ownedDiscard(ownedCall("add", TypeVoid, ownedVar("c", m.Functions[0].Result), Expression{Op: "constant", Type: TypeI64, Value: "1"}))}
@@ -78,7 +78,7 @@ func TestNativeControlsOwnershipBoundaries(t *testing.T) {
 	if !borrowedControlValueType(Function{}, NativeObjectType("native.hpp", "Object")) || scalarLoopValueType(Function{}, NativeObjectType("native.hpp", "Object")) {
 		t.Fatal("native admission weakened generic copy proofs")
 	}
-	for _, typ := range []Type{TaskType(TypeI64), RecordType([]RecordField{{Name: "c", Type: NativeObjectType("native.hpp", "Object")}}), NativeObjectType("../bad.hpp", "Object")} {
+	for _, typ := range []Type{TaskType(NativeObjectType("native.hpp", "Object")), RecordType([]RecordField{{Name: "c", Type: NativeObjectType("native.hpp", "Object")}}), NativeObjectType("../bad.hpp", "Object")} {
 		if borrowedControlValueType(Function{}, typ) {
 			t.Fatal("unsupported native/control shape", typ)
 		}

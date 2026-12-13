@@ -117,6 +117,14 @@ func emitCPPStatements(function Function, statements []Statement, bindings map[s
 		case "declare":
 			name := fmt.Sprintf("l%d", *localIndex)
 			*localIndex++
+			if statement.CPPAlias != "" {
+				declaration, lvalue := emitCPPLocalAlias(statement, name, bindings[statement.Value.Name])
+				output.WriteString(padding + "[[maybe_unused]] " + declaration + "\n")
+				bindings[statement.Name] = lvalue
+				bindingTypes[statement.Name] = statement.Type
+				reads[statement.Name] = lvalue
+				continue
+			}
 			bindings[statement.Name] = name
 			bindingTypes[statement.Name] = statement.Type
 			reads[statement.Name] = cppContractRead(name, statement.Type, proof.writes[statement.Name])
@@ -139,6 +147,8 @@ func emitCPPStatements(function Function, statements []Statement, bindings map[s
 					}
 				} else if fields[0].Type == TypeBool {
 					value = "false"
+				} else if isNativeEnum(fields[0].Type) {
+					value = cppType(fields[0].Type) + "{}"
 				}
 				output.WriteString(padding + name + "." + member + " = " + value + ";\n")
 				continue

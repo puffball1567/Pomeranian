@@ -133,7 +133,7 @@ func TestCPPFrontendLoopRejections(t *testing.T) {
 	frontend := buildFrontend(t)
 	for _, body := range []string{
 		`break;return 0;`, `continue;return 0;`,
-		`if(true){break;}return 0;`, `while(1){break;}return 0;`,
+		`if(true){break;}return 0;`, `while(box(1)){break;}return 0;`,
 		`while(false){return 1;}`, `while(true){break;return 1;}return 0;`,
 		`while(true){continue;return 1;}return 0;`,
 		`while(false){let x=1;}return x;`,

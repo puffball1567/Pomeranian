@@ -1,0 +1,45 @@
+function Observe(calls: Box<int64>, value: int64): int64 {
+    boxWrite(calls, boxRead(calls) + 1);
+    return value;
+}
+
+function Evaluate(x: int64, bits: uint64): int64 {
+    let calls = box(0);
+    let total = 0;
+    if (const base = x - 1; const value = Observe(calls, base)) {
+        total += base + value;
+    } else if (const positive = Observe(calls, bits == 0 ? 0 : x) > 0) {
+        total += positive ? 10 : 90;
+    } else {
+        total -= value;
+    }
+    if (const f = bitCast<float64>(bits)) {
+        total += 100;
+    }
+    if (const f = bitCast<float32>(uint32(bits >> 32))) {
+        total += 200;
+    }
+    switch (const mod = x % 4; let mode = Observe(calls, mod)) {
+        case -1: total += mode; break;
+        case 0: mode += 2;
+        case 1: total += mode + mod; break;
+        default: total -= mode;
+    }
+    let remaining = x < 0 ? 0 : x % 7;
+    walk: while (let item = Observe(calls, remaining)) {
+        remaining -= 1;
+        const local = box(item);
+        switch (item) {
+            case 1: continue walk;
+            case 2: break;
+            default: total += item;
+        }
+        if (item == 4 && x < 10) { break walk; }
+        if (item == 3 && x > 10) { return total * 100 + boxRead(calls); }
+        item += 1;
+        total += boxRead(local) + item;
+    }
+    return total * 100 + boxRead(calls);
+}
+
+function result(): int64 { return Evaluate(0, 0); }

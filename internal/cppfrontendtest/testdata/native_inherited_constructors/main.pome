@@ -1,0 +1,16 @@
+import * as console from "std/console";
+import cpp { FromSmall, FromWide, Total, live_count as Live, released_count as Released } from "counter";
+
+function showPair(): void {
+  const small = FromSmall(uint16(20));
+  const wide = FromWide(uint64(30));
+  console.log(Total(small));
+  console.log(Total(wide));
+  console.log(Live());
+}
+
+function result(): int64 {
+  showPair();
+  console.log(Live());
+  return int64(Released());
+}

@@ -1,0 +1,17 @@
+import * as console from "std/console";
+import cpp { Mode } from "modes";
+import cpp { Mode as BaseMode } from "baseModes";
+import cpp { initial, advance, Ready } from "operations";
+
+function result(): int64 {
+  const first: Mode = initial();
+  const ready: BaseMode = Ready();
+  const next: Mode = advance(ready);
+  console.log(enumValue(first));
+  console.log(enumValue(ready));
+  console.log(enumValue(next));
+  switch (next) {
+    case BaseMode.Running: return int64(enumValue(Mode.Ready));
+    default: return -1;
+  }
+}

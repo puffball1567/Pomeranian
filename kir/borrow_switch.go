@@ -2,28 +2,31 @@ package kir
 
 import "fmt"
 
-// Dispatch evaluates the subject and labels before case execution. Keep those
-// evaluations unconsuming; body transfers use the separate switch flow join.
-func validateBorrowSwitch(f Function, s Statement, scope map[string]Type, functions map[string]Function) error {
-	if err := validateControlValues(f, s, borrowedControlValueType, "switch"); err != nil {
-		return err
+// Dispatch runs before any body. A miss carries the label's effects to the
+// next comparison. Each match is a separate direct entry, including multiple
+// labels sharing one KIR body. Keep only moved bindings in the entry snapshots.
+func validateSwitchDispatch(s Statement, flow *ownershipFlow, functions map[string]Function) ([]map[string]bool, error) {
+	if err := validateOwnershipValue(*s.Value, flow, functions); err != nil {
+		return nil, fmt.Errorf("switch subject: %w", err)
 	}
-	for name, typ := range scope {
-		if !isMoveOnly(typ) {
-			continue
-		}
-		if expressionConsumesName(*s.Value, name, functions) {
-			return fmt.Errorf("switch subject cannot consume outer owner %s before ownership joins", name)
-		}
-		for _, c := range s.Cases {
-			for _, value := range c.Values {
-				if expressionConsumesName(value, name, functions) {
-					return fmt.Errorf("switch label cannot consume outer owner %s before ownership joins", name)
+	entries := make([]map[string]bool, len(s.Cases))
+	for i, c := range s.Cases {
+		for j, value := range c.Values {
+			if err := validateOwnershipValue(value, flow, functions); err != nil {
+				return nil, fmt.Errorf("switch case %d label %d: %w", i, j, err)
+			}
+			for name, moved := range flow.moved {
+				if moved {
+					if entries[i] == nil {
+						entries[i] = make(map[string]bool)
+					}
+					entries[i][name] = true
 				}
 			}
 		}
 	}
-	return nil
+	// The final miss enters default wherever it appears, or exits the switch.
+	return entries, nil
 }
 
 func switchCaseReturns(c SwitchCase) bool {

@@ -1,0 +1,37 @@
+import { println } from "std/console";
+
+class Reading {
+    id: int64;
+    virtual score(delta: int64): int64 { return this.id + delta; }
+    total(): int64 { return this.score(3) + this.id; }
+    destructor() {
+        if (this.score(0) == this.id) { println("base"); }
+        else { println("wrong dispatch"); }
+    }
+}
+
+class Scaled extends Reading {
+    factor: int64;
+    override score(delta: int64): int64 { return this.id * this.factor + delta; }
+    destructor() {
+        if (this.id < 0) { println("negative"); return; }
+        println("scaled");
+    }
+}
+
+class Plain extends Reading {}
+
+function Evaluate(n: int64): int64 {
+    try {
+        let item = new Scaled(n, 3);
+        const view: CppRef<Reading> = item;
+        const before = view.score(2);
+        item.id++;
+        if (n < 0) { return before + view.total(); }
+        const other = new Plain(n);
+        const second: CppRef<Reading> = other;
+        if (n == 0) { throw 7; }
+        return before + view.id + view.score(4) + item.total() + second.total();
+    } catch (code) { println("caught"); return code; }
+}
+function result(): int64 { return Evaluate(2); }

@@ -1,5 +1,6 @@
 // @koichiro
 #include "syntax.hpp"
+#include "local_aliases.hpp"
 #include "native_enums.hpp"
 #include "native_enum_flags.hpp"
 #include "call_expressions.hpp"
@@ -136,6 +137,7 @@ struct FlatMapExpressionContext {
 void check_expression(Expression& expr, const Scope& parameters,
                       Signatures& signatures, const std::string& expected = "",
                       const FlatMapExpressionContext* flat_map = nullptr) {
+  if (check_pointer_read(expr, parameters)) return;
   const std::string no_element;
   const auto& flat_map_element = flat_map ? flat_map->element : no_element;
   const bool flat_map_owning_fallback = flat_map && flat_map->owning_fallback;
@@ -184,9 +186,10 @@ void check_expression(Expression& expr, const Scope& parameters,
   if (lower_borrowed_capture_call(expr, parameters, signatures)) {
     check_expression(expr, parameters, signatures, optional_borrow ? "" : expected);
     if (optional_borrow) {
-      auto checked = std::move(expr);
-      expr = Expression{"discarded-owner-call", "", {std::move(checked)}, "void"};
-      expr.resolved_target = true;
+      Expression discarded{"discarded-owner-call", "", {}, "void"};
+      discarded.resolved_target = true;
+      discarded.arguments.push_back(std::exchange(expr, Expression{}));
+      expr = std::move(discarded);
     }
     return;
   }
@@ -351,6 +354,8 @@ void check_expression(Expression& expr, const Scope& parameters,
     expr.type = integer_type(expected) ? expected : "i64";
     check_integer_literal(expr.text, expr.type);
   } else if (expr.kind == "boolean") { expr.type = "bool";
+  } else if (expr.kind == "enum-member") {
+    return;
   } else if (expr.kind == "name") {
     if (!parameters.count(expr.text)) {
       const auto selected = select_overloaded_function_reference(expr.text, expected, signatures);
@@ -373,6 +378,7 @@ void check_expression(Expression& expr, const Scope& parameters,
     const auto binding = parameters.at(expr.text);
     if (!expr.type_arguments.empty()) throw std::runtime_error("local values do not accept type arguments");
     if (!binding.initialized) throw std::runtime_error("value used before initialization: " + expr.text);
+    if (binding.cpp_pointer) throw std::runtime_error("CppPtr requires an explicit [0] access");
     if (!binding.capture_target.empty()) throw std::runtime_error("bound captured callable may only be directly invoked");
     expr.type = binding.type;
     expr.text = binding.symbol;
@@ -1012,6 +1018,18 @@ void check_expression(Expression& expr, const Scope& parameters,
     mark_owned_method_snapshots(expr, signature);
     mark_borrowed_call_snapshots(expr, signature);
     if (expr.arguments.size() < expected.size()) expr.text = default_adapter_name(expr.text, expr.arguments.size() - signatures.at(expr.text).captures.size());
+  } else if (expr.kind == "decision-boolean") {
+    auto value = std::move(expr.arguments.at(0));
+    if (value.type == "bool") { expr = std::move(value); return; }
+    const bool floating = floating_type(value.type);
+    if (!floating && (!integer_type(value.type) || integer_parameter_type(value.type)))
+      throw std::runtime_error(expr.text + " requires boolean, integer or floating-point type");
+    Expression zero{floating ? "floating-literal" : "literal", "0", {}, value.type};
+    expr.kind = "binary";
+    expr.text = "!=";
+    expr.type = "bool";
+    expr.arguments.at(0) = std::move(value);
+    expr.arguments.push_back(std::move(zero));
   } else if (expr.kind == "unary") {
     expr.type = expr.text == "!" ? "bool" : expr.arguments.at(0).type;
     if (expr.arguments.at(0).type != expr.type || (expr.text != "!" &&
@@ -1160,6 +1178,8 @@ bool check_statements(std::vector<Statement>& body, Scope scope,
       continue;
     }
     std::string expected;
+    if (!s.cpp_alias.empty()) check_local_alias(s, scope);
+    const bool pointer_store = lower_pointer_store(s, scope);
     if ((s.kind == "array-set" || s.kind == "array-update") && scope.count(s.name))
       lower_tuple_index_write(s, scope.at(s.name).type);
     if (s.kind == "value-set" || s.kind == "value-update") {
@@ -1237,7 +1257,7 @@ bool check_statements(std::vector<Statement>& body, Scope scope,
       else if (!result.flat_map_element.empty())
         expected = flat_map_return_context(s.value, result.flat_map_element,
             result.flat_map_owning_fallback, result.join_flat_map_chunks);
-    } else if (s.kind == "let" || s.kind == "const") expected = s.type;
+    } else if ((s.kind == "let" || s.kind == "const") && s.cpp_alias != "base") expected = s.type;
     else if (s.kind == "assign" && scope.count(s.name)) expected = scope.at(s.name).type;
     if (s.kind == "assign" && !s.operation.empty() && scope.count(s.name) && class_type_name(scope.at(s.name).type))
       throw std::runtime_error("class compound/increment operators require separate declarations and are not supported yet");
@@ -1303,7 +1323,7 @@ bool check_statements(std::vector<Statement>& body, Scope scope,
         s.value.type = type;
       }
       if (s.type.empty()) s.type = s.value.type;
-      if (s.type != s.value.type) throw std::runtime_error("initializer type mismatch");
+      if (s.cpp_alias != "base" && s.type != s.value.type) throw std::runtime_error("initializer type mismatch");
       if (!s.koichiro_call_targets.empty()) {
         if (!is_function_type(s.type) || s.value.kind != "function-ref" || !s.value.type_arguments.empty())
           throw std::runtime_error("@calls requires a callback initialized with a direct named function");
@@ -1322,7 +1342,7 @@ bool check_statements(std::vector<Statement>& body, Scope scope,
       const auto binding = scope.at(s.name);
       if (!binding.initialized) throw std::runtime_error("assignment before initialization: " + s.name);
       s.type = binding.type;
-      if (binding.constant) throw std::runtime_error("assignment to const: " + s.name);
+      if (binding.constant && !pointer_store) throw std::runtime_error("assignment to const: " + s.name);
       if (binding.type != s.value.type) throw std::runtime_error("assignment type mismatch");
       s.name = binding.symbol;
     } else if (s.kind == "switch") {
@@ -1528,7 +1548,7 @@ void check(std::vector<Function>& functions, const std::string& entry) {
         lowered_orders.emplace(parameters.at(lower).symbol,
                                ParameterOrder{parameters.at(order.upper).symbol, order.strict});
       }
-      fn.parameter_orders = std::move(lowered_orders);
+      fn.parameter_orders.swap(lowered_orders);
     }
     if (!fn.reference_effects.empty()) {
       std::map<std::string, std::string> lowered_effects;
@@ -1538,7 +1558,7 @@ void check(std::vector<Function>& functions, const std::string& entry) {
           throw std::runtime_error("@" + effect + " names an unknown parameter: " + name);
         lowered_effects.emplace(parameter->second.symbol, effect);
       }
-      fn.reference_effects = std::move(lowered_effects);
+      fn.reference_effects.swap(lowered_effects);
     }
     install_captured_callables(parameters, signatures.at(fn.name));
     for (const auto& shadow : signatures.at(fn.name).value_method_shadows)

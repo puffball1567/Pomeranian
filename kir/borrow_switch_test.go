@@ -55,18 +55,22 @@ func TestBorrowSwitchTransport(t *testing.T) {
 func TestBorrowSwitchOuterInvariants(t *testing.T) {
 	owner := OwnedScalarType(TypeI64)
 	p := ownedVar("p", owner)
-	scope := map[string]Type{"p": owner}
-	functions := map[string]Function{"take": {Parameters: []Value{{Name: "owner", Type: owner, Ownership: OwnershipConsume}}}}
+	admit := func(s Statement) error {
+		return validateControlValues(Function{}, s, borrowedControlValueType, "switch")
+	}
 	base := func() Statement {
 		return Statement{Op: "switch", Value: ptrExpression(effectConstant(1)), Cases: []SwitchCase{{Values: []Expression{effectConstant(1)}}, {Default: true}}}
 	}
-	cases := []Statement{}
 	subject := base()
 	subject.Value = ptrExpression(ownedCall("take", TypeU32, p))
-	cases = append(cases, subject)
+	if err := admit(subject); err != nil {
+		t.Fatal("subject consumption must use flow validation", err)
+	}
 	label := base()
 	label.Cases[0].Values = []Expression{ownedCall("take", TypeU32, p)}
-	cases = append(cases, label)
+	if err := admit(label); err != nil {
+		t.Fatal("label consumption must use flow validation", err)
+	}
 	for _, body := range [][]Statement{
 		{ownedDeclare("moved", p)},
 		{ownedDiscard(ownedCall("take", TypeVoid, p)), {Op: "break"}},
@@ -76,19 +80,14 @@ func TestBorrowSwitchOuterInvariants(t *testing.T) {
 	} {
 		s := base()
 		s.Cases[0].Body = body
-		if err := validateBorrowSwitch(Function{}, s, scope, functions); err != nil {
+		if err := admit(s); err != nil {
 			t.Fatal("body transfer must use flow validation", err)
-		}
-	}
-	for _, s := range cases {
-		if err := validateBorrowSwitch(Function{}, s, scope, functions); err == nil || !strings.Contains(err.Error(), "cannot consume outer owner") {
-			t.Fatal("outer consumption hidden in dispatch", err)
 		}
 	}
 	// A local owner in a case is independent of the switch's outer state.
 	local := base()
 	local.Cases[0].Body = []Statement{ownedDeclare("local", ownedNew(Expression{Op: "constant", Type: TypeI64, Value: "1"})), ownedAssign("p", ownedVar("local", owner)), {Op: "break"}}
-	if err := validateBorrowSwitch(Function{}, local, scope, functions); err != nil {
+	if err := admit(local); err != nil {
 		t.Fatal("case-local incoming replacement rejected", err)
 	}
 }

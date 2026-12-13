@@ -32,9 +32,9 @@ requires separate tests.
 
 ## Correspondence inventory
 
-The [selected version 9 inventory](cpp-pomeranian-correspondence.md) has 37
-low-level rows. Of these, 6 satisfy their stated acceptance goals, 27 expose a
-verified subset, and 4 are pending. The counts measure the selected inventory.
+The [selected version 13 inventory](cpp-pomeranian-correspondence.md) has 37
+low-level rows. Of these, 6 satisfy their stated acceptance goals, 31 expose a
+verified subset and none are pending. The counts measure the selected inventory.
 
 | Rows | Audit scope |
 | --- | --- |
@@ -47,7 +47,7 @@ verified subset, and 4 are pending. The counts measure the selected inventory.
 | 2 compile-time and exception rows | Both have accepted source forms with restrictions on expressions and exception handling. |
 | 6 interop rows | Native functions, classes, contracts, the C ABI, enums and header discovery cover selected declarations and reviewed contracts. Coverage varies by signature and ABI. |
 | 1 MMIO row | The Linux x86_64 freestanding profile verifies volatile reads and writes for the supported widths against an explicit register map. Hardware ordering and DMA require separate evidence. |
-| 4 pending rows | General C++ inheritance, destructors, references and raw pointer expressions. |
+| 4 lifetime and indirection rows | [Single inheritance](cpp-class-inheritance.md) with known receivers, [scoped destructors](cpp-class-destructors.md), [scalar references and single-object pointers](cpp-local-aliases.md) have verified subsets. |
 
 Two separate native object comparisons confirmed source-level differences on
 Linux x86_64:

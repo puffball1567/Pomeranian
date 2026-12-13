@@ -71,6 +71,25 @@ receiver overload with a nonthrowing specification cannot satisfy the check.
 Use the same `-D` definitions for discovery and build.
 [Computed conversion verification](verification/computed-conversion-noexcept-discovery.md)
 
+## Inherited conversion operators
+
+Select the conversion on the derived class or its public alias. For example,
+`"symbol": "sdk::Handle::operator std::uint64_t"` selects the named
+`uint64` conversion on the derived receiver, even when the operator was
+declared on a different class. A directly declared conversion hides inherited
+conversions to that same type. Other target types remain independently
+selectable, including conversions declared in separate bases.
+
+A public `using Base::operator bool;` can expose a protected conversion.
+The generated adapter keeps the exact declaring-class member pointer
+and checks that the receiver has an accessible, unambiguous base subobject.
+Competing declarations to the same scalar target and repeated nonvirtual
+base subobjects reject within this profile. A shared virtual base can
+satisfy the receiver check.
+
+[Example project](../internal/cppfrontendtest/testdata/native_inherited_conversions/pomeranian.json)
+and [verification](verification/native-inherited-conversions.md).
+
 ## Ownership and safety
 
 Readonly calls borrow; mutable calls require writable source bindings. Both

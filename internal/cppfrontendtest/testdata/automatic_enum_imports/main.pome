@@ -1,0 +1,19 @@
+import * as console from "std/console";
+import cpp { Mode } from "modes";
+import { update } from "./packet.pome";
+import type { Mode as PacketMode, Packet } from "./packet.pome";
+
+type Status = union { mode: Mode; sequence: uint64; };
+
+function result(): int64 {
+  const initial: PacketMode = enumFromValue<Mode>(uint16(5));
+  const packet: Packet = { current: initial };
+  const changed = update(packet);
+  let status: Status = { sequence: 17 };
+  status.mode = changed.history[1];
+  console.log(enumValue(packet.current));
+  console.log(enumValue(changed.history[0]));
+  console.log(sizeOf<Packet>());
+  console.log(offsetOf<Packet>(history[1]));
+  return int64(enumValue(status.mode));
+}

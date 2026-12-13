@@ -24,11 +24,14 @@ Statement lower_pattern_range(const std::string& kind, const Expression& pattern
     value_pattern = pattern.arguments.at(1);
   }
   const auto item = "$pattern_range_item_" + std::to_string(ordinal);
-  if (pattern.kind == "array-pattern" && index.empty())
-    source = Expression{"range-pair-source", "", {std::move(source)}};
+  if (pattern.kind == "array-pattern" && index.empty()) {
+    Expression pair{"range-pair-source", "", {}};
+    pair.arguments.push_back(std::exchange(source, Expression{}));
+    source = std::move(pair);
+  }
   auto prefix = lower_destructuring(kind, value_pattern, Expression{"name", item, {}}, "", pattern_ordinal);
   body.insert(body.begin(), prefix.begin(), prefix.end());
-  return lower_range(kind, item, source, body, ordinal, index);
+  return lower_range(kind, item, std::move(source), std::move(body), ordinal, index);
 }
 Statement lower_range(const std::string& kind, const std::string& name,
                       Expression source, std::vector<Statement> body,

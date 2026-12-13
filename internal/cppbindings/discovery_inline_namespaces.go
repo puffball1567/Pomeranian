@@ -5,6 +5,34 @@ import (
 	"strings"
 )
 
+// Check every qualifier, since an alias can name an enclosing namespace.
+// Clang resolves the target later. The AST's short target name alone cannot
+// distinguish equally named namespaces in different parts of the header.
+func (x discoveryIndex) hasNamespaceAlias(symbol string) bool {
+	for at := strings.LastIndex(symbol, "::"); at >= 0; at = strings.LastIndex(symbol[:at], "::") {
+		if x.hasNamespaceName(symbol[:at], x.namespaceAliases) {
+			return true
+		}
+	}
+	return false
+}
+
+func (x discoveryIndex) hasNamespaceName(symbol string, names map[string]bool) bool {
+	if names[symbol] {
+		return true
+	}
+	owner, name, qualified := discoveryMemberParts(symbol)
+	if !qualified {
+		return false
+	}
+	for _, scope := range x.inlineNamespaceScopes(owner) {
+		if names[discoveryQualified(scope, name)] {
+			return true
+		}
+	}
+	return false
+}
+
 // Keep each declaration in its lexical namespace for type resolution. Lookup
 // may reach it through an enclosing namespace, but the signature probe still
 // uses the original requested spelling and lets Clang check name lookup.
@@ -38,6 +66,64 @@ func (x discoveryIndex) inlineNamespaceAlias(name string) (discoveryAlias, bool,
 		}
 	}
 	return alias, found, nil
+}
+
+// Clang's type spellings may omit an inline namespace from the enum name,
+// even when the declaration is indexed in its lexical namespace.
+func (x discoveryIndex) inlineNamespaceEnum(name string) (string, error) {
+	if len(x.inlineChildren) == 0 {
+		return "", nil
+	}
+	owner, member, qualified := discoveryMemberParts(name)
+	scopes := x.visibleInlineScopes([]string{""})
+	if qualified {
+		scopes = x.inlineNamespaceScopes(owner)
+	} else {
+		member = name
+	}
+	var result string
+	for _, scope := range scopes {
+		candidate := discoveryQualified(scope, member)
+		if _, found := x.enums[candidate]; !found {
+			continue
+		}
+		if result != "" {
+			return "", fmt.Errorf("ambiguous native enum declaration: %s", name)
+		}
+		result = candidate
+	}
+	return result, nil
+}
+
+// Clang can omit inline namespaces in class-qualified signature types.
+// Recover the lexical class qualifier before resolving a nested type.
+func (x discoveryIndex) inlineClassSpelling(name string) (string, error) {
+	if len(x.inlineChildren) == 0 || !validDiscoveryTypeName(name) {
+		return "", nil
+	}
+	for cut := strings.LastIndex(name, "::"); cut >= 0; cut = strings.LastIndex(name[:cut], "::") {
+		namespace := name[:cut]
+		class, _, _ := strings.Cut(name[cut+2:], "::")
+		prefix := discoveryQualified(namespace, class)
+		if _, direct := x.classes[prefix]; direct {
+			return "", nil
+		}
+		var match string
+		for _, scope := range x.inlineNamespaceScopes(namespace) {
+			candidate := discoveryQualified(scope, class)
+			if _, found := x.classes[candidate]; !found {
+				continue
+			}
+			if match != "" {
+				return "", fmt.Errorf("ambiguous native class declaration: %s", prefix)
+			}
+			match = candidate
+		}
+		if match != "" {
+			return match + name[len(prefix):], nil
+		}
+	}
+	return "", nil
 }
 
 func (x discoveryIndex) inlineNamespaceScopes(owner string) []string {

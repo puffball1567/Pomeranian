@@ -1,0 +1,38 @@
+import { println } from "std/console";
+
+class Ticket {
+    constructor(public id: int64) {
+        println("open");
+    }
+    read(): int64 { return this.id; }
+    destructor() {
+        if (this.id == 0) { println("outer"); }
+        else if (this.id == 1) { println("inner"); }
+        else if (this.id == 2) { println("changed"); }
+        else { println("loop"); }
+    }
+}
+
+function work(n: int64): void {
+    const first = new Ticket(0);
+    {
+        let second = new Ticket(1);
+        if (n < first.read()) { return; }
+        second.id++;
+        if (n == 0) { throw 7; }
+    }
+    for (let i = 0; i < 4; i++) {
+        const step = new Ticket(i + 3);
+        if (i == 1) { continue; }
+        if (i == n) { break; }
+        println("body");
+    }
+    return;
+}
+
+function Evaluate(n: int64): int64 {
+    try { work(n); return n; }
+    catch (code) { println("caught"); return code; }
+}
+
+function result(): int64 { return Evaluate(2); }

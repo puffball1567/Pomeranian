@@ -1,0 +1,18 @@
+import * as console from "std/console";
+import cpp { Empty, CreateDerived, CreateDefaulted, ReadPlain, ReadDerived, ReadDefaulted, live_count as Live, released_count as Released } from "defaults";
+
+function showDefaults(): void {
+  const plain = Empty();
+  const derived = CreateDerived();
+  const defaulted = CreateDefaulted();
+  console.log(ReadPlain(plain));
+  console.log(ReadDerived(derived));
+  console.log(ReadDefaulted(defaulted));
+  console.log(Live());
+}
+
+function result(): int64 {
+  showDefaults();
+  console.log(Live());
+  return int64(Released());
+}

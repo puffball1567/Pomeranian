@@ -7,6 +7,9 @@ func (m Module) NeedsSourceKoichiro() bool {
 	if len(m.KoichiroChecks) != 0 || moduleUsesType(m, isTaggedUnion) || moduleUsesType(m, isNativeUnion) || moduleUsesType(m, isNativeStruct) {
 		return true
 	}
+	if len(nativeEnumMemberNames(m)) != 0 {
+		return true
+	}
 	for _, function := range m.Functions {
 		if function.SourceKoichiro || len(function.KoichiroChecks) != 0 || function.hasSourceContracts() ||
 			function.CPPReturnsInto != "" || function.hasCPPPointerNullability() || function.CPPList != nil || function.KoichiroReview != "" ||
@@ -17,7 +20,7 @@ func (m Module) NeedsSourceKoichiro() bool {
 	}
 	return m.HasKoichiroBoxCopy() || m.HasKoichiroBoxMem() || m.HasKoichiroBoxAllocator() || m.HasKoichiroBoxMove() ||
 		m.hasKoichiroStatement(func(s Statement) bool {
-			return s.KoichiroAdopts || s.KoichiroGotoFinally || s.KoichiroGotoBackward || s.KoichiroGotoNoreturn ||
+			return s.Destructor || s.CPPAlias != "" || s.KoichiroAdopts || s.KoichiroGotoFinally || s.KoichiroGotoBackward || s.KoichiroGotoNoreturn ||
 				s.KoichiroVariant || s.KoichiroEscapes || s.KoichiroArena || s.KoichiroArenaAlloc
 		}) ||
 		m.KoichiroCallsCount() != 0
@@ -51,6 +54,9 @@ func (m Module) SourceKoichiroChecks() (koichirochecks.Set, error) {
 	result, err := koichirochecks.Parse(m.KoichiroChecks)
 	if err != nil {
 		return 0, err
+	}
+	if m.hasKoichiroStatement(func(s Statement) bool { return s.Destructor || s.CPPAlias != "" }) {
+		result |= koichirochecks.References
 	}
 	if m.KoichiroCallsCount() != 0 {
 		result |= koichirochecks.Locks

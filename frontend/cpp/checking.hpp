@@ -17,6 +17,8 @@ struct Binding {
   std::vector<Expression> callable_fallback = {};
   // A scope-local bound method owns one hidden receiver, never a copied env.
   bool owning_bound_receiver = false;
+  bool cpp_pointer = false;
+  bool pointee_constant = false;
   // Environment positions borrowed at invocation, never a callable ABI.
   std::set<std::size_t> borrowed_capture_indices = {};
 };

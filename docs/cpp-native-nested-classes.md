@@ -45,7 +45,8 @@ function result(): int64 {
 The [complete example](../examples/native-nested-classes/main.kirsrc) and
 [selection plan](../examples/native-nested-classes/selections.json) also exercise
 mutation, cloning and identity comparisons. Binding generation uses the normal
-`pomeranian-bindings -plan ... -I ...` interface; no new runtime option is required.
+`pomeranian-bindings -plan ... -I ...` interface. The same contracts can also
+be listed as [reviewed project selections](cpp-header-discovery.md#reviewed-project-selections).
 
 ## Identity, scope and access
 
@@ -68,10 +69,29 @@ they do not reinterpret a nested class as a namespace and lose its access rules.
 All captures share the existing two-minute deadline, 64 MiB byte budget and
 bounded declaration/alias inventories. No persistent AST cache is introduced.
 
+## Namespace aliases
+
+A C++ namespace alias can qualify an explicit discovery selection. For
+example, with `namespace facade = api;` in the header, the selector
+`"symbol": "facade::Item::read"` can publish the method as `Read`.
+Constructors, static factories and nested scoped enumerators use the same
+qualification. A plan can combine chained namespace aliases with ordinary
+class aliases, including aliases reached through an inline namespace.
+
+Clang resolves the qualifying type in the header and reports the declaration
+ID in the same dump as the enclosing class tree. The catalog retains the
+original class identity even when Clang's displayed type name omits an inline
+namespace. The regular access, lifetime and nonthrowing checks apply.
+See the [selection plan](../internal/cppfrontendtest/testdata/native_namespace_classes/selections.json)
+and [verification](verification/native-namespace-classes.md).
+
 ## Boundaries
 
-This adds ordinary public native class discovery, not source class declarations,
-inheritance, arbitrary C++ class-template discovery or namespace aliases.
+This profile covers ordinary public native classes. See
+[inherited methods](cpp-class-discovery.md#inherited-methods) for the public
+base lookup profile and [inherited scoped enums](cpp-native-enums.md#inherited-scoped-enums)
+for enum names exposed by a derived class. General inheritance and arbitrary C++ class-template
+discovery remain separate work.
 Alias names must denote the supported ordinary class identity; reference/cv
 aliases are not additional constructor-selector profiles. A public alias that
 exposes an otherwise private native class cannot yet become an owner, because

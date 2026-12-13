@@ -1,0 +1,14 @@
+import * as console from "std/console";
+import cpp { signed, unsigned, direct, forwarded, readCopy, readRef } from "picked";
+
+type Mode = CppEnum<"api.hpp", "engine::v1::Mode", uint16>;
+
+function result(): int64 {
+  const mode = enumFromValue<Mode>(uint16(7));
+  console.log(signed(5));
+  console.log(unsigned(uint16(5)));
+  console.log(direct(5));
+  console.log(forwarded(uint16(5)));
+  console.log(readCopy(mode));
+  return int64(readRef(mode));
+}

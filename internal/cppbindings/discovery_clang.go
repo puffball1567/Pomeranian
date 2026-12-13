@@ -20,14 +20,45 @@ type DiscoveryOptions struct {
 // Discover invokes Clang for declarations only; it does not produce native
 // object code, execute header code, link libraries or certify trusted contracts.
 func Discover(ctx context.Context, p DiscoveryPlan, o DiscoveryOptions) ([]byte, error) {
+	catalog, _, err := discover(ctx, p, o, false)
+	return catalog, err
+}
+
+func discover(ctx context.Context, p DiscoveryPlan, o DiscoveryOptions, automatic bool) ([]byte, discoveredBindings, error) {
 	if err := validateDiscoveryPlan(p); err != nil {
-		return nil, err
+		return nil, discoveredBindings{}, err
 	}
 	if o.Clang == "" {
 		o.Clang = "clang++"
 	}
 	ctx, cancel := context.WithTimeout(ctx, 2*time.Minute)
 	defer cancel()
+	args, err := discoveryClangArgs(o)
+	if err != nil {
+		return nil, discoveredBindings{}, err
+	}
+	ast, err := queryDiscoveryDeclarations(ctx, p, o, args, cancel)
+	if err != nil {
+		return nil, discoveredBindings{}, err
+	}
+	bindings, err := discoverBindings(bytes.NewReader(ast), p, true, automatic)
+	if err != nil {
+		return nil, discoveredBindings{}, err
+	}
+	var catalog []byte
+	if len(bindings.functions) != 0 {
+		catalog, err = encodeDiscoveredFunctions(p.Library, bindings.functions)
+		if err != nil {
+			return nil, discoveredBindings{}, err
+		}
+	}
+	if err = verifyDiscoveredBindings(ctx, catalog, bindings, p, o, args, cancel); err != nil {
+		return nil, discoveredBindings{}, err
+	}
+	return catalog, bindings, nil
+}
+
+func discoveryClangArgs(o DiscoveryOptions) ([]string, error) {
 	args := []string{"-x", "c++", "-std=c++20", "-fsyntax-only", "-Xclang", "-ast-dump=json"}
 	defines, err := cppdefine.Parse(o.Defines)
 	if err != nil {
@@ -48,19 +79,7 @@ func Discover(ctx context.Context, p DiscoveryPlan, o DiscoveryOptions) ([]byte,
 	if o.Sysroot != "" {
 		args = append(args, "--sysroot="+o.Sysroot)
 	}
-	args = append(args, "-")
-	ast, err := queryDiscoveryDeclarations(ctx, p, o, args, cancel)
-	if err != nil {
-		return nil, err
-	}
-	catalog, err := generateDiscoveredCatalog(bytes.NewReader(ast), p, true)
-	if err != nil {
-		return nil, err
-	}
-	if err = verifyDiscoveredSignatures(ctx, catalog, p, o, args, cancel); err != nil {
-		return nil, err
-	}
-	return catalog, nil
+	return append(args, "-"), nil
 }
 
 func discoveryTranslationUnit(header string) string {

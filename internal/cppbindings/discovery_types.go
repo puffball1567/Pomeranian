@@ -140,7 +140,8 @@ func discoveryMemberType(q string, verifyComputedNoexcept bool) (string, bool, b
 	}
 	nothrow, err := discoveryExceptionSuffix(suffix)
 	if err != nil && verifyComputedNoexcept && computedNoexceptSuffix(suffix) {
-		// The generated member-pointer check preserves both receiver qualifiers.
+		// Live verification checks the generated pointer or constructor call
+		// with its actual receiver and argument categories.
 		nothrow, err = true, nil
 	}
 	return result, nothrow, readonly, qualifier, err

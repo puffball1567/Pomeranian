@@ -11,6 +11,7 @@
 #include "owned_method_calls.hpp"
 #include "function_overloads.hpp"
 #include "classes.hpp"
+#include "class_inheritance.hpp"
 #include "variadics.hpp"
 #include "owned_values.hpp"
 #include "owned_arrays.hpp"
@@ -82,6 +83,7 @@ std::string expression_json(const Expression& expr, const std::map<std::string,s
     return out + "]}";
   }
   if (expr.kind == "enum-value" || expr.kind == "enum-from-value") return out + quote(expr.kind) + ",\"arguments\":[" + expression_json(expr.arguments.at(0), symbols) + "]}";
+  if (expr.kind == "enum-member") return out + quote(expr.kind) + ",\"name\":" + quote(expr.text) + "}";
   if (expr.kind == "string-literal") return out + "\"string-literal\",\"value\":" + quote(expr.text) + "}";
   if (expr.kind == "literal" || expr.kind == "floating-literal" || expr.kind == "typed-constant" || expr.kind == "boolean") return out + "\"constant\",\"value\":" + quote(expr.text) + "}";
   if (expr.kind == "name") return out + "\"variable\",\"name\":" + quote(expr.text) + "}";
@@ -179,11 +181,16 @@ std::string statements_json(const std::vector<Statement>& body, const std::map<s
     }
     else {
       const auto op = (s.kind == "let" || s.kind == "const") ? "declare" : s.kind;
-      out += "{\"op\":" + quote(op);
+      if (op == "destructor") out += "{\"op\":\"defer\",\"destructor\":true";
+      else out += "{\"op\":" + quote(op);
       if (!s.value.kind.empty()) out += ",\"value\":" + expression_json(s.value, symbols, s.operation);
       if (!s.name.empty()) out += ",\"name\":" + quote(s.name);
       if (!s.type.empty()) out += ",\"type\":" + quote(ir_type(s.type));
-      if (s.kind == "const" && (native_struct_type(s.type) || native_union_type(s.type) || !shared_atomic_element(s.type).empty() || !task_element(s.type).empty() || shared_reference_type(s.type) || !bounded_box_element(s.type).empty() || native_object_type(s.type) || !owned_value_element(s.type).empty() || !owned_array_payload(s.type).empty() || owned_record_type(s.type) || !reference_element(s.type).empty()))
+      if (!s.cpp_alias.empty()) {
+        out += ",\"cppAlias\":" + quote(s.cpp_alias);
+        if (s.cpp_alias == "pointer" ? s.const_pointee : s.kind == "const")
+          out += ",\"readOnly\":true";
+      } else if (s.kind == "const" && (native_struct_type(s.type) || native_union_type(s.type) || !shared_atomic_element(s.type).empty() || !task_element(s.type).empty() || shared_reference_type(s.type) || !bounded_box_element(s.type).empty() || native_object_type(s.type) || !owned_value_element(s.type).empty() || !owned_array_payload(s.type).empty() || owned_record_type(s.type) || !reference_element(s.type).empty()))
         out += ",\"readOnly\":true";
       if (s.kind == "array-set" || s.kind == "array-update") {
         if (s.indices.empty()) out += ",\"index\":" + expression_json(s.index, symbols);
@@ -239,9 +246,12 @@ std::string lower(std::vector<Function> functions, const std::string& entry, uns
   lower_labeled_loops(functions);
   lower_default_parameters(functions);
   check(functions, entry);
+  lower_class_views(functions);
   forward_invariant_defaults(functions);
   infer_source_errors(functions, entry);
   check_deferred_calls(functions);
+  lower_class_destructors(functions);
+  chain_class_destructors(functions);
   // Nominal source checks finish before structural KIR storage is selected.
   erase_class_types(functions);
   // Module constants are checked and substituted into uses; they create no

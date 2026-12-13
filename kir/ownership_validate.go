@@ -120,6 +120,12 @@ func validateOwnershipStatements(function Function, statements []Statement, flow
 				return nil
 			}
 		case "declare":
+			if statement.CPPAlias != "" {
+				root := statement.Value.Name
+				if !statement.ReadOnly && (flow.readOnly[root] || flow.modes[root] == OwnershipBorrow || flow.modes[root] == OwnershipBorrowMut) {
+					return fmt.Errorf("%s: mutable C++ alias requires writable storage %s", context, root)
+				}
+			}
 			if statement.Value != nil {
 				if err := validateOwnershipValue(*statement.Value, flow, functions); err != nil {
 					return fmt.Errorf("%s: %w", context, err)

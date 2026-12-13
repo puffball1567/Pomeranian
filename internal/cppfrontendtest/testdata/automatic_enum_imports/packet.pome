@@ -1,0 +1,10 @@
+import cpp { PublicMode as ImportedMode, advance as next } from "modes";
+
+export type { ImportedMode as Mode };
+export type Packet = struct { current: ImportedMode; history: ImportedMode[2]; };
+
+export function update(packet: Packet): Packet {
+  packet.current = next(packet.current);
+  packet.history[1] = packet.current;
+  return packet;
+}

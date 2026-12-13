@@ -2,6 +2,26 @@ package kir
 
 import "fmt"
 
+func validLocalDestructor(local, s Statement, functions map[string]Function) bool {
+	if s.Op != "defer" || local.Op != "declare" || local.Value == nil || local.Value.Op != "call" ||
+		s.Value == nil || s.Value.Op != "call" || len(s.Value.Arguments) != 1 || len(s.Value.TypeArguments) != 0 {
+		return false
+	}
+	arg := s.Value.Arguments[0]
+	fn, exists := functions[s.Value.Target]
+	if !exists || fn.ForeignCPP != nil || len(fn.Parameters) != 1 || fn.Parameters[0].Type != local.Type ||
+		arg.Op != "variable" || arg.Name != local.Name || arg.Type != local.Type {
+		return false
+	}
+	fields, ok := RecordInfo(local.Type)
+	for _, field := range fields {
+		if !nativeAggregateScalar(field.Type) {
+			return false
+		}
+	}
+	return ok
+}
+
 func moduleUsesDeferredCalls(m Module) bool {
 	var uses func([]Statement) bool
 	uses = func(body []Statement) bool {

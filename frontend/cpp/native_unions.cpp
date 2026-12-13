@@ -3,7 +3,6 @@
 // @initcheck file
 #include "native_unions.hpp"
 #include "constant_extents.hpp"
-#include "floating_point.hpp"
 #include "function_types.hpp"
 #include "scalar_types.hpp"
 #include "value_writes.hpp"
@@ -21,9 +20,8 @@ std::string native_union_type(const RecordFields& fields, const std::vector<std:
   if (out.size() > 65535) throw std::runtime_error("native union type encoding limit exceeded");
   std::set<std::string> names;
   for (const auto& field : fields) {
-    if (field.second != "bool" && !floating_type(field.second) &&
-        (!integer_type(field.second) || integer_parameter_type(field.second)))
-      throw std::runtime_error("native union members must be fixed-width integers, floating-point scalars or boolean");
+    if (!native_aggregate_scalar(field.second))
+      throw std::runtime_error("native union members must be fixed-width integers, floating-point scalars, boolean or scoped C++ enums");
     if (!record_field_name(field.first) || !names.insert(field.first).second)
       throw std::runtime_error("invalid or duplicate native union member: " + field.first);
     if (names.size() > 1) out += ",";

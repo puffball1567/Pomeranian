@@ -1,0 +1,30 @@
+{
+  "version": 1,
+  "entry": "main.pome",
+  "includeDirs": ["."],
+  "cppHeaders": [
+    {
+      "name": "operators",
+      "header": "api.hpp",
+      "namespace": "sdk",
+      "trustReason": "Reviewed scalar lifetime observers.",
+      "selections": [
+        {"name": "Create", "symbol": "sdk::Handle::Handle", "noEscape": true,
+          "trustReason": "Constructs a fresh native owner."},
+        {"name": "Set", "symbol": "sdk::Owner::operator=", "noEscape": true,
+          "signature": {"parameters": ["u64"], "result": "u64"},
+          "trustReason": "Updates the owned payload without retaining references."},
+        {"name": "Index", "symbol": "sdk::Handle::operator[]", "noEscape": true,
+          "trustReason": "Reads the owned payload without retaining references."},
+        {"name": "AddSmall", "symbol": "sdk::Owner::operator+", "noEscape": true,
+          "signature": {"parameters": ["u16"], "result": "u64"},
+          "trustReason": "Reads the owned payload without retaining references."},
+        {"name": "AddWide", "symbol": "sdk::Owner::operator+", "noEscape": true,
+          "signature": {"parameters": ["u64"], "result": "u64"},
+          "trustReason": "Returns an independent scalar."},
+        {"name": "Apply", "symbol": "sdk::Owner::operator()", "noEscape": true,
+          "trustReason": "Consumes the owner and returns an independent scalar."}
+      ]
+    }
+  ]
+}

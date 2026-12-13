@@ -32,12 +32,17 @@ func isNativeEnum(t Type) bool { _, _, _, ok := NativeEnumInfo(t); return ok }
 
 func nativeEnumTypes(m Module) []Type {
 	set := map[Type]bool{}
-	moduleUsesType(m, func(t Type) bool {
+	var collect func(Type) bool
+	collect = func(t Type) bool {
 		if isNativeEnum(t) {
 			set[t] = true
 		}
+		for _, dependency := range NativeAggregateAlignmentTypes(t) {
+			typeUses(dependency, collect)
+		}
 		return false
-	})
+	}
+	moduleUsesType(m, collect)
 	var result []Type
 	for t := range set {
 		result = append(result, t)
@@ -96,11 +101,13 @@ func cppNativeEnumHeaders(m Module, headerCode func(string) string) string {
 
 func cppNativeEnumGuards(m Module) string {
 	var b strings.Builder
-	if len(nativeEnumTypes(m)) == 0 {
+	types := nativeEnumTypes(m)
+	if len(types) == 0 {
 		return ""
 	}
+	b.WriteString(cppNativeEnumMemberGuards(m))
 	b.WriteString(cppNativeEnumOperatorGuard)
-	for _, t := range nativeEnumTypes(m) {
+	for _, t := range types {
 		_, symbol, underlying, _ := NativeEnumInfo(t)
 		fmt.Fprintf(&b, "static_assert(std::is_enum_v<%s> && std::is_same_v<std::underlying_type_t<%s>, %s> && !std::is_convertible_v<%s, %s>, \"native enum requires scoped identity and the declared underlying integer type\");\n", symbol, symbol, cppType(underlying), symbol, cppType(underlying))
 		fmt.Fprintf(&b, "static_assert(kir_enum_builtin_comparisons<%s>, \"native enum comparison overloads require an explicit binding\");\n", symbol)
