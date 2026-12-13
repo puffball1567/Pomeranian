@@ -1,0 +1,14 @@
+import * as console from "std/console";
+import cpp { Create, Read, Adjust, Take, Small, Large, Status, live_count as Live, released_count as Released } from "counter";
+
+function result(): int64 {
+  let counter = Create(20);
+  Adjust(counter, 22);
+  console.log(Read(counter));
+  console.log(Small(counter, uint16(7)));
+  console.log(Large(counter, uint64(9)));
+  console.log(Status());
+  console.log(Take(counter));
+  console.log(Live());
+  return int64(Released());
+}

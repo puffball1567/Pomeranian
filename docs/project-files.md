@@ -47,7 +47,7 @@ to update checker keys in an existing project and its build scripts.
 | `output` | Default persistent executable for `build`; other commands ignore it. |
 | `moduleRoot` | Allowed source module root. |
 | `cppBindings` | Reviewed native import catalog. |
-| `cppHeaders` | Reviewed headers for [automatic scalar C++ imports](cpp-header-discovery.md#automatic-scalar-imports). |
+| `cppHeaders` | Headers for [automatic scalar and enum imports](cpp-header-discovery.md#automatic-scalar-imports) and [reviewed C++ selections](cpp-header-discovery.md#reviewed-project-selections). |
 | `koichiroChecks` | Additional required checks from `locks`, `taggedUnions`, and `references`. Source and CLI requirements are added to this list. |
 | `cppDefines` | C++ preprocessor definitions in `NAME` or `NAME=TOKEN` form, shared with Koichiro and the compiler. `-D` adds definitions with distinct names. |
 | `includeDirs` | Native include directories, shared with Koichiro and the compiler. |

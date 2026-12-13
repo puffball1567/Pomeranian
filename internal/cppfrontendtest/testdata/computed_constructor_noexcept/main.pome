@@ -1,0 +1,18 @@
+import * as console from "std/console";
+import cpp { CreateRef, CreateNarrow, CreateWide, ReadValue, ReadDerived, live_count as Live, released_count as Released } from "values";
+
+function showValues(): void {
+  const direct = CreateRef(int32(40));
+  const narrow = CreateNarrow(uint16(20));
+  const wide = CreateWide(uint64(30));
+  console.log(ReadValue(direct));
+  console.log(ReadDerived(narrow));
+  console.log(ReadDerived(wide));
+  console.log(Live());
+}
+
+function result(): int64 {
+  showValues();
+  console.log(Live());
+  return int64(Released());
+}

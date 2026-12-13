@@ -191,6 +191,9 @@ func cppClassMilestones() []backendCapability {
 	rows[3].Implementation = append(rows[3].Implementation, "frontend/cpp/class_try_initialization.cpp", "frontend/cpp/class_constructors.cpp", "frontend/cpp/class_initialization_exits.cpp", "frontend/cpp/class_initialization_exits.hpp", "frontend/cpp/control_flow.cpp")
 	rows[3].Evidence = append(rows[3].Evidence, cppConstructorTryFieldsEvidence()...)
 
+	rows[5].Status, rows[5].SourceStatus = syntaxPartial, syntaxPartial
+	rows[5].Scope, rows[5].Remaining = classInheritanceScope, classInheritanceRemaining
+	rows[5].Implementation, rows[5].Evidence = classInheritanceEvidence()
 	return rows
 }
 
@@ -270,5 +273,15 @@ func cppClassGetterEvidence() []backendEvidence {
 		{"internal/cppfrontendtest/class_getters_library_test.go", "TestCPPFrontendClassGettersLibrary"},
 		{"internal/cppfrontendtest/class_getters_validation_test.go", "TestCPPFrontendClassGettersRejections"},
 		{"internal/cppfrontendtest/class_getters_validation_test.go", "TestCPPFrontendClassGettersCompilerMemory"},
+	}
+}
+
+const classInheritanceScope = "Single inheritance with scalar fields, implicit base-first construction, checked local CppRef upcasts, devirtualized calls through the base and derived-before-base cleanup."
+const classInheritanceRemaining = "Runtime-selected receivers, reference parameters and returns, explicit base constructors, multiple inheritance, richer members and native class ABI."
+
+func classInheritanceEvidence() ([]string, []backendEvidence) {
+	return []string{"frontend/cpp/classes.cpp", "frontend/cpp/class_inheritance.cpp", "frontend/cpp/local_aliases.cpp", "frontend/cpp/class_views.cpp", "frontend/cpp/class_destructors.cpp"}, []backendEvidence{
+		{"internal/cppfrontendtest/class_inheritance_test.go", "TestCPPFrontendClassInheritance"},
+		{"internal/cppfrontendtest/class_inheritance_test.go", "TestCPPFrontendClassInheritanceRejections"},
 	}
 }

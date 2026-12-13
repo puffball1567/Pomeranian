@@ -46,7 +46,7 @@ Only the default path reaches the later read, so `value` is still available
 there. A missing default similarly permits a no-match path. The function's
 caller still transfers `value`, because some function paths consume it.
 
-Subjects and labels must preserve outer ownership even when all cases return.
+Subject and label transfers affect only paths on which they execute.
 Continuing and fallthrough bodies use the more general
 [switch join analysis](cpp-switch-joins.md). A case can consume on a returning
 branch and preserve or reinitialize the owner on every continuing branch. Only
@@ -82,8 +82,8 @@ comes from ordinary call-graph inference. Existing C++ return/call emission move
 whole values and RAII releases the remaining owners.
 
 No source grammar, KIR opcode or runtime ownership mechanism is added. General
-availability-weakening loop fixpoints and exceptional consumption joins, native-object/task control
-values and escaped/rebound references remain outside scope. Hosted-owner and
+availability-weakening loop fixpoints, exceptional consumption joins
+and escaped/rebound references remain outside scope. Hosted-owner and
 strict freestanding policies remain unchanged. See
 [borrowed switches](cpp-borrow-switch.md) and [verification](verification/terminal-switch.md).
 

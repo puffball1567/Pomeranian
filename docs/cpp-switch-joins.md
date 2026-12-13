@@ -1,8 +1,41 @@
-# Ownership joins in switch bodies
+# Ownership in switch dispatch and case bodies
 
 Switch bodies can transfer scalar Box, flat owning-record and bounded owners,
-then reinitialize their bindings before later use. Subjects and case labels
-must preserve ownership while dispatch selects a body.
+then reinitialize their bindings before later use. A subject expression can
+also consume an owner. Reached case labels can transfer an owner into a call.
+
+## Runtime labels
+
+```ts
+function take(value: Box<int64>): int64 {
+  const moved = value
+  return boxRead(moved)
+}
+
+function choose(key: int64): int64 {
+  let value = box(42)
+  switch (key) {
+    case 0: return boxRead(value)
+    default: return -1
+    case take(value): return 1
+  }
+}
+```
+
+For key 0, the first match skips the call and the box is available. For
+key 42 the call consumes the box and the last case returns 1. For every
+other key the call also consumes the box before control reaches `default`.
+Reading `value` in that default would therefore fail validation.
+
+Pomeranian evaluates runtime labels in source order. C++ requires constant
+case values. For consuming labels, [generated C++](../kir/switch_dispatch_cpp.go)
+keeps comparisons next to the selected bodies so the checker can see when an
+earlier match avoids a move. A native switch provides the break target.
+A middle default connected by fallthrough uses indexed dispatch for the
+remaining cases to avoid duplicating bodies. The [handwritten C++ comparisons](verification/switch-dispatch.md)
+check evaluation order and destruction.
+
+## Reinitialization
 
 ```ts
 function result(): int64 {
@@ -31,7 +64,7 @@ the switch continuation. This includes breaks nested in blocks or conditional
 branches. If any reaching path consumed a binding without reinitializing it,
 reading or consuming that binding after the switch is rejected. An owner moved
 before the switch can become available when every reaching path initializes it.
-Without a default, the no-match path retains the incoming state.
+Without a default, the no-match path retains the state after the last comparison.
 
 A returning or throwing path does not reach the continuation. A continue targets
 an enclosing loop, not the switch continuation. Nested switches collect their
@@ -43,9 +76,11 @@ Existing try/catch restrictions on exceptional outer-owner joins also remain.
 Fallthrough enters a body from either direct dispatch or its predecessor.
 Those two states join before validating the body. A possibly moved owner cannot
 be read there until it has been reinitialized. The preceding case's local
-owners and references have ended. Labels use the incoming dispatch state,
-because they execute before any case body; fallthrough does not evaluate them
-again. The subject is evaluated once, and reached labels retain source order.
+owners and references have ended. A label sees the effects of the subject
+and all earlier unsuccessful comparisons. Fallthrough skips label evaluation.
+When multiple KIR values share a body, each possible match contributes to
+the direct entry state.
+See [condition and switch subject verification](verification/control-ownership.md).
 
 The analysis checks all structural paths rather than assuming that a constant
 condition makes an unsafe branch unreachable. It does not distinguish individual
@@ -57,7 +92,7 @@ Caller consumption is still inferred across direct calls and forwarding helpers.
 Readonly/mutable borrow checks, whole-record Ref freezing, constness and the ban
 on partial field moves apply at every statement. References cannot be rebound or returned; case-local references cannot be
 carried into another case. Borrowed parameters cannot be consumed.
-Native-object, shared-owner and task control values are outside this extension.
+[Hosted task handles](cpp-tasks.md#control-flow) share a future across case exits.
 Strict freestanding restrictions remain in effect.
 
 [Dispatch admission](../kir/borrow_switch.go) and

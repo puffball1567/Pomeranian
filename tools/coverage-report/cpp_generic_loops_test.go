@@ -20,7 +20,7 @@ func TestCPPGenericLoopProgressScope(t *testing.T) {
 		if row.ID != "portable-generics" && row.ID != "for-loops" {
 			continue
 		}
-		if !strings.Contains(row.Scope, "Unconstrained parameters and move-only/shared/task/reference loop backedges remain rejected") || strings.Contains(row.Remaining, "excludes strings") {
+		if !strings.Contains(row.Scope, "Generic loop arguments still exclude unconstrained parameters, move-only owners, shared handles, tasks and references") || strings.Contains(row.Remaining, "excludes strings") {
 			t.Fatal("generic progress loses ownership boundary or retains obsolete string exclusion", row.ID)
 		}
 	}

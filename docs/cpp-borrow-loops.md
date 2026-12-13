@@ -27,8 +27,8 @@ Owners may be observed, mutably borrowed, or reinitialized from independent
 fresh/local values. Bodies may also consume an incoming owner when every
 normal/continue backedge restores its availability. Breaks contribute their
 actual moved state to later uses; returns do not reach that continuation.
-The [loop join contract](cpp-loop-joins.md) explains these rules, zero-iteration
-paths and for-loop header staging. Native while guards remain unconsuming.
+The [loop join contract](cpp-loop-joins.md) explains these rules, the effects
+of a consuming while guard, and for-loop header staging.
 
 Ordinary constness, aliases and live-reference freezing still apply. Caller
 consumption is inferred even when a loop may run zero times. This is a checked
@@ -69,15 +69,15 @@ ordinary absent result; it is not tested by intentionally crashing.
 
 ## Validation and limits
 
-[Borrow-loop validation](../kir/borrow_loops.go) expands value admission while
-checking guard consumption and structural types. The separate loop join
-analysis checks all backedges and break exits. Existing ownership flow still checks body-local moves,
+[Loop value validation](../kir/validate_statements.go) checks structural types.
+The [loop ownership flow](../kir/loop_ownership_flow.go) checks guard effects,
+backedges, break exits and body-local moves,
 reads, constness and reference aliases. Scalar-only loop/copyability helpers
 remain conservative for other generic and collection proofs.
 
 No new source grammar, KIR opcode, runtime borrow flag, reference count or manual
 release is introduced. General availability-weakening loop fixpoints remain pending. Switch-body transfers use the
-separate [switch join analysis](cpp-switch-joins.md). Native-object and task loop values are not added by this expansion. Existing unrelated scalar/copyable
+separate [switch join analysis](cpp-switch-joins.md). See also [native owners](cpp-native-controls.md) and [task handles](cpp-tasks.md#control-flow). Existing unrelated scalar/copyable
 capabilities are unchanged. Hosted owners remain rejected by strict freestanding
 mode; bounded slots do not establish a total heap or execution-time bound.
 See [verification](verification/borrow-loops.md).

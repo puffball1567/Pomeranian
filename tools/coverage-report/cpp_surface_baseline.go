@@ -81,3 +81,25 @@ func cppSurfaceVersion9Baseline() *cppSurfaceBaseline {
 		{Layer: "high-level", Partial: 19},
 	}}
 }
+
+// Version 11 adds local reference and scalar pointer spellings to existing rows.
+func cppSurfaceVersion10Baseline() *cppSurfaceBaseline {
+	return &cppSurfaceBaseline{Version: 10, Total: 56, Fingerprint: "cd59731abb43848332297f598b0f0790a5bdd2d56cf5fac907fbd2d9cd9a62a6", Summary: []cppSurfaceSummary{
+		{Layer: "low-level", Supported: 6, Partial: 27, Unsupported: 4},
+		{Layer: "high-level", Partial: 19},
+	}}
+}
+
+func cppSurfaceVersion11Baseline() *cppSurfaceBaseline {
+	return &cppSurfaceBaseline{Version: 11, Total: 56, Fingerprint: "42af2b2a463b8d8c1ebb603501db6ffc62c19745fbe44d32c91b0fd2f77edd4e", Summary: []cppSurfaceSummary{
+		{Layer: "low-level", Supported: 6, Partial: 29, Unsupported: 2},
+		{Layer: "high-level", Partial: 19},
+	}}
+}
+
+func cppSurfaceVersion12Baseline() *cppSurfaceBaseline {
+	return &cppSurfaceBaseline{Version: 12, Total: 56, Fingerprint: "1e2292d44d8cf69026899c87f74f75a15c8a75d8d96483e68cad60aa57b40ce8", Summary: []cppSurfaceSummary{
+		{Layer: "low-level", Supported: 6, Partial: 30, Unsupported: 1},
+		{Layer: "high-level", Partial: 19},
+	}}
+}

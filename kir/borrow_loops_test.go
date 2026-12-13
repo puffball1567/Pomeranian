@@ -48,8 +48,6 @@ func TestBorrowLoopsTransport(t *testing.T) {
 func TestBorrowLoopsOuterInvariants(t *testing.T) {
 	owner := OwnedScalarType(TypeI64)
 	p := ownedVar("p", owner)
-	scope := map[string]Type{"p": owner}
-	functions := map[string]Function{"take": {Parameters: []Value{{Name: "owner", Type: owner, Ownership: OwnershipConsume}}}}
 	zero := Expression{Op: "constant", Type: TypeI64, Value: "0"}
 	consume := ownedDiscard(ownedCall("take", TypeVoid, p))
 	for _, body := range [][]Statement{
@@ -62,18 +60,14 @@ func TestBorrowLoopsOuterInvariants(t *testing.T) {
 		{ownedReturn(p)},
 	} {
 		loop := Statement{Op: "while", Condition: ptrExpression(effectBool(false)), Body: body}
-		if err := validateBorrowLoop(Function{}, loop, scope, functions); err != nil {
+		if err := validateLoopValues(Function{}, loop, borrowedControlValueType); err != nil {
 			t.Fatal("body transfers must use the backedge analysis", err)
 		}
-	}
-	guard := ownedCall("take", TypeBool, p)
-	if err := validateBorrowLoop(Function{}, Statement{Op: "while", Condition: &guard}, scope, functions); err == nil {
-		t.Fatal("guard consumed outer owner")
 	}
 	// Fresh/local replacements are admitted; flow checks every continuing path.
 	local := ownedVar("local", owner)
 	loop := Statement{Op: "while", Condition: ptrExpression(effectBool(false)), Body: []Statement{ownedDeclare("local", ownedNew(zero)), ownedAssign("p", local), {Op: "continue"}}}
-	if err := validateBorrowLoop(Function{}, loop, scope, functions); err != nil {
+	if err := validateLoopValues(Function{}, loop, borrowedControlValueType); err != nil {
 		t.Fatal("iteration-local transfer rejected", err)
 	}
 }
@@ -100,7 +94,7 @@ func TestBorrowLoopsReferencesAndMoves(t *testing.T) {
 
 func TestBorrowLoopsKeepOtherCapabilitiesClosed(t *testing.T) {
 	f := Function{}
-	for _, typ := range []Type{TaskType(TypeI64)} {
+	for _, typ := range []Type{TaskType(TypeString), TaskType(TaskType(TypeI64))} {
 		if borrowedControlValueType(f, typ) {
 			t.Fatal("unmodeled loop capability admitted", typ)
 		}

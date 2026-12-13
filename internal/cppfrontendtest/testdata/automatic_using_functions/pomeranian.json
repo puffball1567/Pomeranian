@@ -1,0 +1,9 @@
+{
+  "version": 1,
+  "entry": "main.pome",
+  "includeDirs": ["."],
+  "cppHeaders": [
+    {"name": "engine", "header": "provider.hpp", "namespace": "engine", "trustReason": "Reviewed native enum API."},
+    {"name": "service", "header": "api.hpp", "namespace": "service", "trustReason": "Reviewed C++ functions."}
+  ]
+}

@@ -8,17 +8,50 @@ import (
 
 func (x discoveryIndex) indexClass(n discoveryNode, scope, visibility string, depth int, nodes *int) error {
 	owner := discoveryQualified(scope, n.Name)
-	x.classes[owner] = discoveryClass{access: visibility}
+	class := discoveryClass{access: visibility, bases: n.Bases, names: make(map[string]bool)}
+	// The class's copy assignment operator hides base assignment operators
+	// even when Clang has not materialized its implicit declaration.
+	class.names["operator="] = true
+	if n.Definition != nil {
+		class.needsImplicitDefault = n.Definition.DefaultConstructor.NeedsImplicit
+	}
 	access := "private"
 	if n.Tag == "struct" {
 		access = "public"
 	}
+	var activeUsing *discoveryClassUsing
 	for _, member := range n.Inner {
 		*nodes = *nodes + 1
 		if *nodes > 250000 || depth+1 > 256 {
 			return fmt.Errorf("Clang declaration inventory exceeds limits")
 		}
+		if member.Name != "" && (!member.Implicit || member.Kind == "IndirectFieldDecl" || member.Kind == "CXXRecordDecl") {
+			class.names[discoveryShortName(member.Name)] = true
+		}
+		if member.Kind != "UsingShadowDecl" && member.Kind != "ConstructorUsingShadowDecl" {
+			activeUsing = nil
+		}
 		switch member.Kind {
+		case "UsingDecl":
+			base, name, qualified := discoveryMemberParts(member.Name)
+			if !qualified || !validDiscoveryTypeName(name) && !kir.NativeOperatorName(name) && !strings.HasPrefix(name, "operator ") {
+				continue
+			}
+			class.names[name] = true
+			if class.usings == nil {
+				class.usings = make(map[string][]discoveryClassUsing)
+			}
+			usings := append(class.usings[name], discoveryClassUsing{base: base, access: discoveryMemberAccess(visibility, access)})
+			class.usings[name] = usings
+			activeUsing = &usings[len(usings)-1]
+		case "UsingShadowDecl":
+			if activeUsing != nil && member.Target != nil {
+				activeUsing.targets = append(activeUsing.targets, *member.Target)
+			}
+		case "ConstructorUsingShadowDecl":
+			if activeUsing != nil && member.Target != nil {
+				activeUsing.constructors = append(activeUsing.constructors, *member.Target)
+			}
 		case "AccessSpecDecl":
 			access = member.Access
 		case "TypedefDecl", "TypeAliasDecl":
@@ -34,14 +67,32 @@ func (x discoveryIndex) indexClass(n discoveryNode, scope, visibility string, de
 			if err := x.indexEnum(member, owner, discoveryMemberAccess(visibility, access), depth+1, nodes); err != nil {
 				return err
 			}
+			if member.EnumTag == "" {
+				for _, constant := range member.Inner {
+					if constant.Kind == "EnumConstantDecl" {
+						class.names[constant.Name] = true
+					}
+				}
+			}
 		case "CXXConstructorDecl", "CXXMethodDecl", "CXXConversionDecl", "FunctionTemplateDecl":
-			if member.Implicit {
+			candidate := discoveryFunction{node: member, scope: owner, owner: owner, access: discoveryMemberAccess(visibility, access), template: member.Kind == "FunctionTemplateDecl"}
+			// Using shadows can refer to implicit assignment declarations.
+			// Retain them for lookup so a re-export can match the full AST.
+			if member.Implicit && (member.Kind != "CXXMethodDecl" || member.Name != "operator=") {
+				if member.Kind == "CXXConstructorDecl" && member.Name == n.Name {
+					class.implicitConstructors = append(class.implicitConstructors, candidate)
+				}
 				continue
 			}
 			key := discoveryQualified(owner, member.Name)
-			x.functions[key] = append(x.functions[key], discoveryFunction{node: member, scope: owner, owner: owner, access: discoveryMemberAccess(visibility, access), template: member.Kind == "FunctionTemplateDecl"})
+			x.functions[key] = append(x.functions[key], candidate)
+			if member.Kind == "CXXConversionDecl" {
+				class.names[member.Name] = true
+				class.conversions = append(class.conversions, candidate)
+			}
 		}
 	}
+	x.classes[owner] = class
 	return nil
 }
 
@@ -67,7 +118,7 @@ func (x discoveryIndex) specialMemberConstructor(c discoveryFunction) bool {
 	t = strings.TrimSpace(strings.TrimRight(strings.TrimSpace(t), "&"))
 	t = strings.TrimSpace(strings.TrimPrefix(t, "const "))
 	t, err := x.canonical(t, c.scope)
-	return err == nil && strings.TrimPrefix(t, "::") == c.owner
+	return err == nil && strings.TrimPrefix(t, "::") == c.scope
 }
 
 func (x discoveryIndex) objectDefinition(p DiscoveryPlan, s DiscoverySelection, c discoveryFunction, types map[string]kir.Type) (definition, error) {
@@ -77,17 +128,25 @@ func (x discoveryIndex) objectDefinition(p DiscoveryPlan, s DiscoverySelection, 
 	if c.node.Variadic {
 		return definition{}, fmt.Errorf("variadic native members are unsupported")
 	}
-	// Both method kinds preserve an exact member pointer in the emitted adapter.
-	verifyComputed := x.verifyComputedNoexcept && (c.node.Kind == "CXXMethodDecl" || c.node.Kind == "CXXConversionDecl")
+	// Live discovery checks the exact member pointer or the actual
+	// construction expression in the emitted adapter.
+	verifyComputed := x.verifyComputedNoexcept && (isDiscoveryMethod(c.node) || c.node.Kind == "CXXConstructorDecl")
 	result, noThrow, readonly, qualifier, err := discoveryMemberType(c.node.Type.Qual, verifyComputed)
 	if err != nil {
 		return definition{}, err
 	}
-	if !noThrow {
+	// Clang may leave a defaulted exception specification unresolved in
+	// the dump. Live discovery checks the actual value initialization via
+	// the generated adapter's nothrow construction trait.
+	deferredDefault := x.verifyComputedNoexcept && c.node.Kind == "CXXConstructorDecl" &&
+		c.node.Defaulted == "default" && c.node.Type.Qual == "void ()" &&
+		!hasDiscoveryConstructorParameters(c.node)
+	if !noThrow && !deferredDefault {
 		return definition{}, fmt.Errorf("native object operation requires noexcept")
 	}
 	f := definition{Name: s.Name, Parameters: []kir.Value{}, Contract: discoveryContract(p, s)}
 	f.Contract.ReceiverQualifier = qualifier
+	f.Contract.DeclaringClass = c.declaringClass
 	if f.Contract.Effects != "stateful" {
 		return f, fmt.Errorf("native object operations require stateful contracts")
 	}

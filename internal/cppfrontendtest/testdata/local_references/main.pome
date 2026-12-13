@@ -1,0 +1,41 @@
+function Update(input: int64): int64 {
+    let refValue: CppRef<int64> = input;
+    const before = refValue;
+    const view: CppRef<int64> = input;
+    refValue += 2;
+    let other: CppRef<int64> = refValue;
+    other *= 2;
+    return before + view;
+}
+
+function Evaluate(x: int64, bits: uint64): int64 {
+    let value = x;
+    const view: CppRef<int64> = value;
+    let changed: CppRRef<int64> = move(value);
+    changed += 5;
+    const snapshot = view;
+    for (let i = 0; i < 3; i++) {
+        let edit: CppRef<int64> = value;
+        if (i == 1) { edit--; continue; }
+        edit += i;
+    }
+    {
+        let value = snapshot;
+        let edit: CppRef<int64> = value;
+        edit += 3;
+        changed += edit;
+    }
+    let mask = bits;
+    let refMask: CppRef<uint64> = mask;
+    refMask ^= 1;
+    let flag = false;
+    let refFlag: CppRef<boolean> = flag;
+    refFlag = view > 0;
+    let scalar = bitCast<float64>(bits);
+    const observed: CppRef<float64> = scalar;
+    scalar = -scalar;
+    return Update(view) + snapshot * 17 + value + int64(mask & 3)
+        + (flag ? 1000 : 0) + (signBit(observed) ? 10000 : 0);
+}
+
+function result(): int64 { return Update(12); }

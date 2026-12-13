@@ -1,0 +1,10 @@
+import * as console from "std/console";
+import cpp { initial, next, Observe } from "operations";
+
+function result(): int64 {
+  const first = initial();
+  const current = next(Observe(first));
+  console.log(enumValue(first));
+  console.log(enumValue(current));
+  return int64(enumValue(Observe(current)));
+}

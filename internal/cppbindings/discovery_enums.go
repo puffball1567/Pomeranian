@@ -3,6 +3,7 @@ package cppbindings
 import (
 	"fmt"
 	"go-to-nim/kir"
+	"slices"
 	"strings"
 )
 
@@ -19,6 +20,12 @@ func (x discoveryIndex) indexEnum(n discoveryNode, scope, access string, depth i
 		return fmt.Errorf("Clang declaration inventory exceeds limits")
 	}
 	name := discoveryQualified(scope, n.Name)
+	if identity := discoveryEnumIdentity(n); identity != "" && identity != name &&
+		identity != discoveryQualified(x.enumPublicScope(scope), n.Name) {
+		// A filtered query can return a same-named nested namespace as
+		// a separate tree. Its enum members still carry the real scope.
+		return nil
+	}
 	old, exists := x.enums[name]
 	if exists && (discoveryScopedEnum(old.node) != discoveryScopedEnum(n) || discoveryEnumBase(old.node) != discoveryEnumBase(n) || old.access != access) {
 		return fmt.Errorf("conflicting enum declarations: %s", name)
@@ -34,6 +41,18 @@ func (x discoveryIndex) indexEnum(n discoveryNode, scope, access string, depth i
 		}
 	}
 	return nil
+}
+
+func (x discoveryIndex) enumPublicScope(scope string) string {
+	var lexical, public string
+	for _, part := range strings.Split(scope, "::") {
+		next := discoveryQualified(lexical, part)
+		if !slices.Contains(x.inlineChildren[lexical], next) {
+			public = discoveryQualified(public, part)
+		}
+		lexical = next
+	}
+	return public
 }
 
 func (x discoveryIndex) enumValueType(header, symbol string, e discoveryEnum, types map[string]kir.Type) (kir.Type, error) {

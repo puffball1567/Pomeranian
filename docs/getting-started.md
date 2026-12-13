@@ -1,38 +1,41 @@
 # Getting started with Pomeranian
 
 The commands below build Pomeranian from the current checkout. The
-[v0.1 release scope](release-v0.1.md) lists the supported platform and features.
+[v0.2 release scope](release-v0.2.md) lists the supported platform and features.
 
 ## Requirements
 
 The documented verification environment is **Linux x86_64**, Go **1.26.10**,
-Clang **14.0.0** with C++20/libstdc++, and a current **Koichiro release build**.
+Clang **14.0.0** with C++20/libstdc++, and **Koichiro v0.4.3** in release mode.
 Other host/toolchain combinations are not part of this first verified release
 profile. Nim is needed only when building Koichiro separately, not to generate or
 compile Pomeranian programs.
 
-To build the verified Koichiro v0.4.0 release from source, check out commit
-`1627c20e5f5ddb8f74ed98d92f28961e4f98f739`, install its prerequisites, and
+To build Koichiro v0.4.3 from source, check out tag `v0.4.3` at commit
+`c33e39689b158f3da297089602152d4f5363e67d`, install its prerequisites, and
 run `nimble build -d:release` from the Koichiro checkout. Put the resulting
 `koichiro` on PATH or pass its path during setup below. See the
-[verification record](verification/koichiro-v0.4.0.md) for the binary identity
-and test results.
+[release verification record](verification/koichiro-v0.4.3.md) for the binary
+identity, tested features and known limitation. The development baseline is
+v0.4.3. The [older 0.4.2 record](verification/control-ownership.md#checker-and-toolchain)
+is retained for historical comparisons. The compiler stops on findings,
+including the known [loop reassignment false positive](verification/koichiro-class-loop.md).
 
 [Go installation instructions](https://go.dev/doc/install) cover installing
 the Go toolchain used for this build.
 
 ## Build the compiler bundle
 
-If you are upgrading an existing installation, use the
-[Koichiro migration guide](koichiro-migration.md) to build a fresh bundle,
-update the project and regenerate saved KIR.
+Follow the [v0.2.0 upgrade instructions](release-v0.2.md#upgrading-from-v012)
+to build a fresh bundle and regenerate saved KIR. Projects older than
+v0.1.2 also need the [Koichiro migration guide](koichiro-migration.md).
 
 With `go`, `clang++` and `koichiro` on PATH, run the following from the
-root of the v0.1.2 source checkout. Omit `-ldflags` for a development build.
+root of the v0.2.0 source checkout. Omit `-ldflags` for a development build.
 
 ```sh
 GOTOOLCHAIN=local go run -buildvcs=false \
-  -ldflags=-X=go-to-nim/internal/buildinfo.Version=0.1.2 \
+  -ldflags=-X=go-to-nim/internal/buildinfo.Version=0.2.0 \
   ./tools/pomeranian-bootstrap
 build/pomeranian/pomec doctor
 ```
@@ -48,6 +51,30 @@ The output directory must be new; an existing bundle is not overwritten.
 Choose another `-out` path for another build. Failed builds clean their staging
 and scratch files and publish no incomplete bundle. No generated native code
 is compiled by the positive controls.
+
+### Select a fixed Koichiro release
+
+If a sibling Koichiro checkout is also used for active development, keep a
+separate copy of the release executable. From the Pomeranian root, first
+confirm that the sibling binary reports `koichiro 0.4.3`. Use fresh paths
+for the installation.
+
+```sh
+../koichiro/koichiro --version
+install -D -m 755 ../koichiro/koichiro build/koichiro-v0.4.3/koichiro
+GOTOOLCHAIN=local go run -buildvcs=false ./tools/pomeranian-bootstrap \
+  -koichiro build/koichiro-v0.4.3/koichiro -out build/pomeranian-koichiro
+env -u KIR_KOICHIRO build/pomeranian-koichiro/pomec doctor
+env -u KIR_KOICHIRO build/pomeranian-koichiro/pomec run examples/quickstart/main.pome
+```
+
+`doctor` should show Koichiro 0.4.3 at the versioned path. The quickstart
+prints `42`. The installed compiler reads `pomeranian-tools.json` beside
+the executable. The KIR and frontend test suites locate the versioned
+executable automatically and check its reported version. Ordinary use of
+this installation requires no checker flag or environment variable.
+
+### Bundle contents
 
 The bundle contains:
 
@@ -160,7 +187,7 @@ must also be supplied to the final compiler. Discovery parses declarations; it
 does not prove a library's lifetime promises or automatically bind every header.
 Use the explicit [verified import profile](cpp-verified-imports.md) where it
 applies. Full arbitrary C++ discovery and general source pointer/manual blocks
-remain outside v0.1's implemented scope.
+remain outside v0.2's implemented scope.
 
 ## Diagnostics and help
 

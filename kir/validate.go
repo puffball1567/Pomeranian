@@ -416,6 +416,9 @@ func Validate(module Module) error {
 		if err != nil {
 			return err
 		}
+		if err := validateCPPAliasEffects(function, functions); err != nil {
+			return err
+		}
 		if err := validateAtomicContracts(function, functions); err != nil {
 			return err
 		}

@@ -2,6 +2,84 @@
 
 ## Unreleased
 
+## 0.2.0
+
+- Declare initialized conditions in `if`, `switch`, `while` and `for`.
+  Numeric conditions in branches and loops compare with zero in their
+  original type. See [decision declarations](docs/cpp-compiler-migration.md#condition-declarations).
+- Track consuming calls in `while` conditions, `switch` subjects and
+  runtime `case` labels, including skipped comparisons and fallthrough.
+  See [ownership in control flow](docs/verification/control-ownership.md).
+- Keep hosted task handles across loops and switch cases while preserving
+  other handles to the same result. See [task controls](docs/verification/control-values.md).
+- Use [single inheritance](docs/cpp-class-inheritance.md) with scalar fields,
+  local `CppRef<Base>` views and checked `override` methods. Derived cleanup
+  runs before base cleanup on scope exit and handled unwinding.
+- Use Koichiro v0.4.3 as the development baseline. The frontend and KIR
+  test suites automatically use the [versioned installation](docs/getting-started.md#select-a-fixed-koichiro-release).
+- Check Koichiro v0.4.3 native move contracts and include the suppressed
+  finding code, function and line when a checker override blocks compilation.
+  See [verification and known limitations](docs/verification/koichiro-v0.4.3.md).
+- Declare a [scoped destructor](docs/cpp-class-destructors.md) on a local
+  scalar-field class. Cleanup observes the final field values on scope exit.
+- Bind local scalar references with `CppRef<T>` and `CppRRef<T>`, and access
+  a single scalar through a fixed `CppPtr<T>` with `p[0]`. These declarations
+  require Koichiro reference checks. See [syntax and limits](docs/cpp-local-aliases.md).
+- Import scoped C++ enum types by name from project-registered headers.
+  Clang resolves the C++ type and underlying integer representation.
+  Automatic by-value function imports can also use these enum types.
+- Use discovered C++ enumerators as typed values with `Mode.Ready`, including
+  through source aliases, module constants and native compile-time assertions.
+- Import scoped C++ enums that a header re-exports through namespace `using`
+  declarations, preserving the original enum type and enumerators.
+- Share a scoped enum across automatically imported headers when Clang
+  observes the same definition and enum values in each header.
+- Share scoped enum types between a forward-only header and a separate
+  defining header when Clang resolves a common declaration.
+- Import scoped enum aliases created by C++ `using` or `typedef` and
+  re-exported by a namespace `using` declaration.
+- Discover unambiguous free functions re-exported by C++ namespace `using`
+  declarations, retaining the usual signature and `noexcept` checks.
+- Select an exact signature from a C++ overload set exposed by namespace
+  `using`, including sets with both direct and re-exported declarations.
+- Resolve C++ free functions and scoped enum types through namespace aliases
+  in header registrations and explicit discovery plans.
+- Select native constructors, methods, static factories and nested enumerators
+  through C++ namespace aliases in discovery plans while preserving the
+  original owner type and access rules.
+- Register reviewed C++ import selections directly in `pomeranian.json`.
+  Requested selections use the discovery plan's signatures and per-operation
+  contracts during ordinary `pomec` commands.
+- Discover public methods inherited through C++ base classes, including
+  multiple bases with a unique declaring class and virtual diamonds.
+  Calls preserve the declaring class's exact member-pointer type
+  and the derived owner's borrowing and consumption.
+- Discover ordinary methods exposed by class `using Base::method`
+  declarations. Clang's visible overloads combine with the methods declared
+  directly on the selected class.
+- Discover parameterized constructors inherited through `using Base::Base`.
+  The generated wrapper constructs and owns the complete derived object.
+- Discover implicit default constructors with explicit zero-argument
+  signatures and public `= default` constructors with compiler-checked
+  exception specifications.
+- Verify computed `noexcept` on ordinary and inherited constructors using
+  the generated wrapper's actual construction expression.
+- Discover inherited C++ member operators and class `using` re-exports
+  with exact receiver and argument signatures.
+- Discover public scoped C++ enums inherited by derived classes, including
+  class aliases, class `using` selections and signatures using the derived name.
+- Discover enum signatures of unambiguous re-exported C++ functions from
+  their native function type, including direct imports without a separate
+  type or enumerator selection.
+- Select re-exported C++ enum overloads by exact type and passing modes,
+  preserving the chosen declaration's nonthrowing contract.
+- Discover inherited scalar conversion operators, including public re-exports
+  through class `using` declarations and exact borrowing or consuming
+  receiver overloads.
+- Use scoped C++ enums in native struct fields, fixed array members, local
+  native unions and type-based alignment requests. The compiler preserves
+  each enum's identity and checks array bounds and active union members.
+
 ## 0.1.2
 
 - Adopt Koichiro v0.4.0. Rename the checker options, environment variable,

@@ -49,7 +49,7 @@ func collectCPPSurface(root string) (cppSurfaceReport, error) {
 		parents[row.ID] = row
 	}
 	report := cppSurfaceReport{Version: cppSurfaceCatalogVersion,
-		PreviousCatalog: cppSurfaceVersion9Baseline(),
+		PreviousCatalog: cppSurfaceVersion12Baseline(),
 		SourcePlan:      sourcePlanSummary(sourceRows),
 		Metric:          "selected C++/Pomeranian surface correspondence, not language completeness or effort",
 		Excluded:        []string{"JavaScript dynamic coercion/prototypes/eval", "ECMAScript/TypeScript specification compatibility", "Node.js/npm package or event-loop compatibility"},
@@ -57,7 +57,7 @@ func collectCPPSurface(root string) (cppSurfaceReport, error) {
 	}
 	for _, spec := range cppSurfaceSpecs() {
 		row := cppSurfaceRow{ID: spec.ID, Layer: spec.Layer, CPP: spec.CPP, Source: spec.Source, Acceptance: spec.Acceptance, Parent: spec.Parent, Status: syntaxUnsupported, CurrentScope: "Not implemented in the independent source frontend.", Remaining: spec.Remaining}
-		if !spec.Pending {
+		if !spec.Independent {
 			parent, ok := parents[spec.Parent]
 			if !ok {
 				return report, fmt.Errorf("unknown surface parent: %s", spec.Parent)
@@ -70,22 +70,45 @@ func collectCPPSurface(root string) (cppSurfaceReport, error) {
 			row.Implementation = []string{"frontend/cpp/floating_classification.cpp", "kir/floating_classification.go"}
 			row.Evidence = floatingClassificationSourceEvidence()
 		}
+		connectLocalAliasSurface(&row)
+		if row.ID == "inheritance" {
+			row.Status, row.CurrentScope = syntaxPartial, classInheritanceScope
+			row.Implementation, row.Evidence = classInheritanceEvidence()
+		}
+		if row.ID == "destructors" {
+			row.Status = syntaxPartial
+			row.CurrentScope = "Local scalar-field classes with a nonthrowing destructor. A guard observes the final fields and runs once on normal exit, return, loop jumps and handled unwinding."
+			row.Implementation = []string{"frontend/cpp/classes.cpp", "frontend/cpp/class_destructors.cpp", "frontend/cpp/lower.cpp", "kir/deferred_calls.go", "kir/deferred_calls_emit.go"}
+			row.Evidence = []backendEvidence{
+				{"internal/cppfrontendtest/class_destructors_test.go", "TestCPPFrontendClassDestructors"},
+				{"internal/cppfrontendtest/class_destructors_test.go", "TestCPPFrontendClassDestructorRejections"},
+			}
+		}
 		row.Evidence = cppSurfaceEvidence(row.ID, row.Evidence)
 		if row.ID == "enums" {
 			row.Status = syntaxPartial
 			row.CurrentScope = cppNativeEnumScope
 			row.Implementation = []string{"frontend/cpp/native_enums.cpp", "frontend/cpp/source_type_exports.cpp", "kir/native_enums.go", "kir/native_objects.go", "kir/function_value.go", "kir/switch_validate.go", "frontend/cpp/dynamic_array_elements.cpp", "kir/dynamic_array_elements.go", "frontend/cpp/value_ordering.cpp", "kir/value_ordering.go", "kir/ordered_constraint.go", "frontend/cpp/map_types.cpp", "kir/map_key.go", "kir/map_emit.go", "internal/cppbindings/prelude.go", "internal/cppbindings/discovery_enums.go", "internal/cppbindings/discovery_classes.go"}
+			row.Implementation = append(row.Implementation, "internal/cppbindings/automatic_enums.go", "internal/cppbindings/discovery_using_enums.go", "internal/cppbindings/discovery_using_enum_aliases.go", "internal/cppbindings/automatic_enum_identity.go", "frontend/cpp/source_imports.cpp", "kir/native_enum_members.go")
+			row.Implementation = append(row.Implementation, "internal/cppbindings/discovery_class_signature_types.go")
+			row.Implementation = append(row.Implementation, "internal/cppbindings/discovery_using_enum_signatures.go")
+			row.Implementation = append(row.Implementation, "internal/cppbindings/discovery_using_enum_overloads.go")
 			row.Evidence = cppNativeEnumEvidence()
 			row.Remaining = "Source enum declarations, unscoped enum semantics, arbitrary enum/header discovery, native comparison overload contracts, retained enum references and public enum ABI."
 		}
 		if row.ID == "header-discovery" {
 			row.Status = syntaxPartial
-			row.CurrentScope = cppHeaderDiscoveryScope + cppClassDiscoveryScope + cppNativeScalarScope + cppEnumDiscoveryScope + cppEnumOperationsScope + cppNativeOwnerResultsScope + cppNativeObjectArgumentsScope + cppNativeConsumingArgumentsScope + cppNativeNestedClassesScope + cppNativeOperatorsScope + cppNativeFreeOperatorsScope
+			row.CurrentScope = cppHeaderDiscoveryScope + cppClassDiscoveryScope + cppNativeScalarScope + cppEnumDiscoveryScope + cppEnumOperationsScope + cppNativeOwnerResultsScope + cppNativeObjectArgumentsScope + cppNativeConsumingArgumentsScope + cppNativeNestedClassesScope + cppNativeOperatorsScope + cppNativeFreeOperatorsScope + cppReviewedProjectScope
 			row.Implementation = []string{"internal/cppbindings/discovery_clang.go", "internal/cppbindings/discovery_ast.go", "internal/cppbindings/discovery_classes.go", "internal/cppbindings/discovery_queries.go", "internal/cppbindings/discovery_types.go", "internal/cppbindings/discovery_generate.go", "tools/pomeranian-bindings/main.go"}
 			row.Evidence = cppHeaderDiscoveryEvidence()
 			row.Evidence = append(row.Evidence, cppClassDiscoveryEvidence()...)
 			row.Evidence = append(row.Evidence, cppNativeScalarEvidence()...)
 			row.Implementation = append(row.Implementation, "internal/cppbindings/discovery_enums.go")
+			row.Implementation = append(row.Implementation, "internal/cppbindings/discovery_namespace_classes.go")
+			row.Implementation = append(row.Implementation, "internal/cppbindings/discovery_inheritance.go", "kir/native_object_emit.go")
+			row.Implementation = append(row.Implementation, "internal/cppbindings/discovery_class_using.go")
+			row.Implementation = append(row.Implementation, "internal/cppbindings/discovery_class_using_base.go")
+			row.Implementation = append(row.Implementation, "internal/cppbindings/discovery_inherited_constructors.go")
 			row.Evidence = append(row.Evidence, cppEnumDiscoveryEvidence()...)
 			row.Evidence = append(row.Evidence, cppEnumOperationsEvidence()...)
 			row.Evidence = append(row.Evidence, cppNativeOwnerResultsEvidence()...)
@@ -95,8 +118,10 @@ func collectCPPSurface(root string) (cppSurfaceReport, error) {
 			row.Evidence = append(row.Evidence, cppNativeOperatorsEvidence()...)
 			row.Evidence = append(row.Evidence, cppNativeFreeOperatorsEvidence()...)
 			row.CurrentScope += " Project-registered headers also resolve requested scalar free functions automatically during a normal build."
+			row.CurrentScope += cppUsingFunctionScope + cppNamespaceAliasScope
+			row.CurrentScope += cppAutomaticEnumScope
 			row.CurrentScope += " Public enclosing namespace spellings resolve free functions and typedefs under inline C++ namespaces, with direct and inline overloads considered together."
-			row.CurrentScope += " Live Clang discovery verifies computed noexcept for supported instance, free and static calls, including scalar conversion operators, native owners and reference copies. The generated adapters check that making the pointer nonthrowing preserves the selected declaration."
+			row.CurrentScope += " Live Clang discovery verifies computed noexcept for supported instance, free and static calls, including scalar conversion operators, native owners and reference copies. The generated adapters check that making the pointer nonthrowing preserves the selected declaration. Ordinary and inherited constructors check nonthrowing construction of the complete owner with the wrapper's actual argument categories."
 			row.Implementation = append(row.Implementation, "internal/cppbindings/automatic.go", "internal/cppbindings/discovery_inline_namespaces.go", "internal/cppbindings/discovery_noexcept.go", "internal/sourcecompiler/automatic_imports.go", "frontend/cpp/source_imports.cpp")
 			row.Implementation = append(row.Implementation, "internal/cppbindings/discovery_scalar_conversions.go", "kir/native_noexcept.go")
 			row.Evidence = append([]backendEvidence{
@@ -107,10 +132,14 @@ func collectCPPSurface(root string) (cppSurfaceReport, error) {
 				{"internal/cppfrontendtest/automatic_inline_imports_test.go", "TestCPPFrontendAutomaticInlineImports"},
 			}, row.Evidence...)
 			row.Evidence = append(row.Evidence, backendEvidence{"internal/cppfrontendtest/automatic_imports_test.go", "TestCPPFrontendAutomaticScalarImports"})
+			row.Evidence = append(row.Evidence, cppAutomaticEnumEvidence()...)
+			row.Evidence = append(cppUsingFunctionEvidence(), row.Evidence...)
+			row.Implementation = append(row.Implementation, "internal/cppbindings/automatic_enums.go", "internal/cppbindings/discovery_using_enums.go", "internal/cppbindings/discovery_using_enum_aliases.go", "internal/cppbindings/automatic_enum_identity.go")
+			row.Implementation = append(row.Implementation, "internal/cppbindings/discovery_using_functions.go", "internal/cppbindings/discovery_using_function_ast.go")
 			row.Implementation = append(row.Implementation, "kir/native_free_operators.go")
 			row.Implementation = append(row.Implementation, "internal/cppbindings/discovery_operators.go", "kir/native_operator_names.go")
 			row.Implementation = append(row.Implementation, "internal/cppbindings/discovery_owner_results.go", "internal/cppbindings/discovery_object_arguments.go", "internal/cppbindings/discovery_aliases.go", "internal/cppbindings/discovery_member_lookup.go")
-			row.Remaining = "General headers, class layouts/inheritance/templates, pointers, computed exception specifications on constructors, mixed-linkage headers and reusable verified ownership/effect metadata."
+			row.Remaining = "General headers, class layouts/inheritance/templates, pointers, mixed-linkage headers and reusable verified ownership/effect metadata."
 		}
 		if row.ID == "operator-overloads" {
 			row.Status = syntaxPartial
@@ -157,6 +186,8 @@ func collectCPPSurface(root string) (cppSurfaceReport, error) {
 			row.CurrentScope += " Standalone fixed arrays and fixed array fields in value records also support constant-index offset paths. The target verifies contiguous storage without container padding before calculating strides."
 			row.CurrentScope += " Native struct, union and field alignas accept numeric constant expressions or direct alignOf queries for scalars, native aggregates and supported fixed arrays. The target checks alignment, including imported type providers and layout dependencies between structs and unions."
 			row.CurrentScope += " Repeated alignas clauses combine numeric and type requests, select the strongest nonzero alignment and validate each clause."
+			row.CurrentScope += " Hosted alignment requests can refer to scoped native enum types, arrays of those enums and transitive native aggregate alignment providers."
+			row.Evidence = append(row.Evidence, backendEvidence{"internal/cppfrontendtest/native_enum_aggregates_test.go", "TestCPPFrontendNativeEnumAlignmentDependency"})
 			row.CurrentScope += " Native bitCast reinterprets padding-free integer structs, fixed-width integers and fixed integer arrays of equal native size. This includes multidimensional arrays, arrays of native structs and casts between different shapes. The target compiler checks size and representation in hosted and Linux x86_64 freestanding builds."
 			row.Remaining = "Foreign and packed layouts, other aggregate representations, pointer bit casts and broader cross-target evidence."
 			row.CurrentScope += " The Linux x86_64 freestanding profile admits these layout queries for native integer and boolean aggregates within the configured array and record limits."
@@ -190,6 +221,8 @@ func collectCPPSurface(root string) (cppSurfaceReport, error) {
 			row.CurrentScope += " Hosted standalone fixed arrays of native structs are std::array values with checked indexed writes, length and direct by-value parameters and results. Source modules can share the fixed array alias."
 			row.CurrentScope += " Freestanding standalone arrays of plain integer and boolean structs use the same value shape, bounded by array slots and expanded field units. Their checked indexes require no exception runtime on the audited target."
 			row.CurrentScope += " Native structs preserve explicit type and member alignment across source-module type imports, local copies and internal signatures."
+			row.CurrentScope += " Hosted fields and inline fixed arrays can store scoped native enum values with the exact declared C++ type."
+			row.Evidence = append(row.Evidence, backendEvidence{"internal/cppfrontendtest/native_enum_aggregates_test.go", "TestCPPFrontendNativeEnumAggregates"})
 			row.Remaining = "Foreign and packed layouts, union or owning members, and reference and external ABI signatures for native structs."
 			row.Implementation = append(row.Implementation, "frontend/cpp/native_structs.cpp", "frontend/cpp/source_type_exports.cpp", "kir/native_structs.go", "kir/native_struct_flow.go", "kir/native_aggregates_emit.go", "kir/native_struct_arrays.go")
 			row.Implementation = append(row.Implementation, "internal/sourcecompiler/freestanding_native_structs.go", "kir/freestanding_aggregate_memory.go", "internal/nativebuild/build.go")
@@ -245,9 +278,11 @@ func collectCPPSurface(root string) (cppSurfaceReport, error) {
 			row.CurrentScope += " Hosted source throws and throwing calls transfer their active-member facts to catch handlers. Normal and handled continuations are joined, including nested rethrows."
 			row.CurrentScope += " Loop-header facts converge across initial entry, normal backedges and continues. Condition-false and explicit break exits join independently."
 			row.CurrentScope += " Direct numeric member compound assignments and statement increments and decrements reuse scalar operators and require a proven active member. Boolean logical updates short-circuit."
+			row.CurrentScope += " Local hosted unions also support members of scoped native enum types, including nominal assignment, zero value initialization and active-member copies."
 			row.Remaining = "Foreign C++ union imports, public union ABI, nontrivial members, predicate-dependent active-member proofs and user-defined destruction."
 			row.Implementation = []string{"frontend/cpp/native_unions.cpp", "kir/native_unions.go", "kir/native_union_flow.go", "kir/native_union_switch.go", "kir/native_union_exceptions.go", "kir/native_union_loops.go", "kir/native_union_copy.go", "kir/native_aggregates_emit.go"}
 			row.Evidence = []backendEvidence{
+				{"internal/cppfrontendtest/native_enum_aggregates_test.go", "TestCPPFrontendNativeEnumAggregateRejections"},
 				{"internal/cppfrontendtest/native_union_updates_test.go", "TestCPPFrontendNativeUnionUpdates"},
 				{"internal/cppfrontendtest/native_union_updates_test.go", "TestCPPFrontendNativeUnionUpdateRejections"},
 				{"internal/cppfrontendtest/native_union_loops_test.go", "TestCPPFrontendNativeUnionLoopJoins"},
@@ -266,6 +301,19 @@ func collectCPPSurface(root string) (cppSurfaceReport, error) {
 				{"internal/cppfrontendtest/native_union_alignment_test.go", "TestCPPFrontendNativeUnionAlignmentRejections"},
 				{"internal/cppfrontendtest/native_union_members_test.go", "TestCPPFrontendNativeUnionMembers"},
 			}
+		}
+		switch row.ID {
+		case "if-else":
+			row.Remaining = "General owner/alias joins and contextual conversions for pointers and class values."
+		case "loops":
+			row.Remaining = "Path-dependent ownership weakening across iterations, pointer and class conditions, native iterators and non-loop labels."
+			row.Implementation = append(row.Implementation, "kir/loop_ownership_flow.go", "kir/validate_statements.go")
+		case "switch":
+			row.Remaining = "Class conversions to switchable values and the full C++ switch domain."
+			row.Implementation = append(row.Implementation, "kir/borrow_switch.go", "kir/switch_ownership_flow.go", "kir/switch_emit_cpp.go", "kir/switch_dispatch_cpp.go")
+		}
+		if row.ID == "loops" || row.ID == "switch" || row.ID == "tasks" {
+			row.Implementation = append(row.Implementation, "kir/control_values.go", "kir/task_workers.go")
 		}
 		report.Rows = append(report.Rows, row)
 	}
@@ -297,6 +345,10 @@ func collectCPPSurface(root string) (cppSurfaceReport, error) {
 // (for example trailing commas cannot demonstrate overload resolution).
 func cppSurfaceEvidence(id string, inherited []backendEvidence) []backendEvidence {
 	preferred := map[string]backendEvidence{
+		"if-else":             numericConditionEvidence()[0],
+		"loops":               numericConditionEvidence()[0],
+		"switch":              taskControlEvidence()[0],
+		"tasks":               taskControlEvidence()[0],
 		"functions":           {"internal/cppfrontendtest/calls_test.go", "TestCPPFrontendCallsDifferential"},
 		"overloads":           {"internal/cppfrontendtest/function_overloads_test.go", "TestCPPFrontendFunctionOverloadsDifferential"},
 		"lambda-environments": {"internal/cppfrontendtest/immediate_captures_test.go", "TestCPPFrontendImmediateCapturesDifferential"},
@@ -363,7 +415,7 @@ func formatCPPSurface(format string, report cppSurfaceReport) ([]byte, error) {
 	for _, scope := range report.Unenumerated {
 		fmt.Fprintf(&out, "- %s.\n", scope)
 	}
-	out.WriteString("\nThis is an inventory limit, not an abandoned capability: seamless C/C++ interop remains a language goal. Native header discovery has a bounded free-function slice below; general headers/classes/templates remain pending.\n")
+	out.WriteString("\nNative header discovery has bounded profiles for free functions, scoped enums and class operations. General header and template discovery remain open.\n")
 	out.WriteString("\n## Progress accounting\n\n")
 	out.WriteString("Two independent inventories are shown below. The original source capability plan covers broad first-use goals; the native correspondence inventory separates C++ families and managed APIs in more detail. Their denominators and acceptance goals differ. Completing first-use reach in the source plan does not complete first-use reach in the low-level correspondence rows.\n\n")
 	out.WriteString("| Inventory | Usable scope / its own total | Closed goals | Partial goals | Pending goals |\n| --- | ---: | ---: | ---: | ---: |\n")
@@ -373,11 +425,11 @@ func formatCPPSurface(format string, report cppSurfaceReport) ([]byte, error) {
 		total := s.Supported + s.Partial + s.Unsupported
 		fmt.Fprintf(&out, "| Selected C++ correspondence: %s, version %d | %d / %d | %d | %d | %d |\n", s.Layer, report.Version, s.Supported+s.Partial, total, s.Supported, s.Partial, s.Unsupported)
 	}
-	out.WriteString("\nThese are separate work lists, not a historical before/after comparison. The detailed low-level inventory has pending families even after every original source-plan goal has a usable subset. A managed Ref does not implement general C++ reference categories, and an imported class wrapper does not implement source inheritance.\n\n")
+	out.WriteString("\nEach selected family now has an executable subset. The two inventories measure different goals. Local base references have a statically known derived type. General runtime polymorphism and native class ABI compatibility remain open.\n\n")
 	out.WriteString("`supported` closes only the explicit row acceptance goal; `partial` has an executable source-to-C++ subset; `unsupported` has no accepted independent-source slice for that row. References are checked for existing implementation files and Go test declarations; collecting this report does not execute those tests or assert a new pass. See [executed verification](koichiro-compiler-verification.md).\n\n")
 	out.WriteString("Rows have unequal scope and effort. Do not average or sum them into overall completion, C++ syntax coverage or API-size-weighted progress. The old mixed 48-goal report remains separate. Break a large partial row into versioned, testable acceptance milestones before reporting a percentage within it; do not assign an invented fractional score to `partial`. Four completed float-classification rows are four bounded binary32/binary64 APIs, not all of `<cmath>`.\n\n")
 	if previous := report.PreviousCatalog; previous != nil {
-		fmt.Fprintf(&out, "Previous correspondence catalog: version %d, %d rows, goal fingerprint `%s`. Version 10 records the Koichiro name and opt-in spelling with the same row IDs and acceptance criteria.\n\n", previous.Version, previous.Total, previous.Fingerprint)
+		fmt.Fprintf(&out, "Previous correspondence catalog: version %d, %d rows, goal fingerprint `%s`. Version 13 adds [single inheritance and local base views](cpp-class-inheritance.md) with unchanged row IDs and acceptance criteria.\n\n", previous.Version, previous.Total, previous.Fingerprint)
 		for _, before := range previous.Summary {
 			for _, after := range report.Summary {
 				if before.Layer != after.Layer {

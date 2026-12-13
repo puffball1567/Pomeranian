@@ -30,7 +30,9 @@ func cppNativeObjectBody(function Function) string {
 		if len(args) != 0 {
 			arguments += ", " + strings.Join(args, ", ")
 		}
-		return "  static_assert(std::is_nothrow_constructible_v<" + traits + ">);\n  return " + cppType(object) + "(" + arguments + ");\n"
+		return "  static_assert(std::is_nothrow_constructible_v<" + traits +
+			">, \"native constructor must be accessible and nonthrowing for the wrapper arguments\");\n" +
+			"  return " + cppType(object) + "(" + arguments + ");\n"
 	}
 	if nativeFreeOperation(f.ObjectOperation) {
 		return cppNativeFreeBody(function, types, args)
@@ -59,9 +61,15 @@ func cppNativeObjectBody(function Function) string {
 	if stringResult {
 		body = stringBody
 	}
-	pointerType := result + " (" + symbol + "::*)(" + strings.Join(types, ", ") + ")" + qualifier
+	declaringClass, baseCheck := symbol, ""
+	if f.DeclaringClass != "" {
+		declaringClass = "::" + f.DeclaringClass
+		baseCheck = "  static_assert(std::is_convertible_v<" + symbol + "*, " + declaringClass +
+			"*>, \"native receiver must have an accessible unambiguous base\");\n"
+	}
+	pointerType := result + " (" + declaringClass + "::*)(" + strings.Join(types, ", ") + ")" + qualifier
 	address := "&" + symbol + "::" + cppForeignTarget(f)
-	return "  using native_method = " + pointerType + " noexcept;\n" +
+	return baseCheck + "  using native_method = " + pointerType + " noexcept;\n" +
 		"  constexpr auto method = static_cast<native_method>(" + address + ");\n" +
 		cppNativeNoexceptCheck(pointerType, address, "method") + body
 }

@@ -1,0 +1,26 @@
+{
+  "version": 1,
+  "entry": "main.pome",
+  "includeDirs": ["."],
+  "cppHeaders": [
+    {
+      "name": "counter",
+      "header": "api.hpp",
+      "namespace": "sdk",
+      "trustReason": "Reviewed scalar lifetime observers.",
+      "selections": [
+        {"name": "Create", "symbol": "sdk::Owner::Owner", "noEscape": true, "trustReason": "Constructs a move-only native owner."},
+        {"name": "Read", "symbol": "sdk::Owner::read", "noEscape": true, "trustReason": "Reads the base selected by the public using declaration."},
+        {"name": "Adjust", "symbol": "sdk::Owner::adjust", "noEscape": true, "trustReason": "Mutates the live base without retaining references."},
+        {"name": "Take", "symbol": "sdk::Owner::take", "noEscape": true, "trustReason": "Consumes the derived owner and returns a scalar."},
+        {"name": "Small", "symbol": "sdk::Owner::choose", "noEscape": true,
+          "signature": {"parameters": ["u16"], "result": "u16", "receiver": "const", "receiverQualifier": "&"},
+          "trustReason": "Selects the re-exported by-value uint16 overload."},
+        {"name": "Large", "symbol": "sdk::Owner::choose", "noEscape": true,
+          "signature": {"parameters": ["u64"], "result": "u64", "receiver": "const", "receiverQualifier": "&"},
+          "trustReason": "Selects the uint64 overload declared by Owner."},
+        {"name": "Status", "symbol": "sdk::Owner::status", "trustReason": "Reviewed static scalar result."}
+      ]
+    }
+  ]
+}

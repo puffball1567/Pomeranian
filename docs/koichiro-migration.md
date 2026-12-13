@@ -1,11 +1,11 @@
-# Migrating to Koichiro v0.4.0
+# Migrating to Koichiro
 
 Use this guide when upgrading a Pomeranian project or installation that used
 the previous checker.
 
 ## Rebuild the compiler bundle
 
-Install Koichiro v0.4.0, then run these commands from the Pomeranian repository
+Install Koichiro [v0.4.3](verification/koichiro-v0.4.3.md), then run these commands from the Pomeranian repository
 root. Choose an unused directory for `-out`.
 
 ```sh

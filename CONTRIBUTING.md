@@ -68,14 +68,17 @@ go test -buildvcs=false ./internal/bootstrap ./internal/bundle \
   ./tools/pomeranian-bootstrap ./tools/pomeranian-dist ./tools/coverage-report
 ```
 
-Native work requires an explicitly selected current-source Koichiro release build.
+Native work uses the [Koichiro v0.4.3 release build](docs/getting-started.md#select-a-fixed-koichiro-release).
+The KIR and frontend tests use `build/koichiro-v0.4.3/koichiro` by default.
+They check its version before use. Keep `KIR_KOICHIRO` unset for the default
+installation. Use an explicit path for comparisons with other releases.
 The frontend package runs the shared mandatory gate before compilation. Keep
 ownership, bounds and initialization enabled; never turn findings into skips or
 add unsafe vouches to force acceptance. Invalid static controls are analyzed,
 not executed.
 
 ```sh
-KIR_KOICHIRO=<path-to-koichiro> go test -buildvcs=false ./internal/cppfrontendtest \
+go test -buildvcs=false ./internal/cppfrontendtest \
   -run '^TestCPPFrontend(NativeStringArrays.*|Koichiro.*)$' -count=1 -v -timeout=30m
 ```
 

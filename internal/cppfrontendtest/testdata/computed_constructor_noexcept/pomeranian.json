@@ -1,0 +1,29 @@
+{
+  "version": 1,
+  "entry": "main.pome",
+  "cppDefines": ["POME_CTOR_NOTHROW=1", "POME_MEMBER_NOTHROW=1"],
+  "includeDirs": ["."],
+  "cppHeaders": [
+    {
+      "name": "values",
+      "header": "api.hpp",
+      "namespace": "computed_constructors",
+      "trustReason": "Reviewed scalar lifetime observers.",
+      "selections": [
+        {"name": "CreateRef", "symbol": "computed_constructors::Value::Value", "noEscape": true,
+          "signature": {"parameters": ["i32"], "parameterPassing": ["const-ref"], "result": "void"},
+          "trustReason": "Initializes an independent owner from a scalar snapshot."},
+        {"name": "CreateNarrow", "symbol": "computed_constructors::Handle::Handle", "noEscape": true,
+          "signature": {"parameters": ["u16"], "result": "void"},
+          "trustReason": "Constructs a derived owner from a narrow scalar."},
+        {"name": "CreateWide", "symbol": "computed_constructors::Derived::Derived", "noEscape": true,
+          "signature": {"parameters": ["u64"], "result": "void"},
+          "trustReason": "Constructs a derived owner from a wide scalar."},
+        {"name": "ReadValue", "symbol": "computed_constructors::Value::read", "noEscape": true,
+          "trustReason": "Reads the scalar payload without retaining a reference."},
+        {"name": "ReadDerived", "symbol": "computed_constructors::Derived::read", "noEscape": true,
+          "trustReason": "Reads the derived value without retaining a reference."}
+      ]
+    }
+  ]
+}

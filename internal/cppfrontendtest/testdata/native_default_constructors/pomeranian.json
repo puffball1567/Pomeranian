@@ -1,0 +1,30 @@
+{
+  "version": 1,
+  "entry": "main.pome",
+  "includeDirs": ["."],
+  "cppHeaders": [
+    {
+      "name": "defaults",
+      "header": "api.hpp",
+      "namespace": "sdk",
+      "trustReason": "Reviewed scalar lifetime observers.",
+      "selections": [
+        {"name": "Empty", "symbol": "sdk::Plain::Plain", "noEscape": true,
+          "signature": {"parameters": [], "result": "void"},
+          "trustReason": "Value-initializes an independent scalar aggregate."},
+        {"name": "CreateDerived", "symbol": "sdk::Handle::Handle", "noEscape": true,
+          "signature": {"parameters": [], "result": "void"},
+          "trustReason": "Constructs an independent derived owner."},
+        {"name": "CreateDefaulted", "symbol": "sdk::Defaulted::Defaulted", "noEscape": true,
+          "signature": {"parameters": [], "result": "void"},
+          "trustReason": "Constructs an independent owner with its native defaulted member initialization."},
+        {"name": "ReadPlain", "symbol": "sdk::Plain::read", "noEscape": true,
+          "trustReason": "Reads the initialized scalar value without retaining a reference."},
+        {"name": "ReadDerived", "symbol": "sdk::Derived::read", "noEscape": true,
+          "trustReason": "Reads the derived value without retaining a reference."},
+        {"name": "ReadDefaulted", "symbol": "sdk::Defaulted::read", "noEscape": true,
+          "trustReason": "Reads the defaulted member without retaining a reference."}
+      ]
+    }
+  ]
+}

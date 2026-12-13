@@ -102,7 +102,7 @@ func TestCPPFrontendControlRejections(t *testing.T) {
 	binary := buildFrontend(t)
 	for _, body := range []string{
 		`let x:int64=true;return 0;`, `const x:int64=1;x=2;return x;`,
-		`if(1){return 2;}return 0;`, `if(true){return 2;}`,
+		`if("x"){return 2;}return 0;`, `if(true){return 2;}`,
 		`return 1;let x:int64=2;`, `{let x:int64=1;}return x;`,
 		`let x:int64=x;return x;`, `let x:int64=1;{let x:int64=x;}return x;`,
 		`let x:boolean=false;x=2;return 0;`, `return !1;`,

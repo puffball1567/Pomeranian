@@ -18,8 +18,8 @@ var nativeControlRejections = []struct {
 	{`function Bad(c:Counter,flag:boolean):int64{while(false){const moved=c;if(flag){continue;}c=Create(1);}return 0;}`, "ownership backedges", false},
 	{`function Bad(c:Counter):int64{while(false){const moved=c;break;}return Read(c);}`, "used after consume", false},
 	{`function Bad(c:Counter):int64{switch(0){case 0:{const moved=c;}default:return Read(c);}}`, "used after consume", false},
-	{`function Bad(c:Counter):int64{switch(Drain(c)){default:break;}return 0;}`, "subject cannot consume", false},
-	{`function Bad(c:Counter):int64{switch(0){case Drain(c):break;default:break;}return 0;}`, "label cannot consume", false},
+	{`function Bad(c:Counter):int64{switch(Drain(c)){default:break;}return Read(c);}`, "used after consume", false},
+	{`function Bad(c:Counter):int64{switch(0){case Drain(c):break;default:break;}return Read(c);}`, "used after consume", false},
 	{`function Bad():int64{const c=Create(1);while(false){Add(c,1);}return 0;}`, "read-only", false},
 	{`function Bad(c:Counter):int64{while(false){Add(c,Read(c));}return 0;}`, "incompatible within one expression", false},
 	{`function Bad(c:Counter):int64{const got=Pass(c);switch(0){default:return Read(c);}}`, "used after consume", false},
@@ -28,7 +28,7 @@ var nativeControlRejections = []struct {
 	{`function Bad():int64{while(false){const local=Create(1);}return Read(local);}`, "unknown", true},
 	{`function Bad(c:Counter):int64{while(false){const f=():int64=>Read(c);}return 0;}`, "native owner captures", true},
 	{`function Bad():int64{switch(0){default:{const record={c:Create(1)};}}return 0;}`, "native owner aggregate storage", true},
-	{`function Bad(c:Counter):int64{while(Drain(c)>0){c=Create(1);}return 0;}`, "loop guard cannot consume", false},
+	{`function Bad(c:Counter):int64{while(Drain(c)>0){c=Create(1);}return Read(c);}`, "used after consume", false},
 }
 
 func nativeControlCompilerCases(t *testing.T) []standardTextCompilerInput {

@@ -71,7 +71,7 @@ replacement, metadata, lazy ownership, void flow and while boundaries.
 
 ## Implementation and limits
 
-[Borrow-loop validation](../../kir/borrow_loops.go) checks every pre-existing
+At the revision tested here, the borrow-loop validator checked every pre-existing
 move-only name against structural transfers and inferred callee consumption,
 including nested and exiting paths. Ordinary ownership flow validates an
 activation's local states. No outer consumption can occur, so zero iterations

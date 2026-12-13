@@ -16,15 +16,15 @@ bool aggregate(const Expression& value) {
   return value.kind == "array-new" || value.kind == "record-new";
 }
 // Limit aggregate expansion independently of the ordinary type-shape limit.
-// The byte budget counts every copied string, not just the longest leaf.
+// Charge every copied string value and native enum member spelling.
 struct Budget {
   std::size_t nodes = 65535, bytes = 65536;
   void consume(const Expression& value) {
     if (nodes == 0) throw std::runtime_error("module constant exceeds 65536 value nodes");
     --nodes;
-    if (value.kind == "string-literal") {
-      const auto size = value.text.size() / 2;
-      if (size > bytes) throw std::runtime_error("module constant aggregate exceeds 65536 string bytes");
+    if (value.kind == "string-literal" || value.kind == "enum-member") {
+      const auto size = value.kind == "string-literal" ? value.text.size() / 2 : value.text.size();
+      if (size > bytes) throw std::runtime_error("module constant aggregate exceeds 65536 string/member bytes");
       bytes -= size;
     }
     for (const auto& item : value.arguments) consume(item);
@@ -51,6 +51,8 @@ std::size_t position(const Expression& value, std::size_t maximum, bool endpoint
 }
 bool equal(const Expression& a, const Expression& b) {
   if (a.type != b.type) return false;
+  if (a.kind == "enum-member" || b.kind == "enum-member")
+    throw std::runtime_error("module constant comparison requires native enum values to be compared at runtime");
   if (floating_type(a.type)) return equal_floating_constants(a, b);
   if (a.text != b.text || a.fields != b.fields || a.arguments.size() != b.arguments.size()) return false;
   for (std::size_t i = 0; i < a.arguments.size(); ++i)

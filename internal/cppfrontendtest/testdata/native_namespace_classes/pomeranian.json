@@ -1,0 +1,21 @@
+{
+  "version": 1,
+  "entry": "main.pome",
+  "includeDirs": [".", "../../../../examples/native-nested-classes"],
+  "cppHeaders": [
+    {
+      "name": "vault",
+      "header": "api.hpp",
+      "selections": [
+        {"name": "Create", "symbol": "published::objects::Item::Item", "noEscape": true, "trustReason": "Reviewed move-only owner construction."},
+        {"name": "Set", "symbol": "published::objects::Item::set", "noEscape": true, "trustReason": "Updates the live owner without retaining references."},
+        {"name": "Read", "symbol": "facade::v2::objects::Item::read", "noEscape": true, "trustReason": "Reads the live owner without retaining references."},
+        {"name": "Make", "symbol": "published::objects::Item::make", "noEscape": true, "trustReason": "Returns a separate nonthrowing move-only owner."},
+        {"name": "Take", "symbol": "published::objects::Item::take", "noEscape": true, "trustReason": "Consumes an owner and returns its stored value."},
+        {"kind": "enum-member", "name": "Ready", "symbol": "published::objects::Item::State::Ready", "trustReason": "Reviewed public scoped enumerator."},
+        {"name": "Live", "symbol": "counters::live_count", "trustReason": "Reads the live owner count."},
+        {"name": "Released", "symbol": "counters::released_count", "trustReason": "Reads the released owner count."}
+      ]
+    }
+  ]
+}

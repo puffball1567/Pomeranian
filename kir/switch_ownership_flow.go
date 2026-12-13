@@ -1,30 +1,26 @@
 package kir
 
+// The subject is evaluated once before dispatch and contributes its ownership
+// effects to every direct entry, case label and no-match exit.
 // Each case can be entered directly from dispatch or from its predecessor's
 // fallthrough. Only breaks and normal case exits reach the switch continuation;
 // returns, throws and loop continues do not contribute availability there.
 func validateSwitchOwnershipFlow(f Function, s Statement, flow *ownershipFlow, functions map[string]Function) error {
-	if err := validateOwnershipValue(*s.Value, flow, functions); err != nil {
+	entries, err := validateSwitchDispatch(s, flow, functions)
+	if err != nil {
 		return err
 	}
-	base := copyOwnershipFlow(*flow)
 	var exits []map[string]bool
 	var fallthroughState map[string]bool
 	hasDefault := false
-	for _, c := range s.Cases {
-		hasDefault = hasDefault || c.Default
-		// Labels execute during dispatch, before any case body. A moved
-		// fallthrough state must not contaminate those earlier evaluations.
-		labels := copyOwnershipFlow(base)
-		for _, value := range c.Values {
-			if err := validateOwnershipValue(value, &labels, functions); err != nil {
-				return err
-			}
+	for i, c := range s.Cases {
+		direct := entries[i]
+		if c.Default {
+			hasDefault = true
+			direct = flow.moved
 		}
-		inner := copyOwnershipFlow(base)
-		if fallthroughState != nil {
-			joinMovedStates(&inner, []map[string]bool{base.moved, fallthroughState})
-		}
+		inner := copyOwnershipFlow(*flow)
+		joinMovedStates(&inner, []map[string]bool{direct, fallthroughState})
 		inner.breaks = &exits
 		if err := validateOwnershipStatements(f, c.Body, &inner, functions); err != nil {
 			return err
@@ -42,7 +38,7 @@ func validateSwitchOwnershipFlow(f Function, s Statement, flow *ownershipFlow, f
 		}
 	}
 	if !hasDefault {
-		exits = append(exits, copyMovedState(base))
+		exits = append(exits, copyMovedState(*flow))
 	}
 	if len(exits) == 0 {
 		flow.terminated = true

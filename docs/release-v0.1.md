@@ -1,8 +1,6 @@
 # Pomeranian v0.1 scope and readiness
 
-Release series: **0.1**, experimental. See the
-[release build command](getting-started.md#build-the-compiler-bundle) for the
-current patch version. Development builds report **0.1.0-dev**.
+Release series: **0.1**, experimental. The final patch was v0.1.2. Development builds in this series report **0.1.0-dev**.
 
 ## Initial distribution profile
 
@@ -29,16 +27,12 @@ The release exposes the implemented source profiles in the
 functions, classes, generics, collections, automatic owners, source modules and
 selected C++ imports have usable subsets. Each retains its documented limits.
 
-Low-level correspondence currently has **6 supported / 27 partial / 4 pending**
-rows, with **33/37** admitting a usable source slice. High-level correspondence
-has **19 partial** rows. These selected inventories are not whole-language
-completion, C++ grammar coverage or API-size-weighted percentages.
-
-General source inheritance and virtual dispatch, custom destructors, and raw
-pointer and reference operations remain pending. Native unions, atomics and
-MMIO have documented source subsets. Arbitrary C++ header/template discovery, general owner/reference
-composition and unrestricted closure lifetimes are not promised. External
-contracts and target-specific ABI requirements remain explicit.
+The v0.1.2 inventory had **6 supported / 27 partial / 4 pending**
+low-level rows, with **33/37** admitting a usable source slice. All 19
+high-level rows were partial. See the
+[archived correspondence table](https://github.com/puffball1567/pomeranian/blob/v0.1.2/docs/cpp-pomeranian-correspondence.md).
+The [v0.2.0 release](release-v0.2.md) adds initial support for the four
+remaining low-level families.
 
 ## Compatibility and safety policy
 

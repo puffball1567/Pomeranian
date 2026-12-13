@@ -1,0 +1,56 @@
+type Entry = { data: Box<int64>; tag: int64 };
+
+function Take(p: Box<int64>, calls: Box<int64>): int64 {
+    const moved = p;
+    boxWrite(calls, boxRead(calls) + 1);
+    return boxRead(moved);
+}
+
+function EntryOf(value: int64): Entry {
+    return { data: box(value), tag: value * 2 };
+}
+
+function TakeEntry(entry: Entry): int64 {
+    const moved = entry;
+    return boxRead(moved.data) + moved.tag;
+}
+
+function Evaluate(x: int64, bits: uint64): int64 {
+    let remaining = x < 0 ? -(x % 8) : x % 8;
+    let value = box(remaining);
+    let calls = box(0);
+    let total = 0;
+    while (Take(value, calls) > 0) {
+        remaining -= 1;
+        switch (remaining) {
+            case 5: value = box(remaining); continue;
+            case 4: break;
+            default: total += remaining;
+        }
+        if (remaining == 3 && x < 0) { break; }
+        if (remaining == 2 && (bits & 1) != 0) { return 500 + total * 100 + boxRead(calls); }
+        value = box(remaining);
+    }
+    value = box(total);
+    let entry = EntryOf(x < 0 ? 0 : (x % 4));
+    let left = x < 0 ? 0 : x % 4;
+    while (TakeEntry(entry) != 0) {
+        total += left;
+        left -= 1;
+        entry = EntryOf(left);
+    }
+    let optional = box(0);
+    while ((bits & 1) == 0 && Take(optional, calls) > 0) {
+        optional = box(0);
+    }
+    let selected = box(x % 3);
+    switch (Take(selected, calls)) {
+        case -1: total += 9;
+        case 0: selected = box(3); break;
+        case 1: selected = box(10); break;
+        default: selected = box(20);
+    }
+    return (total + boxRead(value) + boxRead(selected)) * 100 + boxRead(calls);
+}
+
+function result(): int64 { return Evaluate(6, 0); }

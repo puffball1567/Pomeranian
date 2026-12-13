@@ -26,10 +26,11 @@ The first case falls through. Its reference ends before the next case starts,
 so the next case can replace the field. See the
 [runnable example](../examples/borrow-switch.kirsrc).
 
-## Stable dispatch and body transfers
+## Ordered dispatch and body transfers
 
-Subjects and labels cannot consume an owner visible before dispatch. Case bodies
-may consume or return whole supported owners; [switch joins](cpp-switch-joins.md)
+The subject may consume an owner once before dispatch. Each runtime label
+may consume an available owner if evaluation reaches that comparison. Case bodies
+may consume or return whole supported owners. [Switch joins](cpp-switch-joins.md)
 check availability on every normal/break exit and fallthrough entry. A moved
 owner must be reinitialized on every path that reaches a later use. A missing
 default preserves the no-match state. Returning paths do not reach later uses.
@@ -61,8 +62,8 @@ also be used behind value-only public C++ and scalar C ABI functions.
 
 ## Implementation and limits
 
-[Switch admission](../kir/borrow_switch.go) checks structural transfers and
-inferred callee consumption for each outer move-only name. The
+[Switch dispatch](../kir/borrow_switch.go) checks the subject and each label
+in evaluation order with the inferred ownership modes of the called functions. The
 [shared control value walker](../kir/control_values.go) covers subjects, labels,
 indices, statement types and nested bodies; generic type arguments still need
 their independent copyability proof. The switch join analysis checks continuing transfers; existing ownership flow checks local moves,
@@ -71,7 +72,7 @@ so RAII supplies cleanup without a new runtime mechanism.
 
 No source grammar, KIR opcode, runtime borrow flag, reference count or manual
 release is added. General availability-weakening loop fixpoints and exceptional ownership joins, escaped/rebound views,
-task control values, and non-scalar/type switches remain
+and non-scalar/type switches remain
 outside this expansion. Scalar-only generic/copyability helpers and strict
 freestanding restrictions remain conservative. See
 [borrowed loops](cpp-borrow-loops.md) and [verification](verification/borrow-switch.md).

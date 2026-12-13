@@ -14,8 +14,8 @@ var borrowSwitchRejections = []struct {
 	body, diagnostic string
 	frontend         bool
 }{
-	{`let r=Fresh();switch(Take(r)){default:break;}`, "ownership joins", false},
-	{`let r=Fresh();switch(0){case Take(r):break;}`, "ownership joins", false},
+	{`let r=Fresh();switch(Take(r)){default:break;}ReadView(boxRef(r.owner));`, "used after consume", false},
+	{`let r=Fresh();switch(0){case Take(r):break;}ReadView(boxRef(r.owner));`, "used after consume", false},
 	{`let r=Fresh();switch(0){default:{const moved=r;}}ReadView(boxRef(r.owner));`, "used after consume", false},
 	{`let r=Fresh();switch(0){case 0:{const moved={...r};}default:break;}ReadView(boxRef(r.owner));`, "used after consume", false},
 	{`let r=Fresh();switch(0){default:{if(true){Take(r);break;}}}ReadView(boxRef(r.owner));`, "used after consume", false},

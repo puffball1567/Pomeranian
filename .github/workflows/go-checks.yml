@@ -28,6 +28,7 @@ jobs:
         run: >-
           go test -buildvcs=false -count=1
           ./internal/bootstrap ./internal/bundle ./internal/distribution ./internal/koichirogate
+          ./testsupport/koichirotest
           ./internal/buildcli ./internal/nativebuild
           ./internal/runcli ./internal/nativerun
           ./internal/projectconfig
@@ -41,6 +42,7 @@ jobs:
       - name: Vet release support packages
         run: >-
           go vet ./internal/bootstrap ./internal/bundle ./internal/distribution ./internal/koichirogate
+          ./testsupport/koichirotest
           ./internal/buildcli ./internal/nativebuild
           ./internal/runcli ./internal/nativerun
           ./internal/projectconfig

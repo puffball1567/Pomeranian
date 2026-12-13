@@ -1,0 +1,158 @@
+{
+  "schemaVersion": 2,
+  "profile": "linux/amd64-check-emit",
+  "sourceFiles": {
+    "scripts/verify-compiler-commands.py": "78e39800a812669f2d9d3b7c55ae49dd4fcd6b5a96c553e66f983e06c5a372f5",
+    "scripts/verify-bootstrap.py": "815118a271c2c602b0bb76494eb82bf5889485e0259193aa987d229cc6d81d26",
+    "examples/compiler-commands/library.kirsrc": "cc66a8839917cb7cca43780596e27d82178ec7585562a2f1f9080291b3e05b6e",
+    "examples/native-build/reference.cpp": "e3a8fcf6a2f39310958dce0c6d18ae2f0f06c1fb3743366277d2f577f2a47587",
+    "examples/quickstart/main.kirsrc": "5b4dbb9f985aeb9b6f5231d931e21d1bd6bae57d04d95dad093c9438ec5809c8",
+    "examples/quickstart/main.pome": "5b4dbb9f985aeb9b6f5231d931e21d1bd6bae57d04d95dad093c9438ec5809c8",
+    "examples/quickstart/modules.kirsrc": "172ce1d54161054a59f7db71710d57fa4eb13acfdac9f13aec99f10620016e32",
+    "examples/quickstart/numbers.kirsrc": "6c2ec3b17dc4f869656195fd1dff267a7f72b0009d977a44ef5cdd89ca52b89a",
+    "examples/native-string-arrays/api.hpp": "3f50f64fcb1331215a7d84982aa24ea6e98e88d462a8497f57fa738d4f1d49ab",
+    "examples/native-string-arrays/main.kirsrc": "23670e681ba60996d352c0c976a08ae85a2d1c4ce03ae5d1066ca6e79803fece",
+    "examples/native-string-arrays/selections.json": "91ab746cd3542a608ced7cea91a3260e23d0218a7d485ee770cb5049399ce0d0"
+  },
+  "toolSHA256": {
+    "pomec": "cd11e1d0084ac7c1c0aa410da33467f0b7a66378d3bb6270e05615845f961367",
+    "frontend": "7ae5cad0c3ec56369dec92de970515663b9cb3a01846afde0fba92f934d84887",
+    "koichiro": "1b3479ab3b8b4d202c4e419715898e6575cc9854b129e8a2ecb9515330a91008",
+    "bindings": "8786c25bfee3f965a73c251c47ded249c040f32af6471b386080ffd630e40186",
+    "go": "9c2a37ae5b21ba1d5a004bb9ab4d0c64de6fc5778e9d30487adccea62678b8b5",
+    "cxx": "31925065812631303cf9af9a30b2f56427d2102667a87a9fb4ba03a306104589"
+  },
+  "examples": [
+    {
+      "name": "quickstart",
+      "source": "examples/quickstart/main.kirsrc",
+      "check": "passed-no-output",
+      "emissions": [
+        {
+          "format": "cpp",
+          "sha256": "81c8103a9b38c9486d43cebfe83769b97f0300fc94c755e3222b11aa23deb3fa",
+          "legacyMatch": true,
+          "stdoutMatch": true
+        },
+        {
+          "format": "kir",
+          "sha256": "d92e4ea5da41483567c14de106a8c5284bb1884067f42dbdab73694277a6347f",
+          "legacyMatch": true,
+          "stdoutMatch": true
+        }
+      ]
+    },
+    {
+      "name": "modules",
+      "source": "examples/quickstart/modules.kirsrc",
+      "check": "passed-no-output",
+      "emissions": [
+        {
+          "format": "cpp",
+          "sha256": "985e1d57f1dcbcbb3b7b930640ce0f813712db82b1f973341082145efbc63469",
+          "legacyMatch": true,
+          "stdoutMatch": true
+        },
+        {
+          "format": "kir",
+          "sha256": "51ff2d2da12a3df4779501344ea7f1b53f42ae7ecc34cbcf163a92c494243591",
+          "legacyMatch": true,
+          "stdoutMatch": true
+        }
+      ]
+    },
+    {
+      "name": "native-strings",
+      "source": "examples/native-string-arrays/main.kirsrc",
+      "check": "passed-no-output",
+      "emissions": [
+        {
+          "format": "cpp",
+          "sha256": "748c68ad6f6ab71df6c4ca0027ed42995aa8ef764eb14d3e43926ded0fffa48c",
+          "legacyMatch": true,
+          "stdoutMatch": true
+        },
+        {
+          "format": "kir",
+          "sha256": "56c5099bbe451d1d5360bc51b26bb0f1731ed125bd0cf9cc8fe45878be63c51f",
+          "legacyMatch": true,
+          "stdoutMatch": true
+        }
+      ]
+    }
+  ],
+  "rejections": [
+    "source",
+    "project",
+    "catalog",
+    "native-header",
+    "invalid-check",
+    "invalid-emit"
+  ],
+  "nativeHeader": {
+    "functions": 37,
+    "modeled": 24,
+    "verified": 24,
+    "axes": [
+      "ownership",
+      "bounds",
+      "initialisation"
+    ]
+  },
+  "referenceKoichiro": {
+    "functions": 6,
+    "modeled": 1,
+    "verified": 1,
+    "axes": [
+      "ownership",
+      "bounds",
+      "initialisation"
+    ]
+  },
+  "libraryScopes": [
+    {
+      "functions": 22,
+      "modeled": 0,
+      "verified": 0,
+      "axes": [
+        "ownership",
+        "bounds",
+        "initialisation"
+      ]
+    },
+    {
+      "functions": 1,
+      "modeled": 0,
+      "verified": 0,
+      "axes": [
+        "ownership",
+        "bounds",
+        "initialisation"
+      ]
+    }
+  ],
+  "library": {
+    "stdout": "42\n",
+    "cppStdout": "42\n",
+    "exit": 0,
+    "cppHeader": "usable",
+    "cabiHeader": "usable"
+  },
+  "redRejections": [
+    "legacy-stdout",
+    "cpp-stdout",
+    "kir-file",
+    "cpp-header",
+    "cabi-header",
+    "assembly",
+    "build",
+    "check",
+    "run",
+    "test"
+  ],
+  "targetSelection": {
+    "lp64": "verified",
+    "incompatibleDataModel": "rejected"
+  },
+  "help": "passed-empty-PATH"
+}

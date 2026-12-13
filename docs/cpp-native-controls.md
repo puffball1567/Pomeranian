@@ -35,15 +35,17 @@ retain constness, argument widths and overload selection.
 
 Readonly/mutable helper parameters are inferred from their uses. A function
 that consumes or rebinds an incoming owner takes ownership, even when the loop
-might run zero times. Callers cannot use that binding afterward. A native guard
-may read/borrow a live owner; guards cannot consume move-only owners.
+might run zero times. Callers cannot use that binding afterward. A consuming
+loop condition requires restoration before every subsequent evaluation.
 
 Loop bodies may temporarily consume an incoming owner when every normal/
 continue backedge restores initial availability. Consuming returns leave the
 function. Consuming breaks contribute their actual state to the continuation;
 a later use requires restoration. Switch fallthrough joins direct dispatch with
-the preceding case's state. Labels observe pre-dispatch owners, not a moved
-fallthrough state. Nested loops/switches retain their own jump targets.
+the preceding case's state. Labels may transfer a native owner to a consuming
+function. An earlier match skips the transfer. See the [native counter
+comparison](verification/switch-dispatch.md) for checks of the live and released
+object counts. Nested loops and switches retain their own jump targets.
 
 Each native local ends with its lexical scope. Case locals are destroyed before
 fallthrough enters the next body; body locals are destroyed on continue or
@@ -71,7 +73,7 @@ a sibling operand borrows that same owner.
 Native values remain private behind scalar/value C++ and C ABI wrappers.
 Aggregate/container storage, captured native owners, generic native control
 values, public native-owner ABI, arbitrary native reference/owner-valued method
-results, inheritance/upcasts, copyable/nonmovable classes, task control values
+results, inheritance/upcasts, copyable/nonmovable classes
 and a freestanding native allocation profile remain unsupported. Try/catch
 retains its separate exceptional outer-owner restrictions.
 

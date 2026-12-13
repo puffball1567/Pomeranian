@@ -8,6 +8,16 @@ import (
 func emitCPPDeferredCall(s Statement, bindings map[string]string, functions map[string]Function, localIndex *int, indent int, effects map[string]bool) (string, error) {
 	var out strings.Builder
 	padding := strings.Repeat("  ", indent)
+	if s.Destructor {
+		// The nonmovable guard is declared after its receiver and is therefore
+		// destroyed first, including during unwinding and loop exits.
+		receiver := bindings[s.Value.Arguments[0].Name]
+		target := functions[s.Value.Target].Symbol
+		fmt.Fprintf(&out, "%s[[maybe_unused]] auto kir_cleanup_%d = kir_defer_guard([&%s]() noexcept { ::%s(%s); });\n",
+			padding, *localIndex, receiver, target, receiver)
+		*localIndex++
+		return out.String(), nil
+	}
 	fmt.Fprintf(&out, "%s[[maybe_unused]] auto kir_deferred_%d = [&]() noexcept {\n", padding, *localIndex)
 	*localIndex++
 	args := make([]string, len(s.Value.Arguments))

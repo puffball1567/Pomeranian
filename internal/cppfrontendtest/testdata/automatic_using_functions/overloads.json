@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "library": "picked",
+  "header": "api.hpp",
+  "functions": [
+    {"name": "signed", "symbol": "service::overload", "trustReason": "Reviewed scalar overload.", "signature": {"parameters": ["i64"], "result": "i64"}},
+    {"name": "unsigned", "symbol": "service::overload", "trustReason": "Reviewed scalar overload.", "signature": {"parameters": ["u16"], "result": "u16"}},
+    {"name": "direct", "symbol": "service::mixed", "trustReason": "Reviewed scalar overload.", "signature": {"parameters": ["i64"], "result": "i64"}},
+    {"name": "forwarded", "symbol": "service::mixed", "trustReason": "Reviewed scalar overload.", "signature": {"parameters": ["u16"], "result": "u16"}},
+    {"name": "readCopy", "symbol": "service::inspect", "trustReason": "Reviewed enum overload.", "signature": {"parameters": ["cpp-enum:{\"header\":\"api.hpp\",\"symbol\":\"engine::v1::Mode\",\"underlying\":\"u16\"}"], "parameterPassing": ["value"], "result": "u16"}},
+    {"name": "readRef", "symbol": "service::inspect", "trustReason": "Reviewed enum overload. The parameter is not retained.", "noEscape": true, "signature": {"parameters": ["cpp-enum:{\"header\":\"api.hpp\",\"symbol\":\"engine::v1::Mode\",\"underlying\":\"u16\"}"], "parameterPassing": ["const-ref"], "result": "u16"}}
+  ]
+}

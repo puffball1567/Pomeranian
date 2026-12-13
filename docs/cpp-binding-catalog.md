@@ -271,6 +271,12 @@ Methods use an exact `noexcept` pointer-to-member signature, including constness
 incompatible native headers fail compilation instead of relying on casts of
 object memory or unchecked ABI assumptions.
 
+For a discovered inherited method, `declaringClass` names the C++ base that
+declares the method. The first parameter remains the derived owner. The
+adapter checks the accessible, unambiguous base relationship and selects the
+method through the derived class using a pointer of the declaring class.
+[Inherited methods and class using declarations](cpp-class-discovery.md#inherited-methods).
+
 Whole-owner transfers, returns, replacement, scopes and early-return cleanup
 use the KIR ownership checks. Updating a const binding, using a moved owner or
 conflicting read/mutable/consume aliases is rejected. Read results can be staged

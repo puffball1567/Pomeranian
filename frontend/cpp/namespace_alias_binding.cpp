@@ -95,7 +95,7 @@ SourceNamespaces alias_views(const Targets& canonical, const SourceNamespaces& n
         state[child] = 1; work.push_back(child); waiting = true; break;
       }
       if (waiting) continue;
-      auto view = namespace_view(namespaces, target);
+      auto& view = views.emplace(name, namespace_view(namespaces, target)).first->second;
       for (const auto& [child, path] : canonical) {
         (void)path;
         if (child.rfind(prefix, 0) != 0) continue;
@@ -106,7 +106,7 @@ SourceNamespaces alias_views(const Targets& canonical, const SourceNamespaces& n
         }
       }
       if (view.size() > 8192 - bindings) throw std::runtime_error("namespace aliases exceed 8192 member bindings");
-      bindings += view.size(); views.emplace(name, std::move(view));
+      bindings += view.size();
       state[name] = 2; work.pop_back();
     }
   }

@@ -4,6 +4,8 @@ import (
 	"encoding/json"
 	"fmt"
 	"go-to-nim/kir"
+	"maps"
+	"slices"
 	"sort"
 	"strings"
 )
@@ -51,6 +53,23 @@ func (c *Catalog) Prelude() ([]byte, error) {
 				return nil, err
 			}
 			fmt.Fprintf(&out, "):%s;\n", result)
+		}
+	}
+	for _, lib := range slices.Sorted(maps.Keys(c.enumTypes)) {
+		for _, name := range slices.Sorted(maps.Keys(c.enumTypes[lib])) {
+			binding := c.enumTypes[lib][name]
+			typ, err := sourceType(binding.typ)
+			if err != nil {
+				return nil, err
+			}
+			fmt.Fprintf(&out, "declare cpp %s %s enum %s {", sourceQuote(lib), sourceQuote(name), typ)
+			for i, member := range binding.members {
+				if i != 0 {
+					out.WriteByte(',')
+				}
+				out.WriteString(sourceQuote(member))
+			}
+			out.WriteString("};\n")
 		}
 	}
 	if out.Len() > 8*1024*1024 {

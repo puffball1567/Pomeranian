@@ -1,0 +1,49 @@
+type Packet = { key: int64; score: int64 };
+
+function Work(x: int64): Packet {
+    return { key: x % 4, score: x * 2 + 1 };
+}
+
+function Choose(job: Task<Packet>, key: int64): Task<Packet> {
+    switch (key) {
+        case taskJoin(job).value.key: return job;
+        case 3: return startTask(Work, key);
+        default: return null;
+    }
+}
+
+function Evaluate(x: int64, bits: uint64): int64 {
+    const original = startTask(Work, x);
+    let current = Choose(original, int64(bits >> 62));
+    let total = 0;
+    for (let i = 0; taskHas(current) && i < 3; i++) {
+        const saved = current;
+        switch (taskJoin(current).value.key) {
+            case 0:
+                current = startTask(Work, x + 1);
+                total += taskJoin(saved).value.score;
+                continue;
+            case 1:
+                current = null;
+            case 2:
+                total += taskHas(current) ? 20 : 10;
+                break;
+            default:
+                current = original;
+        }
+        total += taskJoin(saved).value.score;
+    }
+    while (taskHas(current)) {
+        const alias = current;
+        current = null;
+        total += taskJoin(alias).value.score;
+    }
+    do {
+        current = original;
+        total += taskJoin(current).value.score;
+        current = null;
+    } while (taskJoin(current).ok);
+    return total * 100 + taskJoin(original).value.score;
+}
+
+function result(): int64 { return Evaluate(0, 0); }

@@ -1,0 +1,27 @@
+import cpp { Create, Read } from "counter";
+import cpp { Live, Created, Released } from "native_stats";
+type Counter = CppObject<"native_counter.hpp", "native_fixture::Counter">;
+
+function Drain(c: Counter): int64 {
+    const owned = c;
+    return Read(owned);
+}
+
+function Select(key: int64, first: Counter, second: Counter): int64 {
+    switch (key) {
+        case 0: return Read(first) + Read(second) + 100 * Live();
+        case Drain(first): return Read(second) + 100 * Live();
+        default: return 7 + 100 * Live();
+        case Drain(second): return 11 + 100 * Live();
+    }
+}
+
+function Evaluate(x: int64, bits: uint64): int64 {
+    const before = Created();
+    const freed = Released();
+    const key = (bits & 1) == 0 ? x % 5 : -(x % 5);
+    const value = Select(key, Create(1), Create(-2));
+    return value * 1000 + (Created() - before) * 100 + (Released() - freed) * 10 + Live();
+}
+
+function result(): int64 { return Evaluate(1, 0); }

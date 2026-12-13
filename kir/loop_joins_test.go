@@ -99,3 +99,47 @@ func TestLoopJoinsZeroIterationAndMovedEntry(t *testing.T) {
 		t.Fatal("explicit post-loop reinitialization", err)
 	}
 }
+
+func TestLoopJoinsConsumingCondition(t *testing.T) {
+	owner := OwnedScalarType(TypeI64)
+	p := ownedVar("p", owner)
+	zero := Expression{Op: "constant", Type: TypeI64, Value: "0"}
+	reset := ownedAssign("p", ownedNew(zero))
+	keep := Function{
+		Name: "Keep", Symbol: "keep", Result: TypeBool,
+		Parameters: []Value{{Name: "p", Type: owner, Ownership: OwnershipConsume}},
+		Body:       []Statement{ownedDeclare("taken", p), ownedReturn(effectBool(false))},
+	}
+	for _, tc := range []struct {
+		name string
+		body []Statement
+		post []Statement
+		want string
+	}{
+		{"restored backedge and exit", []Statement{reset, {Op: "continue"}}, []Statement{reset, ownedReturn(ownedRead(p))}, ""},
+		{"return and break do not reenter", []Statement{{Op: "if", Condition: ptrExpression(effectBool(false)), Then: []Statement{ownedReturn(zero)}}, {Op: "break"}}, []Statement{ownedReturn(zero)}, ""},
+		{"backedge must restore precondition state", nil, []Statement{ownedReturn(zero)}, "ownership backedges"},
+		{"body starts after condition", []Statement{ownedReturn(ownedRead(p))}, []Statement{ownedReturn(zero)}, "used after consume"},
+		{"false exit is after condition", []Statement{reset, {Op: "break"}}, []Statement{ownedReturn(ownedRead(p))}, "used after consume"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			loop := Statement{Op: "while", Condition: ptrExpression(ownedCall("keep", TypeBool, p)), Body: tc.body}
+			m := stateJoinModule(loop)
+			m.Functions[0].Body = append(m.Functions[0].Body[:2], tc.post...)
+			m.Functions = append(m.Functions, keep)
+			data, _, err := Encode(m)
+			if tc.want != "" {
+				if err == nil || !strings.Contains(err.Error(), tc.want) {
+					t.Fatalf("want %q, got %v", tc.want, err)
+				}
+				return
+			}
+			if err != nil {
+				t.Fatal(err)
+			}
+			if _, err := Decode(data); err != nil {
+				t.Fatal(err)
+			}
+		})
+	}
+}

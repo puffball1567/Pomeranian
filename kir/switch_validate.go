@@ -12,7 +12,7 @@ func validateSwitch(f Function, s Statement, scope map[string]Type, functions ma
 	if err := validateExpression(f, *s.Value, scope, functions, intrinsics); err != nil {
 		return false, err
 	}
-	if err := validateBorrowSwitch(f, s, scope, functions); err != nil {
+	if err := validateControlValues(f, s, borrowedControlValueType, "switch"); err != nil {
 		return false, err
 	}
 	defaults := 0

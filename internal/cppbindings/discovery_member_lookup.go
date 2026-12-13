@@ -3,6 +3,7 @@ package cppbindings
 import (
 	"fmt"
 	"go-to-nim/kir"
+	"slices"
 	"strings"
 )
 
@@ -40,30 +41,64 @@ func (x discoveryIndex) qualifiedAlias(name string) (discoveryAlias, bool) {
 }
 
 func (x discoveryIndex) memberCandidates(symbol string) ([]discoveryFunction, error) {
-	if candidates := x.inlineNamespaceCandidates(symbol); len(candidates) != 0 {
-		return candidates, nil
+	candidates, _, err := x.lookupMemberCandidates(symbol, false)
+	return candidates, err
+}
+
+func (x discoveryIndex) lookupMemberCandidates(symbol string, selectImplicitDefault bool) ([]discoveryFunction, []string, error) {
+	if candidates := x.usingOverloads[symbol]; len(candidates) != 0 {
+		return candidates, nil, nil
 	}
-	if direct := x.functions[symbol]; len(direct) != 0 {
-		return direct, nil
+	if candidates := x.inlineNamespaceCandidates(symbol); len(candidates) != 0 {
+		return candidates, nil, nil
 	}
 	owner, member, found := discoveryMemberParts(symbol)
 	if !found {
-		return nil, nil
+		return x.functions[symbol], nil, nil
+	}
+	conversion, isConversion := kir.NativeScalarConversionType(member)
+	if !isConversion && member != "operator=" {
+		if direct := x.functions[symbol]; len(direct) != 0 && len(x.classes[owner].usings[member]) == 0 {
+			return direct, nil, nil
+		}
 	}
 	resolved, err := x.resolveAliasAccess(owner, "", true)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	canonical := strings.TrimPrefix(resolved.spelling, "::")
-	if _, ok := kir.NativeScalarConversionType(member); ok {
-		return x.scalarConversionCandidates(canonical, member), nil
+	if isConversion {
+		return x.scalarConversionCandidates(canonical, member, conversion)
 	}
-	candidates := append([]discoveryFunction(nil), x.functions[discoveryQualified(canonical, member)]...)
 	// Alias::Alias is also a constructor selector. Keep any same-named native
 	// member as a candidate so the ordinary overload checks detect ambiguity.
 	nativeName := discoveryShortName(canonical)
+	if member != nativeName && member != discoveryShortName(owner) &&
+		(validDiscoveryTypeName(member) || kir.NativeOperatorName(member)) {
+		budget := 4096
+		candidates, missing, err := x.classMembers(canonical, member, &budget)
+		if member == "operator=" {
+			// Implicit assignment participates in name lookup only. Native
+			// move and copy semantics stay under the owner contract.
+			candidates = slices.DeleteFunc(slices.Clone(candidates), func(f discoveryFunction) bool {
+				return f.node.Implicit
+			})
+		}
+		return candidates, missing, err
+	}
+	if _, class := x.classes[canonical]; class && (member == nativeName || member == discoveryShortName(owner)) {
+		budget := 4096
+		constructors, missing, err := x.visibleConstructors(canonical, &budget, selectImplicitDefault)
+		if err != nil || len(missing) != 0 || member == nativeName {
+			return constructors, missing, err
+		}
+		// An alias spelling may also select a same-named ordinary member.
+		direct := x.functions[discoveryQualified(canonical, member)]
+		return append(append([]discoveryFunction(nil), direct...), constructors...), nil, nil
+	}
+	candidates := append([]discoveryFunction(nil), x.functions[discoveryQualified(canonical, member)]...)
 	if member == discoveryShortName(owner) && member != nativeName {
 		candidates = append(candidates, x.functions[discoveryQualified(canonical, nativeName)]...)
 	}
-	return candidates, nil
+	return candidates, nil, nil
 }

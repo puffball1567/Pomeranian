@@ -1,0 +1,14 @@
+import * as console from "std/console";
+import cpp { Mode as OriginalMode, initial } from "model";
+import cpp { Mode, next } from "facade";
+
+type Packet = struct { current: OriginalMode; };
+
+function result(): int64 {
+  staticAssert(OriginalMode.Ready == Mode.Ready);
+  const packet: Packet = { current: Mode.Idle };
+  const ready: OriginalMode = next(initial());
+  console.log(enumValue(next(packet.current)));
+  console.log(enumValue(ready));
+  return int64(enumValue(next(OriginalMode.Ready)));
+}

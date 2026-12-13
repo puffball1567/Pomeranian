@@ -12,33 +12,60 @@ import (
 // GenerateDiscoveredCatalog consumes the AST of discoveryTranslationUnit.
 // All selected declarations must resolve; unsupported selections never disappear.
 func GenerateDiscoveredCatalog(ast io.Reader, p DiscoveryPlan) ([]byte, error) {
-	return generateDiscoveredCatalog(ast, p, false)
-}
-
-// The live discovery path may form a provisional binding for a computed
-// exception specification. Discover verifies it before returning a catalog.
-func generateDiscoveredCatalog(ast io.Reader, p DiscoveryPlan, verifyComputedNoexcept bool) ([]byte, error) {
 	if err := validateDiscoveryPlan(p); err != nil {
 		return nil, err
 	}
-	x, err := readDiscoveryAST(ast)
+	result, err := discoverBindings(ast, p, false, false)
 	if err != nil {
 		return nil, err
+	}
+	return encodeDiscoveredFunctions(p.Library, result.functions)
+}
+
+type discoveredBindings struct {
+	functions []definition
+	enums     []discoveredEnum
+	enumNames map[kir.Type]string
+}
+
+// Live discovery verifies provisional computed exception specifications with
+// Clang before exposing a binding.
+func discoverBindings(ast io.Reader, p DiscoveryPlan, verifyComputedNoexcept, automatic bool) (discoveredBindings, error) {
+	var result discoveredBindings
+	x, err := readDiscoveryAST(ast)
+	if err != nil {
+		return result, err
 	}
 	x.verifyComputedNoexcept = verifyComputedNoexcept
 	types, err := x.scalarTypes()
 	if err != nil {
-		return nil, err
+		return result, err
 	}
-	var defs []definition
 	for _, s := range p.Functions {
+		if automatic && s.scalarOnly {
+			binding, found, err := x.automaticEnum(p.Header, s.Symbol, types)
+			if err != nil {
+				return discoveredBindings{}, fmt.Errorf("discover %s (%s): %w", s.Name, s.Symbol, err)
+			}
+			if found {
+				result.enums = append(result.enums, discoveredEnum{s.Name, s.Symbol, binding})
+				continue
+			}
+		}
 		f, err := x.selectFunction(p, s, types)
 		if err != nil {
-			return nil, fmt.Errorf("discover %s (%s): %w", s.Name, s.Symbol, err)
+			return discoveredBindings{}, fmt.Errorf("discover %s (%s): %w", s.Name, s.Symbol, err)
 		}
-		defs = append(defs, f)
+		result.functions = append(result.functions, f)
 	}
-	b, err := json.MarshalIndent(document{Version: 1, Libraries: []library{{Name: p.Library, Functions: defs}}}, "", "  ")
+	if automatic {
+		result.enumNames = x.automaticEnumNames(result)
+	}
+	return result, nil
+}
+
+func encodeDiscoveredFunctions(name string, defs []definition) ([]byte, error) {
+	b, err := json.MarshalIndent(document{Version: 1, Libraries: []library{{Name: name, Functions: defs}}}, "", "  ")
 	if err != nil {
 		return nil, err
 	}
@@ -56,9 +83,16 @@ func (x discoveryIndex) selectFunction(p DiscoveryPlan, s DiscoverySelection, ty
 	if s.Kind == "enum-member" {
 		return x.enumMemberDefinition(p, s, types)
 	}
-	candidates, err := x.memberCandidates(s.Symbol)
+	signature := s.Signature
+	selectImplicitDefault := x.verifyComputedNoexcept && signature != nil && signature.Parameters != nil &&
+		len(signature.Parameters) == 0 && signature.Result == kir.TypeVoid &&
+		signature.Receiver == "" && signature.ReceiverQualifier == ""
+	candidates, _, err := x.lookupMemberCandidates(s.Symbol, selectImplicitDefault)
 	if err != nil {
 		return definition{}, err
+	}
+	if chosen, found := x.usingEnumSelections[s.Name]; found && x.verifyComputedNoexcept {
+		candidates = []discoveryFunction{{node: chosen}}
 	}
 	if len(candidates) == 0 {
 		return definition{}, fmt.Errorf("native declaration not found")
@@ -120,7 +154,7 @@ func (x discoveryIndex) functionDefinition(p DiscoveryPlan, s DiscoverySelection
 	if s.ResultPassing != "" && n.Kind == "CXXConstructorDecl" {
 		return definition{}, fmt.Errorf("native reference projections cannot select constructors")
 	}
-	if n.Deleted {
+	if n.Deleted || n.Defaulted == "deleted" {
 		return definition{}, fmt.Errorf("native declaration is deleted")
 	}
 	if c.owner != "" {
@@ -170,8 +204,8 @@ func (x discoveryIndex) functionDefinition(p DiscoveryPlan, s DiscoverySelection
 	if err != nil {
 		return f, err
 	}
-	if s.scalarOnly && f.Result != kir.TypeVoid && !automaticScalar(f.Result) {
-		return f, fmt.Errorf("automatic imports require a scalar or void result; use an explicit binding")
+	if s.scalarOnly && f.Result != kir.TypeVoid && !automaticValue(f.Result, c.linkage) {
+		return f, fmt.Errorf("automatic imports require a scalar, scoped enum or void result; use an explicit binding")
 	}
 	ownerResult := discoveryNativeOwner(f.Result)
 	if ownerResult {
@@ -191,8 +225,8 @@ func (x discoveryIndex) functionDefinition(p DiscoveryPlan, s DiscoverySelection
 		if err != nil {
 			return f, err
 		}
-		if s.scalarOnly && (mode != "value" || !automaticScalar(typ)) {
-			return f, fmt.Errorf("automatic imports require by-value scalar parameters; use an explicit binding")
+		if s.scalarOnly && (mode != "value" || !automaticValue(typ, c.linkage)) {
+			return f, fmt.Errorf("automatic imports require by-value scalar parameters or scoped enums; use an explicit binding")
 		}
 		f.Parameters = append(f.Parameters, discoveryArgument(fmt.Sprintf("p%d", len(f.Parameters)), typ, mode))
 		f.Contract.ParameterPassing = append(f.Contract.ParameterPassing, mode)

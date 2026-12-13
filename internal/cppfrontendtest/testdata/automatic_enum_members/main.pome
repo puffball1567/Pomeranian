@@ -1,0 +1,30 @@
+import * as console from "std/console";
+import * as protocol from "./types.pome";
+import cpp { Mode, Offset, Mask } from "modes";
+
+const Default: Mode = Mode.Ready;
+const DefaultAlias: Mode = Default;
+
+function score(mode: Mode = Mode.Idle): int64 {
+  switch (mode) {
+    case Mode.Idle: return 5;
+    case Mode.Ready: return 42;
+    default: return 0;
+  }
+}
+
+function result(): int64 {
+  type LocalMode = protocol.Mode;
+  staticAssert(DefaultAlias == Mode.AlsoReady);
+  staticAssert(enumValue(Mode.Ready) == uint16(42));
+  let packet: protocol.Packet = {
+    current: protocol.Mode.Ready,
+    history: [protocol.Start, LocalMode.AlsoReady],
+  };
+  console.log(score());
+  console.log(enumValue(packet.history[0]));
+  console.log(enumValue(packet.history[1]));
+  console.log(enumValue(Offset.Low));
+  console.log(enumValue(Mask.All));
+  return score(packet.current);
+}

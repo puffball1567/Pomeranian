@@ -2,6 +2,7 @@ package cppfrontendtest
 
 import (
 	"fmt"
+	"go-to-nim/testsupport/koichirotest"
 	"os"
 	"sync"
 	"testing"
@@ -19,6 +20,10 @@ func TestMain(m *testing.M) {
 }
 
 func runFrontendTests(run func() int) int {
+	if err := koichirotest.Configure("../.."); err != nil {
+		fmt.Fprintln(os.Stderr, "C++ pre-compilation gate:", err)
+		return 1
+	}
 	dir, err := os.MkdirTemp("", "kir-cpp-verification-")
 	if err != nil {
 		fmt.Fprintln(os.Stderr, err)

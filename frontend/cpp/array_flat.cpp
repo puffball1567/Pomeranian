@@ -10,6 +10,7 @@
 #include "scalar_types.hpp"
 #include "floating_point.hpp"
 #include <stdexcept>
+#include <utility>
 
 namespace source_frontend {
 namespace {
@@ -33,7 +34,8 @@ void lower_flat_map_chunk(Expression& value, const std::string& result) {
   } else {
     // A checked fixed value is evaluated once, as in an owning [...value].
     Expression converted{"dynamic-concat", "", {}};
-    converted.arguments.push_back(std::move(value));
+    converted.arguments.reserve(2);
+    converted.arguments.push_back(std::exchange(value, Expression{}));
     converted.arguments.push_back(Expression{"dynamic-new", "", {}, result});
     check_dynamic_concat(converted);
     value = std::move(converted);

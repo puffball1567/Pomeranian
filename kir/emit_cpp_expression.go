@@ -121,11 +121,16 @@ func emitCPPExpressionOperation(expression Expression, bindings map[string]strin
 	case "console-read-all-bytes", "console-read-all-text":
 		return "kir_console_read_all<" + cppType(expression.Type) + ", " + cppType(consoleReadAllValue(expression.Op)) + ">(" + arguments[0] + ")", nil
 	case "console-write-bytes":
-		return "kir_console_write_bytes<" + cppType(expression.Type) + ">(" + strings.Join(arguments, ", ") + ")", nil
+		// The result contains only the status and byte count. Materialize its
+		// value type explicitly so the input buffer remains a call-local borrow.
+		result := cppType(expression.Type)
+		return result + "{kir_console_write_bytes<" + result + ">(" + strings.Join(arguments, ", ") + ")}", nil
 	case "enum-or", "enum-and", "enum-xor", "enum-not", "enum-without", "enum-has-all", "enum-has-any":
 		return emitCPPNativeEnumFlags(expression, arguments), nil
 	case "enum-value", "enum-from-value":
 		return "static_cast<" + cppType(expression.Type) + ">(" + arguments[0] + ")", nil
+	case "enum-member":
+		return cppNativeEnumMemberValue(expression), nil
 	case "channel-new", "channel-nil", "channel-has", "channel-send", "channel-receive", "channel-close":
 		return emitCPPChannel(expression, arguments), nil
 	case "task-start", "task-nil", "task-has", "task-join":

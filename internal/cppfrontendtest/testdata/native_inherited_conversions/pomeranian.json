@@ -1,0 +1,29 @@
+{
+  "version": 1,
+  "entry": "main.pome",
+  "includeDirs": ["."],
+  "cppHeaders": [
+    {
+      "name": "numbers",
+      "header": "api.hpp",
+      "namespace": "sdk",
+      "trustReason": "Reviewed scalar lifetime observers.",
+      "selections": [
+        {"name": "Create", "symbol": "sdk::Owner::Owner", "noEscape": true,
+          "trustReason": "Constructs a fresh owning object."},
+        {"name": "Read", "symbol": "sdk::Handle::operator std::uint64_t", "noEscape": true,
+          "signature": {"parameters": [], "result": "u64", "receiver": "const", "receiverQualifier": "&"},
+          "trustReason": "Reads the underlying value without retaining a reference."},
+        {"name": "Bump", "symbol": "sdk::Owner::operator std::uint64_t", "noEscape": true,
+          "signature": {"parameters": [], "result": "u64", "receiver": "mutable", "receiverQualifier": "&"},
+          "trustReason": "Updates the underlying value without retaining a reference."},
+        {"name": "Take", "symbol": "sdk::Owner::operator std::uint16_t", "noEscape": true,
+          "trustReason": "Consumes the owner and returns an independent scalar."},
+        {"name": "IsPresent", "symbol": "sdk::Owner::operator bool", "noEscape": true,
+          "trustReason": "Checks the underlying value without retaining a reference."},
+        {"name": "AuxValue", "symbol": "sdk::Owner::operator std::int32_t", "noEscape": true,
+          "trustReason": "Reads the second base without retaining a reference."}
+      ]
+    }
+  ]
+}

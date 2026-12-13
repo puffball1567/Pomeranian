@@ -27,17 +27,21 @@ TemplateText read_template_text(const std::string& source, std::size_t& position
 void lower_template_literal(Expression& expression) {
   std::vector<Expression> parts;
   for (auto& argument : expression.arguments) {
-    Expression part;
-    if (argument.type == "string") part = std::move(argument);
-    else if (integer_type(argument.type)) {
-      part = Expression{"string-from-integer", "", {argument}, "string"};
-      check_string_operation(part);
+    if (argument.type == "string") {
+      if (argument.kind != "string-literal" || !argument.text.empty())
+        parts.push_back(std::move(argument));
+    } else if (integer_type(argument.type)) {
+      parts.push_back(Expression{"string-from-integer", "", {}, "string"});
+      parts.back().arguments.push_back(std::move(argument));
+      check_string_operation(parts.back());
     } else if (argument.type == "bool") {
-      part = Expression{"select", "", {argument,
-          Expression{"string-literal", "74727565", {}, "string"},
-          Expression{"string-literal", "66616c7365", {}, "string"}}, "string"};
+      parts.push_back(Expression{"select", "", {}, "string"});
+      auto& choices = parts.back().arguments;
+      choices.reserve(3);
+      choices.push_back(std::move(argument));
+      choices.push_back(Expression{"string-literal", "74727565", {}, "string"});
+      choices.push_back(Expression{"string-literal", "66616c7365", {}, "string"});
     } else throw std::runtime_error("template interpolation requires a string, integer or boolean value");
-    if (part.kind != "string-literal" || !part.text.empty()) parts.push_back(std::move(part));
   }
   if (parts.empty()) { expression = Expression{"string-literal", "", {}, "string"}; return; }
   // Pairwise concatenation avoids a linearly deep tree of copied prefixes.

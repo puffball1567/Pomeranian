@@ -60,7 +60,7 @@ func TestCPPFrontendForRejections(t *testing.T) {
 	for _, body := range []string{
 		`for(let i=0;i<1;i++){}return i;`,
 		`for(let i=i;i<1;i++){}return 0;`,
-		`for(let i=0;1;i++){}return 0;`,
+		`for(let i=0;"x";i++){}return 0;`,
 		`for(const i=0;i<1;i++){}return 0;`,
 		`for(let i=0;i<1;let j=0){}return 0;`,
 		`let i=true;i++;return 0;`,
