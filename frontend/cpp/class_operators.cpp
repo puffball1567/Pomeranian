@@ -83,8 +83,10 @@ bool lower_class_operator(Expression& expression, const checking::Scope& scope,
  lower_value_method_call(expression, scope, signatures, check_argument);
  if (negate) {
   check_argument(expression, "bool");
-  Expression checked{"checked-value", "", {}, "bool"}; checked.arguments.push_back(std::move(expression));
-  expression = Expression{"unary", "!", {std::move(checked)}, "bool"};
+  Expression negated{"unary", "!", {}, "bool"};
+  auto& checked = negated.arguments.emplace_back(Expression{"checked-value", "", {}, "bool"});
+  checked.arguments.push_back(std::exchange(expression, Expression{}));
+  expression = std::move(negated);
  }
  return true;
 }

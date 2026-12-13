@@ -1,0 +1,14 @@
+import * as console from "std/console";
+import cpp { State } from "engine";
+import cpp { Current as PublishedState, Historical, advance } from "service";
+
+type Packet = struct { state: State; };
+
+function result(): int64 {
+  staticAssert(PublishedState.Waiting == Historical.Waiting);
+  const packet: Packet = { state: Historical.Waiting };
+  const running: State = advance(packet.state);
+  console.log(enumValue(packet.state));
+  console.log(enumValue(running));
+  return int64(enumValue(advance(PublishedState.Running)));
+}

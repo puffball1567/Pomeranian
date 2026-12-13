@@ -40,20 +40,26 @@ Pomeranian source -> C++ frontend -> KIR -> C++20 -> native executable
 The frontend is implemented in C++; the KIR validator and emitter currently
 use Go. KIR is the intermediate representation, not the language name.
 
-## Try the development version
+## Try v0.2.0
 
-Install Go, Clang with C++20 support, and Koichiro v0.4.0. With `go`,
+Install Go, Clang with C++20 support, and Koichiro v0.4.3. With `go`,
 `clang++` and `koichiro` on PATH, run these commands from the repository root.
 The documented environment is Linux x86_64 with libstdc++.
 [Getting started](docs/getting-started.md) lists the verified versions.
 
-**Upgrading an existing project?** Build a fresh bundle with Koichiro v0.4.0,
-update the checker settings and `// @koichiro` annotations, and regenerate any
-saved KIR from source. The [Koichiro migration guide](docs/koichiro-migration.md)
-lists the exact changes.
+Koichiro [v0.4.3](docs/verification/koichiro-v0.4.3.md) adds checks for
+moved-from C++ classes. A known issue can reject a valid loop reassignment.
+The [setup guide](docs/getting-started.md#select-a-fixed-koichiro-release)
+shows how to keep the selected version independent of a development checkout.
+
+**Upgrading from v0.1.2?** Build a fresh bundle in an unused directory and
+regenerate saved KIR. See the [upgrade instructions](docs/release-v0.2.md#upgrading-from-v012).
+For earlier releases, also check the [Koichiro migration guide](docs/koichiro-migration.md).
 
 ```sh
-GOTOOLCHAIN=local go run -buildvcs=false ./tools/pomeranian-bootstrap
+GOTOOLCHAIN=local go run -buildvcs=false \
+  -ldflags=-X=go-to-nim/internal/buildinfo.Version=0.2.0 \
+  ./tools/pomeranian-bootstrap
 build/pomeranian/pomec doctor
 build/pomeranian/pomec run examples/quickstart/main.pome
 ```
@@ -90,8 +96,8 @@ atomically. The source-generation interface also supports custom native
 workflows. See the
 [native build guide](docs/native-build.md) for options and initial host limits.
 
-The current experimental source release is **0.1.2**. See the
-[v0.1 release scope](docs/release-v0.1.md) for supported platforms and language features.
+The current experimental source release is **0.2.0**. See the
+[v0.2 release scope](docs/release-v0.2.md) for supported platforms and language features.
 
 ## Usable scope
 
@@ -101,15 +107,20 @@ The current experimental source release is **0.1.2**. See the
 - Automatic owning values, inferred borrows and supported shared/weak storage.
 - Explicit C++ imports, selected native classes/templates, native values,
   copied reference results and selected C ABI exports.
-- Scalar atomics and fixed-address device registers in the current
-  development version. [Device registers](docs/cpp-mmio.md)
+- Scalar atomics and fixed-address device registers. [Device registers](docs/cpp-mmio.md)
 - High-level tagged scalar unions with checked member access.
   [Tagged unions](docs/cpp-tagged-unions.md)
 - Local native scalar unions with named members and direct C++ layout.
   [Native unions](docs/cpp-native-unions.md)
+- Local scalar `CppRef<T>`, `CppRRef<T>` and fixed `CppPtr<T>` bindings.
+  [References and pointers](docs/cpp-local-aliases.md)
+- [Single inheritance](docs/cpp-class-inheritance.md) with `extends`, `virtual`,
+  `override` and local read-only base references.
+- [Scoped destructors](docs/cpp-class-destructors.md) for local classes with
+  scalar fields.
 
 Each family retains limits on types, signatures and composition. General C++
-inheritance, raw pointers/references and unrestricted
+inheritance, pointer arithmetic, reference returns and unrestricted
 header/template discovery are not implemented. This is not TypeScript, npm or
 whole-C++ compatibility. New source files use `.pome`. Existing `.kirsrc`
 files and imports remain supported.

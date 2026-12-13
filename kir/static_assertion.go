@@ -4,9 +4,9 @@ import "fmt"
 
 func staticAssertionOperand(e Expression) bool {
 	switch e.Op {
-	case "constant", "layout-size", "layout-align", "layout-offset", "atomic-always-lock-free", "atomic-required-alignment":
+	case "constant", "enum-member", "layout-size", "layout-align", "layout-offset", "atomic-always-lock-free", "atomic-required-alignment":
 		return true
-	case "unary", "convert":
+	case "unary", "convert", "enum-value":
 	case "binary":
 		if e.Operator == "/" || e.Operator == "%" || e.Operator == "<<" || e.Operator == ">>" {
 			return false

@@ -50,6 +50,8 @@ func validateExpression(function Function, expression Expression, scope map[stri
 		return validateNativeStructExpression(expression)
 	}
 	switch expression.Op {
+	case "enum-member":
+		return validateNativeEnumMemberValue(expression)
 	case "enum-or", "enum-and", "enum-xor", "enum-not", "enum-without", "enum-has-all", "enum-has-any":
 		return validateNativeEnumFlags(expression)
 	case "enum-value", "enum-from-value":

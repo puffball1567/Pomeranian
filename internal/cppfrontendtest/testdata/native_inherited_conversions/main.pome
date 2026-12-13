@@ -1,0 +1,15 @@
+import * as console from "std/console";
+import cpp { Create, Read, Bump, Take, IsPresent, AuxValue, live_count as Live, released_count as Released } from "numbers";
+
+function result(): int64 {
+  let owner = Create(uint64(20));
+  console.log(Read(owner));
+  console.log(Bump(owner));
+  console.log(Read(owner));
+  console.log(IsPresent(owner));
+  console.log(AuxValue(owner));
+  console.log(Live());
+  console.log(Take(owner));
+  console.log(Live());
+  return int64(Released());
+}

@@ -1,0 +1,17 @@
+import * as console from "std/console";
+import cpp { Create, Set, Read, Make, Take, Ready, Live, Released } from "vault";
+
+function work(): uint64 {
+  let first = Create(20);
+  Set(first, 42);
+  const second = Make(Read(first) + uint64(2));
+  console.log(Read(first));
+  console.log(enumValue(Ready()));
+  return Take(second);
+}
+
+function result(): int64 {
+  console.log(work());
+  console.log(Live());
+  return int64(Released());
+}

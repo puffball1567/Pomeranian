@@ -1,11 +1,11 @@
-// @koichiro
+// @koichiro file
 #include "syntax.hpp"
 #include <set>
 #include <stdexcept>
 
 namespace source_frontend {
 namespace {
-struct Frame { std::string label; std::size_t id; bool loop; };
+struct Frame { std::string label; std::size_t id; bool loop; bool decision_body; };
 using Escapes = std::set<std::size_t>;
 constexpr const char* signal_name = "$labeled_jump";
 
@@ -13,6 +13,23 @@ Statement signal_assignment(std::size_t value) {
   Statement s; s.kind = "assign"; s.name = signal_name;
   s.value = Expression{"literal", std::to_string(value), {}};
   return s;
+}
+
+std::size_t jump_target(const Statement& jump, const std::vector<Frame>& stack) {
+  if (jump.label.empty()) {
+    // A break at the top of a decision body leaves the enclosing for loop.
+    if (jump.kind == "break" && stack.size() >= 2 && stack.back().decision_body)
+      return stack.at(stack.size() - 2).id;
+    return 0;
+  }
+  for (std::size_t i = 0; i < stack.size(); ++i) {
+    if (stack.at(i).label != jump.label) continue;
+    // A labeled continue targeting a for decision reaches its update.
+    if (jump.kind == "continue" && i + 1 < stack.size() && stack.at(i + 1).decision_body)
+      return stack.at(i + 1).id;
+    return stack.at(i).id;
+  }
+  throw std::runtime_error("unknown enclosing loop label: " + jump.label);
 }
 
 class LoopLowering {
@@ -30,11 +47,8 @@ class LoopLowering {
     Escapes outgoing;
     std::vector<Statement> lowered;
     for (auto& s : body) {
-      if ((s.kind == "break" || s.kind == "continue") && !s.label.empty()) {
-        std::size_t target = 0;
-        for (const auto& frame : stack)
-          if (frame.label == s.label) target = frame.id;
-        if (target == 0) throw std::runtime_error("unknown enclosing loop label: " + s.label);
+      const auto target = (s.kind == "break" || s.kind == "continue") ? jump_target(s, stack) : 0;
+      if (target != 0) {
         const auto code = 2 * target + (s.kind == "continue" ? 1 : 0);
         s.label.clear();
         if (!direct(stack, code)) {
@@ -53,7 +67,7 @@ class LoopLowering {
           for (const auto& frame : stack)
             if (frame.label == s.label) throw std::runtime_error("duplicate active loop label: " + s.label);
         }
-        inner.push_back(Frame{s.label, next_id++, s.kind == "while"});
+        inner.push_back(Frame{s.label, next_id++, s.kind == "while", s.for_decision_body});
         s.label.clear();
       }
       auto escapes = block(s.body, inner);

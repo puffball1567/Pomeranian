@@ -32,6 +32,7 @@ type document struct {
 // Catalog is immutable after Decode. Resolution returns independent copies.
 type Catalog struct {
 	libraries map[string]map[string]kir.Function
+	enumTypes map[string]map[string]enumBinding
 }
 
 func Decode(input io.Reader) (*Catalog, error) {

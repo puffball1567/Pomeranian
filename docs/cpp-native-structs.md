@@ -234,14 +234,15 @@ The freestanding profile also supports bounded integer and boolean native
 structs as values and in layout queries. [Freestanding profile](cpp-freestanding-source.md#native-struct-value-verification)
 
 The current hosted profile covers initialized aggregates of fixed-width
-integers, floating-point values, booleans, nested native structs and fixed
-array members. Every native dimension is nonempty, with up to eight dimensions
-per member. A fixed array member may use up to 4096 storage units. Each scalar
-or empty struct uses one unit, and each nonempty struct uses the sum of its
-members. Source
-modules can use `export type` and `import type` to share the same struct
+integers, floating-point values, booleans, scoped C++ enums, nested native
+structs and fixed array members. A member may have up to eight nonempty
+array dimensions and use up to 4096 storage units. Each scalar or empty
+struct uses one unit, and each nonempty struct uses the sum of its members.
+Source modules can use `export type` and `import type` to share the same struct
 declaration, including in direct function signatures. Independently declared
 types remain distinct even when their names and member layouts match.
+See [scoped enum aggregate members](cpp-native-enums.md#native-aggregate-members)
+for initialization and assignment examples.
 
 ## Explicit alignment
 
@@ -266,8 +267,8 @@ the alignment and nominal identity.
 [Alignment verification](verification/native-struct-alignment.md)
 
 Use `alignas(alignOf<T>())` to take the alignment from a numeric or boolean
-scalar, a native struct, a native union, or a nonempty fixed array of scalar
-or native struct elements. The C++
+scalar, a scoped C++ enum, a native struct, a native union, or a nonempty
+fixed array of scalar or native struct elements. The C++
 compiler resolves the type's alignment for the target. This form also works
 when the referenced type is declared later or brought in by a type import.
 

@@ -19,6 +19,8 @@ namespace source_frontend {
 namespace {
 using namespace constant_integer;
 Bits evaluate(const Expression& expression) {
+  if (expression.kind == "enum-member")
+    throw std::runtime_error("module constant evaluation of native enum values requires staticAssert or a runtime expression");
   const auto& type = expression.type;
   const auto limit = mask(type);
   if (expression.kind == "boolean") return expression.text == "true" ? 1 : 0;
@@ -76,6 +78,7 @@ Bits evaluate(const Expression& expression) {
 }
 }
 Expression fold_module_constant(const Expression& expression) {
+  if (expression.kind == "enum-member") return expression;
   // Type checking has already visited every branch. Fold only selected lazy
   // operands so invalid operations in an unevaluated branch remain dormant.
   if (expression.kind == "select") {

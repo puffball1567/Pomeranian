@@ -21,6 +21,17 @@ versions, duplicate functions, unresolved variables/calls, incompatible types,
 undeclared intrinsics, invalid control flow, and missing entry functions fail
 before code generation.
 
+## C++ local aliases
+
+A scalar `declare` can carry `cppAlias` with value `lvalue`, `rvalue` or
+`pointer`. Its initializer must name live storage of the exact scalar type.
+`readOnly` describes the referenced object or pointee. Pointer declarations
+have a fixed address. The frontend checks the literal zero index before
+lowering each access to the scalar lvalue, which the C++ emitter renders
+as a dereference. No address-valued expression crosses this boundary.
+These declarations require the C++ backend and file-wide Koichiro reference
+checks. See [local scalar aliases](cpp-local-aliases.md).
+
 ## Frontend connection and delivery boundary
 
 Kinmokusei is the intended source-language consumer. The established input
@@ -253,19 +264,23 @@ are tested left-to-right, stopping at the first match. Default is chosen only
 after all ordinary cases fail, regardless of its source position. Fallthrough
 enters the next body without testing that case's values.
 
-Go uses a native value switch. C++ stages the subject and selects a native
-integer case index before a native switch, because C++ case labels cannot
-contain runtime expressions. Short-circuit comparisons retain case order;
-native switch targets preserve break/continue without a synthetic loop or goto.
-This uses scalar locals, not a heap-backed dispatch table. Optimization or
+Go uses a native value switch. C++ stages the subject and normally selects
+an integer case index before a native switch. For consuming labels the emitter
+keeps ordered comparisons next to their bodies where possible, with a local
+flag to skip a comparison on fallthrough. A middle default connected by
+fallthrough shares an indexed suffix. A native switch preserves break and
+continue without a synthetic loop or goto. Dispatch uses scalar locals. Optimization or
 performance parity with a handwritten native switch has not been benchmarked.
 
 The shared exit analysis distinguishes normal continuation, return, break and
 continue. A switch-local break does not satisfy a required function return.
-Case-local owners and ownership-bearing expression trees remain rejected until
-break/fallthrough lifetime joins have a dedicated ownership model. Fixed-width
-integers and bool are connected; type switches, non-scalar cases and labeled
-jumps are not. These additions do not connect the checked-Go source adapter.
+The [C++ ownership analysis](cpp-switch-joins.md) tracks moves in the subject
+and each label. For a case with multiple values, direct entry joins every
+possible matching prefix. A default or a no-match continuation sees the final
+miss state. Fallthrough joins that predecessor's body exit with direct entry.
+Case-local bindings expire before control enters the next body. Supported
+subjects include concrete integers, booleans, hosted strings and imported
+scoped enums. Type switches remain outside this operation.
 
 The direct frontend also lowers fixed-width integer range to scoped scalar
 KIR while: snapshot the bound once, keep an independent counter, and copy each

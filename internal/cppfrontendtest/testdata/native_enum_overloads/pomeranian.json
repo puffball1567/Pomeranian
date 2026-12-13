@@ -1,0 +1,24 @@
+{
+  "version": 1,
+  "entry": "main.pome",
+  "includeDirs": ["."],
+  "cppHeaders": [
+    {
+      "name": "operations",
+      "header": "api.hpp",
+      "namespace": "sdk",
+      "trustReason": "Reviewed native enum initialization.",
+      "selections": [
+        {"name": "StepValue", "symbol": "sdk::step", "trustReason": "Reviews the by-value enum overload.",
+          "signature": {"parameters": ["cpp-enum:{\"header\":\"api.hpp\",\"symbol\":\"enum_overload_origin::v2::Protocol::Mode\",\"underlying\":\"u16\"}"],
+            "parameterPassing": ["value"], "result": "cpp-enum:{\"header\":\"api.hpp\",\"symbol\":\"enum_overload_origin::v2::Protocol::Mode\",\"underlying\":\"u16\"}"}},
+        {"name": "StepRef", "symbol": "sdk::step", "noEscape": true,
+          "trustReason": "Reviews the const-reference enum overload. The reference is not retained.",
+          "signature": {"parameters": ["cpp-enum:{\"header\":\"api.hpp\",\"symbol\":\"enum_overload_origin::v2::Protocol::Mode\",\"underlying\":\"u16\"}"],
+            "parameterPassing": ["const-ref"], "result": "cpp-enum:{\"header\":\"api.hpp\",\"symbol\":\"enum_overload_origin::v2::Protocol::Mode\",\"underlying\":\"u16\"}"}},
+        {"name": "StepInteger", "symbol": "sdk::step", "trustReason": "Reviews the integer overload.",
+          "signature": {"parameters": ["u16"], "parameterPassing": ["value"], "result": "u16"}}
+      ]
+    }
+  ]
+}

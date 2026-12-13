@@ -32,7 +32,7 @@ func nativeUnionDescriptor(t Type) ([]RecordField, [][]nativeAlignment, bool) {
 	}
 	names := make(map[string]bool, len(fields))
 	for _, field := range fields {
-		if !isRuntimeType(field.Type) || !portableLibraryName(field.Name) || names[field.Name] {
+		if !nativeAggregateScalar(field.Type) || !portableLibraryName(field.Name) || names[field.Name] {
 			return nil, nil, false
 		}
 		names[field.Name] = true

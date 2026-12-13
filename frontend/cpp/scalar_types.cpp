@@ -1,5 +1,7 @@
 // @koichiro
 #include "scalar_types.hpp"
+#include "floating_point.hpp"
+#include "native_enums.hpp"
 #include <charconv>
 #include <cstdint>
 #include <limits>
@@ -44,6 +46,10 @@ bool floating_parameter_type(const std::string& type) {
 bool unsigned_integer_type(const std::string& type) {
   return type.rfind("parameter-unsigned-integer:", 0) == 0 ||
          type == "u8" || type == "u16" || type == "u32" || type == "u64";
+}
+bool native_aggregate_scalar(const std::string& type) {
+  return type == "bool" || floating_type(type) || native_enum_type(type) ||
+         (integer_type(type) && !integer_parameter_type(type));
 }
 bool literal_fits(const std::string& text, const std::string& type) {
   if (!integer_type(type)) return false;

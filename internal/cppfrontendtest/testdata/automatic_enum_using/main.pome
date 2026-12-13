@@ -1,0 +1,12 @@
+import * as console from "std/console";
+import cpp { Mode, next } from "service";
+import cpp { Mode as OriginalMode } from "model";
+
+function result(): int64 {
+  staticAssert(Mode.Ready == OriginalMode.Ready);
+  const ready: OriginalMode = next(Mode.Idle);
+  const idle: Mode = next(OriginalMode.Ready);
+  console.log(enumValue(Mode.Ready));
+  console.log(enumValue(ready));
+  return int64(enumValue(idle));
+}

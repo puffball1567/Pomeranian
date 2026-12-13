@@ -32,10 +32,17 @@ func TestCPPSourceProgress(t *testing.T) {
 			t.Fatal("source connection inconsistent")
 		}
 		for _, path := range row.Implementation {
-			enumDiscoveryDriver := row.ID == "cpp-foreign-functions" && path == "internal/cppbindings/discovery_enums.go"
+			enumDiscoveryDriver := row.ID == "cpp-foreign-functions" &&
+				(path == "internal/cppbindings/discovery_enums.go" || path == "internal/cppbindings/automatic_enums.go" ||
+					path == "internal/cppbindings/discovery_using_enums.go" || path == "internal/cppbindings/discovery_using_enum_aliases.go" ||
+					path == "internal/cppbindings/automatic_enum_identity.go" || path == "internal/cppbindings/discovery_class_signature_types.go" ||
+					path == "internal/cppbindings/discovery_using_enum_signatures.go" || path == "internal/cppbindings/discovery_using_enum_overloads.go")
 			classDiscoveryDriver := (row.ID == "cpp-foreign-objects" || row.ID == "cpp-foreign-functions") && (path == "internal/cppbindings/discovery_classes.go" || path == "internal/cppbindings/discovery_queries.go" || path == "internal/cppbindings/discovery_query_linkage.go")
 			nativeScalarDriver := (row.ID == "cpp-foreign-objects" || row.ID == "cpp-foreign-functions" || row.ID == "floating-point") && (path == "internal/cppbindings/discovery_classes.go" || path == "internal/cppbindings/discovery_generate.go")
 			headerDiscoveryDriver := row.ID == "cpp-foreign-functions" && (path == "internal/cppbindings/prelude.go" || path == "internal/cppbindings/discovery_clang.go" || path == "internal/cppbindings/discovery_generate.go" || path == "internal/bindingcli/cli.go" || path == "tools/pomeranian-bindings/main.go") || row.ID == "floating-point" && path == "internal/cppbindings/prelude.go"
+			headerDiscoveryDriver = headerDiscoveryDriver || row.ID == "cpp-foreign-functions" &&
+				(path == "internal/cppbindings/discovery_using_functions.go" || path == "internal/cppbindings/discovery_using_function_ast.go" ||
+					path == "internal/cppbindings/automatic.go")
 			scalarConversionDriver := (row.ID == "cpp-foreign-objects" || row.ID == "cpp-foreign-functions") && (path == "internal/cppbindings/discovery_scalar_conversions.go" || path == "internal/cppbindings/discovery_member_lookup.go" || path == "internal/cppbindings/discovery_query_aliases.go" || path == "internal/cppbindings/discovery_reference_results.go")
 			nativeStringDriver := (row.ID == "strings" || row.ID == "cpp-foreign-functions" || row.ID == "cpp-foreign-objects") && (path == "internal/cppbindings/discovery_strings.go" || path == "internal/cppbindings/discovery_string_view_references.go")
 			nativeArrayDriver := (row.ID == "arrays" || row.ID == "cpp-foreign-functions" || row.ID == "cpp-foreign-objects") && path == "internal/cppbindings/discovery_value_arrays.go"

@@ -1,7 +1,8 @@
 # Clang declaration discovery
 
 [Native class operations](cpp-class-discovery.md) additionally cover eligible
-public constructors and methods through existing automatic owners.
+public constructors and methods through existing automatic owners, including
+[methods inherited through public base classes](cpp-class-discovery.md#inherited-methods).
 [Scoped native enums](cpp-native-enums.md#declaration-discovery) additionally
 support explicit enum-member selections and enum-valued free/static calls.
 
@@ -47,12 +48,14 @@ the configured native include paths and definitions. Omit `namespace` for
 global C or C++ functions. Supply the usual linker inputs for APIs defined
 outside the header.
 
-Automatic discovery supports unambiguous free functions taking scalars by
-value and returning a scalar or `void`. For a C++ function declared with
+Automatic discovery supports unambiguous free functions taking scalars or
+scoped enums by value and returning a scalar, scoped enum or `void`.
+For a C++ function declared with
 `noexcept(expression)`, Clang checks the generated nonthrowing function pointer
 using the same header, definitions and target as discovery. A potentially
-throwing declaration fails before a binding is returned. Ambiguous overloads, borrows, classes
-and ownership transfers require explicit bindings. Existing `cppBindings`
+throwing declaration fails before a binding is returned. Ambiguous overloads,
+borrows, classes and ownership transfers require reviewed selections.
+Existing `cppBindings`
 entries take precedence for the same library and name. Automatically
 discovered calls are stateful, use the registered trust reason and go
 through the normal Koichiro check on the generated C++ before native build.
@@ -69,6 +72,31 @@ requested public spelling.
 [Inline namespace example](../internal/cppfrontendtest/testdata/automatic_inline_imports/main.pome) and
 [verification](verification/inline-namespace-discovery.md).
 
+If a registered namespace exposes a free function with `using engine::advance;`,
+import `advance` from that namespace's library name. Clang resolves the public
+name to its visible declarations, including through chained `using`
+declarations and inline namespaces. Automatic imports require one declaration
+and apply the usual by-value type and `noexcept` checks. A discovery plan
+can select re-exported overloads by exact `signature` and give them distinct
+binding names. Specify `parameterPassing` to distinguish a value overload
+from a `const-ref` overload with the same Pomeranian parameter type.
+Reference parameters retain the existing `noEscape` requirement.
+[Namespace function re-export example](../internal/cppfrontendtest/testdata/automatic_using_functions/main.pome)
+and [verification results](verification/native-using-functions.md).
+[Explicit overload plan](../internal/cppfrontendtest/testdata/automatic_using_functions/overloads.json)
+and [overload verification results](verification/native-using-overloads.md).
+
+The configured `namespace` can also be an alias from the C++ header, for
+example `namespace api = engine::control;`. When a header is registered with
+`"name": "api"` and `"namespace": "api"`, the import
+`import cpp { State, next } from "api";` resolves through that alias. An alias
+can name an enclosing namespace or be declared inside an inline namespace. Clang
+resolves the full public spelling for functions and scoped enum types.
+[Namespace alias example](../internal/cppfrontendtest/testdata/automatic_namespace_aliases/main.pome)
+and [verification results](verification/native-namespace-aliases.md).
+Reviewed selections can also name public
+[class operations through a namespace alias](cpp-native-nested-classes.md#namespace-aliases).
+
 [Computed `noexcept` example](../internal/cppfrontendtest/testdata/automatic_noexcept_imports/main.pome)
 and [verification](verification/computed-noexcept-discovery.md).
 
@@ -78,7 +106,7 @@ also checks diagnostics for missing symbols, overloaded functions, reference
 parameters and throwing declarations.
 [Automatic scalar import test](../internal/cppfrontendtest/automatic_imports_test.go)
 
-Frontend validation used Kenbi 0.3.2 from
+The original scalar import verification used Kenbi 0.3.2 from
 `3242919cbd74f5610d3ea1ecfc2cc7ffbbea4b1b`, with checker SHA-256
 `7a4d07055a387f5b05504e3437838e65fd1af25248ca05d36c83a9ed2a4fe6c0`.
 The ownership, bounds and initialization gate passed its positive control and
@@ -86,6 +114,47 @@ reported zero Red findings across 244 frontend translation units.
 The generated program matched handwritten C++ and passed ASan/UBSan and
 Valgrind. Standalone LeakSanitizer was blocked by the verification
 environment's ptrace restrictions.
+
+## Reviewed project selections
+
+Use `cppHeaders[].selections` to register specific C++ declarations without
+generating a separate catalog. Each entry uses the same fields as an explicit
+discovery plan. For example, a method in a move-only native owner can use the
+following project configuration:
+
+```json
+{
+  "version": 1,
+  "entry": "main.pome",
+  "cppHeaders": [{
+    "name": "vault",
+    "header": "api.hpp",
+    "selections": [{
+      "name": "Read",
+      "symbol": "facade::v2::objects::Item::read",
+      "noEscape": true,
+      "trustReason": "Reads the live owner without retaining references."
+    }]
+  }]
+}
+```
+
+Use `import cpp { Read } from "vault";` in Pomeranian, then call
+`Read(item)` with an owner from the corresponding constructor or factory
+selection. Use the full C++ spelling in `symbol`. The compiler discovers
+requested names during `pomec check`, `pomec emit`, `pomec build` and
+`pomec run`. A selection can name an exact overload, constructor, method,
+factory or scoped enumerator. Its own `trustReason` and any required
+`noEscape` promise apply.
+
+An explicit catalog entry in `cppBindings` takes precedence over a project
+selection with the same library and name. Set a header-level `trustReason`
+to also allow scalar and enum discovery for names outside the selection list.
+The header's `namespace` applies to that fallback. Omitting the header-level
+`trustReason` limits discovery to the listed selections.
+
+[Complete project](../internal/cppfrontendtest/testdata/native_namespace_classes/pomeranian.json)
+and [verification](verification/reviewed-project-imports.md).
 
 ## Explicit declaration selections
 
@@ -199,8 +268,9 @@ Live Clang discovery supports computed `noexcept` on selected
 Computed exception specifications on constructors and nondefault calling
 conventions remain outside discovery.
 Anonymous namespaces and local declarations are not exposed. Public class
-operations use the separate class profile linked above. Default arguments are not imported; discovered wrappers retain full
-native arity. Namespace aliases remain unsupported by discovery. Mixed C/C++
+operations use the separate class profile linked above. Discovered wrappers
+retain full native arity, even when the C++ declaration has default arguments.
+Mixed C/C++
 linkage selections in one header retain the existing
 catalog restriction. A bare C header needs its normal C++ linkage guards or an
 adapter; source `import cpp` is unchanged.
@@ -219,3 +289,54 @@ See the [runnable example](../examples/native-discovery/main.kirsrc) and
 The primary command is `pomeranian-bindings`. The previous
 `hakuryu-bindings` entry remains available with the same options and generated
 catalog content; only its help/usage label retains the compatibility name.
+
+## Automatic scoped enum imports
+
+A `cppHeaders` entry named `modes` for `modes.hpp` in namespace `app`
+lets source select `app::Mode` by its short name:
+
+```ts
+import cpp { Mode, echo } from "modes";
+
+function initialMode(): Mode {
+  return echo(Mode.Ready);
+}
+```
+
+Clang resolves the exact fixed-width integer representation. It also
+resolves a C++ type alias to its declaring enum, including declarations
+in inline namespaces. A source alias such as `Mode as DeviceMode`
+gives the same enum a local spelling. Types can be forwarded through
+`export type { DeviceMode }` and used in native aggregate fields.
+For a namespace that forwards `app::Mode` with `using app::Mode;`, register
+that namespace in `cppHeaders` and import `Mode` by the same short name.
+Chained C++ `using` declarations retain the original enum identity, including
+when the declaration lives in an inline namespace.
+The forwarded name can also be an alias declared with `using State = Mode`
+or `typedef Mode State`. Register the namespace that exposes `State`, then
+write `import cpp { State }` and use members such as `State.Ready`.
+[Alias re-export example](../internal/cppfrontendtest/testdata/automatic_enum_alias_exports/pomeranian.json)
+and [verification results](verification/native-enum-alias-exports.md).
+A provider header and a separate facade header can import the same scoped
+enum. Discovery checks the defining location, underlying type and enumerator
+values for each header. The original dependency paths remain available even
+when the source compiler uses one type for both imports.
+[Cross-header verification](verification/native-enum-headers.md).
+
+A forward-only header can share a scoped enum with a header that provides
+its definition. Discovery follows Clang's redeclaration chain and associates
+the forward declaration with a single observed definition. An empty
+definition counts as a definition when checking for conflicts.
+[Forward declaration example](../internal/cppfrontendtest/testdata/automatic_enum_forward/pomeranian.json)
+and [verification results](verification/native-enum-forward.md).
+A discovered type also exposes its enumerators through that local name,
+for example `DeviceMode.Ready`. Clang compiles the corresponding native
+enumerator expression. The source compiler diagnoses unknown members.
+
+This path accepts scoped enum types and unambiguous nonthrowing by-value
+functions. Borrowed parameters and separately named enumerator imports
+use reviewed binding catalogs. A type import adds no native call or
+ownership contract. [Example project](../internal/cppfrontendtest/testdata/automatic_enum_members/pomeranian.json)
+and [verification results](verification/native-enum-member-values.md).
+See also the [namespace re-export example](../internal/cppfrontendtest/testdata/automatic_enum_using/pomeranian.json)
+and its [verification results](verification/native-enum-using.md).

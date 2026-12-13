@@ -61,6 +61,25 @@ before producing a catalog. Selecting a synthesized C++20 `!=` that has no
 actual member declaration rejects; binding a declared `==` does not invent a
 native `operator!=` function.
 
+## Inherited member operators
+
+A selection such as `"symbol": "sdk::Owner::operator[]"` can name an
+operator inherited by the derived owner. The member pointer keeps the
+declaring class and Clang checks that the derived receiver reaches an
+accessible, unambiguous base subobject. An explicitly selected overload
+keeps its argument types and receiver qualifiers.
+
+Class `using` declarations can expose operators from a chosen base or make
+a protected operator public. Derived overloads hide base declarations
+under the same lookup rules as ordinary methods. A class's implicit
+assignment declarations also hide base assignment operators; write
+`using Base::operator=;` to expose an applicable base overload. Implicit
+copy and move assignment continue to participate in native ownership
+handling.
+
+[Example project](../internal/cppfrontendtest/testdata/native_inherited_operators/pomeranian.json)
+and [verification](verification/native-inherited-operators.md).
+
 ## Lifetime and source behavior
 
 Existing receiver and argument contracts apply: readonly lvalue methods borrow,

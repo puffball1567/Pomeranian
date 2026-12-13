@@ -18,19 +18,52 @@ inline Mode echo(Mode value) noexcept { return value; }
 }
 ```
 
-The source type spelling names the header, qualified enum and fixed integer
-representation:
+Register `modes.hpp` and namespace `app` as `modes` in the
+[project's native headers](cpp-header-discovery.md#automatic-scoped-enum-imports).
+Then import `Mode` by name:
 
 ```ts
-import cpp { Ready, Echo } from "modes"
-type Mode = CppEnum<"modes.hpp", "app::Mode", uint8>
+import cpp { Mode, echo } from "modes";
 
-function result(): int64 {
-  const mode = enumFromValue<Mode>(uint8(42))
-  if (mode != Ready()) { return -1 }
-  return int64(enumValue(Echo(mode)))
+function result(): uint8 {
+  const ready = Mode.Ready;
+  return enumValue(echo(ready));
 }
 ```
+
+`Mode.Ready` has type `Mode` and emits the C++ enumerator expression
+`::app::Mode::Ready`. Source type aliases and namespace imports can use
+the same member syntax. Use `staticAssert` to check an enumerator's
+numeric representation or compare two names with the same value at C++
+compile time. A module constant can hold `Mode.Ready` directly. Place
+comparisons or numeric conversions that use these constants inside a
+function or a `staticAssert`, where C++ evaluates the enumerator values.
+[Verification results](verification/native-enum-member-values.md)
+
+C++ headers can also expose an enum through a namespace `using` declaration.
+This includes aliases declared by C++ `using` and `typedef`, and chains of
+namespace re-exports of those aliases.
+Imports through different registered headers can share an enum type. Clang
+must locate the same definition and agree on the underlying type and ordered
+enumerator values in each header. This also applies to enum parameters and
+results of automatically imported functions. Dependency reports keep the
+original header names. [Example](../internal/cppfrontendtest/testdata/automatic_enum_headers/main.pome)
+
+A header can expose a scoped enum with a forward declaration. A program can
+use the type and its fixed integer representation through that header. When an
+import from another header provides the unique definition linked to that
+declaration, the forward-declared type also exposes the defined enumerators.
+[Forward declaration example](../internal/cppfrontendtest/testdata/automatic_enum_forward/main.pome)
+
+For an explicit binding, declare the header, qualified C++ name and integer
+representation in a source module and re-export the alias:
+
+```ts
+// modes.pome
+export type Mode = CppEnum<"modes.hpp", "app::Mode", uint8>;
+```
+
+The caller can then use `import type { Mode } from "./modes.pome"`.
 
 `enumValue(value)` returns the enum's exact underlying integer type.
 `enumFromValue<Mode>(value)` accepts that exact type and returns `Mode`.
@@ -42,6 +75,34 @@ All eight fixed integer widths are supported. Every value of the underlying
 type is representable, including values without a named enumerator; conversion
 does not implement a membership check. This follows the fixed-underlying scoped
 C++ enum model. It introduces no JavaScript coercion or reverse-mapping object.
+
+## Native aggregate members
+
+Use the enum alias as a native struct field, a fixed array element within
+a native struct, or a named member of a local native union.
+
+```ts
+import cpp { Mode } from "modes";
+
+type Packet = struct { current: Mode; history: Mode[3]; };
+type Status = union { mode: Mode; sequence: uint64; };
+
+function result(): uint8 {
+  const ready = Mode.Ready;
+  let packet: Packet = { current: ready, history: [ready] };
+  packet.history[2] = packet.current;
+  let status: Status = { sequence: 1 };
+  status.mode = packet.history[2];
+  return enumValue(status.mode);
+}
+```
+
+The C++ members have the declared `app::Mode` type. Missing array elements
+are value-initialized to the enum's zero representation. Array indices are
+checked, and selecting a union member for reading requires that member to be
+proven active. Assignments require the same enum identity. Layout queries and
+`alignas(alignOf<Mode>())` use the native header and target alignment.
+[Verification results](verification/native-enum-aggregates.md)
 
 ## Catalog entries
 
@@ -113,10 +174,29 @@ come from Clang. Enumerators are emitted as native expressions; the importer
 does not evaluate or truncate their numeric values in Go. Duplicate-valued
 enumerators, negative values and uint64 maxima retain native semantics.
 Selected `enum class` and `enum struct` declarations, named namespace/global
-types, public enums nested directly in supported classes, and aliases are
-supported. Default scoped representations are accepted only when they match
+types, public enums nested in supported classes, and aliases are supported.
+Default scoped representations are accepted only when they match
 one of the target's eight exact fixed integer types. `char`, `char16_t`, `bool`
 and other distinct underlying types do not become fixed integers by width alone.
+
+### Inherited scoped enums
+
+A registered header can set its `namespace` to a derived class or a public
+class alias, for example `"namespace": "sdk::Handle"`. Then
+`import cpp { Mode } from "modes";` can import a public base enum visible as
+`sdk::Handle::Mode`. A reviewed enumerator selection can use
+`"symbol": "sdk::Handle::Mode::Ready"`.
+
+Clang follows C++ name hiding, access and class `using` declarations. If
+distinct base declarations compete, a `using Base::Mode;` can select one.
+The catalog keeps the original enum identity so base and derived names
+interoperate in calls, assignments and switch labels. The declaring enum
+must be public because the generated C++ refers to that declaration.
+
+[Example project](../internal/cppfrontendtest/testdata/native_inherited_enums/pomeranian.json)
+and [verification](verification/native-inherited-enums.md).
+
+### Function signatures
 
 Enum-valued free and public static functions support value and nonescaping
 `const-ref` arguments. The latter still requires `noEscape: true`. Overloads
@@ -126,6 +206,28 @@ enum identities and value/const-reference modes. Owner operations retain their
 explicit `noEscape: true`, stateful, nonthrowing contracts. Const and mutable
 receivers retain their separate borrow/exclusive-borrow rules; enum support
 does not permit copying an owner or using it after transfer.
+
+An unambiguous free function exposed by a namespace alias or a namespace
+`using` declaration can be imported on its own. Clang resolves the address's
+function type and reports the underlying public enum for a result or
+parameter written through a typedef or inherited class name. The importer
+preserves nonescaping const references and the exact declaration identity,
+even when the public namespace contains another type with the same name.
+
+[Function-only example](../internal/cppfrontendtest/testdata/native_enum_signatures/pomeranian.json)
+and [verification](verification/native-enum-signatures.md).
+
+For a re-exported overload with an inherited enum or a typedef in its
+signature, supply the canonical KIR parameter and result types and an
+explicit `parameterPassing` mode for each parameter. The supported probe
+covers scalar and scoped-enum values, const-reference parameters and
+`void` results. Clang uses the exact function pointer type to identify
+the declaration. Binding validation then checks that the same declaration
+is nonthrowing. The value and const-reference forms can be exposed under
+different Pomeranian names.
+
+[Overload project](../internal/cppfrontendtest/testdata/native_enum_overloads/pomeranian.json)
+and [verification](verification/native-enum-overloads.md).
 
 Member selections cannot specify a signature, borrow promise or stateful
 effects. Their generated adapters are pure and nonthrowing. A missing/private

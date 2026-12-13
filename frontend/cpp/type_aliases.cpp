@@ -134,12 +134,11 @@ public:
         expect("["); std::vector<NativeClassTemplateArgument> arguments;
         if (peek() != "]") do {
           if (arguments.size() == 16) throw std::runtime_error("native class template arguments exceed 16");
-          NativeClassTemplateArgument arg;
+          auto& arg = arguments.emplace_back();
           if (take("CppValue")) {
             arg.kind = "constant"; expect("<"); parse(depth + 1);
             expect(","); arg.value = native_class_template_literal(tokens, position); expect(">");
           } else { arg.kind = "type"; parse(depth + 1); }
-          arguments.push_back(std::move(arg));
         } while (take(","));
         expect("]"); expect(">");
         definition.parts.push_back({"native-template", "", arguments.size(), {header, symbol}, {}, arguments});

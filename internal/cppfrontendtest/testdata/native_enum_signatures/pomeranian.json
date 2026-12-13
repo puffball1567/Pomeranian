@@ -1,0 +1,17 @@
+{
+  "version": 1,
+  "entry": "main.pome",
+  "includeDirs": ["."],
+  "cppHeaders": [
+    {
+      "name": "operations",
+      "header": "api.hpp",
+      "namespace": "sdk",
+      "trustReason": "Reviewed scalar enum operations.",
+      "selections": [
+        {"name": "Observe", "symbol": "sdk::observe", "noEscape": true,
+          "trustReason": "Returns an independent enum snapshot without retaining the scalar reference."}
+      ]
+    }
+  ]
+}

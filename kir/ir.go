@@ -203,7 +203,13 @@ type Statement struct {
 	KoichiroCalls        []string `json:"koichiroCalls,omitempty"`
 	// ReadOnly prevents mutation/rebinding through this local binding, not
 	// transfer into a new owner. It is valid only on declarations.
-	ReadOnly      bool         `json:"readOnly,omitempty"`
+	ReadOnly bool `json:"readOnly,omitempty"`
+	// Destructor binds a deferred call to the immediately preceding local's
+	// final state. Ordinary defer arguments remain eager snapshots.
+	Destructor bool `json:"destructor,omitempty"`
+	// CPPAlias distinguishes local scalar T&, T&& and a single-pointee T*.
+	// Pointer bindings expose only the dereferenced lvalue to KIR expressions.
+	CPPAlias      string       `json:"cppAlias,omitempty"`
 	Path          []ValueStep  `json:"path,omitempty"`     // mixed value-field/index write path
 	Fields        []string     `json:"fields,omitempty"`   // record write path, outermost first
 	Indices       []Expression `json:"indices,omitempty"`  // multi-level array write, outermost first

@@ -1,0 +1,5 @@
+import cpp { DeviceMode } from "modes";
+
+export type { DeviceMode as Mode };
+export type Packet = struct { current: DeviceMode; history: DeviceMode[2]; };
+export const Start: DeviceMode = DeviceMode.Idle;

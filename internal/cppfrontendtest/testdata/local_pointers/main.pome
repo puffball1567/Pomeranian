@@ -1,0 +1,31 @@
+function Update(value: int64): int64 {
+    const ptr: CppPtr<int64> = addressOf(value);
+    ptr[0] += 2;
+    return value;
+}
+
+function Evaluate(x: int64, bits: uint64): int64 {
+    let slot = x;
+    const first: CppPtr<int64> = addressOf(slot);
+    const other: CppPtr<int64> = addressOf(slot);
+    const frozen: CppRef<int64> = slot;
+    const view: CppPtr<int64> = addressOf(frozen);
+    const snapshot = first[0];
+    first[0] = x + 4;
+    switch (view[0] % 3) {
+        case 0: other[0]++; break;
+        case 1: slot += 2; break;
+        default: first[0] -= 3;
+    }
+    for (let i = 0; i < 3; i++) {
+        const local: CppPtr<int64> = addressOf(slot);
+        local[0] += i;
+    }
+    let word = bits;
+    const mask: CppPtr<uint64> = addressOf(word);
+    mask[0] ^= 3;
+    const delta = int64(word & 7);
+    return Update(other[0]) + view[0] * 5 + snapshot * 11 + delta;
+}
+
+function result(): int64 { return Update(40); }

@@ -62,16 +62,20 @@ void lower_class_static_write(Statement& statement, const checking::Scope& scope
       statement.value = Expression{"binary", operation, {reference, std::move(operand)}};
     }
   }
-  Statement call; call.kind = "discard";
-  call.value = Expression{"call", target, {std::move(statement.value)}};
+  Statement block;
+  block.kind = "block";
   if (logical) {
-    Statement condition; condition.kind = "if";
+    auto& condition = block.body.emplace_back();
+    condition.kind = "if";
     condition.value = operation == "||" ? Expression{"unary", "!", {reference}} : reference;
     if (operation == "??") condition.value = Expression{"binary", "==", {reference, Expression{"function-nil", "", {}}}};
-    condition.body.push_back(std::move(call));
-    call = std::move(condition);
   }
-  statement = Statement{}; statement.kind = "block"; statement.body.push_back(std::move(call));
+  auto& calls = logical ? block.body.front().body : block.body;
+  auto& call = calls.emplace_back();
+  call.kind = "discard";
+  call.value = Expression{"call", target, {}};
+  call.value.arguments.push_back(std::move(statement.value));
+  statement = std::move(block);
 }
 }
 // @spatial

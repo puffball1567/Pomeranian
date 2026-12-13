@@ -199,9 +199,9 @@ emission.
 This is a value-method subset, not C++ member-function import. A receiver is
 copied by value and cannot mutate the caller's original value. Escaping bound
 method values, C++ implicit conversion/overload ranking, native C++
-class methods, inheritance and virtual dispatch are not connected. Foreign
-C++ calls still use explicit checked binding catalogs, rather than this
-declaration syntax.
+class ABI and runtime-selected virtual receivers remain open.
+[Source class inheritance](cpp-class-inheritance.md) supports local base
+views with statically known receivers.
 
 The executable test compares 203 inputs, including both signed 64-bit
 extremes, against a separately handwritten Go implementation at Clang O0 and
@@ -281,10 +281,10 @@ Separate-object library exports expose structural public value storage; this
 does **not** establish native C++ class ABI identity or native class imports.
 
 Custom constructor bodies have the checked subset described below. Explicit
-`public` member modifiers are accepted; private/protected access control,
-user destructors,
-inheritance, virtual dispatch, shared reference identity and native C++ class
-imports remain planned but unsupported. They are diagnosed, not approximated.
+`public` member modifiers are accepted. Local scalar-field classes can use
+[scoped destructors](cpp-class-destructors.md) and
+[single inheritance](cpp-class-inheritance.md). Private/protected access
+control, shared reference identity and a native public class ABI remain open.
 Owning hosted strings can allocate; this subset does not prove bounded allocation,
 whole-program stack bounds or hard real-time execution. Existing limits include
 64 classes per source, 64 fields and 64 explicit constructor overloads per class,

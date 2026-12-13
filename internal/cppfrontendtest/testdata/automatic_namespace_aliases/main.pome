@@ -1,0 +1,13 @@
+import * as console from "std/console";
+import cpp { Mode } from "native";
+import cpp { State as PublishedState, next } from "api";
+import cpp { Mode as FacadeMode, add } from "facade";
+
+function result(): int64 {
+  staticAssert(PublishedState.Running == FacadeMode.Running);
+  const running: Mode = next(FacadeMode.Waiting);
+  const waiting: PublishedState = next(running);
+  console.log(enumValue(running));
+  console.log(enumValue(waiting));
+  return add(int64(enumValue(running)), int64(enumValue(waiting)));
+}

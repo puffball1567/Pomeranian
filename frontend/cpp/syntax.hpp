@@ -52,6 +52,11 @@ struct Statement {
   std::vector<ValueStep> path = {};
   unsigned loop_body_start = 0;
   std::string label = {};
+  // An internal one-shot loop around a for decision body. Continues land here
+  // so the enclosing iteration can run its update with the decision in scope.
+  bool for_decision_body = false;
+  std::string cpp_alias = {};
+  bool const_pointee = false;
   bool maintains_invariant = false;
   bool koichiro_copy = false;
   bool koichiro_mem = false;
@@ -78,6 +83,7 @@ bool falls_through(const std::vector<Statement>& body);
 // Every syntactically reachable boundary exit is a source throw.
 bool throws_only(const std::vector<Statement>& body);
 Statement lower_scoped_initializer(std::vector<Statement> initializer, Statement statement);
+Statement lower_while_decision(Statement loop, std::vector<Statement> decision);
 struct Parameter {
   std::string name; std::string type; Expression default_value = {};
   // Private synchronous captures borrow retained owners through checked KIR.
@@ -159,6 +165,8 @@ struct Function {
   std::string function_overload_name = {};
   bool class_member = false;
   bool class_constructor = false;
+  // Canonical base identity on an implicit derived factory, before record erasure.
+  std::string class_base_type = {};
   std::vector<Parameter> class_fields = {};
   bool constructor_snapshot = false;
   bool class_getter = false;
@@ -189,7 +197,15 @@ struct Function {
   std::string declaration_namespace = {};
 };
 std::vector<Token> lex(const std::string& source);
-std::vector<Function> parse(const std::vector<Token>& tokens, unsigned pointer_bits = 0, const std::string& data_model = "", const std::vector<Function>& bindings = {}, bool binding_prelude = false);
+using CPPTypeBindings = std::map<std::pair<std::string, std::string>, std::string>;
+struct CPPBindings {
+  std::vector<Function> functions;
+  CPPTypeBindings types;
+  std::map<std::string, std::set<std::string>> enum_members;
+};
+CPPBindings parse_cpp_bindings(const std::vector<Token>& tokens, unsigned pointer_bits, const std::string& data_model);
+std::vector<Function> parse(const std::vector<Token>& tokens, unsigned pointer_bits = 0,
+    const std::string& data_model = "", const CPPBindings& bindings = {});
 void lower_default_parameters(std::vector<Function>& functions);
 void lower_labeled_loops(std::vector<Function>& functions);
 void label_loop(Statement& statement, const std::string& label);
@@ -198,6 +214,9 @@ std::string default_adapter_name(const std::string& name, std::size_t arity);
 Statement lower_for(std::vector<Statement> initializer, Expression condition,
                     std::vector<Statement> update, std::vector<Statement> body,
                     std::size_t ordinal);
+Statement lower_for_decision(std::vector<Statement> initializer, std::vector<Statement> decision,
+                             Expression condition, std::vector<Statement> update,
+                             std::vector<Statement> body, std::size_t ordinal);
 void check(std::vector<Function>& functions, const std::string& entry);
 void check_library_exports(const std::vector<Function>& functions, bool library);
 Statement lower_do(Expression condition, std::vector<Statement> body,

@@ -26,7 +26,7 @@ bool next_class_member(const std::vector<Token>& input, std::size_t position) {
     if ((record_field_name(name) && next == ":") ||
         (member_selector_name(name) && (next == "(" || next == "<"))) return true;
     if (name != "public" && name != "private" && name != "protected" &&
-        name != "readonly" && name != "static" && name != "get" && name != "set") return false;
+        name != "virtual" && name != "override" && name != "readonly" && name != "static" && name != "get" && name != "set") return false;
     ++position;
   }
   return false;
@@ -36,6 +36,7 @@ bool next_class_member(const std::vector<Token>& input, std::size_t position) {
 class ClassParser {
   const std::vector<Token>& input;
   std::size_t position;
+  ClassModule& module;
   std::vector<Token>& output;
   std::map<std::string, std::set<std::string>>& readonly_fields;
   Token token(const std::string& text) const { return Token{text, input.at(position).offset}; }
@@ -54,24 +55,45 @@ class ClassParser {
     return {input.begin() + start, input.begin() + position};
   }
 public:
-  ClassParser(const std::vector<Token>& tokens, std::size_t start, std::vector<Token>& expanded,
-              std::map<std::string, std::set<std::string>>& field_policies)
-      : input(tokens), position(start), output(expanded), readonly_fields(field_policies) {}
+  ClassParser(const std::vector<Token>& tokens, std::size_t start, ClassModule& target)
+      : input(tokens), position(start), module(target), output(target.tokens), readonly_fields(target.readonly_fields) {}
   std::pair<std::string, std::size_t> parse() {
     expect("class"); const auto name = peek();
     if (!source_alias_identifier(name)) throw std::runtime_error("invalid class name: " + name);
     ++position;
-    if (peek() == "extends" || peek() == "implements") throw std::runtime_error("class inheritance is not supported yet");
-    expect("{"); std::vector<ClassFieldTokens> fields; std::vector<Token> methods;
+    std::vector<ClassFieldTokens> fields;
+    const bool derived = take("extends");
+    if (derived) {
+      const auto base = peek();
+      if (name == base || !module.implicit_fields.count(base))
+        throw std::runtime_error("extends requires an earlier base class with an implicit constructor");
+      ++position;
+      module.bases.emplace(name, base);
+      fields = module.implicit_fields.at(base);
+      if (readonly_fields.count(base)) readonly_fields[name] = readonly_fields.at(base);
+    }
+    expect("{"); std::vector<Token> methods;
     std::vector<ClassConstructorTokens> constructors;
     std::set<std::string> field_names, method_names, getter_names, setter_names, static_names;
     std::map<std::string, bool> property_names;
+    for (const auto& field : fields) field_names.insert(field.name);
     unsigned static_count = 0;
+    bool has_destructor = false;
     while (!take("}")) {
       if (peek().empty()) throw std::runtime_error("unterminated class declaration");
       if (take(";")) continue;
       if (peek() == "public" && position + 1 < input.size() &&
           input.at(position + 1).text != ":" && input.at(position + 1).text != "(") ++position;
+      if ((peek() == "virtual" || peek() == "override") && position + 1 < input.size() &&
+          input.at(position + 1).text != "(" && input.at(position + 1).text != ":") {
+        const bool overriding = peek() == "override";
+        ++position;
+        if (overriding != derived || peek() == "constructor" || peek() == "destructor" ||
+            position + 1 >= input.size() || input.at(position + 1).text != "(")
+          throw std::runtime_error("virtual requires a base method and override requires a derived method");
+        auto& marked = overriding ? module.overrides[name] : module.virtuals[name];
+        if (!marked.insert(peek()).second) throw std::runtime_error("duplicate virtual method: " + peek());
+      }
       bool readonly_field = false;
       if (peek() == "readonly" && position + 2 < input.size() &&
           record_field_name(input.at(position + 1).text) && input.at(position + 2).text == ":") {
@@ -88,7 +110,21 @@ public:
         }
         member = peek();
       }
+      if (member == "destructor" && input.at(position + 1).text == "(") {
+        if (static_method || has_destructor)
+          throw std::runtime_error("a class may declare one instance destructor");
+        has_destructor = true;
+        ++position;
+        expect("("); expect(")");
+        if (take(":")) expect("void");
+        append(methods, {token("$class-method"), token("$destructor"), token("function"),
+                         token("$class_destructor$" + name), token("("), token("this"),
+                         token(":"), token(name), token(")"), token(":"), token("void")});
+        append(methods, balanced("{", "}"));
+        continue;
+      }
       if (member == "constructor") {
+        if (derived) throw std::runtime_error("derived classes require an implicit field-order constructor");
         if (static_method) throw std::runtime_error("static constructor is not supported");
         ++position;
         ClassConstructorTokens constructor;
@@ -228,6 +264,7 @@ public:
     if (constructors.empty()) append_class_factory(output, name, fields, nullptr, input.at(position).offset);
     else for (const auto& constructor : constructors)
       append_class_factory(output, name, fields, &constructor, input.at(position).offset);
+    if (!derived && constructors.empty()) module.implicit_fields.emplace(name, std::move(fields));
     append(output, methods);
     return {name, position};
   }
@@ -241,7 +278,7 @@ ClassModule expand_value_classes(const std::vector<Token>& tokens) {
     const bool class_name_follows = i + 1 < tokens.size() && source_alias_identifier(tokens.at(i + 1).text);
     if (braces == 0 && parentheses == 0 && brackets == 0 && boundary && token.text == "class" && class_name_follows) {
       const auto first = module.tokens.size();
-      const auto [name, end] = ClassParser(tokens, i, module.tokens, module.readonly_fields).parse();
+      const auto [name, end] = ClassParser(tokens, i, module).parse();
       if (module.tokens.size() > ClassExpansionTokenLimit)
         throw std::runtime_error("class expansion token limit exceeded");
       module.tokens.at(first).line_break_before = token.line_break_before;

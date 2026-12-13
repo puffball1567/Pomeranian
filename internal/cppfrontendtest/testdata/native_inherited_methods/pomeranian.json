@@ -1,0 +1,21 @@
+{
+  "version": 1,
+  "entry": "main.pome",
+  "includeDirs": ["."],
+  "cppHeaders": [
+    {
+      "name": "counter",
+      "header": "api.hpp",
+      "namespace": "sdk",
+      "trustReason": "Reviewed scalar lifetime observers.",
+      "selections": [
+        {"name": "Create", "symbol": "sdk::Owner::Owner", "noEscape": true, "trustReason": "Constructs a move-only native owner."},
+        {"name": "Read", "symbol": "sdk::Owner::read", "noEscape": true, "trustReason": "Reads the live base subobject without retaining a reference."},
+        {"name": "Adjust", "symbol": "sdk::Owner::adjust", "noEscape": true, "trustReason": "Mutates the live base subobject without retaining a reference."},
+        {"name": "Inspect", "symbol": "sdk::Owner::inspect", "noEscape": true, "trustReason": "Reads through the Inspect base without retaining a reference."},
+        {"name": "Take", "symbol": "sdk::Owner::take", "noEscape": true, "trustReason": "Consumes the owner and returns a scalar without retaining a reference."},
+        {"name": "Scale", "symbol": "sdk::Owner::scale", "trustReason": "Reviewed by-value static calculation."}
+      ]
+    }
+  ]
+}

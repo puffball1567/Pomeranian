@@ -1,11 +1,11 @@
 # Koichiro annotation coverage
 
-The inventory follows the 53 C and C++ directive names registered by Koichiro
-v0.4.0 at `1627c20e5f5ddb8f74ed98d92f28961e4f98f739`. Each row tracks a
+The inventory follows the 54 C and C++ directive names registered by Koichiro
+v0.4.3 at `c33e39689b158f3da297089602152d4f5363e67d`. Each row tracks a
 separate annotation name and the Pomeranian surface it applies to.
 
-**52 of 53** directives (98.1%) have a verified use directly in Pomeranian
-source. The remaining directive has a planned placement. A `Source` row may
+**52 of 54** directives (96.3%) have a verified use directly in Pomeranian
+source. Two directives remain pending for source syntax. A `Source` row may
 support specific types or declaration shapes. The number measures direct syntax
 with an exercised path through the checker, independent of C++ language
 coverage and performance.
@@ -84,6 +84,7 @@ handwritten C++ on the same workload.
 | `@typecheck` | Source | Required file-wide tagged-union analysis using native discriminator contracts. |
 | `@unique` | Source | Verified `import cpp` with one read-only fixed scalar buffer. Koichiro checks pointer escape and aliasing in modeled native calls. |
 | `@unsafe` | Source | A [review marker on a direct native release](cpp-verified-imports.md#reviewing-a-native-release). Koichiro checks the adapter and the generated C++ with the marker disabled and confirms that the restored marker suppresses nothing. |
+| `@valid_after_move` | Pending | [Checked on native C++ class declarations](verification/koichiro-v0.4.3.md). Source value classes share structural record storage and do not define native move members. |
 | `@variant` | Source | A checked scalar `Array<T>.read(index)` result with a compiler-generated tagged union and checked projection. |
 | `@verify` | Pending | A configured safety profile on a function or block. Koichiro currently reports `UNSUPPORTED_EFFECT_MODEL` for C++ in this mode. |
 

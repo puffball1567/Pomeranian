@@ -44,7 +44,7 @@ class Loader {
   fs::path root;
   unsigned pointer_bits;
   const std::string& data_model;
-  const std::vector<Function>& bindings;
+  const CPPBindings& bindings;
   const SourcePackages& packages;
   bool scan_native;
   std::set<std::pair<std::string, std::string>> native_imports;
@@ -204,8 +204,9 @@ class Loader {
     for (const auto& selection : extracted.local_exports) local_export_names.insert(selection.first);
     for (const auto& selection : extracted.local_type_exports) local_export_names.insert(selection.first);
     const auto native_struct_scope = index == 0 ? "" : "m" + std::to_string(index) + "/";
-    auto parsed = parse_source(extracted.tokens, pointer_bits, data_model, bindings, false, names,
+    auto parsed = parse_source(extracted.tokens, pointer_bits, data_model, bindings, names,
         imported.constants, local_export_names, imported.types, imported.namespaces, native_struct_scope);
+    imported.type_origins.merge(parsed.cpp_type_origins);
     const auto declaration_count = parsed.functions.size() + parsed.declared_types.size();
     if (declaration_count > 4096 - functions) throw std::runtime_error("source graph exceeds 4096 declarations");
     functions += declaration_count;
@@ -298,7 +299,7 @@ class Loader {
     const auto extracted = extract_source_imports(default_export.tokens, default_export.local.empty() ? 0 : 1);
     if (!default_export.local.empty() || !extracted.imports.empty() || !extracted.local_exports.empty() || !extracted.local_type_exports.empty() || !extracted.type_exports.empty())
       throw std::runtime_error("standard source modules cannot import dependencies or use export clauses yet");
-    auto parsed = parse_source(extracted.tokens, pointer_bits, data_model, bindings, false);
+    auto parsed = parse_source(extracted.tokens, pointer_bits, data_model, bindings);
     const auto declaration_count = parsed.functions.size() + parsed.declared_types.size();
     if (declaration_count > 4096 - functions) throw std::runtime_error("source graph exceeds 4096 declarations");
     functions += declaration_count;
@@ -325,7 +326,7 @@ class Loader {
   }
 public:
   Loader(const fs::path& entry, const std::string& root_path, unsigned width,
-      const std::string& model, const std::vector<Function>& native, const SourcePackages& installed, bool scan = false)
+      const std::string& model, const CPPBindings& native, const SourcePackages& installed, bool scan = false)
     : pointer_bits(width), data_model(model), bindings(native), packages(installed), scan_native(scan) {
     std::error_code error;
     const auto canonical_entry = fs::canonical(entry, error);
@@ -366,11 +367,11 @@ public:
 }
 std::vector<Function> load_source_modules(const std::string& entry_path,
     const std::string& root_path, unsigned pointer_bits, const std::string& data_model,
-    const std::vector<Function>& bindings, const SourcePackages& packages) {
+    const CPPBindings& bindings, const SourcePackages& packages) {
   return Loader(fs::path(entry_path), root_path, pointer_bits, data_model, bindings, packages).load(fs::path(entry_path));
 }
 std::string source_dependencies(const std::string& entry_path,
-    const std::string& root_path, const std::vector<Function>& bindings, const SourcePackages& packages) {
+    const std::string& root_path, const CPPBindings& bindings, const SourcePackages& packages) {
   const std::string data_model;
   const fs::path entry(entry_path);
   return Loader(entry, root_path, 0, data_model, bindings, packages).dependencies(entry);

@@ -345,7 +345,9 @@ func substituteType(typ Type, substitutions map[string]Type) Type {
 }
 
 func isRuntimeType(typ Type) bool { return typ == TypeBool || isRuntimeInteger(typ) || isFloating(typ) }
-func isBoolean(typ Type) bool     { return typ == TypeBool || typ == TypeConstBool }
+
+func nativeAggregateScalar(typ Type) bool { return isRuntimeType(typ) || isNativeEnum(typ) }
+func isBoolean(typ Type) bool             { return typ == TypeBool || typ == TypeConstBool }
 
 func isInteger(typ Type) bool {
 	return isRuntimeInteger(typ) || typ == TypeConstInt

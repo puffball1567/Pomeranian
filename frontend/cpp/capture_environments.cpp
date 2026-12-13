@@ -16,6 +16,7 @@ namespace {
 constexpr std::size_t maximum_capture_values = 64;
 using ValueKey = std::pair<std::string, std::string>;
 void require_capture_binding(const std::string& name, const Binding& binding, bool constructor_snapshot) {
+  if (binding.cpp_pointer) throw std::runtime_error("CppPtr cannot be captured");
   if(!channel_element(binding.type).empty()) throw std::runtime_error("Channel captures are not connected");
   if (!shared_atomic_element(binding.type).empty()) throw std::runtime_error("Atomic captures are not connected");
   if (!task_element(binding.type).empty()) throw std::runtime_error("Task captures are not connected");

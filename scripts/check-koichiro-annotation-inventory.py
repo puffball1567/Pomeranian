@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Compare the Pomeranian directive inventory with the Koichiro registry and binary."""
 import argparse
+import json
 from pathlib import Path
 import re
 import subprocess
@@ -37,6 +38,41 @@ def check_binary(tool, keys):
         lines = [line for line in run.stdout.splitlines() if line.strip()]
         if lines != ["void probe() {}", marker]:
             raise ValueError(f"selected Koichiro does not strip the expected directives: {lines}")
+        if "@valid_after_move" in keys:
+            check_valid_after_move(tool, path)
+
+
+def check_valid_after_move(tool, path):
+    """Check the native class contract without compiling or running a failing case."""
+    source = """// @koichiro file
+#include <string>
+#include <utility>
+// @valid_after_move
+class Label {
+public:
+  std::string text;
+  Label(Label&& source) noexcept : text(std::move(source.text)) { source.text.clear(); }
+};
+int read_label(Label value) {
+  Label other(std::move(value));
+  return value.text.empty() ? 0 : 1;
+}
+"""
+    for name, code, expected in (
+        ("reset", source, set()),
+        ("unmarked", source.replace("// @valid_after_move", ""), {"USE_AFTER_MOVE"}),
+        ("missing reset", source.replace("source.text.clear();", ""),
+         {"USE_AFTER_MOVE", "VALID_AFTER_MOVE_NOT_ESTABLISHED"}),
+    ):
+        path.write_text(code)
+        run = subprocess.run([tool, "--format=json", path, "--", "-std=c++20"],
+                             capture_output=True, text=True, timeout=30)
+        report = json.loads(run.stdout)
+        compare(name, {entry["code"] for entry in report["findings"]}, expected)
+        if (run.returncode != int(bool(expected)) or report["tool"] != "koichiro"
+                or report["version"] != 1 or report["coverage"]["unsafeVouches"] != []
+                or (not expected and report["coverage"]["red"] != 0)):
+            raise ValueError(f"unexpected @valid_after_move report for {name}")
 
 
 def main():

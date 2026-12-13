@@ -7,7 +7,6 @@
 #include "arrays.hpp"
 #include "function_types.hpp"
 #include "scalar_types.hpp"
-#include "floating_point.hpp"
 #include "value_writes.hpp"
 #include <algorithm>
 #include <set>
@@ -25,10 +24,6 @@ bool native_struct_array_type(const std::string& type) {
 }
 
 namespace {
-bool scalar_member(const std::string& type) {
-  return type == "bool" || floating_type(type) || (integer_type(type) && !integer_parameter_type(type));
-}
-
 bool native_array_member(const std::string& type) {
   if (!type.starts_with("array:")) return false;
   auto leaf = type;
@@ -36,7 +31,7 @@ bool native_array_member(const std::string& type) {
     if (leaf.starts_with("array:0:")) return false;
     leaf = array_element(leaf);
   }
-  return scalar_member(leaf) || native_struct_type(leaf);
+  return native_aggregate_scalar(leaf) || native_struct_type(leaf);
 }
 
 unsigned array_member_storage_units(const std::string& type) {
@@ -99,7 +94,7 @@ unsigned native_struct_storage_units(const std::string& type) {
 }
 
 std::string native_struct_alignment_type(const std::string& type) {
-  if (!scalar_member(type) && !native_struct_type(type) && !native_union_type(type) && !native_array_member(type))
+  if (!native_aggregate_scalar(type) && !native_struct_type(type) && !native_union_type(type) && !native_array_member(type))
     throw std::runtime_error("alignas alignOf requires a scalar, native struct, native union, or nonempty fixed array of scalar or native struct elements");
   if (native_array_member(type)) array_member_storage_units(type);
   // Keep the referenced descriptor free of the alignment list delimiters.
@@ -121,7 +116,7 @@ std::string native_struct_type(const std::string& name, const RecordFields& fiel
   if (out.size() >= max_descriptor_bytes) throw std::runtime_error("native struct type exceeds 64 KiB");
   std::set<std::string> names;
   for (const auto& field : fields) {
-    if (!native_struct_type(field.second) && !scalar_member(field.second) && !native_array_member(field.second))
+    if (!native_struct_type(field.second) && !native_aggregate_scalar(field.second) && !native_array_member(field.second))
       throw std::runtime_error("native struct members must be scalars, native structs or nonempty fixed arrays of those types");
     if (native_array_member(field.second)) array_member_storage_units(field.second);
     if (!record_field_name(field.first) || !names.insert(field.first).second)
@@ -197,7 +192,7 @@ bool lower_native_array_path(Expression& result, const Expression& path, const s
 
 void lower_native_struct_array_read(Expression& value) {
   // Intermediate rows stay in the index chain until it reaches an element.
-  if (scalar_member(value.type) || native_struct_type(value.type))
+  if (native_aggregate_scalar(value.type) || native_struct_type(value.type))
     lower_native_array_path(value, value, "native-struct-array-read", value.type);
 }
 

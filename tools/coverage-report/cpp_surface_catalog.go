@@ -2,11 +2,11 @@ package main
 
 // This catalog separates C++ expression power from managed conveniences. It is
 // a versioned work list, not an enumeration of the C++ standard or npm APIs.
-const cppSurfaceCatalogVersion = 10
+const cppSurfaceCatalogVersion = 13
 
 type cppSurfaceSpec struct {
 	ID, Layer, Parent, CPP, Source, Acceptance, Remaining string
-	Pending                                               bool
+	Independent                                           bool // No parent row in the original source plan.
 }
 
 func cppSurfaceSpecs() []cppSurfaceSpec {
@@ -25,10 +25,10 @@ func cppSurfaceSpecs() []cppSurfaceSpec {
 		{"lambda-environments", "low-level", "closures-function-values", "Lambda captures and closure objects", "const f = (value: T) => expression", "Preserve capture lifetime, identity, mutation and escape behavior.", "Returned/escaping and mutable/shared capture environments.", false},
 		{"records", "low-level", "aggregates", "struct fields and aggregate values", "type Point = { x: int64; y: int64 }", "Value fields, initialization, access and native layout contracts.", "Foreign/packed layouts, native nominal identity and owning field combinations.", false},
 		{"classes", "low-level", "aggregates", "Classes, constructors and member functions", "class Point { … }; new Point(…)", "Preserve class construction, receiver behavior and member identity.", "Native class identity, mutable receivers, access controls and general constructor paths.", false},
-		{"inheritance", "low-level", "", "Base/derived classes and virtual dispatch", "Not specified", "Base construction, checked upcasts, virtual calls and destruction.", "Independent source/KIR/native implementation and tests.", true},
-		{"destructors", "low-level", "", "Custom destructors and special member functions", "Not specified", "User-defined destruction/copy/move with checked lifetime effects.", "Source syntax, KIR effects and native special-member semantics.", true},
-		{"references", "low-level", "", "T&, const T&, T&& and value categories", "Not specified; managed Ref<T> is not general C++ reference syntax", "Represent C++ reference kinds and value categories without collapsing distinctions.", "General source references, overload interaction and escape checks.", true},
-		{"raw-pointers", "low-level", "", "T*, pointer arithmetic and explicit casts", "Not specified", "Checked low-level pointer operations under mandatory Koichiro verification.", "Source/manual-region verification and pointer/layout contracts.", true},
+		{"inheritance", "low-level", "", "Base/derived classes and virtual dispatch", "class D extends B, virtual, override, const view: CppRef<B> = item", "Base construction, checked upcasts, virtual calls and destruction.", classInheritanceRemaining, true},
+		{"destructors", "low-level", "", "Custom destructors and special member functions", "class Ticket { destructor() { … } }", "User-defined destruction/copy/move with checked lifetime effects.", "Custom copy and move operations, non-scalar fields, temporary objects and base class cleanup.", true},
+		{"references", "low-level", "", "T&, const T&, T&& and value categories", "let r: CppRef<T> = x; const view: CppRef<T> = x; let rr: CppRRef<T> = move(x)", "Represent C++ reference kinds and value categories without collapsing distinctions.", "General source references, overload interaction and escape checks.", true},
+		{"raw-pointers", "low-level", "", "T*, pointer arithmetic and explicit casts", "const p: CppPtr<T> = addressOf(x); p[0]", "Checked low-level pointer operations under mandatory Koichiro verification.", "Source/manual-region verification and pointer/layout contracts.", true},
 		{"layout", "low-level", "cpp-low-level-memory", "sizeof; alignof; offsetof; bit_cast", "sizeOf<T>(); alignOf<T>(); offsetOf<T>(…); bitCast<T>(…)", "Query target layout and explicitly reinterpret equal-sized values.", "Foreign/packed layouts, general aggregate/pointer bit casts and cross-target evidence.", false},
 		{"templates", "low-level", "portable-generics", "Function/class templates, deduction and specialization", "function identity<T>(value: T): T", "Express native template operations, constraints and specialization.", "Source class/variadic templates, specialization, general constraints and native template discovery.", false},
 		{"compile-time", "low-level", "constants", "constexpr; consteval; static_assert", "const declarations; staticAssert(…)", "Checked compile-time evaluation and target assertions.", "User-defined constant functions, general floating evaluation and consteval semantics.", false},

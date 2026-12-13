@@ -1,0 +1,22 @@
+{
+  "version": 1,
+  "entry": "main.pome",
+  "includeDirs": ["."],
+  "cppHeaders": [
+    {
+      "name": "counter",
+      "header": "api.hpp",
+      "namespace": "sdk",
+      "trustReason": "Reviewed scalar lifetime observers.",
+      "selections": [
+        {"name": "FromSmall", "symbol": "sdk::Owner::Owner", "noEscape": true,
+          "signature": {"parameters": ["u16"], "result": "void"},
+          "trustReason": "Uses the inherited uint16 constructor for the derived owner."},
+        {"name": "FromWide", "symbol": "sdk::Handle::Handle", "noEscape": true,
+          "signature": {"parameters": ["u64"], "result": "void"},
+          "trustReason": "Uses the uint64 constructor declared directly by the owner."},
+        {"name": "Total", "symbol": "sdk::Owner::total", "noEscape": true, "trustReason": "Reads the live owner without retaining a reference."}
+      ]
+    }
+  ]
+}

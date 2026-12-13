@@ -89,7 +89,7 @@ int main(int argc, char** argv) {
       source += line; source += '\n';
     }
     if (std::cin.bad()) throw std::runtime_error("source read failed");
-    std::vector<source_frontend::Function> bindings;
+    source_frontend::CPPBindings bindings;
     if (!prelude_path.empty()) {
       std::ifstream file(prelude_path);
       if (!file) throw std::runtime_error("cannot open C++ binding prelude");
@@ -99,7 +99,7 @@ int main(int argc, char** argv) {
         prelude += line; prelude += '\n';
       }
       if (file.bad()) throw std::runtime_error("C++ binding prelude read failed");
-      bindings = source_frontend::parse(source_frontend::lex(prelude), pointer_bits, data_model, {}, true);
+      bindings = source_frontend::parse_cpp_bindings(source_frontend::lex(prelude), pointer_bits, data_model);
     }
     if (dependencies) {
       std::cout << source_frontend::source_dependencies(source_path, module_root, bindings, packages);

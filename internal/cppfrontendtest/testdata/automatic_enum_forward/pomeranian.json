@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "entry": "main.pome",
+  "includeDirs": ["."],
+  "cppHeaders": [
+    {"name": "wire", "header": "opaque.hpp", "namespace": "motion", "trustReason": "Reviewed native enum API."},
+    {"name": "playback", "header": "registry.hpp", "namespace": "playback", "trustReason": "Reviewed native enum API."},
+    {"name": "orphan", "header": "orphan.hpp", "namespace": "motion", "trustReason": "Reviewed native enum API."},
+    {"name": "empty", "header": "empty.hpp", "namespace": "motion", "trustReason": "Reviewed native enum API."},
+    {"name": "variant", "header": "variant.hpp", "namespace": "motion", "trustReason": "Reviewed native enum API."}
+  ]
+}

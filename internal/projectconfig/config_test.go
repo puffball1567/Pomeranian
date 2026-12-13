@@ -27,6 +27,41 @@ func TestReadAndResolve(t *testing.T) {
 	}
 }
 
+func TestReadReviewedHeaderSelections(t *testing.T) {
+	const config = `{
+	  "version": 1,
+	  "cppHeaders": [{
+	    "name": "vault",
+	    "header": "api.hpp",
+	    "selections": [{
+	      "name": "Read",
+	      "symbol": "facade::Item::read",
+	      "trustReason": "Reviewed non-retention.",
+	      "noEscape": true,
+	      "signature": {"parameters": [], "result": "u64", "receiver": "const", "receiverQualifier": "&"}
+	    }]
+	  }]
+	}`
+	c, err := Read(write(t, config))
+	if err != nil {
+		t.Fatal(err)
+	}
+	s := c.CPPHeaders[0].Selections[0]
+	if s.Symbol != "facade::Item::read" || !s.NoEscape || s.Signature == nil || s.Signature.Receiver != "const" || s.Signature.ReceiverQualifier != "&" {
+		t.Fatalf("reviewed selection lost metadata: %+v", s)
+	}
+	for _, malformed := range []string{
+		strings.Replace(config, `"noEscape": true`, `"noescape": true`, 1),
+		strings.Replace(config, `"result": "u64"`, `"result": "u64", "result": "u16"`, 1),
+		strings.Replace(config, `"result": "u64"`, `"result": null`, 1),
+		`{"version":1,"selections":[]}`,
+	} {
+		if _, err := Read(write(t, malformed)); err == nil {
+			t.Fatalf("invalid project accepted: %s", malformed)
+		}
+	}
+}
+
 func TestRejectAmbiguousOrUnsupportedConfiguration(t *testing.T) {
 	inputs := []string{
 		`{}`, `{"version":2}`, `{"version":1,"target":"windows-x86_64"}`,

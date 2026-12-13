@@ -1,0 +1,10 @@
+import * as console from "std/console";
+import cpp { Mode } from "engine";
+import cpp { advance as next, sum } from "service";
+
+function result(): int64 {
+  const running: Mode = next(Mode.Waiting);
+  console.log(enumValue(running));
+  console.log(enumValue(next(running)));
+  return sum(int64(enumValue(running)), int64(enumValue(next(running))));
+}

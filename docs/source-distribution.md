@@ -18,7 +18,7 @@ python3 scripts/verify-bootstrap.py --bundle build/pomeranian \
   --koichiro "<path-to-koichiro>" --report build/release-smoke.json
 GOTOOLCHAIN=local go run -buildvcs=false ./tools/pomeranian-dist \
   -bundle build/pomeranian -smoke-report build/release-smoke.json \
-  -out dist/pomeranian-0.1.0-dev-candidate
+  -out dist/pomeranian-0.2.0-dev-candidate
 ```
 
 The bundle and candidate output directories must be new. A previous bundle can

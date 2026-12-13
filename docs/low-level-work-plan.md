@@ -8,6 +8,44 @@ prioritizes the low-level facilities needed to use existing C/C++ libraries and
 write systems code. Managed conveniences build on these facilities, with
 automatic lifetime management as the ordinary programming model.
 
+## Priority for first usable implementations
+
+The [correspondence inventory](cpp-pomeranian-correspondence.md) now includes
+[local scalar references and pointers](cpp-local-aliases.md),
+[scoped destructors](cpp-class-destructors.md) and
+[single inheritance with local base views](cpp-class-inheritance.md).
+All 37 selected low-level families have an executable subset. Six meet their
+full row criteria. The other 31 retain explicit limits. The next inheritance
+milestones include runtime selection of derived receivers and checked base
+reference parameters. Preserve the source lifetime checks and compare
+dispatch and cleanup order with handwritten C++ under Koichiro.
+
+## Condition declarations
+
+`if`, `switch`, `while` and `for` accept a single initialized decision variable.
+Selection initializers can precede that variable. Condition declarations in
+`if`, `while` and `for` accept boolean, integer and floating-point values. The
+correspondence table tracks these as verified increments within the `if-else`,
+`switch` and `loops` rows. Broader condition conversions and ownership joins
+remain open. See [syntax and scope](cpp-compiler-migration.md#condition-declarations),
+[selection and while verification](verification/decision-conditions.md) and
+[for verification](verification/for-decision.md).
+
+Ordinary numeric tests in `if`, `while`, `do…while` and `for` compare the
+evaluated value with zero at its own width. Hosted task handles can cross
+case and loop boundaries while retaining shared results. See
+[control value verification](verification/control-values.md).
+
+## Ownership in control expressions
+
+`while` conditions and `switch` subjects can transfer an owner to a consuming
+call. Every continuing loop path must restore bindings that were live before
+the condition. [Runtime case labels](cpp-switch-joins.md) can also transfer
+owners, including imported move-only C++ objects. A match skips all later
+comparisons, and fallthrough enters the next body directly. See
+[control expression verification](verification/control-ownership.md) and
+[switch dispatch verification](verification/switch-dispatch.md).
+
 ## Native string-view references
 
 Explicit mutable/const lvalue/rvalue string-view result modes copy descriptors

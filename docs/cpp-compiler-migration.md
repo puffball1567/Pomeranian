@@ -355,12 +355,50 @@ block shadowing rules apply; unlike a direct C++ init-statement translation,
 source branch blocks retain their ordinary nested lexical scopes.
 
 Scalar, aggregate, callable and destructured declarations use the existing type,
-const and initialization-order checks. The condition must still be boolean and
-switch subjects remain scalar. Lowering wraps declarations and the conditional
+const and initialization-order checks. Conditions accept booleans and concrete numeric
+values. Switch subjects retain their own type rules. Lowering wraps declarations and the conditional
 in a lexical block; break/continue/return behavior is unchanged. There is no new
 runtime allocation mechanism. Assignment, update, call and destructuring action
 lists are also supported; see [conditional actions](cpp-condition-actions.md).
-Condition-variable truthiness and while-loop init-statements are not implemented.
+
+### Condition declarations
+
+`if`, `switch`, `while` and `for` also accept a single initialized `let` or `const`
+binding as the condition or subject. `if` and `switch` can combine it with an
+initializer. `while` creates a new binding for each test, including the final
+false test. Its body can read or update the current binding, subject to `const`,
+and `continue` runs the next initializer. The binding leaves scope when the
+iteration or enclosing selection ends.
+
+```ts
+if (const threshold = 10; const available = count - threshold) {
+    print(available);
+}
+switch (const mode = selectedMode()) {
+    case 0: return 10;
+    default: return 20;
+}
+for (let remaining = 10; const item = next(remaining); remaining -= item) {
+    if (item == 1) { continue; }
+    print(item);
+}
+```
+
+For `if`, `while` and `for` condition declarations, booleans are tested directly and
+integers and floating-point values compare unequal to zero. Both floating-point
+zeros are false and NaNs are true. The same rule applies to ordinary expressions
+in `if`, `else if`, `while`, `do…while` and three-clause `for` statements.
+Each test evaluates its expression once. For example, `if (count)` tests
+`count != 0`, and `while (remaining)` repeats until the value compares equal
+to zero. Logical operands, ternary tests and boolean assignments still
+require booleans. Strings, objects and handles have no implicit truth value.
+See [numeric condition verification](verification/control-values.md). Switch decision bindings use the existing subject type rules.
+The `for` update can read the condition binding and modify a `let` binding.
+Normal completion of the loop body and `continue` targeting that loop run the
+update after leaving the body scope. A failed condition, `break` targeting the
+loop or `return` skips the update. Each new test initializes a fresh binding.
+See [selection and while verification](verification/decision-conditions.md)
+and [for verification](verification/for-decision.md).
 
 ## Native C++ library output
 
@@ -682,7 +720,8 @@ policy change is introduced.
 - Scalar `switch` with ordered case expressions, default, implicit fallthrough,
   grouped labels and correctly scoped break/continue targets.
 - Scalar `while` loops, nested loops, `break`, `continue`, and returns from
-  inside a loop. Loop conditions must be boolean; jumps target the nearest
+  inside a loop. Loop conditions accept booleans or concrete numeric values.
+  Unlabeled jumps target the nearest
   enclosing loop. A loop alone does not satisfy the function's return
   requirement, since its body may execute zero times.
 - Three-clause `for` loops with optional initializer, condition and update.
@@ -1039,7 +1078,7 @@ function result(): int64 {
 }
 ```
 
-The parser requires braces, a boolean condition, and a statement terminator.
+The parser requires braces, a boolean or concrete numeric condition, and a statement terminator.
 Lowering adds a compiler-private first-iteration flag and a short-circuit
 `first || condition` guard to the existing KIR while operation. The flag is
 cleared before entering the user's body. This preserves a single body and

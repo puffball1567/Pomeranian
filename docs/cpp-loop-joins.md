@@ -34,8 +34,10 @@ Returning/throwing paths do not reach the loop continuation. Returning a whole
 supported owner from the body is allowed, subject to ordinary borrow checks.
 Callers still transfer parameters that any function path consumes.
 
-The continuation also includes the incoming condition-false/zero-iteration
-state. Merely restoring a previously moved owner inside a loop does not make it
+The continuation also includes the state after a false condition. A `while`
+condition may consume an owner even if the body runs zero times. The body starts
+with the condition's effects and every backedge must restore availability as
+it was before the condition. Merely restoring a previously moved owner inside a loop does not make it
 available after a possibly skipped loop. The analysis does not prove that a
 condition is initially true, infer iteration counts or narrow head availability
 based on later iterations. This conservative rule also applies to the current
@@ -47,10 +49,20 @@ loop cannot bypass restoration in the outer body. For-loop update/condition
 staging retains source order across continue and keeps update expressions
 outside the body-local ownership/reference scope.
 
-Native KIR while-condition expressions remain unconsuming. A source for loop's
-staged update and exit test are ordinary structured body instructions; their
-moves, reads and early exits participate in the same ownership flow. They cannot
-hide a moved read or leave an initially available owner moved at a backedge.
+A source for loop's staged update and exit test are structured body instructions.
+Their moves, reads and early exits participate in the same ownership flow.
+
+```ts
+let current = box(first);
+while (inspectAndConsume(current) > 0) {
+    current = box(next());
+}
+current = box(finalValue);
+```
+
+Here `inspectAndConsume` takes ownership. `current` must be initialized again
+before the next condition test or before a read after the loop. See the
+[condition and switch subject verification](verification/control-ownership.md).
 
 ## References, allocation and boundaries
 
@@ -69,7 +81,7 @@ a later iteration can reuse the released slot. No failure path is tested by
 intentionally crashing. Bounded slots alone establish neither total heap bounds
 nor worst-case execution time. Strict freestanding still rejects hosted owners.
 
-[Guard/value admission](../kir/borrow_loops.go) and
+[Guard/value admission](../kir/validate_statements.go) and
 [loop ownership flow](../kir/loop_ownership_flow.go) use structural KIR types and
 control paths, independent of source names or particular programs. Initially
 available owners form a checked head invariant rather than an availability-
@@ -78,7 +90,7 @@ bindings contribute to joins. Native C++ moves, lexical scopes and RAII implemen
 execution. There is no runtime join table or additional ownership counter.
 
 General loop fixpoints that weaken incoming availability, path-correlated
-iteration proofs, task control values, escaped/rebound references
+iteration proofs, escaped/rebound references
 and exceptional outer-owner joins remain outside this extension. See the
 [verification report](verification/loop-joins.md) and
 [switch joins](cpp-switch-joins.md).

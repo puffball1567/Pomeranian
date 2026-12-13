@@ -146,6 +146,6 @@ template <typename I> static inline std::uint8_t kir_string_byte(const std::stri
 template <typename I, typename J> static inline std::string kir_string_slice(const std::string& text, I first, J last) noexcept {
   const auto begin = kir_shift_count(first); const auto end = kir_shift_count(last);
   if (begin > end || end > text.size()) kir_trap();
-  return text.substr(static_cast<std::size_t>(begin), static_cast<std::size_t>(end - begin));
+  return std::string(text, static_cast<std::size_t>(begin), static_cast<std::size_t>(end - begin));
 }
 `

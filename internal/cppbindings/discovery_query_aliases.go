@@ -28,15 +28,31 @@ func (x discoveryIndex) missingDiscoveryAliases(p DiscoveryPlan, seen map[string
 		missing[resolved] = true
 	}
 	for _, s := range p.Functions {
-		if s.Kind == "enum-member" {
-			if at := strings.LastIndex(s.Symbol, "::"); at >= 0 {
-				check(s.Symbol[:at], "")
+		if s.scalarOnly {
+			if resolved, err := x.canonical(s.Symbol, ""); err == nil && strings.TrimPrefix(resolved, "::") != s.Symbol {
+				check(resolved, "")
 			}
 		}
-		if owner, _, ok := discoveryMemberParts(s.Symbol); ok && s.Kind != "enum-member" {
+		if s.Kind == "enum-member" {
+			if at := strings.LastIndex(s.Symbol, "::"); at >= 0 {
+				owner := s.Symbol[:at]
+				check(owner, "")
+				if class, _, qualified := discoveryMemberParts(owner); qualified {
+					check(class, "")
+				}
+			}
+		}
+		owner, _, qualified := discoveryMemberParts(s.Symbol)
+		if qualified && s.Kind != "enum-member" {
 			check(owner, "")
 		}
-		candidates, _ := x.memberCandidates(s.Symbol)
+		candidates, missingBases, _ := x.lookupMemberCandidates(s.Symbol, false)
+		if chosen, found := x.usingEnumSelections[s.Name]; found {
+			candidates = []discoveryFunction{{node: chosen}}
+		}
+		for _, base := range missingBases {
+			check(base, "")
+		}
 		for _, c := range candidates {
 			if c.template || c.node.Kind == "CXXConstructorDecl" && x.specialMemberConstructor(c) {
 				continue

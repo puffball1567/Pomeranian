@@ -1,0 +1,29 @@
+{
+  "version": 1,
+  "entry": "main.pome",
+  "includeDirs": ["."],
+  "cppHeaders": [
+    {
+      "name": "modes",
+      "header": "api.hpp",
+      "namespace": "sdk::Handle",
+      "trustReason": "Reviewed public scoped enum."
+    },
+    {
+      "name": "baseModes",
+      "header": "api.hpp",
+      "namespace": "enum_provider::Protocol",
+      "trustReason": "Reviewed declaring scoped enum."
+    },
+    {
+      "name": "operations",
+      "header": "api.hpp",
+      "namespace": "sdk",
+      "trustReason": "Reviewed scalar enum operations.",
+      "selections": [
+        {"name": "Ready", "kind": "enum-member", "symbol": "sdk::Handle::Mode::Ready",
+          "trustReason": "Reviewed scoped enumerator reached through the class alias."}
+      ]
+    }
+  ]
+}

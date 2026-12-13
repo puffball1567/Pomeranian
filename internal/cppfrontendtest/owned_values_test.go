@@ -126,8 +126,8 @@ func TestCPPFrontendOwnedValuesDifferential(t *testing.T) {
 func TestCPPFrontendOwnedValuesRejections(t *testing.T) {
 	frontend := buildFrontend(t)
 	cases := []struct{ source, diagnostic string }{
-		{`type Bad=Box<Array<string>>;function result():int64{return 0;}`, "fixed-width integer or boolean"},
-		{`type Bad=Box<Box<int64> >;function result():int64{return 0;}`, "fixed-width integer or boolean"},
+		{`type Bad=Box<Array<string>>;function result():int64{return 0;}`, "Box requires a concrete fixed-width integer"},
+		{`type Bad=Box<Box<int64> >;function result():int64{return 0;}`, "Box requires a concrete fixed-width integer"},
 		{`function bad<T>(x:Box<T>):int64{return 0;}function result():int64{return 0;}`, "concrete fixed-width"},
 		{`function result():int64{const x=box();return 0;}`, "exactly one argument"},
 		{`function result():int64{const x=box(1,2);return 0;}`, "exactly one argument"},

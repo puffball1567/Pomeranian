@@ -28,6 +28,7 @@
 #include "constant_extents.hpp"
 #include "module_constants.hpp"
 #include "module_resolution.hpp"
+#include "source_imports.hpp"
 #include "source_modules.hpp"
 #include "namespace_declarations.hpp"
 #include "namespace_lookup.hpp"
@@ -44,6 +45,7 @@
 #include "value_writes.hpp"
 #include "terminators.hpp"
 #include "classes.hpp"
+#include "class_inheritance.hpp"
 #include "interfaces.hpp"
 #include "class_static_methods.hpp"
 #include "class_setters.hpp"
@@ -62,8 +64,7 @@ class Parser {
   const std::map<std::string, std::string>& aliases;
   const std::set<std::string>& declared_types;
   LocalTypeAliases local_types;
-  const std::vector<Function>& foreign_bindings;
-  bool binding_prelude;
+  const CPPBindings& foreign_bindings;
   std::set<std::string> active_type_parameters;
   std::vector<std::string> active_type_parameter_order;
   std::map<std::string, std::string> active_type_parameter_constraints;
@@ -82,8 +83,8 @@ class Parser {
     expect("cpp"); expect("{");
     std::vector<std::pair<std::string,std::string>> selections;
     do {
-      const auto name = identifier();
-      const auto alias = take("as") ? identifier() : name;
+      const auto name = identifier(true);
+      const auto alias = take("as") ? identifier(true) : name;
       if (selections.size() == 256) fail("C++ import exceeds 256 names");
       selections.emplace_back(name, alias);
     } while (take(",") && peek() != "}");
@@ -105,9 +106,16 @@ class Parser {
     if (!annotations.unsafe_release.empty() && selections.size() != 1)
       fail("@unsafe requires one reviewed C++ import selection");
     for (const auto& selection : selections) {
-      if (++import_count > 256) fail("C++ import exceeds 256 functions");
+      if (++import_count > 256) fail("C++ import exceeds 256 declarations");
+      if (foreign_bindings.types.count({library, selection.first})) {
+        if (require_koichiro || annotations.any())
+          fail("C++ type imports cannot carry function contract annotations");
+        continue;
+      }
+      if (!scalar_name(selection.second).empty())
+        fail("C++ function import conflicts with a type name");
       bool found = false;
-      for (const auto& binding : foreign_bindings) {
+      for (const auto& binding : foreign_bindings.functions) {
         if (binding.foreign_library != library || binding.foreign_name != selection.first) continue;
         if (found) fail("ambiguous C++ binding");
         auto function = binding; function.name = selection.second;
@@ -189,6 +197,16 @@ class Parser {
       }
     }
     return value;
+  }
+  Expression enum_member(const std::string& type) {
+    expect(".");
+    const auto& member = peek();
+    const auto members = foreign_bindings.enum_members.find(type);
+    if (members == foreign_bindings.enum_members.end())
+      fail("enum member access requires a type discovered from a C++ header");
+    if (!members->second.count(member)) fail("unknown scoped C++ enum member: " + member);
+    ++position;
+    return Expression{"enum-member", member, {}, type};
   }
   std::string class_qualifier(const std::string& name) const {
     if (active_type_parameters.count(name)) return {};
@@ -289,12 +307,13 @@ class Parser {
   void terminator() {
     if (!take(";") && !implicit_terminator(tokens, position)) fail("expected ';'");
   }
-  std::string identifier() {
+  std::string identifier(bool allow_type_alias = false) {
     const auto text = peek();
     if (text == "defer" || text == "try" || text == "catch" || text == "throw" || text == "finally") fail("reserved cleanup/error-handling keyword");
     if (text.empty() || !((text.at(0) >= 'a' && text.at(0) <= 'z') ||
         (text.at(0) >= 'A' && text.at(0) <= 'Z') || text.at(0) == '_')) fail("expected identifier");
-    if (text == "CppValue" || text == "Union" || text == "Channel" || text == "Task" || text == "interface" || text == "BoundedBox" || text == "CppEnum" || text == "CppObject" || text == "Box" || text == "Ref" || text == "Array" || text == "Map" || text == "trap" || text == "null" || text == "type" || text == "function" || text == "return" || !scalar_name(text).empty() || text == "void" ||
+    const auto scalar = allow_type_alias ? source_scalar_type(text) : scalar_name(text);
+    if (text == "CppValue" || text == "Union" || text == "Channel" || text == "Task" || text == "interface" || text == "BoundedBox" || text == "CppEnum" || text == "CppObject" || text == "Box" || text == "Ref" || text == "Array" || text == "Map" || text == "trap" || text == "null" || text == "type" || text == "function" || text == "return" || !scalar.empty() || text == "void" ||
         text == "let" || text == "const" || text == "if" || text == "else" || text == "true" || text == "false" ||
         text == "while" || text == "for" || text == "do" || text == "switch" || text == "case" || text == "default" || text == "break" || text == "continue") fail("reserved identifier");
     ++position;
@@ -319,10 +338,13 @@ class Parser {
       // Preserve lexical value lookup before global type casts or intrinsic
       // spellings. Local value shadowing is resolved on the parsed tree.
       const auto name = peek(); ++position; left = named_reference(name);
-    } else if (scoped_type || !namespace_reference_scope(module.namespaces, active_namespace, peek()).empty()) {
+    } else if (scoped_type || (!local_types.contains(peek()) &&
+        !namespace_reference_scope(module.namespaces, active_namespace, peek()).empty())) {
       const auto name = type_reference_name();
       const auto type = scalar_name(name);
-      if (complex_type(type)) {
+      if (native_enum_type(type) && peek() == ".") {
+        left = enum_member(type);
+      } else if (complex_type(type)) {
         expect("("); auto real = expression(); expect(","); auto imag = expression(); take(","); expect(")");
         left = Expression{"complex-new", "", {real, imag}, type};
       } else if (numeric_type(type)) {
@@ -428,8 +450,9 @@ class Parser {
       left = Expression{operation, type, {}, "i64"};
       if (left.kind == "layout-offset") {
         do {
-          std::string field;
-          if (left.fields.empty() && take("[")) {
+          const bool leading_index = left.fields.empty() && take("[");
+          auto& field = left.fields.emplace_back();
+          if (leading_index) {
             field = "[" + scoped_extent(extent_tokens(tokens, position, "]", "offsetOf index")) + "]";
           } else {
             if (!record_field_name(peek())) fail("offsetOf requires a field or array index path");
@@ -437,7 +460,6 @@ class Parser {
           }
           for (const auto& index : fixed_array_suffixes(tokens, position))
             field += "[" + scoped_extent(index) + "]";
-          left.fields.push_back(std::move(field));
         } while (take("."));
       }
       expect(")");
@@ -473,6 +495,11 @@ class Parser {
     } else if (!class_qualifier(peek()).empty()) {
       left = parse_class_static_reference(tokens, position, class_qualifier(peek()));
       reference_type_arguments(left);
+    } else if (!peek().empty() && tokens.at(position + 1).text == "." &&
+        !active_type_parameters.count(peek()) && native_enum_type(type_name(peek()))) {
+      const auto type = type_name(peek());
+      ++position;
+      left = enum_member(type);
     } else if (complex_type(scalar_name(peek()))) {
       const auto type = scalar_name(peek()); ++position;
       expect("("); auto real = expression(); expect(","); auto imag = expression(); take(","); expect(")");
@@ -604,12 +631,11 @@ class Parser {
         expect("["); std::vector<NativeClassTemplateArgument> arguments;
         if (peek() != "]") do {
           if (arguments.size() == 16) fail("native class template arguments exceed 16");
-          NativeClassTemplateArgument arg;
+          auto& arg = arguments.emplace_back();
           if (take("CppValue")) {
             arg.kind = "constant"; expect("<"); arg.type = scalar_type(rank + 1);
             expect(","); arg.value = native_class_template_literal(tokens, position); expect(">");
           } else { arg.kind = "type"; arg.type = scalar_type(rank + 1); }
-          arguments.push_back(std::move(arg));
         } while (take(","));
         expect("]"); expect(">"); return native_class_template_type(header, symbol, arguments);
       }
@@ -779,7 +805,20 @@ class Parser {
         continue;
       }
       Statement s; s.kind = kind; s.name = identifier();
-      if (take(":")) s.type = scalar_type();
+      if (take(":")) {
+        if (peek() == "CppRef" || peek() == "CppRRef" || peek() == "CppPtr") {
+          const auto form = peek(); ++position;
+          expect("<"); s.type = scalar_type(); expect(">"); expect("=");
+          s.cpp_alias = form == "CppRef" ? "lvalue" : form == "CppRRef" ? "rvalue" : "pointer";
+          const bool wrapped = form != "CppRef";
+          if (wrapped) { expect(form == "CppPtr" ? "addressOf" : "move"); expect("("); }
+          s.value = Expression{"name", identifier(), {}};
+          if (wrapped) expect(")");
+          result.push_back(std::move(s));
+          continue;
+        }
+        s.type = scalar_type();
+      }
       if (take("=")) {
         nodes = 0; s.value = expression();
       } else if (kind != "let" || !native_union_type(s.type)) {
@@ -975,15 +1014,21 @@ class Parser {
       auto body = block();
       return lower_range(kind, name, source, body, for_ordinal++);
     }
-    std::vector<Statement> initializer, update;
+    std::vector<Statement> initializer, decision, update;
     if (!take(";")) {
       initializer = (peek() == "let" || peek() == "const") ? declarations() : action_list();
       expect(";");
     }
     Expression condition{"boolean", "true", {}};
-    if (!take(";")) { nodes = 0; condition = expression(); expect(";"); }
+    if (!take(";")) { nodes = 0; condition = decision_expression(decision, true); expect(";"); }
     if (!take(")")) { update = action_list(); expect(")"); }
     auto body = block();
+    if (!decision.empty()) {
+      for (const auto& binding : initializer)
+        if ((binding.kind == "let" || binding.kind == "const") && binding.name == decision.front().name)
+          fail("duplicate local: " + binding.name);
+      return lower_for_decision(initializer, decision, condition, update, body, for_ordinal++);
+    }
     return lower_for(initializer, condition, update, body, for_ordinal++);
   }
   Statement conditional() {
@@ -991,7 +1036,7 @@ class Parser {
     Statement s; s.kind = "if";
     expect("(");
     auto initializer = conditional_initializer();
-    s.value = expression(); expect(")"); s.body = block();
+    s.value = decision_expression(initializer, true); expect(")"); s.body = block();
     if (take("else")) {
       if (take("if")) s.alternative.push_back(conditional());
       else s.alternative = block();
@@ -1000,32 +1045,50 @@ class Parser {
     return lower_scoped_initializer(initializer, s);
   }
   std::vector<Statement> conditional_initializer() {
-    const bool declaration = peek() == "let" || peek() == "const";
-    if (!declaration) {
-      // Only a top-level semicolon separates actions from the condition.
-      // Arrow bodies, calls, record literals and index expressions may nest.
-      unsigned nesting = 0;
-      bool separator = false;
-      for (auto i = position; i < tokens.size(); ++i) {
-        const auto& token = tokens.at(i).text;
-        if (token == ";" && nesting == 0) { separator = true; break; }
-        if (token == "(" || token == "[" || token == "{") ++nesting;
-        else if (token == ")" || token == "]" || token == "}") {
-          if (nesting == 0) break;
-          --nesting;
-        }
+    // Only a top-level semicolon separates a selection initializer from the
+    // decision. A declaration may itself be the decision when none is present.
+    unsigned nesting = 0;
+    for (auto i = position; i < tokens.size(); ++i) {
+      const auto& token = tokens.at(i).text;
+      if (token == ";" && nesting == 0) {
+        auto initializer = (peek() == "let" || peek() == "const") ? declarations() : action_list();
+        expect(";"); nodes = 0;
+        return initializer;
       }
-      if (!separator) return {};
+      if (token == "(" || token == "[" || token == "{") ++nesting;
+      else if (token == ")" || token == "]" || token == "}") {
+        if (nesting == 0) break;
+        --nesting;
+      }
     }
-    auto initializer = declaration ? declarations() : action_list();
-    expect(";"); nodes = 0;
-    return initializer;
+    return {};
+  }
+  // Mark only source decisions, before for/do lowering embeds them under
+  // logical operators. Ordinary operands elsewhere keep their declared types.
+  static Expression boolean_decision(Expression value, bool declaration = false) {
+    Expression test{"decision-boolean", declaration ? "condition declaration" : "condition", {}};
+    test.arguments.push_back(std::move(value));
+    return test;
+  }
+  Expression decision_expression(std::vector<Statement>& bindings, bool contextual_boolean) {
+    if (peek() != "let" && peek() != "const") {
+      if (contextual_boolean) return boolean_decision(expression());
+      return expression();
+    }
+    const auto kind = peek(); ++position;
+    Statement binding; binding.kind = kind; binding.name = identifier();
+    if (take(":")) binding.type = scalar_type();
+    expect("="); nodes = 0; binding.value = expression();
+    Expression value{"name", binding.name, {}};
+    bindings.push_back(std::move(binding));
+    if (contextual_boolean) return boolean_decision(std::move(value), true);
+    return value;
   }
   Statement switch_statement() {
     Statement s; s.kind = "switch";
     expect("(");
     auto initializer = conditional_initializer();
-    s.value = expression(); expect(")"); expect("{");
+    s.value = decision_expression(initializer, false); expect(")"); expect("{");
     while (!take("}")) {
       SwitchCase c;
       if (take("case")) { nodes = 0; c.value = expression(); }
@@ -1036,8 +1099,11 @@ class Parser {
   }
   Statement while_statement() {
     Statement s; s.kind = "while";
-    expect("("); s.value = expression(); expect(")"); s.body = block();
-    return s;
+    expect("(");
+    std::vector<Statement> decision;
+    s.value = decision_expression(decision, true); expect(")"); s.body = block();
+    if (decision.empty()) return s;
+    return lower_while_decision(std::move(s), std::move(decision));
   }
   Statement trap_statement() {
     Statement s; s.kind = "trap";
@@ -1100,8 +1166,8 @@ class Parser {
       } else if (take("do")) {
         auto body = block();
         expect("while"); expect("("); nodes = 0;
-        auto condition = expression(); expect(")"); terminator();
-        s = lower_do(condition, body, do_ordinal++);
+        auto condition = boolean_decision(expression()); expect(")"); terminator();
+        s = lower_do(std::move(condition), std::move(body), do_ordinal++);
       } else if (peek() == "break" || peek() == "continue") {
         s.kind = peek(); ++position;
         if (peek() != ";" && !implicit_terminator(tokens, position)) s.label = identifier();
@@ -1242,7 +1308,7 @@ class Parser {
           } else name = identifier();
           if (name == "this") {
             if (rest) fail("rest parameter cannot be a receiver");
-            if (!fn.parameters.empty() || binding_prelude || fn.name.rfind("$arrow_", 0) == 0)
+            if (!fn.parameters.empty() || !fn.foreign_cpp.empty() || fn.name.rfind("$arrow_", 0) == 0)
               fail("value receiver must be the first parameter of a source function");
             fn.value_method = true;
           }
@@ -1686,7 +1752,7 @@ class Parser {
       const auto tag = comment.text.substr(0, comment.text.find_first_of(" \t"));
       auto words = lex(tag == "@llm" ? tag : comment.text);
       for (auto& word : words) word.offset += comment.offset;
-      Parser(words, module, foreign_bindings, false, extent_depth, active_namespace).read_koichiro_annotation(annotations, comment.text);
+      Parser(words, module, foreign_bindings, extent_depth, active_namespace).read_koichiro_annotation(annotations, comment.text);
     }
     return annotations;
   }
@@ -1713,30 +1779,59 @@ class Parser {
   }
 public:
   Parser(const std::vector<Token>& input_tokens, const AliasModule& input,
-         const std::vector<Function>& bindings, bool prelude, unsigned type_expression_depth,
+         const CPPBindings& bindings, unsigned type_expression_depth,
          const std::string& namespace_scope = "")
-    : module(input), tokens(input_tokens), aliases(input.types), declared_types(input.declared_types), foreign_bindings(bindings), binding_prelude(prelude), extent_depth(type_expression_depth), active_namespace(namespace_scope), active_namespace_members(namespace_visible_members(input.namespaces, namespace_scope)) {}
-  explicit Parser(const AliasModule& input, const std::vector<Function>& bindings, bool prelude)
-    : Parser(input.tokens, input, bindings, prelude, 0, input.declaration_namespace) {}
+    : module(input), tokens(input_tokens), aliases(input.types), declared_types(input.declared_types), foreign_bindings(bindings), extent_depth(type_expression_depth), active_namespace(namespace_scope), active_namespace_members(namespace_visible_members(input.namespaces, namespace_scope)) {}
+  explicit Parser(const AliasModule& input, const CPPBindings& bindings)
+    : Parser(input.tokens, input, bindings, 0, input.declaration_namespace) {}
   Expression extent_expression() {
     auto value = expression();
     if (!peek().empty()) fail("unexpected token in array length expression");
     return value;
   }
-  std::vector<Function> program() {
-    std::vector<Function> functions;
+  CPPBindings cpp_bindings() {
+    CPPBindings result;
+    std::set<std::pair<std::string, std::string>> names;
     while (!peek().empty()) {
-      if (binding_prelude) {
-        expect("declare"); expect("cpp");
-        Function fn; fn.foreign_library = quoted_text(); fn.foreign_name = quoted_text(); fn.foreign_cpp = quoted_text();
+      expect("declare"); expect("cpp");
+      const auto library = quoted_text();
+      const auto name = quoted_text();
+      if (!names.emplace(library, name).second) fail("duplicate C++ binding");
+      if (names.size() > 256) fail("C++ binding limit exceeded");
+      if (take("enum")) {
+        auto type = scalar_type();
+        if (!native_enum_type(type)) fail("C++ enum binding requires a scoped enum type");
+        if (take("{")) {
+          std::set<std::string> members;
+          if (!take("}")) {
+            do {
+              auto member = quoted_text();
+              if ((!member_selector_name(member) && member != "_") || !members.insert(std::move(member)).second)
+                fail("invalid or duplicate C++ enum member");
+            } while (take(","));
+            expect("}");
+          }
+          const auto [existing, inserted] = result.enum_members.try_emplace(type, std::move(members));
+          if (!inserted && existing->second != members) fail("inconsistent C++ enum members for the same type");
+        }
+        result.types.emplace(std::pair{library, name}, std::move(type));
+      } else {
+        Function fn;
+        fn.foreign_library = library; fn.foreign_name = name; fn.foreign_cpp = quoted_text();
         if (fn.foreign_cpp.empty()) fail("missing C++ contract");
         expect("function"); fn.name = identifier();
         const auto bindings = signature(fn);
-        if (!bindings.empty() || has_default_parameters(fn.parameters) || fn.rest_parameter) fail("C++ declarations require plain parameters without defaults or rest");
-        terminator(); functions.push_back(std::move(fn));
-        if (functions.size() > 256) fail("C++ binding limit exceeded");
-        continue;
+        if (!bindings.empty() || has_default_parameters(fn.parameters) || fn.rest_parameter)
+          fail("C++ declarations require plain parameters without defaults or rest");
+        result.functions.push_back(std::move(fn));
       }
+      terminator();
+    }
+    return result;
+  }
+  std::vector<Function> program() {
+    std::vector<Function> functions;
+    while (!peek().empty()) {
       const auto annotations = koichiro_annotations();
       if (annotations.copy) fail("@copy requires a single named Box declaration");
       if (annotations.mem) fail("@mem requires a single named declaration initialized with box(...)");
@@ -1888,38 +1983,48 @@ public:
 }
 Expression parse_extent_expression(const std::vector<Token>& tokens, const AliasModule& module, unsigned depth,
                                    const std::string& namespace_scope) {
-  auto value = Parser(tokens, module, {}, false, depth, namespace_scope).extent_expression();
+  auto value = Parser(tokens, module, {}, depth, namespace_scope).extent_expression();
   bind_namespace_expression(value, module.namespaces, namespace_scope);
   return value;
 }
 ParsedSource parse_source(const std::vector<Token>& tokens, unsigned pointer_bits, const std::string& data_model,
-    const std::vector<Function>& bindings, bool binding_prelude, const std::set<std::string>& imported_names,
+    const CPPBindings& bindings, const std::set<std::string>& imported_names,
     const std::map<std::string, Expression>& imported_constants, const std::set<std::string>& local_export_names,
     const std::map<std::string, std::string>& imported_types, const SourceNamespaces& namespaces,
     const std::string& native_struct_scope) {
-  const auto namespace_aliases = binding_prelude ? NamespaceAliases{tokens, {}} : collect_namespace_aliases(tokens);
+  const auto cpp_types = collect_cpp_type_imports(tokens, bindings.types);
+  auto visible_types = imported_types;
+  auto visible_names = imported_names;
+  std::map<std::string, std::string> cpp_type_origins;
+  for (const auto& [name, type] : cpp_types) {
+    if (!visible_names.insert(name).second || !visible_types.emplace(name, type).second)
+      throw std::runtime_error("C++ type import conflicts with source import: " + name);
+    cpp_type_origins.emplace(name, "$cpp_type:" + type);
+  }
+  const auto namespace_aliases = collect_namespace_aliases(tokens);
   std::set<std::string> namespace_alias_names;
   for (const auto& [name, unused] : namespace_aliases.targets) { (void)unused; namespace_alias_names.insert(name); }
-  const auto declarations = binding_prelude ? NamespaceDeclarations{tokens, {}} : expand_namespace_declarations(namespace_aliases.tokens, namespace_alias_names);
+  const auto declarations = expand_namespace_declarations(namespace_aliases.tokens, namespace_alias_names);
   auto combined_namespaces = namespaces;
   for (const auto& [name, members] : declarations.names) {
-    if (imported_names.count(name) || !combined_namespaces.emplace(name, members).second)
+    if (visible_names.count(name) || !combined_namespaces.emplace(name, members).second)
       throw std::runtime_error("namespace declaration conflicts with import: " + name);
   }
   auto alias_targets = namespace_aliases.targets;
   alias_targets.insert(declarations.alias_targets.begin(), declarations.alias_targets.end());
-  bind_namespace_aliases(alias_targets, combined_namespaces, imported_names);
-  const auto classes = binding_prelude ? ClassModule{tokens, {}} : expand_value_classes(expand_value_interfaces(declarations.tokens));
-  const auto module = binding_prelude ? resolve_type_aliases(tokens, pointer_bits, data_model) :
-      resolve_module_declarations(classes.tokens, pointer_bits, data_model, [](const AliasModule& input) {
-        auto functions = Parser(input, {}, false).program();
+  bind_namespace_aliases(alias_targets, combined_namespaces, visible_names);
+  const auto classes = expand_value_classes(expand_value_interfaces(declarations.tokens));
+  const auto module = resolve_module_declarations(classes.tokens, pointer_bits, data_model, [&bindings](const AliasModule& input) {
+        auto functions = Parser(input, bindings).program();
         if (functions.size() != 1 || !functions.front().global_constant)
           throw std::runtime_error("expected one module constant declaration");
         bind_namespace_function_references(functions, input.namespaces);
         return functions.front();
-      }, classes.names, imported_names, imported_constants, imported_types, combined_namespaces,
+      }, classes.names, visible_names, imported_constants, visible_types, combined_namespaces,
       declarations.declaration_scopes, native_struct_scope);
-  auto functions = Parser(module, bindings, binding_prelude).program();
+  auto functions = Parser(module, bindings).program();
+  for (const auto& fn : functions)
+    if (cpp_types.count(fn.name)) throw std::runtime_error("C++ type import conflicts with declaration: " + fn.name);
   check_source_namespace_bindings(functions, combined_namespaces);
   for (const auto& [name, unused] : combined_namespaces) {
     (void)unused;
@@ -1933,6 +2038,7 @@ ParsedSource parse_source(const std::vector<Token>& tokens, unsigned pointer_bit
     for (auto& function : functions) if (function.result_type == type)
       function.class_readonly_fields.assign(fields.begin(), fields.end());
   }
+  prepare_class_inheritance(functions, classes, module.types);
   std::map<std::string, Expression> constant_exports;
   for (const auto& fn : functions) if (fn.global_constant && fn.public_export)
     constant_exports.emplace(fn.name, module.constants.at(fn.name));
@@ -1941,12 +2047,18 @@ ParsedSource parse_source(const std::vector<Token>& tokens, unsigned pointer_bit
   for (const auto& name : local_export_names) {
     const auto value = module.constants.find(name);
     if (value != module.constants.end()) local_export_constants.emplace(name, value->second);
-    if (module.declared_types.count(name) || imported_types.count(name)) source_types.emplace(name, module.types.at(name));
+    if (module.declared_types.count(name) || visible_types.count(name)) source_types.emplace(name, module.types.at(name));
   }
-  return {std::move(functions), module.declared_types, std::move(constant_exports), std::move(local_export_constants), {}, std::move(source_types)};
+  return {std::move(functions), module.declared_types, std::move(constant_exports), std::move(local_export_constants),
+      {}, std::move(source_types), std::move(cpp_type_origins)};
 }
-std::vector<Function> parse(const std::vector<Token>& tokens, unsigned pointer_bits, const std::string& data_model, const std::vector<Function>& bindings, bool binding_prelude) {
-  return parse_source(tokens, pointer_bits, data_model, bindings, binding_prelude).functions;
+CPPBindings parse_cpp_bindings(const std::vector<Token>& tokens, unsigned pointer_bits, const std::string& data_model) {
+  const auto module = resolve_type_aliases(tokens, pointer_bits, data_model);
+  return Parser(module, {}).cpp_bindings();
+}
+std::vector<Function> parse(const std::vector<Token>& tokens, unsigned pointer_bits, const std::string& data_model,
+                           const CPPBindings& bindings) {
+  return parse_source(tokens, pointer_bits, data_model, bindings).functions;
 }
 }
 

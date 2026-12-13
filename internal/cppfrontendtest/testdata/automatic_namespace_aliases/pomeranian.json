@@ -1,0 +1,10 @@
+{
+  "version": 1,
+  "entry": "main.pome",
+  "includeDirs": ["."],
+  "cppHeaders": [
+    {"name": "native", "header": "provider.hpp", "namespace": "engine::control", "trustReason": "Reviewed native enum API."},
+    {"name": "api", "header": "api.hpp", "namespace": "api", "trustReason": "Reviewed public namespace."},
+    {"name": "facade", "header": "api.hpp", "namespace": "facade::exposed", "trustReason": "Reviewed public namespace alias."}
+  ]
+}

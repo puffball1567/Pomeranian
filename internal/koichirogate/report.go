@@ -37,6 +37,25 @@ type Coverage struct {
 	Flows            []Flow                  `json:"flows"`
 	ContractPackages []contractPackageReport `json:"contractPackages"`
 }
+
+// Koichiro 0.4.3 identifies the suppressed finding. Older and malformed
+// entries still count as overrides and must never be accepted silently.
+func unsafeVouchSummary(entries []any) string {
+	var out strings.Builder
+	fmt.Fprintf(&out, "unsafeVouches=%d", len(entries))
+	for _, entry := range entries {
+		fields, _ := entry.(map[string]any)
+		code, _ := fields["code"].(string)
+		if code == "" {
+			continue
+		}
+		fn, _ := fields["function"].(string)
+		line, _ := fields["line"].(float64)
+		fmt.Fprintf(&out, " [code=%q function=%q line=%g]", code, fn, line)
+	}
+	return out.String()
+}
+
 type Flow struct {
 	Entry    string `json:"entry"`
 	Verified bool   `json:"verified"`

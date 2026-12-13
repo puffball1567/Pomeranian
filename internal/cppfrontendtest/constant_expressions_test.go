@@ -18,6 +18,12 @@ type constantExpressionCase struct {
 // their overflow behavior is not replaced by Go's untyped constant rules.
 func constantIntegerCases[T ~int8 | ~int16 | ~int32 | ~int64 | ~uint8 | ~uint16 | ~uint32 | ~uint64](typ string, a, b T) []constantExpressionCase {
 	left, right := fmt.Sprintf("%s(%d)", typ, a), fmt.Sprintf("%s(%d)", typ, b)
+	// A count of 65 discards every input bit at all supported widths.
+	// Arithmetic right shifts extend the sign of a negative input.
+	var signFill int64
+	if a < 0 {
+		signFill = -1
+	}
 	result := []constantExpressionCase{
 		{typ, left + "+" + right, int64(a + b)},
 		{typ, left + "-" + right, int64(a - b)},
@@ -26,8 +32,8 @@ func constantIntegerCases[T ~int8 | ~int16 | ~int32 | ~int64 | ~uint8 | ~uint16 
 		{typ, left + "%" + right, int64(a % b)},
 		{typ, left + "<<1", int64(a << 1)},
 		{typ, left + ">>1", int64(a >> 1)},
-		{typ, left + "<<65", int64(a << 65)},
-		{typ, left + ">>65", int64(a >> 65)},
+		{typ, left + "<<65", 0},
+		{typ, left + ">>65", signFill},
 		{typ, "~" + left, int64(^a)},
 		{typ, left + "&" + right, int64(a & b)},
 		{typ, left + "|" + right, int64(a | b)},

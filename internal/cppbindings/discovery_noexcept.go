@@ -3,7 +3,7 @@ package cppbindings
 import "strings"
 
 // Recognize only the extent of a computed exception specification. Clang
-// determines the value when it checks the generated noexcept function pointer.
+// determines the value when it checks the generated native adapter.
 func computedNoexceptSuffix(suffix string) bool {
 	const name = "noexcept"
 	if !strings.HasPrefix(suffix, name+"(") || suffix == "noexcept(false)" || suffix == "noexcept(0)" {

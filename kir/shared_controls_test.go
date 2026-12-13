@@ -81,7 +81,7 @@ func TestSharedControlsKeepOtherProofsClosed(t *testing.T) {
 			t.Fatal("unimplemented shared boundary opened")
 		}
 	}
-	for _, typ := range []Type{SharedBoxType(TypeString), WeakBoxType(TypeC128), SharedBoxType(SharedBoxType(TypeI64)), RecordType([]RecordField{{Name: "p", Type: SharedBoxType(TypeI64)}}), TaskType(TypeI64)} {
+	for _, typ := range []Type{SharedBoxType(TypeString), WeakBoxType(TypeC128), SharedBoxType(SharedBoxType(TypeI64)), RecordType([]RecordField{{Name: "p", Type: SharedBoxType(TypeI64)}}), TaskType(SharedBoxType(TypeI64))} {
 		if borrowedControlValueType(f, typ) {
 			t.Fatal("unsupported shared/control shape admitted", typ)
 		}

@@ -111,3 +111,30 @@ func TestNativeReceiverQualifierGuards(t *testing.T) {
 		t.Fatal("contradictory noConsume")
 	}
 }
+
+func TestNativeReceiverDeclaringClass(t *testing.T) {
+	m := nativeObjectModule()
+	m.Functions[1].ForeignCPP.DeclaringClass = "provider::Base"
+	encoded, _, err := Encode(m)
+	if err != nil {
+		t.Fatal(err)
+	}
+	decoded, err := Decode(encoded)
+	if err != nil {
+		t.Fatal(err)
+	}
+	cpp, err := EmitCPP(decoded)
+	if err != nil || !bytes.Contains(cpp, []byte("(::provider::Base::*)")) ||
+		!bytes.Contains(cpp, []byte("*, ::provider::Base*>")) {
+		t.Fatalf("declaring class did not reach the native receiver adapter: %v", err)
+	}
+	m.Functions[1].ForeignCPP.DeclaringClass = "provider::Base<int>"
+	if err := Validate(m); err == nil || !strings.Contains(err.Error(), "declaringClass") {
+		t.Fatalf("invalid declaring class accepted: %v", err)
+	}
+	m.Functions[1].ForeignCPP.DeclaringClass = ""
+	m.Functions[0].ForeignCPP.DeclaringClass = "provider::Base"
+	if err := Validate(m); err == nil || !strings.Contains(err.Error(), "declaringClass") {
+		t.Fatalf("declaring class accepted on a constructor: %v", err)
+	}
+}
