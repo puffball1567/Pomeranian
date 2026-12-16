@@ -1,0 +1,102 @@
+{
+  "callsPerKernel": 2724,
+  "compileFlags": [
+    "-std=c++20",
+    "-Wall",
+    "-Wextra",
+    "-Werror",
+    "-fno-lto",
+    "-fno-pie",
+    "-gdwarf-4",
+    "-O2",
+    "-DNDEBUG"
+  ],
+  "expectedSHA256": "7d22ed8158d123c47fef5b5437862a9b1538acd0d4edf19248833f97e2d4ba31",
+  "gnuSizeText": {
+    "before": 9332,
+    "cpp": 8536,
+    "pome": 9128
+  },
+  "inputSHA256": "6528e5c28d6c5330a169b7bbbd7c1a4352dedb440e65c797962e8587ff9415ec",
+  "instructions": {
+    "transferBatch": {
+      "before": 2538668,
+      "cpp": 2905978,
+      "pome": 2652352
+    },
+    "transferEvery": {
+      "before": 3066916,
+      "cpp": 3585992,
+      "pome": 3320248
+    }
+  },
+  "koichiro": {
+    "before": {
+      "axes": [
+        "ownership",
+        "bounds",
+        "initialisation",
+        "references"
+      ],
+      "functions": 48,
+      "modeled": 16,
+      "verified": 16
+    },
+    "cpp": {
+      "axes": [
+        "ownership",
+        "bounds",
+        "initialisation",
+        "references"
+      ],
+      "functions": 17,
+      "modeled": 11,
+      "verified": 11
+    },
+    "pome": {
+      "axes": [
+        "ownership",
+        "bounds",
+        "initialisation",
+        "references"
+      ],
+      "functions": 49,
+      "modeled": 16,
+      "verified": 16
+    },
+    "runner": {
+      "axes": [
+        "ownership",
+        "bounds",
+        "initialisation",
+        "references"
+      ],
+      "functions": 1,
+      "modeled": 0,
+      "verified": 0
+    }
+  },
+  "sourceSHA256": {
+    "before.cpp": "184862cca8e41a864334ebd95d6df69f739b659a758dd6af6d092549cf247f25",
+    "kernels.h": "fc45a64e9461dd7adf5d9b683cbb85f96820e28c7768a919c07fb308cb22acda",
+    "kernels.pome": "7c6ab08721a884e21bf053eb736030a8de1b2623849908a9b1931d14eb475005",
+    "measure-scalar-instructions.py": "eb29f9fffe5995dd0b243c3059bd5da819c27d603c5b78777380bb56f54ed786",
+    "pome.cpp": "4ff71c54828af3b40cf10a6b50669ce94bc4a5e72858e0855e1b3b17d6ce980d",
+    "reference.cpp": "84f156c9a6540837a2876818a47999d274879861ecffcff96971f4f8606bea6d",
+    "runner.cpp": "e7a99874baecf1a48de46f0732eb2c5ad822faee78d6d36b8035f270ec07b330"
+  },
+  "suite": "ranges",
+  "toolSHA256": {
+    "before": "4b38a63e770839261d9fe514e2bd5cd98df5f20ae95b8c78616cf59352f73e4f",
+    "cxx": "31925065812631303cf9af9a30b2f56427d2102667a87a9fb4ba03a306104589",
+    "driver": "498bad4198518aa0b2d519b5cb54bf19a1a58034c2451a9983d7de534134beec",
+    "frontend": "2894dd706e162f77393045169466b15faf5835522d0de8870530638358ebb3ce",
+    "koichiro": "0fff062f05d274a597e9982cc8b53522d897677daa25863652996ffda110f2c4",
+    "valgrind": "4652774bd116cb49951ef74115ad4237cad5021b2bd4d80002f09d986ec438b9"
+  },
+  "versions": {
+    "cxx": "Ubuntu clang version 14.0.0-1ubuntu1.1",
+    "koichiro": "koichiro 0.4.4 (Ubuntu clang version 14.0.0-1ubuntu1.1)",
+    "valgrind": "valgrind-3.18.1"
+  }
+}

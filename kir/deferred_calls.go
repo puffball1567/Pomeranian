@@ -54,6 +54,9 @@ func validateDeferredCall(f Function, s Statement, scope map[string]Type, functi
 	if e.Op != "call" || e.Type != TypeVoid || !ok || callee.Result != TypeVoid || callee.Throws {
 		return fmt.Errorf("defer requires a nonthrowing direct void call")
 	}
+	if callee.hasCPPAliasParameters() {
+		return fmt.Errorf("defer cannot snapshot native alias parameters")
+	}
 	if callee.hasParameterInvariants() {
 		return fmt.Errorf("defer cannot preserve @invariant on %s", callee.Name)
 	}

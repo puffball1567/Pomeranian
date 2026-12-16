@@ -1,0 +1,24 @@
+type Frame = struct { grid: int64_t[2][3][4]; };
+
+function Pick(count: CppRef<int64_t>, index: uint64_t): uint64_t {
+    count++;
+    return index;
+}
+
+function Evaluate(x: int64_t, bits: uint64_t): int64_t {
+    let count = x;
+    const frame: Frame = {};
+    const grid: CArrayRef<int64_t[2][3][4]> = frame.grid;
+    const row: CArrayPtr<int64_t[3][4]> = addressOf(grid[1]);
+    const values: int64_t[2][3] = [[1,2,3], [4,5,6]];
+    const height = grid.length;
+    const width = grid[Pick(count, bits % 2)].length;
+    const depth = grid[Pick(count, bits % 2)][Pick(count, bits % 3)].length;
+    const pointed = row[0][Pick(count, bits % 3)].length;
+    const ordinary = values[Pick(count, bits % 2)].length;
+    return count + height + width * 2 + depth * 3 + pointed + ordinary;
+}
+
+function result(): int64_t {
+    return Evaluate(10, 5);
+}

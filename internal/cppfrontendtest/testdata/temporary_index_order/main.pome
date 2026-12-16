@@ -1,0 +1,22 @@
+type Packet = struct { samples: int64_t[3]; };
+
+function Make(x: int64_t): Packet {
+    return {samples: [x, x + 7, x + 19]};
+}
+
+function Advance(cursor: CppRef<uint64_t>, x: int64_t): Packet {
+    cursor = (cursor + 1) % 3;
+    return Make(x);
+}
+
+function Evaluate(x: int64_t, bits: uint64_t): int64_t {
+    let cursor = bits % 3;
+    const first: CppRef<int64_t> = Make(x).samples[bits % 3];
+    const second: CppRef<int64_t> = Advance(cursor, x).samples[cursor % 3];
+    const third: CppRef<int64_t> = Make(x).samples[cursor % 3];
+    return first + second * 3 + third * 5;
+}
+
+function result(): int64_t {
+    return Evaluate(0, 0);
+}

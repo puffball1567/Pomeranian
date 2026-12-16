@@ -1,0 +1,99 @@
+export c function moveBox(x: uint64_t, y: uint64_t): uint64_t {
+  let owner = box(x);
+  const word: CppPtr<uint64_t> = new uint64_t(y);
+  let next = owner;
+  boxWrite(next, boxRead(next) + word[0]);
+  delete word;
+  return boxRead(next);
+}
+
+export c function assignBox(x: uint64_t, y: uint64_t): uint64_t {
+  let target = box(x);
+  let source = box(y);
+  const word: CppPtr<uint64_t> = new uint64_t(x);
+  word[0] += boxRead(target);
+  target = source;
+  const result = word[0] ^ boxRead(target);
+  delete word;
+  return result;
+}
+
+export c function replaceField(x: uint64_t, y: uint64_t): uint64_t {
+  let page = {count: box(x), mask: y};
+  let incoming = box(x ^ y);
+  const word: CppPtr<uint64_t> = new uint64_t(boxRead(page.count));
+  page.count = incoming;
+  page.mask += word[0];
+  delete word;
+  return page.mask ^ boxRead(page.count);
+}
+
+export c function movePage(x: uint64_t, y: uint64_t): uint64_t {
+  let page = {count: box(y), mask: x};
+  const word: CppPtr<uint64_t> = new uint64_t(x);
+  let next = page;
+  next.mask ^= word[0] + boxRead(next.count);
+  delete word;
+  return next.mask;
+}
+
+export c function moveList(x: uint64_t, y: uint64_t): uint64_t {
+  let values: Array<Box<uint64_t>> = [box(x), box(y)];
+  const word: CppPtr<uint64_t> = new uint64_t(y & 1);
+  let next = values;
+  const item = next.read(word[0]);
+  delete word;
+  return item.value;
+}
+
+export c function replaceItem(x: uint64_t, y: uint64_t): uint64_t {
+  let values: Array<Box<uint64_t>> = [box(x), box(y)];
+  let incoming = box(x ^ y);
+  const word: CppPtr<uint64_t> = new uint64_t(y & 3);
+  const ok = values.replace(word[0], incoming);
+  const item = values.read(0);
+  delete word;
+  return ok ? item.value : item.value + 1;
+}
+
+export c function growList(x: uint64_t, y: uint64_t): uint64_t {
+  let values: Array<Box<uint64_t>> = [box(x), box(y)];
+  let incoming = box(x + y);
+  const word: CppPtr<uint64_t> = new uint64_t(3 + (x & 7));
+  const ok = values.reserve(word[0]);
+  const enough = (values.capacity() as uint64_t) >= word[0];
+  const added = values.push(incoming);
+  const item = values.pop();
+  delete word;
+  return ok && enough && added && item.ok ? item.value ^ x : y;
+}
+
+export c function insertItem(x: uint64_t, y: uint64_t): uint64_t {
+  let values: Array<Box<uint64_t>> = [box(x), box(y)];
+  let incoming = box(x + y);
+  const word: CppPtr<uint64_t> = new uint64_t(x & 3);
+  const ok = values.insert(word[0], incoming);
+  const item = values.removeAt(1);
+  delete word;
+  return ok ? item.value : item.value ^ x;
+}
+
+export c function reorderList(x: uint64_t, y: uint64_t): uint64_t {
+  let values: Array<Box<uint64_t>> = [box(x), box(y)];
+  const word: CppPtr<uint64_t> = new uint64_t(x & 3);
+  const swapped = values.swap(0, word[0]);
+  const moved = values.move(word[0], 1);
+  const item = values.shift();
+  delete word;
+  return swapped && moved ? item.value : item.value + y;
+}
+
+export c function drainList(x: uint64_t, y: uint64_t): uint64_t {
+  let values: Array<Box<uint64_t>> = [box(x), box(y)];
+  const word: CppPtr<int64_t> = new int64_t(x as int64_t);
+  const ok = values.truncate(word[0]);
+  const count = values.clear();
+  const item = values.pop();
+  delete word;
+  return ok && !item.ok ? y + (count as uint64_t) : y ^ (count as uint64_t);
+}

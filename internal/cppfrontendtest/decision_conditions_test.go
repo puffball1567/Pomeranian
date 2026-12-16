@@ -26,6 +26,12 @@ func TestCPPFrontendDecisionConditionsDifferential(t *testing.T) {
 
 func checkDecisionConditionMatrix(t *testing.T, fixture string, referenceCompilers ...string) {
 	t.Helper()
+	dir, module := loadDecisionFixture(t, fixture)
+	checkDecisionModule(t, dir, module, nil, referenceCompilers...)
+}
+
+func loadDecisionFixture(t *testing.T, fixture string) (string, kir.Module) {
+	t.Helper()
 	dir := filepath.Join("testdata", fixture)
 	source, err := os.ReadFile(filepath.Join(dir, "main.pome"))
 	if err != nil {
@@ -39,10 +45,18 @@ func checkDecisionConditionMatrix(t *testing.T, fixture string, referenceCompile
 	if err != nil {
 		t.Fatal(err)
 	}
-	checkDecisionModule(t, dir, module, nil, referenceCompilers...)
+	return dir, module
 }
 
 func checkDecisionModule(t *testing.T, dir string, module kir.Module, flags []string, referenceCompilers ...string) {
+	t.Helper()
+	patterns := []uint64{0, 0x8000000000000000, 0x3ff0000000000000, 0xbff0000000000000,
+		1, 0x0000000100000000, 0x7ff0000000000000, 0xfff0000000000000, 0x7ff8000000000001,
+		0x7f80000000000000, 0xff80000000000000, 0x7fc0000000000000}
+	checkDecisionPatterns(t, dir, module, flags, patterns, referenceCompilers...)
+}
+
+func checkDecisionPatterns(t *testing.T, dir string, module kir.Module, flags []string, patterns []uint64, referenceCompilers ...string) {
 	t.Helper()
 	cpp, err := kir.EmitCPP(module)
 	if err != nil {
@@ -60,9 +74,6 @@ func checkDecisionModule(t *testing.T, dir string, module kir.Module, flags []st
 	}
 
 	var input strings.Builder
-	patterns := []uint64{0, 0x8000000000000000, 0x3ff0000000000000, 0xbff0000000000000,
-		1, 0x0000000100000000, 0x7ff0000000000000, 0xfff0000000000000, 0x7ff8000000000001,
-		0x7f80000000000000, 0xff80000000000000, 0x7fc0000000000000}
 	for x := -32; x < 32; x++ {
 		for _, bits := range patterns {
 			fmt.Fprintln(&input, x, bits)

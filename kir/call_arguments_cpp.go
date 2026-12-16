@@ -5,9 +5,8 @@ import (
 	"strings"
 )
 
-// Call operands follow Go's ordered-call evaluation: nested calls are evaluated
-// before the surrounding arithmetic (which may trap). Logical operators form
-// conditional evaluation boundaries and must never have their RHS hoisted.
+// KIR sequences nested calls before surrounding arithmetic that may trap.
+// Logical operators keep their RHS conditional.
 // Concrete value operands are snapshotted. Existing owner bindings use
 // references; independent owners use materialized locals. Both retain the
 // callee's checked borrow/consume mode.
@@ -60,15 +59,45 @@ func emitCPPCallArguments(e Expression, bindings map[string]string, functions ma
 	}
 	actuals := make([]Expression, len(e.Arguments))
 	stableOwners := cppStableOwnerCallArguments(e, functions)
+	// Native aliases retain the caller's lvalue. Evaluate all other operands
+	// in source order when any nested call can update that storage.
+	orderedValues := containsCPPAliasCall(e, functions)
 	for i := start; i < len(e.Arguments); i++ {
+		if orderedValues {
+			actuals[i] = e.Arguments[i]
+			continue
+		}
 		var err error
 		actuals[i], err = stage(e.Arguments[i])
 		if err != nil {
 			return "", err
 		}
 	}
+	staged := e
+	staged.Arguments = actuals
 	for i := start; i < len(e.Arguments); i++ {
-		value, err := emitCPPExpressionWithEffects(actuals[i], local, functions, effects)
+		if e.Op == "call" {
+			p := functions[e.Target].Parameters[i]
+			arg := &actuals[i]
+			if p.CPPAlias != "" && !cppAliasPrvalue(*arg) {
+				// Select the address before a sibling operand can change the
+				// index. Keep any enclosing temporary alive until the call.
+				slot := fmt.Sprintf("kir_slot%d", i)
+				root := p.cppArgumentTemporaryRoot(arg)
+				prefix, storage, err := emitCPPBoundStorage(arg, root, p.cppConstAlias(), slot, "", local, functions, effects)
+				if err != nil {
+					return "", err
+				}
+				args[i] = storage
+				if root != nil || cppAliasNeedsSelection(*arg) {
+					body.WriteString(prefix)
+					fmt.Fprintf(&body, "auto& %s = %s; ", slot, storage)
+					args[i] = slot
+				}
+				continue
+			}
+		}
+		value, err := emitCPPCallOperand(staged, i, local, functions, effects)
 		if err != nil {
 			return "", err
 		}
@@ -91,6 +120,17 @@ func emitCPPCallArguments(e Expression, bindings map[string]string, functions ma
 	}
 	body.WriteString("return " + value + "; }())")
 	return body.String(), nil
+}
+
+// A direct scalar call used as the only value argument has no sibling
+// to sequence against. The inner call still stages its own arguments.
+func cppForwardScalarCall(e Expression, functions map[string]Function) bool {
+	if e.Op != "call" || len(e.Arguments) != 1 || e.Arguments[0].Op != "call" {
+		return false
+	}
+	inner := e.Arguments[0]
+	return isRuntimeType(inner.Type) && !functions[e.Target].hasCPPAliasParameters() &&
+		!functions[inner.Target].hasCPPAliasParameters() && !functions[inner.Target].Throws
 }
 
 func needsCPPCallArguments(e Expression) bool {

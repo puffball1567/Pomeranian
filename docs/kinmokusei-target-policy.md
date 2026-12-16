@@ -44,15 +44,16 @@ the existing C++ library implementation. Optional C++-to-language migration is
 a separate future tool, not a required round trip during each build. Equivalent
 representations alone do not establish a complete C++ source translator.
 
-Automatic memory management is the default. Explicit manual operations are an
-escape from that automation for requirements such as drivers, not an escape from
-checking: low-level/manual regions require Koichiro verification, including relevant
-call boundaries. Generic annotations describe contracts; external configuration
+Pomeranian lets the programmer choose memory management, including manual
+allocation and release. High-level APIs can encapsulate those operations.
+Koichiro verification applies to both layers and their call boundaries.
+See the [memory policy](memory-management.md) for current implementation limits.
+Generic annotations describe contracts; external configuration
 can supply library or target-specific specifications. Unsupported checks and
 trusted assumptions must remain visible. Hardware protocols and timing guarantees
 require corresponding models and evidence, not merely configuration declarations.
-The current compiler-implementation Koichiro gate does not yet implement this
-source-language region verification.
+Koichiro currently checks generated C++ translation units. General source
+regions for manual memory operations remain open.
 
 ## Responsibility split
 

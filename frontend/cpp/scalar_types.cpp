@@ -6,21 +6,23 @@
 #include <cstdint>
 #include <limits>
 #include <stdexcept>
+#include <string_view>
 
 namespace source_frontend {
 std::string source_scalar_type(const std::string& name) {
-  if (name == "boolean") return "bool";
+  if (name == "bool" || name == "boolean") return "bool";
   if (name == "string") return "string";
-  if (name == "float32") return "f32";
-  if (name == "float64") return "f64";
+  if (name == "float" || name == "float32") return "f32";
+  if (name == "double" || name == "float64") return "f64";
   if (name == "complex64") return "c64";
   if (name == "complex128") return "c128";
-  for (const auto width : {8, 16, 32, 64}) {
-    const auto bits = std::to_string(width);
-    if (name == "int" + bits) return "i" + bits;
-    if (name == "uint" + bits) return "u" + bits;
-  }
-  return "";
+  std::string_view bits = name;
+  const bool is_unsigned = bits.starts_with("uint");
+  if (!is_unsigned && !bits.starts_with("int")) return {};
+  bits.remove_prefix(is_unsigned ? 4 : 3);
+  if (bits.ends_with("_t")) bits.remove_suffix(2);
+  if (bits != "8" && bits != "16" && bits != "32" && bits != "64") return {};
+  return (is_unsigned ? "u" : "i") + std::string(bits);
 }
 bool integer_type(const std::string& type) {
   if (integer_parameter_type(type)) return true;

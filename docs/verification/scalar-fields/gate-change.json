@@ -1,0 +1,49 @@
+{
+  "isolatedFunctions": {
+    "checkedField": {
+      "pomec": "accepted",
+      "pomec-before": "KIR rejected aggregate"
+    },
+    "copyPayload": {
+      "pomec": "accepted",
+      "pomec-before": "KIR rejected aggregate"
+    },
+    "copyRow": {
+      "pomec": "accepted",
+      "pomec-before": "KIR rejected aggregate"
+    },
+    "fieldArray": {
+      "pomec": "accepted",
+      "pomec-before": "KIR rejected aggregate"
+    },
+    "nestedHeader": {
+      "pomec": "accepted",
+      "pomec-before": "KIR rejected aggregate"
+    },
+    "patchCell": {
+      "pomec": "accepted",
+      "pomec-before": "KIR rejected aggregate"
+    },
+    "replaceField": {
+      "pomec": "accepted",
+      "pomec-before": "KIR rejected aggregate"
+    },
+    "replaceHeader": {
+      "pomec": "accepted",
+      "pomec-before": "KIR rejected aggregate"
+    },
+    "replaceRow": {
+      "pomec": "accepted",
+      "pomec-before": "KIR rejected aggregate"
+    },
+    "rowField": {
+      "pomec": "accepted",
+      "pomec-before": "KIR rejected aggregate"
+    }
+  },
+  "tools": {
+    "pomec": "ed7d0cfc2a858541b0757c5ca90630492d727cd522dbc5b729cebe7249cdda11",
+    "pomec-before": "2bd2d2b87014d781f60598845772b3339233a3a5481724c6ef94c27f4a44ff6f",
+    "pomeranian-frontend": "ace57a34c9b37d5eb9046a5f03d31e05a29c56b0ad2f5e824e4e79e1331648f8"
+  }
+}

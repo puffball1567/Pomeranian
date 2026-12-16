@@ -1,0 +1,171 @@
+package nativebuild
+
+import (
+	"context"
+	"crypto/sha256"
+	"encoding/json"
+	"fmt"
+	"go-to-nim/internal/bundle"
+	"go-to-nim/internal/projectcache"
+	"go-to-nim/internal/sourcecompiler"
+	"io"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"runtime"
+	"sort"
+	"strings"
+)
+
+// Each object has one replaceable local slot. Reuse cannot suppress a link,
+// a frontend run, or verification of a different translation unit.
+type objectSlot struct {
+	store          projectcache.Store
+	id, key        string
+	hit            bool
+	implementation sourcecompiler.Implementation
+}
+
+func fingerprint(ctx context.Context, o Options, u checkedUnit, impl sourcecompiler.Implementation, id string) (string, error) {
+	self, err := os.Executable()
+	if err != nil {
+		return "", err
+	}
+	inputs := []string{self, o.Koichiro, o.CXX, o.Source.Frontend, o.Source.PackageProject}
+	if id == o.Source.SourceFile {
+		deps, err := sourcecompiler.Dependencies(ctx, o.Source)
+		if err != nil {
+			return "", err
+		}
+		inputs = append(inputs, deps.Sources...)
+	} else {
+		inputs = append(inputs, id)
+	}
+	hashes := map[string]string{}
+	for _, file := range inputs {
+		digest, err := bundle.Digest(file)
+		if err != nil {
+			return "", err
+		}
+		hashes[file] = digest
+	}
+	catalog := ""
+	if o.Source.CPPBindings != "" {
+		catalog, err = bundle.Digest(o.Source.CPPBindings)
+		if err != nil {
+			return "", err
+		}
+	}
+	env := os.Environ()
+	sort.Strings(env)
+	h := sha256.New()
+	// Include all gate inputs, even contracts with no effect on emitted text.
+	impl.CPP = nil
+	if err = json.NewEncoder(h).Encode([]any{"checked-object-v1", runtime.GOOS, runtime.GOARCH,
+		hashes, env, catalog, id, u.digest, u.flags, o.Source.KoichiroChecks, impl}); err != nil {
+		return "", err
+	}
+
+	// Preprocess only. Keep include locations, comments (Koichiro annotations)
+	// and macro expansion. A relative unit name avoids random staging paths.
+	args := append([]string{}, u.flags...)
+	depsFile := u.path + ".d"
+	defer os.Remove(depsFile)
+	args = append(args, "-E", "-CC", "-MD", "-MT", "unit", "-MF", depsFile, filepath.Base(u.path))
+	cmd := exec.CommandContext(ctx, o.CXX, args...)
+	cmd.Dir = filepath.Dir(u.path)
+	cmd.Stdout = h
+	if err := cmd.Run(); err != nil {
+		return "", fmt.Errorf("preprocessor: %w", err)
+	}
+	headers, err := dependencyHashes(depsFile, filepath.Base(u.path))
+	if err != nil {
+		return "", err
+	}
+	if err = json.NewEncoder(h).Encode(headers); err != nil {
+		return "", err
+	}
+	return fmt.Sprintf("%x", h.Sum(nil)), nil
+}
+
+func (o Options) verifyUnit(ctx context.Context, u *checkedUnit, impl sourcecompiler.Implementation, id string, log io.Writer) error {
+	work := filepath.Dir(u.path)
+	if o.store != "" {
+		key, err := fingerprint(ctx, o, *u, impl, id)
+		if err != nil {
+			if ctx.Err() != nil {
+				return ctx.Err()
+			}
+			fmt.Fprintf(log, "Cache unavailable for %s: %v\n", id, err)
+		} else {
+			u.slot = objectSlot{store: o.store, id: id, key: key, implementation: impl}
+			if data, found := o.store.Load(id, key); found {
+				if err := os.WriteFile(u.path+".o", data, 0600); err != nil {
+					return err
+				}
+				if validateArtifact(u.path+".o", true) == nil {
+					u.slot.hit = true
+					fmt.Fprintf(log, "Reused Koichiro verification and object: %s\n", id)
+					return unchanged(u.path, u.digest)
+				}
+				if err := os.Remove(u.path + ".o"); err != nil {
+					return err
+				}
+			}
+		}
+	}
+	if err := verifyImplementation(ctx, impl, o.Koichiro, u.path, work, "", u.flags, log); err != nil {
+		return err
+	}
+	return unchanged(u.path, u.digest)
+}
+
+func (o Options) buildObject(ctx context.Context, u checkedUnit, log io.Writer) (string, error) {
+	output := u.path + ".o"
+	if !u.slot.hit {
+		if err := compile(ctx, o.CXX, filepath.Dir(u.path), u, output, []string{"-c"}, log); err != nil {
+			return "", err
+		}
+		if err := validateArtifact(output, true); err != nil {
+			return "", err
+		}
+	}
+	if s := u.slot; s.key != "" {
+		key, err := fingerprint(ctx, o, u, s.implementation, s.id)
+		if err != nil || key != s.key {
+			return "", fmt.Errorf("checked build inputs changed during build: %s", s.id)
+		}
+		if !s.hit {
+			if err := s.store.Save(s.id, key, output); err != nil {
+				fmt.Fprintln(log, "Cannot save project object:", err)
+			}
+		}
+	}
+	return output, nil
+}
+
+func linkObjects(ctx context.Context, o Options, units []checkedUnit, stage, output string, args []string, log io.Writer) error {
+	var flags []string
+	for _, flag := range units[0].flags {
+		if flag == "-pthread" || strings.HasPrefix(flag, "-O") {
+			flags = append(flags, flag)
+		}
+	}
+	for _, u := range units {
+		object, err := o.buildObject(ctx, u, log)
+		if err != nil {
+			return err
+		}
+		flags = append(flags, object)
+	}
+	flags = append(flags, "-o", output)
+	cmd := exec.CommandContext(ctx, o.CXX, append(flags, args...)...)
+	cmd.Dir, cmd.Stdout, cmd.Stderr = stage, log, log
+	if err := cmd.Run(); err != nil {
+		if ctx.Err() != nil {
+			return ctx.Err()
+		}
+		return fmt.Errorf("native link: %w", err)
+	}
+	return nil
+}

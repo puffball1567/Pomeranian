@@ -1,0 +1,25 @@
+type Word = uint32_t;
+
+function twice(x: int64_t): int64_t {
+    return x * 2;
+}
+
+function Evaluate(x: int64_t, bits: uint64_t): int64_t {
+    const words: Word[2] = [bits as uint32_t, (bits >> 32) as uint32_t];
+    const low: uint8_t = uint8_t(words[0]);
+    const high: uint16_t = words[1] as uint16_t;
+    const offset: int8_t = x as int8_t;
+    const wide: int16_t = offset as int16_t;
+    const count: int32_t = wide as int32_t;
+    const scale: float = float(count);
+    const score: double = double(scale) * 0.5;
+    const positive: bool = score > 0.0;
+    let value: int64_t = high as int64_t;
+    let ref: CppRef<int64_t> = value;
+    ref += low as int64_t;
+    return positive ? twice(value) : value + x;
+}
+
+function result(): int64_t {
+    return Evaluate(1, 21);
+}

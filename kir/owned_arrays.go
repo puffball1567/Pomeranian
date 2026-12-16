@@ -21,7 +21,7 @@ func ownedArrayMutation(op string) bool {
 	return ownedArrayPredicatePartition(op) || ownedArraySplice(op) || ownedArrayRangeMutation(op) || ownedArraySort(op) || op == "dynamic-box-transform" || op == "dynamic-box-retain" || ownedArrayInsert(op) || op == "dynamic-box-write" || op == "dynamic-box-replace" || ownedArrayExtraction(op) || ownedArrayLayout(op) || ownedArrayTransfer(op) || op == "dynamic-box-reserve"
 }
 func ownedArrayAccess(op string) bool {
-	return ownedArrayClone(op) || ownedArrayComparison(op) || ownedArrayValueAccess(op) || ownedArrayCallback(op) || op == "dynamic-box-read" || op == "dynamic-box-capacity" || ownedArrayMutation(op)
+	return ownedArrayClone(op) || ownedArrayComparison(op) || ownedArrayValueAccess(op) || ownedArrayCallback(op) || op == "dynamic-box-read" || ownedArrayStorage(op) || ownedArrayMutation(op)
 }
 func ownedArrayExpression(e Expression) bool {
 	if ownedArrayAccess(e.Op) {
@@ -30,7 +30,7 @@ func ownedArrayExpression(e Expression) bool {
 	switch e.Op {
 	case "dynamic-new", "dynamic-append", "dynamic-concat", "dynamic-reversed", "dynamic-slice":
 		return isOwnedArray(e.Type)
-	case "dynamic-len":
+	case "dynamic-len", "sequence-at-or", "sequence-read-or":
 		return len(e.Arguments) > 0 && isOwnedArray(e.Arguments[0].Type)
 	}
 	return false

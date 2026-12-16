@@ -5,8 +5,9 @@ hosted executable. The initial verified profile is Linux x86_64 with a checked
 Pomeranian frontend, Clang/C++20 and libstdc++. Use
 [getting started](getting-started.md) to build the compiler bundle.
 Use [`pomec run`](running-programs.md) to execute a temporary build instead.
-Both commands accept an explicit [`-project` file](project-files.md) for shared
-entry/output paths, search paths, tool selection and resource/deadline settings.
+Both commands accept a [project file](project-files.md) for shared settings.
+Commands without a source filename look for `./pomec.json`. See
+[multi-target builds](project-workflows.md) for C++ sources and checked caching.
 
 ```sh
 build/pomeranian/pomec build -o build/main examples/quickstart/main.pome
@@ -15,8 +16,7 @@ build/pomeranian/pomec build -o build/main examples/quickstart/main.pome
 
 The program prints `42`. Options can appear before or after the single source
 filename. `--` introduces a literal filename, including one starting with a
-dash. An entry filename and output are required, supplied by CLI options or an
-explicit project file.
+dash. Entry and output paths come from CLI options or project settings.
 
 ## Verification and output lifecycle
 
@@ -28,7 +28,8 @@ generated translation unit with all three axes in file mode and zero unsafe
 vouches. Only `LLM_REVIEW` advisories tied to source
 `@llm` notes are accepted and displayed. Static controls are analyzed only.
 
-Only then does the native compiler run. Generated C++ is hashed across checking
+Compilation follows verification. Cache lookups can run the preprocessor
+before verification to identify header inputs. Generated C++ is hashed across checking
 and compilation; detected changes abort publication. Compilation uses C++20,
 `-Wall -Wextra -Werror` and the selected optimization level. Include directories
 are passed to both the checker and native compiler. Commands use argument

@@ -13,7 +13,16 @@ type nativeStructPathStep struct {
 	valueArray bool
 }
 
-func emitCPPNativeStructPath(e Expression, emit func(Expression) (string, error)) (string, error) {
+// Only a chain of named data members can be repeated without re-evaluating
+// a receiver, a checked index or an expression with side effects.
+func plainNativeMemberPath(e Expression) bool {
+	for e.Op == "native-struct-read" {
+		e = e.Arguments[0]
+	}
+	return e.Op == "variable"
+}
+
+func emitCPPNativeStructPath(e Expression, borrow bool, emit func(Expression) (string, error)) (string, error) {
 	var path []nativeStructPathStep
 	compound := e.Operator != ""
 	staged := compound
@@ -64,16 +73,33 @@ func emitCPPNativeStructPath(e Expression, emit func(Expression) (string, error)
 			return "", err
 		}
 		rhs = cppCoerce(resultType, right.Type, rhs)
+		if compound && e.Op == "native-struct-write" && isInteger(updateType) &&
+			plainNativeMemberPath(e.Arguments[0]) && (right.Op == "constant" || plainNativeMemberPath(right)) {
+			target := "(" + root + ")"
+			for _, step := range path {
+				target += "." + step.field
+			}
+			updated, err := emitCPPUpdateOperands(updateType, e.Operator, right, target, rhs)
+			if err != nil {
+				return "", err
+			}
+			return target + " = " + updated, nil
+		}
 	}
 
+	direct := staged && !borrow && base.Op == "variable" && simpleNativeIndices(path) &&
+		directNativeScalarAccess(e, right, updateType)
 	access := "(" + root + ")"
 	var body strings.Builder
-	if staged {
+	if staged && !direct {
 		body.WriteString("([&]() noexcept ")
 		if write {
 			// C++ assignment evaluates its right operand before the target path.
 			fmt.Fprintf(&body, "{ const %s kir_rhs = %s; ", cppType(resultType), rhs)
 			rhs = "kir_rhs"
+		} else if borrow {
+			// Only aliases rooted in live named storage may return an lvalue.
+			body.WriteString("-> auto& { ")
 		} else {
 			fmt.Fprintf(&body, "-> %s { ", cppType(resultType))
 		}
@@ -85,7 +111,8 @@ func emitCPPNativeStructPath(e Expression, emit func(Expression) (string, error)
 
 	next := 0
 	for _, step := range path {
-		if step.field != "" {
+		fieldIndex := step.field != "" && len(step.indices) != 0 && step.indices[0].Op != "constant"
+		if step.field != "" && !fieldIndex {
 			access += "." + step.field
 		}
 		for i, index := range step.indices {
@@ -93,8 +120,16 @@ func emitCPPNativeStructPath(e Expression, emit func(Expression) (string, error)
 			if err != nil {
 				return "", err
 			}
-			if index.Op == "constant" && !step.valueArray {
+			if index.Op == "constant" && (!step.valueArray || direct) {
 				access += "[" + code + "]"
+				continue
+			}
+			helper := step.indexHelper(i)
+			if direct {
+				if !step.valueArray {
+					code = "static_cast<std::uint64_t>(" + code + ")"
+				}
+				access = helper + "(" + access + ", " + code + ")"
 				continue
 			}
 			slot := fmt.Sprintf("kir_index%d", next)
@@ -104,7 +139,7 @@ func emitCPPNativeStructPath(e Expression, emit func(Expression) (string, error)
 				fmt.Fprintf(&body, "const auto %s = %s; auto&& %s = kir_array_at(%s, %s); ", slot, code, element, access, slot)
 			} else {
 				fmt.Fprintf(&body, "const auto %s = static_cast<std::uint64_t>(%s); ", slot, code)
-				fmt.Fprintf(&body, "auto&& %s = %s(%s, %s); ", element, cppNativeArrayIndexHelperName(step.dimensions[i]), access, slot)
+				fmt.Fprintf(&body, "auto&& %s = %s(%s, %s); ", element, helper, access, slot)
 			}
 			access = element
 		}
@@ -112,6 +147,12 @@ func emitCPPNativeStructPath(e Expression, emit func(Expression) (string, error)
 	if extent != 0 {
 		// Observing a dimension still evaluates the receiver and checked indices.
 		access = fmt.Sprintf("(static_cast<void>(%s), std::int64_t{%d})", access, extent)
+	}
+	if direct {
+		if write {
+			return access + " " + e.Operator + "= " + rhs, nil
+		}
+		return "static_cast<" + cppType(resultType) + ">(" + access + ")", nil
 	}
 	if compound {
 		updated, err := emitCPPUpdateValue(updateType, e.Operator, right)

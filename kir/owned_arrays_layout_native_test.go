@@ -3,7 +3,7 @@ package kir
 import "testing"
 
 // Exercise the KIR backend independently of source parsing, including the two
-// rotate directions, signed-minimum lengths and maximum unsigned lengths.
+// move directions, signed-minimum lengths and maximum unsigned lengths.
 func TestOwnedArrayLayoutNativeSafety(t *testing.T) {
 	m := ownedArrayModule()
 	for _, item := range []struct{ op, symbol string }{
@@ -35,7 +35,37 @@ func TestOwnedArrayLayoutNativeSafety(t *testing.T) {
 	}
 	cpp = append(cpp, []byte(`
 #include <cstdio>
-int main(){for(std::int64_t n=0;n<128;++n){
+// Track the original allocation at every position, including duplicate values.
+static int check_move(std::int64_t n, std::int64_t from, std::int64_t to) {
+  std::vector<kir_owned_scalar<std::int64_t>> items;
+  std::vector<kir_scalar_ref<std::int64_t>> identities;
+  items.reserve(n + 5);
+  for (std::int64_t i = 0; i < n; ++i) {
+    items.emplace_back(i % 3);
+    identities.push_back(items.back().borrow());
+  }
+  const auto cap = items.capacity();
+  const bool valid = from >= 0 && from < n && to >= 0 && to < n;
+  if (layout_move(items, from, to) != valid) return 12;
+  if (items.capacity() != cap || items.size() != identities.size()) return 13;
+  for (std::int64_t i = 0; i < n; ++i) {
+    auto original = i;
+    if (valid) {
+      if (i == to) original = from;
+      else if (from <= i && i < to) ++original;
+      else if (to < i && i <= from) --original;
+    }
+    if (!items.at(i).borrow().same(identities.at(original))) return 14;
+  }
+  return 0;
+}
+
+int main(){
+ for(std::int64_t n=0; n<=12; ++n)
+  for(std::int64_t from=-1; from<=n; ++from)
+   for(std::int64_t to=-1; to<=n; ++to)
+    if(auto result=check_move(n,from,to)) return result;
+ for(std::int64_t n=0;n<128;++n){
  std::vector<kir_owned_scalar<std::int64_t>> xs;
  for(std::int64_t i=0;i<5;++i)xs.emplace_back(n+i);
  if(!layout_swap(xs,0,4)||!layout_move(xs,4,1))return 1;

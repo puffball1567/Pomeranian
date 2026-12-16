@@ -1,0 +1,257 @@
+{
+  "schemaVersion": 2,
+  "profile": "linux/amd64-explicit-project",
+  "sourceFiles": {
+    "scripts/verify-project.py": "c95656d6382ad688d2f3cfb69f6b4b6acb58fd833e8ce116ce6af74fee133b7f",
+    "scripts/verify-bootstrap.py": "89087071d8606749a22e44bd6f0d145cb633fb08dcd7d308c8e338699c964cf5",
+    "examples/native-build/reference.cpp": "e3a8fcf6a2f39310958dce0c6d18ae2f0f06c1fb3743366277d2f577f2a47587",
+    "examples/projects/quickstart/pomec.json": "004cf462452956c809022b09bc2ba0da85fe33e5d6cea5b9335181d9dbcd07a8",
+    "examples/projects/override.kirsrc": "44fb310d174b2413aeb3a4f78345fdbb95baaedf6642cd5b222152751f2943e6",
+    "examples/quickstart/main.kirsrc": "5b4dbb9f985aeb9b6f5231d931e21d1bd6bae57d04d95dad093c9438ec5809c8",
+    "examples/quickstart/main.pome": "5b4dbb9f985aeb9b6f5231d931e21d1bd6bae57d04d95dad093c9438ec5809c8",
+    "examples/quickstart/modules.kirsrc": "172ce1d54161054a59f7db71710d57fa4eb13acfdac9f13aec99f10620016e32",
+    "examples/quickstart/numbers.kirsrc": "6c2ec3b17dc4f869656195fd1dff267a7f72b0009d977a44ef5cdd89ca52b89a",
+    "examples/native-string-arrays/api.hpp": "3f50f64fcb1331215a7d84982aa24ea6e98e88d462a8497f57fa738d4f1d49ab",
+    "examples/native-string-arrays/main.kirsrc": "23670e681ba60996d352c0c976a08ae85a2d1c4ce03ae5d1066ca6e79803fece",
+    "examples/native-string-arrays/selections.json": "91ab746cd3542a608ced7cea91a3260e23d0218a7d485ee770cb5049399ce0d0"
+  },
+  "toolSHA256": {
+    "pomec": "cabb5029625c306f8fabc3d9502b1538df5f50d5b9b4a2164f6ccf6579b28ed3",
+    "frontend": "b2132a2a90aaf37b1e2a28aceca954522cf668a38b0df211c6d7c5514c6b6f34",
+    "koichiro": "0fff062f05d274a597e9982cc8b53522d897677daa25863652996ffda110f2c4",
+    "bindings": "a3a1bfde9c9a1ed103bc8b52dc41b6893c48f647f75041623440aa25b43d1659",
+    "cxx": "31925065812631303cf9af9a30b2f56427d2102667a87a9fb4ba03a306104589"
+  },
+  "examples": [
+    {
+      "name": "quickstart",
+      "source": "examples/quickstart/main.kirsrc",
+      "cppStdout": "42\n",
+      "executions": [
+        {
+          "optimization": 0,
+          "buildStdout": "42\n",
+          "runStdout": "42\n",
+          "exit": 0,
+          "output": "config-relative",
+          "runScratch": "empty",
+          "valgrind": {
+            "stdout": "42\n",
+            "exit": 0,
+            "memory": [
+              "in use at exit: 0 bytes in 0 blocks",
+              "total heap usage: 2 allocs, 2 frees, 76,800 bytes allocated",
+              "ERROR SUMMARY: 0 errors from 0 contexts (suppressed: 0 from 0)"
+            ]
+          }
+        },
+        {
+          "optimization": 2,
+          "buildStdout": "42\n",
+          "runStdout": "42\n",
+          "exit": 0,
+          "output": "config-relative",
+          "runScratch": "empty",
+          "valgrind": {
+            "stdout": "42\n",
+            "exit": 0,
+            "memory": [
+              "in use at exit: 0 bytes in 0 blocks",
+              "total heap usage: 2 allocs, 2 frees, 76,800 bytes allocated",
+              "ERROR SUMMARY: 0 errors from 0 contexts (suppressed: 0 from 0)"
+            ]
+          }
+        }
+      ],
+      "generatedKoichiro": {
+        "functions": 22,
+        "modeled": 0,
+        "verified": 0,
+        "axes": [
+          "ownership",
+          "bounds",
+          "initialisation"
+        ]
+      },
+      "cppSHA256": "74b0dde3c3465ea97810c1caa0c4d64f2994628b869b546bb8a25426a78cdc1f",
+      "sanitizers": [
+        {
+          "mode": "asan-O0",
+          "stdout": "42\n",
+          "exit": 0
+        },
+        {
+          "mode": "asan-O2",
+          "stdout": "42\n",
+          "exit": 0
+        }
+      ]
+    },
+    {
+      "name": "modules",
+      "source": "examples/quickstart/modules.kirsrc",
+      "cppStdout": "42\n",
+      "executions": [
+        {
+          "optimization": 0,
+          "buildStdout": "42\n",
+          "runStdout": "42\n",
+          "exit": 0,
+          "output": "config-relative",
+          "runScratch": "empty",
+          "valgrind": {
+            "stdout": "42\n",
+            "exit": 0,
+            "memory": [
+              "in use at exit: 0 bytes in 0 blocks",
+              "total heap usage: 2 allocs, 2 frees, 76,800 bytes allocated",
+              "ERROR SUMMARY: 0 errors from 0 contexts (suppressed: 0 from 0)"
+            ]
+          }
+        },
+        {
+          "optimization": 2,
+          "buildStdout": "42\n",
+          "runStdout": "42\n",
+          "exit": 0,
+          "output": "config-relative",
+          "runScratch": "empty",
+          "valgrind": {
+            "stdout": "42\n",
+            "exit": 0,
+            "memory": [
+              "in use at exit: 0 bytes in 0 blocks",
+              "total heap usage: 2 allocs, 2 frees, 76,800 bytes allocated",
+              "ERROR SUMMARY: 0 errors from 0 contexts (suppressed: 0 from 0)"
+            ]
+          }
+        }
+      ],
+      "generatedKoichiro": {
+        "functions": 21,
+        "modeled": 0,
+        "verified": 0,
+        "axes": [
+          "ownership",
+          "bounds",
+          "initialisation"
+        ]
+      },
+      "cppSHA256": "8beea3a6b70b0e6ccc7bc9186735b4b5310cf0bc4816e539039c6516bfe25ec8",
+      "sanitizers": [
+        {
+          "mode": "asan-O0",
+          "stdout": "42\n",
+          "exit": 0
+        },
+        {
+          "mode": "asan-O2",
+          "stdout": "42\n",
+          "exit": 0
+        }
+      ]
+    },
+    {
+      "name": "native-strings",
+      "source": "examples/native-string-arrays/main.kirsrc",
+      "cppStdout": "42\n",
+      "executions": [
+        {
+          "optimization": 0,
+          "buildStdout": "42\n",
+          "runStdout": "42\n",
+          "exit": 0,
+          "output": "config-relative",
+          "runScratch": "empty",
+          "valgrind": {
+            "stdout": "42\n",
+            "exit": 0,
+            "memory": [
+              "in use at exit: 0 bytes in 0 blocks",
+              "total heap usage: 3 allocs, 3 frees, 76,864 bytes allocated",
+              "ERROR SUMMARY: 0 errors from 0 contexts (suppressed: 0 from 0)"
+            ]
+          }
+        },
+        {
+          "optimization": 2,
+          "buildStdout": "42\n",
+          "runStdout": "42\n",
+          "exit": 0,
+          "output": "config-relative",
+          "runScratch": "empty",
+          "valgrind": {
+            "stdout": "42\n",
+            "exit": 0,
+            "memory": [
+              "in use at exit: 0 bytes in 0 blocks",
+              "total heap usage: 3 allocs, 3 frees, 76,864 bytes allocated",
+              "ERROR SUMMARY: 0 errors from 0 contexts (suppressed: 0 from 0)"
+            ]
+          }
+        }
+      ],
+      "generatedKoichiro": {
+        "functions": 48,
+        "modeled": 10,
+        "verified": 7,
+        "axes": [
+          "ownership",
+          "bounds",
+          "initialisation"
+        ]
+      },
+      "cppSHA256": "61592477eb4f4cc8757073fa88d5ab3d876f1247be4b127fccb4557fd1dfb7ef",
+      "sanitizers": [
+        {
+          "mode": "asan-O0",
+          "stdout": "42\n",
+          "exit": 0
+        },
+        {
+          "mode": "asan-O2",
+          "stdout": "42\n",
+          "exit": 0
+        }
+      ]
+    }
+  ],
+  "rejections": [
+    "protected-project-output",
+    "unknown",
+    "duplicate",
+    "null-bound",
+    "target"
+  ],
+  "nativeHeader": {
+    "functions": 37,
+    "modeled": 24,
+    "verified": 24,
+    "axes": [
+      "ownership",
+      "bounds",
+      "initialisation"
+    ]
+  },
+  "referenceKoichiro": {
+    "functions": 6,
+    "modeled": 1,
+    "verified": 1,
+    "axes": [
+      "ownership",
+      "bounds",
+      "initialisation"
+    ]
+  },
+  "overrides": {
+    "cliOutput": "caller-relative",
+    "automaticDiscovery": "disabled",
+    "stdout": "73\n",
+    "cppStdout": "73\n"
+  },
+  "sampleProject": {
+    "stdout": "42\n",
+    "exit": 0,
+    "runScratch": "empty"
+  }
+}

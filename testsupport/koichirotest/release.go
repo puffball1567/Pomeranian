@@ -11,7 +11,7 @@ import (
 	"time"
 )
 
-const Version = "0.4.3"
+const Version = "0.4.4"
 
 // Configure uses the same versioned executable as the development bundle.
 // An explicitly empty setting must still exercise the missing-checker path.

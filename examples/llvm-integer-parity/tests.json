@@ -1,0 +1,45 @@
+{
+  "revision": "llvmorg-14.0.0",
+  "tests": [
+    {
+      "operation": "cmpEqual",
+      "source": "libcxx/test/std/utilities/utility/utility.intcmp/intcmp.cmp_equal/cmp_equal.pass.cpp",
+      "sha256": "06cf85cf43b1e48d296ce45f7b7b99fbacdddd6d31432dccf57fe93b54368029"
+    },
+    {
+      "operation": "cmpGreater",
+      "source": "libcxx/test/std/utilities/utility/utility.intcmp/intcmp.cmp_greater/cmp_greater.pass.cpp",
+      "sha256": "7c0bea4be332a0be17c8718b314f02aec5712c5d371ca5466ddd2eb7bde723d6"
+    },
+    {
+      "operation": "cmpGreaterEqual",
+      "source": "libcxx/test/std/utilities/utility/utility.intcmp/intcmp.cmp_greater_equal/cmp_greater_equal.pass.cpp",
+      "sha256": "652eb1934371498328a2eddef008204fc6a9cfe5a498cf681364a557df47dfe9"
+    },
+    {
+      "operation": "cmpLess",
+      "source": "libcxx/test/std/utilities/utility/utility.intcmp/intcmp.cmp_less/cmp_less.pass.cpp",
+      "sha256": "d5bd4e485a5d732ee40af9e5501a043ad9f3ff8d47be153f23b439c7a61d9d7d"
+    },
+    {
+      "operation": "cmpLessEqual",
+      "source": "libcxx/test/std/utilities/utility/utility.intcmp/intcmp.cmp_less_equal/cmp_less_equal.pass.cpp",
+      "sha256": "42fc532c7c37df970246c2d05ed624dca75d58f3ee2ac9c6ec2959e76de10d71"
+    },
+    {
+      "operation": "cmpNotEqual",
+      "source": "libcxx/test/std/utilities/utility/utility.intcmp/intcmp.cmp_not_equal/cmp_not_equal.pass.cpp",
+      "sha256": "0412004d38fccb260a6d2e151f08daaacb77dc3e4f60bb94ad51d45c122466ed"
+    },
+    {
+      "operation": "invalidTypes",
+      "source": "libcxx/test/std/utilities/utility/utility.intcmp/intcmp.fail.cpp",
+      "sha256": "e1296f23713b015168f2c686137d0677eb7bafa4b3e42a5e2d172d5215731932"
+    },
+    {
+      "operation": "fitsInteger",
+      "source": "libcxx/test/std/utilities/utility/utility.intcmp/intcmp.in_range/in_range.pass.cpp",
+      "sha256": "00e59aef67f8a3430a021018571c53f0dbf9a4bc8808ec55433fb4ba6a3662bd"
+    }
+  ]
+}

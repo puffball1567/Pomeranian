@@ -131,7 +131,7 @@ func portableLibraryName(name string) bool {
 
 // EmitLibrary emits a scalar/string/fixed-array/callback/record API without exposing internal
 // helpers. C++ uses native namespace linkage and noexcept, plus selected global
-// C ABI wrappers. Go uses ordinary exported package functions and rejects C ABI
+// C ABI entry points. Go uses ordinary exported package functions and rejects C ABI
 // selections. No allocator or ownership runtime is added at the boundary.
 func EmitLibrary(module Module, backend Backend, name string) (LibraryArtifact, error) {
 	if err := Validate(module); err != nil {
@@ -162,13 +162,18 @@ func EmitLibrary(module Module, backend Backend, name string) (LibraryArtifact, 
 	}
 	private := module
 	private.Functions = append([]Function(nil), module.Functions...)
-	symbols := map[string]string{}
+	symbols := directLibraryCExports(module)
 	for i := range private.Functions {
 		f := &private.Functions[i]
 		f.Name = fmt.Sprintf("kir_library_callable_%d", i)
-		symbols[f.Symbol] = f.Name
+		if _, direct := symbols[f.Symbol]; !direct {
+			symbols[f.Symbol] = f.Name
+		}
 	}
 	private = renameExecutableSymbols(private, symbols)
+	if backend == BackendCPP {
+		private = InferOwnership(private)
+	}
 	functions := functionMap(private)
 	var declarations, wrappers strings.Builder
 	for _, e := range private.Exports {
@@ -205,6 +210,9 @@ func EmitLibrary(module Module, backend Backend, name string) (LibraryArtifact, 
 			}
 			fmt.Fprintf(&wrappers, "\nfunc %s(%s)%s { %s }\n", publicGoName(e.Name), strings.Join(params, ", "), result, call)
 		} else {
+			if body := cppLibraryTextBody(f, functions); body != "" {
+				call = body
+			}
 			header := fmt.Sprintf("%s %s(%s) noexcept", cppLibraryType(f.Result, name), e.Name, strings.Join(params, ", "))
 			if f.MustUseResult {
 				header = "// @must_use\n[[nodiscard]] " + header
@@ -224,7 +232,7 @@ func EmitLibrary(module Module, backend Backend, name string) (LibraryArtifact, 
 		}
 		return LibraryArtifact{Source: code}, nil
 	}
-	code, err := emitCPPModule(private, false)
+	code, err := emitOwnedCPPModule(private, false)
 	if err != nil {
 		return LibraryArtifact{}, err
 	}

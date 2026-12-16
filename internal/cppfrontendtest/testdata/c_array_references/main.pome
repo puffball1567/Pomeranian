@@ -1,0 +1,39 @@
+type Cell = struct { count: int64_t; };
+type Frame = struct { grid: int64_t[2][3]; cells: Cell[2]; };
+
+function Change(row: CArrayRef<int64_t[3]>, delta: int64_t): int64_t {
+    row[1] += delta;
+    return row[1];
+}
+
+function Read(view: CArrayPtr<const int64_t[3]>, i: int64_t): int64_t {
+    return view[0][i];
+}
+
+function Edit(matrix: CArrayPtr<int64_t[2][3]>, view: CArrayRef<const int64_t[3]>): int64_t {
+    matrix[0][1][2] += 2;
+    return Change(matrix[0][1], view[2]);
+}
+
+function Touch(cells: CArrayRef<Cell[2]>): int64_t {
+    cells[1].count += 3;
+    return cells[1].count;
+}
+
+function Evaluate(x: int64_t, bits: uint64_t): int64_t {
+    let frame: Frame = { grid: [[1, x, 3], [x, 4, (bits & 15) as int64_t]], cells: [{}, { count: x }] };
+    let grid: CArrayRef<int64_t[2][3]> = frame.grid;
+    const view: CArrayRef<int64_t[3]> = grid[1];
+    const ptr: CArrayPtr<int64_t[3]> = addressOf(frame.grid[1]);
+    const changed = Edit(addressOf(grid), frame.grid[1]);
+    let item: CppRef<int64_t> = ptr[0][0];
+    item += 5;
+    const seen = Read(ptr, (bits % 3) as int64_t);
+    const touched = Touch(frame.cells);
+    return changed * 3 + seen * 5 + view[0] + grid[1][2] + frame.grid[1][1] + touched + frame.cells[1].count;
+}
+
+function result(): int64_t {
+    let frame: Frame = { grid: [[1, 2, 3], [4, 37, 3]] };
+    return Edit(addressOf(frame.grid), frame.grid[1]);
+}

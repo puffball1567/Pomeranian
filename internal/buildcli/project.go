@@ -54,6 +54,8 @@ func applyProject(o *Options, c projectconfig.Config, command string, selected m
 		return result
 	}
 	n.IncludeDirs = append(resolve(c.IncludeDirs), n.IncludeDirs...)
+	n.RuntimeLibraryDirs = resolve(c.RuntimeLibraryDirs)
+	n.RPath = c.RPath
 	n.LibraryDirs = append(resolve(c.LibraryDirs), n.LibraryDirs...)
 	n.Libraries = append(append([]string{}, c.Libraries...), n.Libraries...)
 	if c.Optimization != nil && !selected["O"] {

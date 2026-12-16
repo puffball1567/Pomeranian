@@ -16,6 +16,11 @@ func Run(parent context.Context, args []string, diagnostics io.Writer) error {
 	}
 	ctx, cancel := context.WithTimeout(parent, o.BuildTimeout)
 	defer cancel()
+	cleanup, err := o.PrepareInputs(ctx, diagnostics)
+	if err != nil {
+		return err
+	}
+	defer cleanup()
 	if err = nativebuild.Check(ctx, o.Native, diagnostics); err != nil {
 		return err
 	}

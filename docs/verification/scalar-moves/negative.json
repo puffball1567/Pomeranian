@@ -1,0 +1,62 @@
+{
+  "branchMove": {
+    "cppOutput": false,
+    "diagnostic": "invalid frontend KIR: KIR function check statement 6: ownership value local_2 is used after consume",
+    "source": "export c function check(x: uint64_t, y: uint64_t): uint64_t {\n  let spare = box(x);\n  let items: Array<Box<uint64_t>> = [box(y)];\n  let page = {count: box(y), mask: x};\n  let plain: Array<uint64_t> = [x, y];\n  const word: CppPtr<uint64_t> = new uint64_t(y);\n  if (x > y) { items.push(spare); } word[0] = boxRead(spare);\n  delete word;\n  return x;\n}\n"
+  },
+  "fieldFactory": {
+    "cppOutput": false,
+    "diagnostic": "invalid frontend KIR: KIR function check statement 5: writes before delete require a plain scalar or aggregate destination",
+    "source": "export c function check(x: uint64_t, y: uint64_t): uint64_t {\n  let spare = box(x);\n  let items: Array<Box<uint64_t>> = [box(y)];\n  let page = {count: box(y), mask: x};\n  let plain: Array<uint64_t> = [x, y];\n  const word: CppPtr<uint64_t> = new uint64_t(y);\n  page.count = box(x);\n  delete word;\n  return x;\n}\n"
+  },
+  "freshOwner": {
+    "cppOutput": false,
+    "diagnostic": "invalid frontend KIR: KIR function check statement 5: new requires nonthrowing scalar operations until delete",
+    "source": "export c function check(x: uint64_t, y: uint64_t): uint64_t {\n  let spare = box(x);\n  let items: Array<Box<uint64_t>> = [box(y)];\n  let page = {count: box(y), mask: x};\n  let plain: Array<uint64_t> = [x, y];\n  const word: CppPtr<uint64_t> = new uint64_t(y);\n  items.push(box(x));\n  delete word;\n  return x;\n}\n"
+  },
+  "movedFieldSource": {
+    "cppOutput": false,
+    "diagnostic": "invalid frontend KIR: KIR function check statement 6: ownership value local_2 is used after consume",
+    "source": "export c function check(x: uint64_t, y: uint64_t): uint64_t {\n  let spare = box(x);\n  let items: Array<Box<uint64_t>> = [box(y)];\n  let page = {count: box(y), mask: x};\n  let plain: Array<uint64_t> = [x, y];\n  const word: CppPtr<uint64_t> = new uint64_t(y);\n  page.count = spare; word[0] = boxRead(spare);\n  delete word;\n  return x;\n}\n"
+  },
+  "movedVector": {
+    "cppOutput": false,
+    "diagnostic": "invalid frontend KIR: KIR function check statement 6: ownership value local_3 is used after consume",
+    "source": "export c function check(x: uint64_t, y: uint64_t): uint64_t {\n  let spare = box(x);\n  let items: Array<Box<uint64_t>> = [box(y)];\n  let page = {count: box(y), mask: x};\n  let plain: Array<uint64_t> = [x, y];\n  const word: CppPtr<uint64_t> = new uint64_t(y);\n  let other = items; word[0] = items.read(0).value;\n  delete word;\n  return x;\n}\n"
+  },
+  "noDelete": {
+    "cppOutput": false,
+    "diagnostic": "invalid frontend KIR: KIR function check statement 6: release all live scalars before return",
+    "source": "export c function check(x: uint64_t, y: uint64_t): uint64_t {\n  let spare = box(x);\n  let items: Array<Box<uint64_t>> = [box(y)];\n  let page = {count: box(y), mask: x};\n  let plain: Array<uint64_t> = [x, y];\n  const word: CppPtr<uint64_t> = new uint64_t(y);\n  let next = spare; return boxRead(next);\n}\n"
+  },
+  "partialMove": {
+    "cppOutput": false,
+    "diagnostic": "invalid frontend KIR: KIR function check statement 5: new permits only plain scalar values, aggregates or whole named owner moves without local aliases until delete",
+    "source": "export c function check(x: uint64_t, y: uint64_t): uint64_t {\n  let spare = box(x);\n  let items: Array<Box<uint64_t>> = [box(y)];\n  let page = {count: box(y), mask: x};\n  let plain: Array<uint64_t> = [x, y];\n  const word: CppPtr<uint64_t> = new uint64_t(y);\n  let extracted = page.count;\n  delete word;\n  return x;\n}\n"
+  },
+  "readAfterMove": {
+    "cppOutput": false,
+    "diagnostic": "invalid frontend KIR: KIR function check statement 6: ownership value local_2 is used after consume",
+    "source": "export c function check(x: uint64_t, y: uint64_t): uint64_t {\n  let spare = box(x);\n  let items: Array<Box<uint64_t>> = [box(y)];\n  let page = {count: box(y), mask: x};\n  let plain: Array<uint64_t> = [x, y];\n  const word: CppPtr<uint64_t> = new uint64_t(y);\n  let next = spare; word[0] = boxRead(spare);\n  delete word;\n  return x;\n}\n"
+  },
+  "reuseAfterPush": {
+    "cppOutput": false,
+    "diagnostic": "invalid frontend KIR: KIR function check statement 6: ownership value local_2 is used after consume",
+    "source": "export c function check(x: uint64_t, y: uint64_t): uint64_t {\n  let spare = box(x);\n  let items: Array<Box<uint64_t>> = [box(y)];\n  let page = {count: box(y), mask: x};\n  let plain: Array<uint64_t> = [x, y];\n  const word: CppPtr<uint64_t> = new uint64_t(y);\n  items.push(spare); items.insert(0, spare);\n  delete word;\n  return x;\n}\n"
+  },
+  "reuseAfterRejectedIndex": {
+    "cppOutput": false,
+    "diagnostic": "invalid frontend KIR: KIR function check statement 6: ownership value local_2 is used after consume",
+    "source": "export c function check(x: uint64_t, y: uint64_t): uint64_t {\n  let spare = box(x);\n  let items: Array<Box<uint64_t>> = [box(y)];\n  let page = {count: box(y), mask: x};\n  let plain: Array<uint64_t> = [x, y];\n  const word: CppPtr<uint64_t> = new uint64_t(y);\n  items.replace(9, spare); word[0] = boxRead(spare);\n  delete word;\n  return x;\n}\n"
+  },
+  "selfMove": {
+    "cppOutput": false,
+    "diagnostic": "invalid frontend KIR: KIR function check statement 5: new permits only plain scalar values, aggregates or whole named owner moves without local aliases until delete",
+    "source": "export c function check(x: uint64_t, y: uint64_t): uint64_t {\n  let spare = box(x);\n  let items: Array<Box<uint64_t>> = [box(y)];\n  let page = {count: box(y), mask: x};\n  let plain: Array<uint64_t> = [x, y];\n  const word: CppPtr<uint64_t> = new uint64_t(y);\n  spare = spare;\n  delete word;\n  return x;\n}\n"
+  },
+  "vectorCopy": {
+    "cppOutput": false,
+    "diagnostic": "invalid frontend KIR: KIR function check statement 5: new permits only plain scalar values, aggregates or whole named owner moves without local aliases until delete",
+    "source": "export c function check(x: uint64_t, y: uint64_t): uint64_t {\n  let spare = box(x);\n  let items: Array<Box<uint64_t>> = [box(y)];\n  let page = {count: box(y), mask: x};\n  let plain: Array<uint64_t> = [x, y];\n  const word: CppPtr<uint64_t> = new uint64_t(y);\n  let next = plain;\n  delete word;\n  return x;\n}\n"
+  }
+}

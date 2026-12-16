@@ -432,7 +432,7 @@ cannot be substituted. See the [example](../examples/enum-lifetimes.kirsrc) and
 
 ## Representation bit algorithms
 
-Eleven existing bit APIs accept a concrete scoped native enum. They interpret
+Thirteen bit APIs accept a concrete scoped native enum. They interpret
 the complete underlying representation as unsigned bits, including for signed
 enums. Counts and predicates return ordinary scalar values; transforms preserve
 the original enum's header, symbol and underlying type.
@@ -442,6 +442,8 @@ the original enum's header, symbol and underlying type.
 | `popcount(value)` | `int64` number of set bits. |
 | `countLeadingZeros(value)` | `int64` leading zeros within the enum width; zero returns that width. |
 | `countTrailingZeros(value)` | `int64` trailing zeros within the enum width; zero returns that width. |
+| `countLeadingOnes(value)` | `int64` consecutive set bits starting at the most significant bit of the representation. |
+| `countTrailingOnes(value)` | `int64` consecutive set bits starting at the least significant bit of the representation. |
 | `bitWidth(value)` | `int64` occupied bit width; zero returns zero. |
 | `bitFloor(value)` | Same enum, containing the highest set bit; zero returns typed zero. |
 | `hasSingleBit(value)` | `boolean` indicating exactly one set bit. |

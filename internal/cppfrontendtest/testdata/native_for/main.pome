@@ -1,0 +1,38 @@
+function advance(i: int64): int64 {
+    return i + 1
+}
+
+function Evaluate(x: int64, bits: uint64): int64 {
+    let word = bits
+    let ones: uint64 = 0
+    for (let bit = 0; bit < 32; bit++) {
+        ones += word & 1
+        word >>= 1
+    }
+
+    let total = int64(ones)
+    let steps = 0
+    outer: for (let i = 0; i < x; steps += i, i = advance(i)) {
+        if (i === 6) { break }
+        for (let j = 0; j < 3; j++) {
+            if (j === 1 && i % 2 === 0) { continue outer }
+            if (j === 2) { continue }
+            total += i + j
+        }
+        if (x === 5) { return total + steps }
+    }
+    for (let i = 0; i < 2; i++) {
+        const i = 10
+        total += i
+    }
+    let slots = [0, 0]
+    let seen = [false, false]
+    for (let i = 0; i < 2; slots[i] += i + 1, seen[i] ||= true, i++) {
+        continue
+    }
+    if (seen[0] && seen[1]) { total += slots[0] + slots[1] }
+    for (;;) { break }
+    return total + steps
+}
+
+function result(): int64 { return Evaluate(7, 3) }

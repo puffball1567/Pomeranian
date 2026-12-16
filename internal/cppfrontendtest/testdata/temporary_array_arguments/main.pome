@@ -1,0 +1,39 @@
+type Matrix = struct { grid: int64_t[2][3]; };
+
+function Make(calls: CppRef<int64_t>, x: int64_t): Matrix {
+    calls++;
+    return {grid: [[x, calls, 3], [x + calls, 5, 6]]};
+}
+
+function Next(i: CppRef<int64_t>): int64_t {
+    i = 1 - i;
+    return i;
+}
+
+function Mix(left: CArrayRRef<int64_t[3]>, right: CArrayRef<const int64_t[3]>, column: uint64_t, increment: int64_t): int64_t {
+    left[column] += right[column] + increment;
+    return left[column] * 3 + right[1];
+}
+
+function Read(row: CArrayRRef<const int64_t[3]>): int64_t {
+    return row[0] + row[1] * 2;
+}
+
+function Edit(grid: CArrayRRef<int64_t[2][3]>, i: int64_t, j: uint64_t): int64_t {
+    return Mix(move(grid[i]), grid[1 - i], j, 4);
+}
+
+function Evaluate(x: int64_t, bits: uint64_t): int64_t {
+    let calls = 0;
+    let i = (bits % 2) as int64_t;
+    const j = bits % 3;
+    const a = Mix(Make(calls, x).grid[i], Make(calls, x).grid[Next(i)], j, Next(i));
+    const b = Read(Make(calls, x).grid[0]);
+    const c = Edit(Make(calls, x).grid, i, j);
+    return calls * 1000 + a + b * 5 + c * 7 + i;
+}
+
+function result(): int64_t {
+    let calls = 0;
+    return Read(Make(calls, 40).grid[0]);
+}

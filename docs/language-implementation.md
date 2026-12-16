@@ -6,8 +6,9 @@ This repository develops Pomeranian, a language related
 to Kinmokusei. The user-facing command is `pomec`. KIR continues to mean the
 intermediate representation and retains its own versioned serialization
 contract independently of language branding. Existing module paths, internal
-frontend command names and fixture extensions remain unchanged; the public
-source-file extension is not yet fixed.
+frontend command names and fixture extensions remain unchanged. Public source
+files use `.pome`. See [C and C++ scalar names](native-type-names.md) for
+the source type conventions and their native representations.
 
 ```text
 Pomeranian source
@@ -21,8 +22,10 @@ Pomeranian source
 Kinmokusei itself is a separate language and is not being changed to remove Go
 output. This project's new language has no Go-output compatibility requirement
 or Go/C++ feature-selection annotations. C ABI publication, C++ imports,
-automatic ownership-based memory management and OS/architecture cross-target
-profiles remain design requirements.
+programmer-selected memory management and OS/architecture cross-target
+profiles remain design requirements. The [memory policy](memory-management.md)
+covers manual ownership and release at the low level and Koichiro-checked
+implementations of higher-level APIs.
 
 ## Existing implementation versus planned frontend
 

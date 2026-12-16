@@ -58,7 +58,9 @@ Use `values.atOr(-1, fallback)` to read the last value or return a
 typed fallback from an empty array. Both fallback methods evaluate the
 receiver, index and fallback once in source order, even on a hit. A found
 zero, empty string or null callable remains a found value. String fallbacks
-have type `uint8`, and array fallbacks have the exact copyable element type.
+have type `uint8`, and ordinary array fallbacks have the exact copyable element type.
+For [arrays of Boxes](cpp-owned-arrays.md#reading-with-a-default), the fallback
+and the result both have the payload type `T`.
 See [the fallback verification](verification/collection-fallback.md).
 
 ## Checked replacement

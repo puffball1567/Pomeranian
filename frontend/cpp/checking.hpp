@@ -19,6 +19,7 @@ struct Binding {
   bool owning_bound_receiver = false;
   bool cpp_pointer = false;
   bool pointee_constant = false;
+  bool c_array = false;
   // Environment positions borrowed at invocation, never a callable ABI.
   std::set<std::size_t> borrowed_capture_indices = {};
 };

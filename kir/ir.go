@@ -162,6 +162,8 @@ type TypeParameter struct {
 }
 
 type Value struct {
+	// CPPAlias retains the native passing mode of a private parameter.
+	CPPAlias  string        `json:"cppAlias,omitempty"`
 	Name      string        `json:"name"`
 	Type      Type          `json:"type"`
 	Ownership OwnershipMode `json:"ownership,omitempty"`
@@ -207,7 +209,7 @@ type Statement struct {
 	// Destructor binds a deferred call to the immediately preceding local's
 	// final state. Ordinary defer arguments remain eager snapshots.
 	Destructor bool `json:"destructor,omitempty"`
-	// CPPAlias distinguishes local scalar T&, T&& and a single-pointee T*.
+	// CPPAlias distinguishes local T&, T&& and a single-pointee T*.
 	// Pointer bindings expose only the dereferenced lvalue to KIR expressions.
 	CPPAlias      string       `json:"cppAlias,omitempty"`
 	Path          []ValueStep  `json:"path,omitempty"`     // mixed value-field/index write path
@@ -221,9 +223,10 @@ type Statement struct {
 	Value         *Expression  `json:"value,omitempty"`
 	Condition     *Expression  `json:"condition,omitempty"`
 	LoopBodyStart uint8        `json:"loopBodyStart,omitempty"` // first logical body statement after lowered loop control
+	Post          []Statement  `json:"post,omitempty"`          // for updates, in order, after fallthrough or continue
 	Then          []Statement  `json:"then,omitempty"`
 	Else          []Statement  `json:"else,omitempty"`
-	Body          []Statement  `json:"body,omitempty"`  // lexical block or while body
+	Body          []Statement  `json:"body,omitempty"`  // lexical block or loop body
 	Cases         []SwitchCase `json:"cases,omitempty"` // value-switch case scopes
 }
 
@@ -338,6 +341,7 @@ func countStatements(statements []Statement) int {
 		count += countStatements(statement.Then)
 		count += countStatements(statement.Else)
 		count += countStatements(statement.Body)
+		count += countStatements(statement.Post)
 		for _, c := range statement.Cases {
 			count += countStatements(c.Body)
 		}

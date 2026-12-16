@@ -1,0 +1,49 @@
+{
+  "isolatedFunctions": {
+    "copyOverlap": {
+      "pomec": "accepted",
+      "pomec-before": "KIR rejected operation"
+    },
+    "eraseSlice": {
+      "pomec": "accepted",
+      "pomec-before": "KIR rejected operation"
+    },
+    "exchangeItem": {
+      "pomec": "accepted",
+      "pomec-before": "KIR rejected operation"
+    },
+    "fillTail": {
+      "pomec": "accepted",
+      "pomec-before": "KIR rejected operation"
+    },
+    "rotateReverse": {
+      "pomec": "accepted",
+      "pomec-before": "KIR rejected operation"
+    },
+    "swapEmpty": {
+      "pomec": "accepted",
+      "pomec-before": "KIR rejected operation"
+    },
+    "swapStorage": {
+      "pomec": "accepted",
+      "pomec-before": "KIR rejected operation"
+    },
+    "transferBatch": {
+      "pomec": "accepted",
+      "pomec-before": "KIR rejected operation"
+    },
+    "transferEvery": {
+      "pomec": "accepted",
+      "pomec-before": "KIR rejected operation"
+    },
+    "transferOne": {
+      "pomec": "accepted",
+      "pomec-before": "KIR rejected operation"
+    }
+  },
+  "tools": {
+    "pomec": "5cb305589ffe587369521a27bf94a34817d1f0936dec69dfc052b5b824dbf421",
+    "pomec-before": "4fd0177fdd8154d4b56c0bc904b76e0c7d6b5c013b4eeaa8f59309ad888938fd",
+    "pomeranian-frontend": "2894dd706e162f77393045169466b15faf5835522d0de8870530638358ebb3ce"
+  }
+}

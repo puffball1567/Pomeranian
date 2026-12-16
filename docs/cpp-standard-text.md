@@ -100,25 +100,49 @@ These named source imports require file/module compilation, as with
 `std/numeric`; raw stdin-only frontend mode does not resolve source imports.
 
 The standard module body passes through the same checks, encoding and C++
-emission as user functions. The checked byte-sizing wrappers call the same
-KIR operations as the direct methods.
-Trimming scans boundaries and copies the retained range once. Splitting uses
-positioned search on the original input rather than repeatedly copying the
-remaining suffix; local result appends reuse the existing checked vector-move
-lowering. Results and ordinary by-value parameters can allocate/copy. No
-allocation-count, throughput, bounded-memory or worst-case duration guarantee
-is asserted; the separately audited freestanding profile does not admit these
-hosted owning strings/arrays.
+emission as user functions. The trim, strip, cut, split, join, ASCII case
+and checked byte-sizing functions use the same KIR operations as the
+corresponding value methods. Trimming scans boundaries and copies the
+retained range once. Splitting searches the original input by position.
+Joining computes the exact byte count with overflow checks, reserves
+space for the result and appends the fields and separators. ASCII case
+conversion updates a private string in place.
+
+The C++ emitter can remove a plain forwarding call for read-only arguments
+passed in parameter order, including a trailing default string literal.
+Calls with effects, argument snapshots and functions with explicit source
+contracts retain their call boundaries. This optimization matches the KIR
+body and ownership modes independently of the function name. A function
+whose only statement returns an ASCII conversion of its own by-value
+parameter can transfer that parameter to the converter. The caller retains
+its input. Results, snapshots and by-value arguments can still allocate.
+For a nonempty literal delimiter and a literal join separator, the C++
+emitter can combine a split and its sole use in a join. It recognizes both
+nested expressions and a declaration followed immediately by a terminal
+return. For example, this function can stream the replacement into the
+result without allocating a field array.
+
+```ts
+import { split, join } from "std/text";
+
+function showPath(value: string): string {
+  const parts = split(value, "/");
+  return join(parts, " > ");
+}
+```
+
+An empty split delimiter has different boundary semantics. Limited splits,
+runtime separators and observable intermediate arrays keep the separate
+operations. Eligible one-byte deletions can reuse the private input buffer.
+See the [execution order and generated code study](verification/text-order.md).
+The [original text cost report](verification/text-cost.md) records measurements
+for selected workloads. Owning strings and arrays require the hosted profile.
 
 Eligible whole-string assignments such as `result += part` lower to
 `std::string::append` when the suffix is independently read-only and cannot
 observe or modify the destination. Calls, unknown operations, self/slice reads
 and non-value parameter destinations retain the ordinary snapshot lowering.
-This general C++ optimization is not keyed to standard-library function names.
-Join and ASCII case builders use it to avoid explicitly copying the growing
-prefix at each append. Input/loop snapshots, by-value calls and native string
-growth still have their ordinary costs; no measured throughput or allocation
-count is promised.
+This assignment optimization applies to user code as well.
 
 The UTF-8 functions support validation, encoding, scalar lookup, slicing,
 search, splitting and literal replacement. Unicode normalization, Unicode case mapping, grapheme

@@ -1,0 +1,104 @@
+export c function swapStorage(x: uint64_t, y: uint64_t): uint64_t {
+  let left: Array<Box<uint64_t>> = [box(x), box(y)];
+  let right: Array<Box<uint64_t>> = [box(x ^ y)];
+  const word: CppPtr<uint64_t> = new uint64_t(x & 1);
+  left.swap(right);
+  const item = right.read(word[0]);
+  const front = left.read(0);
+  delete word;
+  return front.value + item.value;
+}
+
+export c function swapEmpty(x: uint64_t, y: uint64_t): uint64_t {
+  let src: Array<Box<uint64_t>> = [box(x), box(y)];
+  let dest: Array<Box<uint64_t>> = [];
+  const word: CppPtr<uint64_t> = new uint64_t(y & 1);
+  const before = dest.empty();
+  dest.swap(src);
+  const ok = before && src.empty() && !dest.empty();
+  const item = dest.read(word[0]);
+  delete word;
+  return ok ? item.value : x ^ y;
+}
+
+export c function transferOne(x: uint64_t, y: uint64_t): uint64_t {
+  let src: Array<Box<uint64_t>> = [box(x), box(y)];
+  let dest: Array<Box<uint64_t>> = [box(x ^ y)];
+  const word: CppPtr<uint64_t> = new uint64_t(y & 3);
+  const ok = dest.transfer(src, word[0]);
+  const tail = dest.at(-1);
+  const head = src.read(0);
+  delete word;
+  return ok ? tail.value + 3 * head.value : tail.value ^ head.value;
+}
+
+export c function transferBatch(x: uint64_t, y: uint64_t): uint64_t {
+  let src: Array<Box<uint64_t>> = [box(x), box(y)];
+  let dest: Array<Box<uint64_t>> = [box(x + y)];
+  const word: CppPtr<uint64_t> = new uint64_t(x & 3);
+  const ok = dest.transferRange(src, word[0], y & 3);
+  const tail = dest.at(-1);
+  const count = len(src) as uint64_t;
+  delete word;
+  return ok ? tail.value + count : tail.value ^ count;
+}
+
+export c function transferEvery(x: uint64_t, y: uint64_t): uint64_t {
+  let src: Array<Box<uint64_t>> = [box(x), box(y)];
+  let dest: Array<Box<uint64_t>> = [box(x ^ y)];
+  const word: CppPtr<uint64_t> = new uint64_t(y & 3);
+  const ok = dest.transferAll(src);
+  const item = dest.read(word[0]);
+  const moved = ok && src.empty();
+  delete word;
+  return moved && item.ok ? item.value : y + 1;
+}
+
+export c function exchangeItem(x: uint64_t, y: uint64_t): uint64_t {
+  let left: Array<Box<uint64_t>> = [box(x), box(y)];
+  let right: Array<Box<uint64_t>> = [box(x ^ y), box(x + y)];
+  const word: CppPtr<uint64_t> = new uint64_t(y & 3);
+  const ok = left.exchange(right, x & 3, word[0]);
+  const first = left.read(0);
+  const last = right.read(1);
+  delete word;
+  return ok ? first.value + last.value : first.value ^ last.value;
+}
+
+export c function fillTail(x: uint64_t, y: uint64_t): uint64_t {
+  let list: Array<Box<uint64_t>> = [box(x), box(y)];
+  const word: CppPtr<int64_t> = new int64_t(x as int64_t);
+  const n = list.fill(x ^ y, word[0]);
+  const item = list.read(1);
+  delete word;
+  return item.value + (n as uint64_t);
+}
+
+export c function copyOverlap(x: uint64_t, y: uint64_t): uint64_t {
+  let list: Array<Box<uint64_t>> = [box(x), box(y), box(x ^ y), box(x + y)];
+  const word: CppPtr<int64_t> = new int64_t((x & 1) as int64_t);
+  const n = list.copyWithin(word[0], 1 - word[0]);
+  const first = list.read(1);
+  const last = list.read(2);
+  delete word;
+  return first.value + 3 * last.value + (n as uint64_t);
+}
+
+export c function rotateReverse(x: uint64_t, y: uint64_t): uint64_t {
+  let list: Array<Box<uint64_t>> = [box(x), box(y), box(x ^ y)];
+  const word: CppPtr<int64_t> = new int64_t(y as int64_t);
+  const n = list.rotateAt(word[0]);
+  const size = list.reverse();
+  const item = list.read(0);
+  delete word;
+  return item.value + ((n + size) as uint64_t);
+}
+
+export c function eraseSlice(x: uint64_t, y: uint64_t): uint64_t {
+  let list: Array<Box<uint64_t>> = [box(x), box(y), box(x ^ y)];
+  const word: CppPtr<int64_t> = new int64_t(x as int64_t);
+  const n = list.erase(word[0], y as int64_t);
+  const item = list.read(0);
+  delete word;
+  return item.ok ? item.value + (n as uint64_t) : y;
+}

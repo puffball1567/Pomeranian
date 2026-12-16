@@ -16,10 +16,12 @@ static inline bool kir_integer_try_unary(T input, T& output, bool absolute) noex
 template <typename R, int Mode, typename T>
 static inline R kir_integer_safe(T left, T right = T{}) noexcept {
   if constexpr (Mode >= 4) {
-    T output{};
-    if (kir_integer_try_unary(left, output, Mode == 5)) return output;
-    if constexpr (std::is_unsigned_v<T>) return T{};
-    else return std::numeric_limits<T>::max();
+    if constexpr (std::is_unsigned_v<T>) {
+      return Mode == 5 ? left : T{};
+    } else {
+      if (left == std::numeric_limits<T>::min()) return std::numeric_limits<T>::max();
+      return Mode == 5 && left >= 0 ? left : static_cast<T>(-left);
+    }
   } else {
     R result{};
     if constexpr (Mode <= 1) {

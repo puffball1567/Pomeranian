@@ -315,8 +315,7 @@ Ordinary native C++ exports support [owning string and fixed-array signatures](c
 Floating-point text
 conversion is not connected yet.
 
-This is an isolated initial hosted storage implementation, not completion of
-the general KoutenDB-style allocator/ownership plan. Allocator selection, shared
+This hosted storage policy belongs to the string API. Allocator selection, shared
 resource budgets, fixed-capacity strings and freestanding strings remain future
 work. Allocation failure follows the generated noexcept boundary's fail-stop
 behavior; there is no recovery or unwinding guarantee for that failure.

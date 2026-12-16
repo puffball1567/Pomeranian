@@ -72,7 +72,7 @@ func TestIntegerAlignmentContracts(t *testing.T) {
 func TestIntegerAlignmentStaging(t *testing.T) {
 	e := Expression{Op: "integer-align-up", Type: integerSafeResultType(TypeU64), Arguments: []Expression{{Op: "call", Type: TypeU64}, {Op: "call", Type: TypeU64}}}
 	code := emitCPPIntegerAlignment(e, []string{"Value()", "Boundary()"})
-	if strings.Count(code, "Value()") != 1 || strings.Count(code, "Boundary()") != 1 || strings.Index(code, "Value()") > strings.Index(code, "Boundary()") || !strings.Contains(code, "const std::uint64_t kir_alignment_value = Value();") || needsCPPSequencing(e, map[string]bool{}) || cppReadOnlyOperand(e) {
+	if strings.Count(code, "Value()") != 1 || strings.Count(code, "Boundary()") != 1 || strings.Index(code, "Value()") > strings.Index(code, "Boundary()") || !strings.Contains(code, "const std::uint64_t kir_integer_left = Value();") || needsCPPSequencing(e, map[string]bool{}) || cppReadOnlyOperand(e) {
 		t.Fatal(code)
 	}
 	e.Arguments = []Expression{{Op: "variable", Name: "a", Type: TypeU64}, {Op: "constant", Type: TypeU64, Value: "8"}}

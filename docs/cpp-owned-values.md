@@ -223,8 +223,36 @@ not GC, reference counting or user-managed allocation. Each box currently
 allocates one scalar on the hosted heap; no allocation-free or performance
 equivalence claim is made. Allocation failure follows the existing KIR
 fail-stop policy; a recoverable allocation result is not available yet.
-The bounded/KoutenDB-style allocator integration
-and arbitrary native resource owners are separate unfinished work.
+The Box storage policy applies only when a program chooses this API.
+Custom allocators and arbitrary native resource owners remain separate work.
+
+### Choosing the release point
+
+A function can consume a Box and release it when the call returns. A read
+or update through a nonconsuming parameter borrows the same storage. The
+backend emits Koichiro `@borrows` contracts for those parameters and keeps
+the distinction between const and mutable references in C++. A consuming
+parameter must never receive this inferred annotation.
+
+```ts
+// @frees(owner)
+function release(owner: Box<int64_t>): void {}
+
+function result(): int64_t {
+  // @allocator
+  const owner = box(42);
+  const value = boxRead(owner);
+  release(owner);
+  return value;
+}
+```
+
+Here `release` is a user-defined function. The generated guard releases the
+payload on exit. The Box no longer holds that payload, so its destructor
+will not release it again. Reading or releasing the consumed binding again
+is a KIR error. The [complete example](../examples/memory-policy/main.pome)
+also wraps allocation, mutation, observation and release in `sumPair`.
+See the [verification record](verification/memory-policy.md).
 
 Source-module functions can accept and return boxes and owning records,
 including through renamed imports. Owners may also remain private inside

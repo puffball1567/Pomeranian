@@ -1,9 +1,6 @@
 package kir
 
-import (
-	"fmt"
-	"strings"
-)
+import "fmt"
 
 func integerSafeMode(op string) int {
 	switch op {
@@ -62,15 +59,6 @@ func validateIntegerSafe(f Function, e Expression) error {
 }
 
 func emitCPPIntegerSafe(e Expression, args []string) string {
-	var out strings.Builder
-	fmt.Fprintf(&out, "([&]() noexcept -> %s { const %s kir_integer_left = %s; ", cppType(e.Type), cppType(e.Arguments[0].Type), args[0])
-	if len(args) == 2 {
-		fmt.Fprintf(&out, "const %s kir_integer_right = %s; ", cppType(e.Arguments[1].Type), args[1])
-	}
-	fmt.Fprintf(&out, "return kir_integer_safe<%s, %d>(kir_integer_left", cppType(e.Type), integerSafeMode(e.Op))
-	if len(args) == 2 {
-		out.WriteString(", kir_integer_right")
-	}
-	out.WriteString("); }())")
-	return out.String()
+	callee := fmt.Sprintf("kir_integer_safe<%s, %d>", cppType(e.Type), integerSafeMode(e.Op))
+	return cppIntegerCall(e, args, callee)
 }

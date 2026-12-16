@@ -1,0 +1,338 @@
+{
+  "borrows": {
+    "coverage": {
+      "adopted": 19,
+      "blocksAdopted": 0,
+      "boundaries": {
+        "compared": 0,
+        "noDefinitionAnalysed": 0
+      },
+      "contractPackages": [],
+      "contractedPct": 100,
+      "coveragePct": 100,
+      "flows": [
+        {
+          "blockers": [],
+          "entry": "addBox",
+          "verified": true
+        },
+        {
+          "blockers": [],
+          "entry": "borrow",
+          "verified": true
+        },
+        {
+          "blockers": [],
+          "entry": "copySibling",
+          "verified": true
+        },
+        {
+          "blockers": [],
+          "entry": "countSamples",
+          "verified": true
+        },
+        {
+          "blockers": [],
+          "entry": "kir_owned_scalar<T>",
+          "verified": true
+        },
+        {
+          "blockers": [],
+          "entry": "payload_equal",
+          "verified": true
+        },
+        {
+          "blockers": [],
+          "entry": "read",
+          "verified": true
+        },
+        {
+          "blockers": [],
+          "entry": "readBoxed",
+          "verified": true
+        },
+        {
+          "blockers": [],
+          "entry": "readField",
+          "verified": true
+        },
+        {
+          "blockers": [],
+          "entry": "readSample",
+          "verified": true
+        },
+        {
+          "blockers": [],
+          "entry": "readSigned",
+          "verified": true
+        },
+        {
+          "blockers": [],
+          "entry": "relativeBoxed",
+          "verified": true
+        },
+        {
+          "blockers": [],
+          "entry": "relativeSample",
+          "verified": true
+        },
+        {
+          "blockers": [],
+          "entry": "sampleOr",
+          "verified": true
+        },
+        {
+          "blockers": [],
+          "entry": "updateCounter",
+          "verified": true
+        },
+        {
+          "blockers": [],
+          "entry": "value_equal",
+          "verified": true
+        },
+        {
+          "blockers": [],
+          "entry": "write",
+          "verified": true
+        },
+        {
+          "blockers": [],
+          "entry": "writeBoxed",
+          "verified": true
+        },
+        {
+          "blockers": [],
+          "entry": "writeField",
+          "verified": true
+        }
+      ],
+      "green": 19,
+      "memoryFunctions": 19,
+      "red": 0,
+      "trustedFrontier": [],
+      "unsafeVouches": [],
+      "verified": 19
+    },
+    "findings": [],
+    "generatedSHA256": "a59e8952540db49af2e1e496085d4d53f18c17b15d438407e64e7d2eebbfda70"
+  },
+  "moves": {
+    "coverage": {
+      "adopted": 16,
+      "blocksAdopted": 0,
+      "boundaries": {
+        "compared": 0,
+        "noDefinitionAnalysed": 0
+      },
+      "contractPackages": [],
+      "contractedPct": 100,
+      "coveragePct": 75,
+      "flows": [
+        {
+          "blockers": [],
+          "entry": "assignBox",
+          "verified": true
+        },
+        {
+          "blockers": [],
+          "entry": "borrow",
+          "verified": true
+        },
+        {
+          "blockers": [],
+          "entry": "drainList",
+          "verified": true
+        },
+        {
+          "blockers": [
+            "push_back"
+          ],
+          "entry": "growList",
+          "verified": false
+        },
+        {
+          "blockers": [
+            "insert"
+          ],
+          "entry": "insertItem",
+          "verified": false
+        },
+        {
+          "blockers": [],
+          "entry": "kir_owned_scalar<T>",
+          "verified": true
+        },
+        {
+          "blockers": [],
+          "entry": "moveBox",
+          "verified": true
+        },
+        {
+          "blockers": [],
+          "entry": "moveList",
+          "verified": true
+        },
+        {
+          "blockers": [],
+          "entry": "movePage",
+          "verified": true
+        },
+        {
+          "blockers": [],
+          "entry": "payload_equal",
+          "verified": true
+        },
+        {
+          "blockers": [],
+          "entry": "read",
+          "verified": true
+        },
+        {
+          "blockers": [],
+          "entry": "reorderList",
+          "verified": true
+        },
+        {
+          "blockers": [
+            "operator="
+          ],
+          "entry": "replaceField",
+          "verified": false
+        },
+        {
+          "blockers": [
+            "operator="
+          ],
+          "entry": "replaceItem",
+          "verified": false
+        },
+        {
+          "blockers": [],
+          "entry": "value_equal",
+          "verified": true
+        },
+        {
+          "blockers": [],
+          "entry": "write",
+          "verified": true
+        }
+      ],
+      "green": 16,
+      "memoryFunctions": 16,
+      "red": 0,
+      "trustedFrontier": [
+        "insert",
+        "operator=",
+        "push_back"
+      ],
+      "unsafeVouches": [],
+      "verified": 12
+    },
+    "findings": [],
+    "generatedSHA256": "9e9284b371a2522219afd22fe0f4594e0bcd344706c03108a595a9d4eb4e4a4c"
+  },
+  "ranges": {
+    "coverage": {
+      "adopted": 16,
+      "blocksAdopted": 0,
+      "boundaries": {
+        "compared": 0,
+        "noDefinitionAnalysed": 0
+      },
+      "contractPackages": [],
+      "contractedPct": 100,
+      "coveragePct": 100,
+      "flows": [
+        {
+          "blockers": [],
+          "entry": "borrow",
+          "verified": true
+        },
+        {
+          "blockers": [],
+          "entry": "copyOverlap",
+          "verified": true
+        },
+        {
+          "blockers": [],
+          "entry": "eraseSlice",
+          "verified": true
+        },
+        {
+          "blockers": [],
+          "entry": "exchangeItem",
+          "verified": true
+        },
+        {
+          "blockers": [],
+          "entry": "fillTail",
+          "verified": true
+        },
+        {
+          "blockers": [],
+          "entry": "kir_owned_scalar<T>",
+          "verified": true
+        },
+        {
+          "blockers": [],
+          "entry": "payload_equal",
+          "verified": true
+        },
+        {
+          "blockers": [],
+          "entry": "read",
+          "verified": true
+        },
+        {
+          "blockers": [],
+          "entry": "rotateReverse",
+          "verified": true
+        },
+        {
+          "blockers": [],
+          "entry": "swapEmpty",
+          "verified": true
+        },
+        {
+          "blockers": [],
+          "entry": "swapStorage",
+          "verified": true
+        },
+        {
+          "blockers": [],
+          "entry": "transferBatch",
+          "verified": true
+        },
+        {
+          "blockers": [],
+          "entry": "transferEvery",
+          "verified": true
+        },
+        {
+          "blockers": [],
+          "entry": "transferOne",
+          "verified": true
+        },
+        {
+          "blockers": [],
+          "entry": "value_equal",
+          "verified": true
+        },
+        {
+          "blockers": [],
+          "entry": "write",
+          "verified": true
+        }
+      ],
+      "green": 16,
+      "memoryFunctions": 16,
+      "red": 0,
+      "trustedFrontier": [],
+      "unsafeVouches": [],
+      "verified": 16
+    },
+    "findings": [],
+    "generatedSHA256": "184862cca8e41a864334ebd95d6df69f739b659a758dd6af6d092549cf247f25"
+  }
+}

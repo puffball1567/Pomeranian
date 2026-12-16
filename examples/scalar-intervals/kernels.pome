@@ -1,0 +1,12 @@
+// @refcheck
+export c function extractInterval(x: uint64_t, y: uint64_t): uint64_t {
+  let items: Array<Box<uint64_t>> = [box(x), box(y), box(x + y)];
+  const selected = items.extract(x as int64_t, y as int64_t);
+  return (items.length as uint64_t) + selected.read(0).value;
+}
+
+export c function sliceInterval(x: uint64_t, y: uint64_t): uint64_t {
+  let items: Array<Box<uint64_t>> = [box(x), box(y), box(x + y)];
+  const selected = items.slice(x as int64_t, y as int64_t);
+  return (selected.length as uint64_t) + selected.read(0).value;
+}

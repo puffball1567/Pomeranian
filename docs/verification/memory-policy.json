@@ -1,0 +1,149 @@
+{
+  "contracts": [
+    {
+      "declaredBy": "inline",
+      "effect": "@borrows",
+      "function": "kir_executable_1",
+      "implementationSeen": true,
+      "line": 241,
+      "param": "p0",
+      "status": "verified"
+    },
+    {
+      "declaredBy": "inline",
+      "effect": "@borrows",
+      "function": "kir_executable_2",
+      "implementationSeen": true,
+      "line": 246,
+      "param": "p0",
+      "status": "verified"
+    },
+    {
+      "declaredBy": "inline",
+      "effect": "@frees",
+      "function": "kir_release_box_payload",
+      "implementationSeen": true,
+      "line": 152,
+      "param": "payload",
+      "status": "verified"
+    }
+  ],
+  "programs": {
+    "generated.cpp": [
+      {
+        "exit": 0,
+        "mode": "asan-O0",
+        "stdout": "42\n"
+      },
+      {
+        "exit": 0,
+        "mode": "asan-O2",
+        "stdout": "42\n"
+      },
+      {
+        "exit": 0,
+        "memory": [
+          "in use at exit: 0 bytes in 0 blocks",
+          "total heap usage: 4 allocs, 4 frees, 76,816 bytes allocated",
+          "ERROR SUMMARY: 0 errors from 0 contexts (suppressed: 0 from 0)"
+        ],
+        "mode": "valgrind-O0",
+        "stdout": "42\n"
+      },
+      {
+        "exit": 0,
+        "memory": [
+          "in use at exit: 0 bytes in 0 blocks",
+          "total heap usage: 2 allocs, 2 frees, 76,800 bytes allocated",
+          "ERROR SUMMARY: 0 errors from 0 contexts (suppressed: 0 from 0)"
+        ],
+        "mode": "valgrind-O2",
+        "stdout": "42\n"
+      },
+      {
+        "exit": 0,
+        "mode": "lsan-O2",
+        "stdout": "42\n"
+      }
+    ],
+    "reference.cpp": [
+      {
+        "exit": 0,
+        "mode": "asan-O0",
+        "stdout": "42\n"
+      },
+      {
+        "exit": 0,
+        "mode": "asan-O2",
+        "stdout": "42\n"
+      },
+      {
+        "exit": 0,
+        "memory": [
+          "in use at exit: 0 bytes in 0 blocks",
+          "total heap usage: 4 allocs, 4 frees, 76,816 bytes allocated",
+          "ERROR SUMMARY: 0 errors from 0 contexts (suppressed: 0 from 0)"
+        ],
+        "mode": "valgrind-O0",
+        "stdout": "42\n"
+      },
+      {
+        "exit": 0,
+        "memory": [
+          "in use at exit: 0 bytes in 0 blocks",
+          "total heap usage: 2 allocs, 2 frees, 76,800 bytes allocated",
+          "ERROR SUMMARY: 0 errors from 0 contexts (suppressed: 0 from 0)"
+        ],
+        "mode": "valgrind-O2",
+        "stdout": "42\n"
+      },
+      {
+        "exit": 0,
+        "mode": "lsan-O2",
+        "stdout": "42\n"
+      }
+    ]
+  },
+  "rejected": [
+    "read",
+    "write",
+    "second-release"
+  ],
+  "scope": {
+    "generated.cpp": {
+      "axes": [
+        "ownership",
+        "bounds",
+        "initialisation"
+      ],
+      "functions": 39,
+      "modeled": 17,
+      "verified": 17
+    },
+    "reference.cpp": {
+      "axes": [
+        "ownership",
+        "bounds",
+        "initialisation"
+      ],
+      "functions": 5,
+      "modeled": 3,
+      "verified": 3
+    }
+  },
+  "sha256": {
+    "generated.cpp": "31dfe4b76f5825fa21527202ab2d40a8e4744e7a5e6b30b769a921804549ecf7",
+    "main.pome": "7fc178ed3ab205d789b0478cb73c936e9acabc6331828e777775ae09169648e6",
+    "reference.cpp": "6c7a4c561cc83ce608eed83b35c49dc859a400d0ba02269260aef3e5d75c036d"
+  },
+  "toolSHA256": {
+    "clang++": "31925065812631303cf9af9a30b2f56427d2102667a87a9fb4ba03a306104589",
+    "koichiro": "1b3479ab3b8b4d202c4e419715898e6575cc9854b129e8a2ecb9515330a91008",
+    "pomec": "4deeb470803bcbf78bf4d0fac99c2634b6956072f3c9ee8c48012772ae579ebf",
+    "pomeranian-frontend": "0d4d2f817403c9fe3db24578ed95d37115ace9bdd6898a6fa8c2209a1b118349"
+  },
+  "versions": {
+    "clang++": "Ubuntu clang version 14.0.0-1ubuntu1.1",
+    "koichiro": "koichiro 0.4.3 (Ubuntu clang version 14.0.0-1ubuntu1.1)"
+  }
+}

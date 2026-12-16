@@ -1,0 +1,44 @@
+export c function flipWord(x: uint64_t, y: uint64_t): uint64_t {
+  const word: CppPtr<uint32_t> = new uint32_t((x ^ y) as uint32_t);
+  const result = reverseBits(word[0]);
+  delete word;
+  return result as uint64_t;
+}
+
+export c function flipWide(x: uint64_t, y: uint64_t): uint64_t {
+  const word: CppPtr<uint64_t> = new uint64_t(x + y);
+  const result = reverseBits(word[0]);
+  delete word;
+  return result;
+}
+
+export c function swapHalf(x: uint64_t, y: uint64_t): uint64_t {
+  const word: CppPtr<uint16_t> = new uint16_t((x ^ y) as uint16_t);
+  const result = reverseBytes(word[0]);
+  delete word;
+  return result as uint64_t;
+}
+
+export c function swapWide(x: uint64_t, y: uint64_t): uint64_t {
+  const word: CppPtr<uint64_t> = new uint64_t(x ^ y);
+  const result = reverseBytes(word[0]);
+  delete word;
+  return result;
+}
+
+export c function turnSample(x: uint64_t, y: uint64_t): uint64_t {
+  const word: CppPtr<uint16_t> = new uint16_t(x as uint16_t);
+  const sample = word[0];
+  const count = y as int64_t;
+  const result = rotateRight(sample, count);
+  delete word;
+  return result as uint64_t;
+}
+
+export c function turnMask(x: uint64_t, y: uint64_t): uint64_t {
+  const word: CppPtr<uint64_t> = new uint64_t(x);
+  const sample = word[0];
+  const result = rotateLeft(sample, y) ^ bitFloor(y);
+  delete word;
+  return result;
+}

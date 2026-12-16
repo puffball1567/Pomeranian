@@ -1,0 +1,27 @@
+export c function invertByte(x: uint64_t, y: uint64_t): uint64_t {
+  const flags: CppPtr<uint8_t> = new uint8_t(x as uint8_t);
+  flags[0] ^= y as uint8_t;
+  const inverted = ~flags[0];
+  delete flags;
+  return inverted as uint64_t;
+}
+
+export c function signedMask(x: uint64_t, y: uint64_t): uint64_t {
+  const word: CppPtr<int16_t> = new int16_t(x as int16_t);
+  const mask = y as int16_t;
+  word[0] &= ~mask;
+  word[0] |= mask & 255;
+  const result = word[0] as uint64_t;
+  delete word;
+  return result;
+}
+
+export c function mergeFlags(x: uint64_t, y: uint64_t): uint64_t {
+  const flags: CppPtr<uint32_t> = new uint32_t(x as uint32_t);
+  const mask = (y >> 32) as uint32_t;
+  const changes = y as uint32_t;
+  flags[0] = (flags[0] & ~mask) | (changes & mask);
+  const result = flags[0] as uint64_t;
+  delete flags;
+  return result;
+}

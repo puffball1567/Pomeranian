@@ -1,0 +1,9 @@
+import cpp { clampIndex } from "selection";
+
+function result(): int64_t {
+  assert(clampIndex(3, 0) == -1);
+  assert(clampIndex(-1, 2) == 0);
+  assert(clampIndex(7, 4) == 3);
+  assert(clampIndex(1, 4) == 1);
+  return 1;
+}

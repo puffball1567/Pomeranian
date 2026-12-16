@@ -23,7 +23,11 @@ func EmitCPP(module Module) ([]byte, error) {
 }
 
 func emitCPPModule(module Module, freestanding bool) ([]byte, error) {
-	module = InferOwnership(module)
+	return emitOwnedCPPModule(InferOwnership(module), freestanding)
+}
+
+// Library wrappers and their private functions must use the same parameter modes.
+func emitOwnedCPPModule(module Module, freestanding bool) ([]byte, error) {
 	if err := Validate(module); err != nil {
 		return nil, err
 	}
@@ -48,6 +52,12 @@ func emitCPPModule(module Module, freestanding bool) ([]byte, error) {
 	var output strings.Builder
 	output.WriteString(koichirochecks.TerminalMacroGuard)
 	output.WriteString(cppPrelude)
+	if module.hasKoichiroStatement(func(s Statement) bool { return s.CPPAlias == cppScalarNew }) {
+		if freestanding {
+			return nil, fmt.Errorf("scalar new requires hosted C++")
+		}
+		output.WriteString("#include <new>\n#include <exception>\n")
+	}
 	output.WriteString(cppBooleanBitCastGuard(module))
 	if moduleUsesType(module, isTaggedUnion) {
 		output.WriteString(cppTaggedUnionCarrier)
@@ -70,17 +80,23 @@ func emitCPPModule(module Module, freestanding bool) ([]byte, error) {
 		output.WriteString("#include <functional>\n")
 	}
 	output.WriteString(cppNativeEnumHeaders(module, headerCode))
-	if moduleUsesIntegerAlignment(module) {
+	alignment, conversion := moduleUsesIntegerAlignment(module), moduleUsesIntegerConversion(module)
+	overflow := moduleUsesOverflowArithmetic(module)
+	if alignment || conversion || overflow {
+		output.WriteString(cppIntegerLimitsPrelude)
+	}
+	if alignment {
 		output.WriteString(cppIntegerAlignmentPrelude)
 	}
-	if moduleUsesIntegerNumberTheory(module) {
-		output.WriteString(cppIntegerNumberTheoryPrelude)
-	}
-	if moduleUsesIntegerConversion(module) {
+	output.WriteString(cppNumberTheorySupport(module))
+	if conversion {
 		output.WriteString(cppIntegerConversionPrelude)
 	}
 	if moduleUsesIntegerSafe(module) {
 		output.WriteString(cppIntegerSafePrelude)
+	}
+	if overflow {
+		output.WriteString(cppOverflowPrelude)
 	}
 	if constraints.ordered {
 		output.WriteString(cppOrderedConstraint(module))
@@ -168,11 +184,7 @@ func emitCPPModule(module Module, freestanding bool) ([]byte, error) {
 	arrays := moduleUsesArrays(module)
 	if arrays {
 		output.WriteString(cppArrayPrelude)
-		if freestanding {
-			output.WriteString(cppFreestandingArrayAccess)
-		} else {
-			output.WriteString(cppHostedArrayAccess)
-		}
+		output.WriteString(cppFixedArrayAccess(freestanding))
 	}
 	if moduleUsesSequenceAccess(module) {
 		output.WriteString(cppSequenceAccessPrelude)
@@ -351,6 +363,7 @@ func emitCPPModule(module Module, freestanding bool) ([]byte, error) {
 			output.WriteString(cppKoichiroArrayArena(arena))
 		}
 	}
+	reversalCleanup := cppReversalPrelude(module, &output)
 	for _, function := range module.Functions {
 		header, err := cppFunctionHeader(cppInternalFunction(function))
 		if err != nil {
@@ -359,6 +372,7 @@ func emitCPPModule(module Module, freestanding bool) ([]byte, error) {
 		output.WriteString(header + ";\n")
 	}
 	output.WriteByte('\n')
+	preservesStorage := cppFixedStorageAnalysis(functions)
 	hasParameterInvariants := slices.ContainsFunc(module.Functions, Function.hasParameterInvariants)
 	for _, function := range module.Functions {
 		header, _ := cppFunctionHeader(cppInternalFunction(function))
@@ -366,10 +380,16 @@ func emitCPPModule(module Module, freestanding bool) ([]byte, error) {
 		bindingTypes := make(map[string]Type, len(function.Parameters))
 		for index, parameter := range function.Parameters {
 			bindings[parameter.Name] = fmt.Sprintf("p%d", index)
+			if parameter.cppPointerAlias() {
+				bindings[parameter.Name] = fmt.Sprintf("(*p%d)", index)
+			}
 			bindingTypes[parameter.Name] = parameter.Type
 		}
 		if function.KoichiroReview != "" {
 			output.WriteString("// @llm " + function.KoichiroReview + "\n")
+		}
+		if !freestanding && preservesStorage(function.Symbol) {
+			output.WriteString("// @invalidates()\n")
 		}
 		output.WriteString(cppOwnershipDefinition(function, header) + " {\n")
 		writeCPPBoxReleaseGuards(&output, function)
@@ -402,6 +422,11 @@ func emitCPPModule(module Module, freestanding bool) ([]byte, error) {
 		if countKoichiroCalls(statements) != 0 {
 			statements = cppCallTargetBody(statements, nil)
 		}
+		if fused := cppFuseTextTail(statements, functions); len(fused) < len(statements) {
+			statements = fused
+			function.Body = fused
+		}
+		statements = cppScheduleAliasIndices(function.Parameters, statements)
 		body, err := emitCPPStatements(function, statements, bindings, bindingTypes, functions, &localIndex, 1, foreignEffects, proof)
 		if err != nil {
 			return nil, err
@@ -430,6 +455,7 @@ func emitCPPModule(module Module, freestanding bool) ([]byte, error) {
 			output.WriteString(");\n}\n\n")
 		}
 	}
+	output.WriteString(reversalCleanup)
 	return []byte(output.String()), nil
 }
 
@@ -441,7 +467,9 @@ func cppFunctionHeader(function Function) (string, error) {
 	var output strings.Builder
 	writeCPPFunctionContracts(&output, function)
 	for index, parameter := range function.Parameters {
-		if synchronizedCapability(parameter.Type) || isSharedHandle(parameter.Type) || isTask(parameter.Type) {
+		// A mutable borrow can update the payload but cannot take ownership.
+		borrowedBox := isOwnedScalar(parameter.Type) && (parameter.Ownership == OwnershipBorrow || parameter.Ownership == OwnershipBorrowMut)
+		if borrowedBox || synchronizedCapability(parameter.Type) || isSharedHandle(parameter.Type) || isTask(parameter.Type) {
 			fmt.Fprintf(&output, "// @borrows(p%d)\n", index)
 		}
 	}

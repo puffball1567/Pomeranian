@@ -56,7 +56,7 @@ Statement lower_range(const std::string& kind, const std::string& name,
     index_binding.type = "i64"; index_binding.value = position;
     body.insert(body.begin(), index_binding);
   }
-  return lower_for({snapshot, cursor}, condition, {advance}, body, ordinal);
+  return lower_for({snapshot, cursor}, condition, {advance}, std::move(body));
 }
 }
 

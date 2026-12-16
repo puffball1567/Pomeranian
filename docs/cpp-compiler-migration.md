@@ -8,11 +8,9 @@ implementation remains a syntax/behavior reference, and existing Go KIR and
 backend code remains available for comparison. KIR is still the intermediate
 representation, not the source language.
 
-The first independent C++ source frontend is in `frontend/cpp/`. It uses the
-Kinmokusei function spelling (`function`, named typed parameters, `int64`,
-`return`) as a reference. This is a new, limited
-implementation, not a full translation of the upstream Go compiler. It does
-not invoke or link that frontend. No upstream implementation files are copied.
+The independent C++ frontend in `frontend/cpp/` supports TS-style declarations
+and [C and C++ scalar names](native-type-names.md). Kinmokusei served as a
+syntax reference. Its frontend is not required to compile Pomeranian.
 
 ## Naming boundaries
 
@@ -24,9 +22,8 @@ internal development name `kir-source`. The legacy Go driver at
 `tools/pomec`. The canonical CLI also has a checked hosted
 [`build` subcommand](native-build.md); the legacy entries retain source generation.
 
-Source fixture extensions and module paths remain unchanged; the public source
-extension is not yet fixed. Subsequent path migration must preserve KIR's format
-identity and frontend/backend separation.
+The public source extension is `.pome`. Historical fixtures retain their
+original extensions. KIR has its own versioned format.
 Directory placement does not select language semantics or target features.
 
 ## Current compiler boundaries
@@ -254,7 +251,7 @@ The following existing integer operations also work in module constant
 initializers, with the same operand types and result widths as at runtime:
 
 - `min`, `max` (including multiple arguments);
-- `popcount`, `countLeadingZeros`, `countTrailingZeros`;
+- `popcount`, `countLeadingZeros`, `countTrailingZeros`, `countLeadingOnes`, `countTrailingOnes`
 - `bitWidth`, `bitFloor`, `bitCeil`, `hasSingleBit`;
 - `rotateLeft`, `rotateRight`, `reverseBits`, `reverseBytes`;
 - `saturatingAdd`, `saturatingSub`, `saturatingMul`.
@@ -326,7 +323,7 @@ headers. No host inference or pointer operations are introduced. See the
 
 ## Fixed-width bit counts
 
-For exact-width population counts and leading/trailing zero counts, see
+For exact-width population counts and leading/trailing zero or one counts, see
 [bit-count builtins](cpp-bit-count.md). These lower to C++20 standard bit
 operations and do not imply general native-intrinsic coverage.
 
@@ -902,14 +899,26 @@ retained Go backend during this frontend migration.
 
 ### For-loop slice verification
 
-Three-clause `for` loops are normalized in `frontend/cpp/for_lower.cpp` before
-semantic checking. The initializer is enclosed in a lexical block. A private
-first-iteration flag schedules the update at the next iteration's head, before
-the next condition check. This preserves continue behavior without rewriting
-jumps inside nested loops. Break and return bypass the update. The user's body
-has its own scope, so a body-local variable cannot change an update's binding.
-Synthetic names are not spellable by source identifiers and are resolved to
-ordinary internal binding identities before KIR serialization.
+Ordinary three-clause loops retain a `for` operation in KIR. An enclosing
+lexical block holds the initializer, which runs once. The loop carries its
+`condition`, ordered `post` actions and `body` separately. The C++ backend
+emits a native `for` header with the original condition and updates. Simple
+assignments use the same arithmetic and conversion rules as standalone
+statements. Updates that need temporary storage, such as indexed writes, use
+a scoped immediately invoked lambda. Array and string iteration can use the
+same loop operation after their source snapshot and cursor are initialized.
+
+Both normal completion and a `continue` targeting the loop leave the body
+scope before the updates. A `break`, `return` or escaping exception skips
+them. Ownership and active union members follow these same paths. A loop
+with a variable declaration in the condition still uses the separate
+decision lowering to keep that variable alive through the update.
+
+`TestCPPFrontendNativeForShape` checks the generated KIR and C++ for a
+fixed-trip bit count. `TestCPPFrontendNativeForDifferential` compares
+ordered updates, labeled jumps, shadowed names, indexed writes and early
+exits with [handwritten C++](../internal/cppfrontendtest/testdata/native_for/reference.cpp).
+See the [native loop verification and timing sample](verification/native-for.md).
 
 `TestCPPFrontendForDifferential` compares 203 inputs with handwritten Go at
 O0/O2 with UBSan, covering nested loops, continue, break, early return, repeated
@@ -1409,9 +1418,9 @@ The executable entry still requires an explicitly zero-parameter signature.
 ## Top-level arrow declarations
 
 ```ts
-const double = (value: int64): int64 => value * 2;
+const twice = (value: int64): int64 => value * 2;
 const offset = (value: int64, delta: int64 = 3): int64 => {
-  return double(value) + delta;
+  return twice(value) + delta;
 };
 const result = (): int64 => offset(10);
 ```
@@ -1792,8 +1801,8 @@ function factory(): Callback {
   return (value: int64): int64 => value + 1;
 }
 function result(): int64 {
-  const double = (value: int64) => value * 2;
-  const callbacks = [double, factory()];
+  const twice = (value: int64) => value * 2;
+  const callbacks = [twice, factory()];
   return callbacks[0](20) + callbacks[1](1);
 }
 ```
@@ -2065,8 +2074,8 @@ function signature to 64 parameters; encoded function types are bounded to
 ### Callable expressions, tables and selection
 
 ```ts
-const callbacks: [2](value: int64) => int64 = [increment, double];
-const selected = flag ? increment : double;
+const callbacks: [2](value: int64) => int64 = [increment, twice];
+const selected = flag ? increment : twice;
 let result = callbacks[index](selected(10));
 result += choose(flag)(10);
 ```

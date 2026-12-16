@@ -1,0 +1,204 @@
+{
+  "borrows": {
+    "after": {
+      "entryBytes": {
+        "addBox": 5,
+        "copySibling": 8,
+        "countSamples": 58,
+        "readBoxed": 204,
+        "readField": 63,
+        "readSample": 74,
+        "readSigned": 70,
+        "relativeBoxed": 215,
+        "relativeSample": 81,
+        "sampleOr": 74,
+        "updateCounter": 14,
+        "writeBoxed": 236,
+        "writeField": 212
+      },
+      "gnuSizeText": 3456,
+      "helpers": {},
+      "objectSHA256": "aed8a67f0e7212d04ad49f92895a6405e91b474c5bba314342ec88fac2309afd",
+      "sourceSHA256": "a59e8952540db49af2e1e496085d4d53f18c17b15d438407e64e7d2eebbfda70"
+    },
+    "before": {
+      "entryBytes": {
+        "addBox": 5,
+        "copySibling": 8,
+        "countSamples": 58,
+        "readBoxed": 267,
+        "readField": 63,
+        "readSample": 83,
+        "readSigned": 80,
+        "relativeBoxed": 278,
+        "relativeSample": 81,
+        "sampleOr": 74,
+        "updateCounter": 14,
+        "writeBoxed": 291,
+        "writeField": 253
+      },
+      "gnuSizeText": 3836,
+      "helpers": {},
+      "objectSHA256": "3546fa43f0f1bc1952c1780f869ccadb0b3346f5ea059ea6b27be4fdb52a5263",
+      "sourceSHA256": "62a1087153962ff913e939e15cc0d02dafdc2cf841f713d2cd5261a24af6e555"
+    },
+    "reference": {
+      "entryBytes": {
+        "addBox": 5,
+        "copySibling": 8,
+        "countSamples": 58,
+        "readBoxed": 143,
+        "readField": 63,
+        "readSample": 74,
+        "readSigned": 70,
+        "relativeBoxed": 159,
+        "relativeSample": 81,
+        "sampleOr": 74,
+        "updateCounter": 14,
+        "writeBoxed": 176,
+        "writeField": 171
+      },
+      "gnuSizeText": 2462,
+      "helpers": {
+        "counters": 227
+      },
+      "objectSHA256": "66de20477be5390c4d24d5cd77dc16b3468653e2335cf2d8d7dc09b4d9b6d285",
+      "sourceSHA256": "30404dbe6dea5e522a2e07e58d88254fa26754c3ab28b0d73c55b5c842cc4f9f"
+    }
+  },
+  "moves": {
+    "after": {
+      "entryBytes": {
+        "assignBox": 8,
+        "drainList": 316,
+        "growList": 729,
+        "insertItem": 545,
+        "moveBox": 5,
+        "moveList": 207,
+        "movePage": 8,
+        "reorderList": 352,
+        "replaceField": 11,
+        "replaceItem": 284
+      },
+      "gnuSizeText": 5628,
+      "helpers": {},
+      "objectSHA256": "e085d6e50a568c19d50535487531b95e57d99fced083dcbe5b616e7df776caf1",
+      "sourceSHA256": "9e9284b371a2522219afd22fe0f4594e0bcd344706c03108a595a9d4eb4e4a4c"
+    },
+    "before": {
+      "entryBytes": {
+        "assignBox": 8,
+        "drainList": 366,
+        "growList": 747,
+        "insertItem": 565,
+        "moveBox": 5,
+        "moveList": 245,
+        "movePage": 8,
+        "reorderList": 407,
+        "replaceField": 11,
+        "replaceItem": 337
+      },
+      "gnuSizeText": 5958,
+      "helpers": {},
+      "objectSHA256": "39cdfae4c8391f31d12b4c54711b4a275ca2e5998b96f3b85517ed036104aa36",
+      "sourceSHA256": "d722167ad34a3991b536ef64b6ef8398a326b87e8ed2a4489f416f4a194bca9e"
+    },
+    "reference": {
+      "entryBytes": {
+        "assignBox": 8,
+        "drainList": 565,
+        "growList": 910,
+        "insertItem": 422,
+        "moveBox": 5,
+        "moveList": 250,
+        "movePage": 8,
+        "reorderList": 1788,
+        "replaceField": 11,
+        "replaceItem": 220
+      },
+      "gnuSizeText": 6654,
+      "helpers": {
+        "counters": 227
+      },
+      "objectSHA256": "382a862e2c5dbf0deb6a66accbbf1801d4107452e5f1b428c715448bea6e1a8e",
+      "sourceSHA256": "1f0450643e85008080f494e4ffd2e8f6ef1fab905ea9ec8929f0fc84b95d4040"
+    }
+  },
+  "ranges": {
+    "after": {
+      "entryBytes": {
+        "copyOverlap": 645,
+        "eraseSlice": 620,
+        "exchangeItem": 442,
+        "fillTail": 290,
+        "rotateReverse": 468,
+        "swapEmpty": 207,
+        "swapStorage": 317,
+        "transferBatch": 1199,
+        "transferEvery": 1073,
+        "transferOne": 629
+      },
+      "gnuSizeText": 9332,
+      "helpers": {},
+      "objectSHA256": "bfb38b75f8681291230fd1111d00caaf2e7240bab9c4df1e2e78126c97a313c2",
+      "sourceSHA256": "184862cca8e41a864334ebd95d6df69f739b659a758dd6af6d092549cf247f25"
+    },
+    "before": {
+      "entryBytes": {
+        "copyOverlap": 730,
+        "eraseSlice": 670,
+        "exchangeItem": 571,
+        "fillTail": 342,
+        "rotateReverse": 562,
+        "swapEmpty": 245,
+        "swapStorage": 402,
+        "transferBatch": 1231,
+        "transferEvery": 1122,
+        "transferOne": 727
+      },
+      "gnuSizeText": 9940,
+      "helpers": {},
+      "objectSHA256": "2b242af54e090e790890ce0334f56f30f15fb1b73f52294f49508a7b1fdebfe4",
+      "sourceSHA256": "7067fd9cfa4803f0f3fa5828a16caa9109cc20a0677f12d3674ab7c5350cee48"
+    },
+    "beforeLoopMerge": {
+      "entryBytes": {
+        "copyOverlap": 767,
+        "eraseSlice": 620,
+        "exchangeItem": 442,
+        "fillTail": 290,
+        "rotateReverse": 468,
+        "swapEmpty": 207,
+        "swapStorage": 317,
+        "transferBatch": 1199,
+        "transferEvery": 1073,
+        "transferOne": 629
+      },
+      "gnuSizeText": 9444,
+      "helpers": {},
+      "objectSHA256": "f1936f6fb2c8b5f1446452560f6731ce5545ef319e8e682274e9fa32cf2d9e86",
+      "sourceSHA256": "59d019dd5f43030791caa3d874a54a475a8b97a47ec0ddf348d12a9049477dcb"
+    },
+    "reference": {
+      "entryBytes": {
+        "copyOverlap": 395,
+        "eraseSlice": 471,
+        "exchangeItem": 347,
+        "fillTail": 341,
+        "rotateReverse": 1681,
+        "swapEmpty": 282,
+        "swapStorage": 331,
+        "transferBatch": 352,
+        "transferEvery": 381,
+        "transferOne": 570
+      },
+      "gnuSizeText": 8536,
+      "helpers": {
+        "counters": 249,
+        "transferRange": 951
+      },
+      "objectSHA256": "220459d58b325338642f70d26c807d42ebbbbce2446b57d5bfd67fd8c02fe1de",
+      "sourceSHA256": "84f156c9a6540837a2876818a47999d274879861ecffcff96971f4f8606bea6d"
+    }
+  }
+}

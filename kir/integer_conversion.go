@@ -38,7 +38,8 @@ func emitCPPIntegerConversion(e Expression, argument string) string {
 		fields, _ := RecordInfo(e.Type)
 		target = fields[1].Type
 	}
-	return fmt.Sprintf("([&]() noexcept -> %s { const %s kir_conversion_input = %s; return kir_integer_conversion<%s, %s, %t>(kir_conversion_input); }())", cppType(e.Type), cppType(e.Arguments[0].Type), argument, cppType(e.Type), cppType(target), e.Op == "integer-convert-saturating")
+	callee := fmt.Sprintf("kir_integer_conversion<%s, %s, %t>", cppType(e.Type), cppType(target), e.Op == "integer-convert-saturating")
+	return callee + "(" + cppIntegerArgument(e.Arguments[0].Type, argument) + ")"
 }
 
 const cppIntegerConversionPrelude = `

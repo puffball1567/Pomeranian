@@ -1,0 +1,34 @@
+export c function narrowProduct(x: uint64_t, y: uint64_t): uint64_t {
+  const word: CppPtr<uint16_t> = new uint16_t(x as uint16_t);
+  word[0] *= y as uint16_t;
+  const product = word[0] as uint64_t;
+  delete word;
+  return product;
+}
+
+export c function signedDelta(x: uint64_t, y: uint64_t): uint64_t {
+  const offset: CppPtr<int8_t> = new int8_t(x as int8_t);
+  offset[0] -= y as int8_t;
+  const delta = offset[0] as int32_t;
+  delete offset;
+  return (delta + 128) as uint64_t;
+}
+
+export c function reverseBalance(x: uint64_t, y: uint64_t): uint64_t {
+  const balance: CppPtr<int64_t> = new int64_t(x as int64_t);
+  balance[0] += y as int64_t;
+  const result = -balance[0];
+  delete balance;
+  return result as uint64_t;
+}
+
+export c function accumulateWords(x: uint64_t, y: uint64_t): uint64_t {
+  const acc: CppPtr<uint32_t> = new uint32_t(x as uint32_t);
+  for (let i: uint64_t = 0; i < 4; i++) {
+    const word = (y >> (i * 16)) as uint16_t;
+    acc[0] = acc[0] * 257 + (word as uint32_t);
+  }
+  const result = acc[0] as uint64_t;
+  delete acc;
+  return result;
+}

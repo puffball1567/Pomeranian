@@ -8,7 +8,36 @@ test checks unsupported or invalid forms without executing the program.
 Reading an inactive union member is generally undefined in C++. Pomeranian
 diagnoses unguarded inactive reads before running a binary.
 
+For per-function C17, C++20 and Pomeranian output and object-code comparisons,
+see the [native integer verification record](verification/native-parity.md).
+The [C++20 scalar measurements](verification/scalar-cpp20.md) cover signed
+shifts, fixed-width arithmetic and checked array updates.
+
+The [high-level API measurement](verification/api-cost.md) compares
+runtime, allocated bytes, allocation counts and code size for a separate
+set of workloads. Functional equality alone cannot establish equal cost.
+
 ## C++ test references
+
+The [integer comparison matrix](verification/llvm-integer-parity.md)
+covers the six C++20 comparison utilities, representability checks and
+invalid operands for the selected fixed-width types.
+
+
+The [LLVM bit test matrix](verification/llvm-bit-parity.md) maps 11 libc++
+test files and one Clang diagnostic file to executable Pomeranian cases.
+The [source inventory](../examples/llvm-bit-parity/tests.json) pins the
+LLVM release, file paths and hashes for this sample.
+
+For each new family, pin the upstream revision and identify the individual
+test files. Use Clang cases for language rules and diagnostics, and standard
+library cases for API behavior. Record the input types, expected values,
+observable side effects, accepted differences and remaining exclusions.
+Keep compiler rejection cases separate from executable comparisons.
+Publish the local case counts together with the compiler, library and target.
+Use a separate handwritten implementation with matching operations for any
+machine-code comparison. A mapped test file counts only toward the selected
+inventory. Closing a language goal still requires its full acceptance criteria.
 
 - LLVM libc++ checks the result and the final value of `expected` for successful
   and unsuccessful atomic exchanges. It also checks the default order, one

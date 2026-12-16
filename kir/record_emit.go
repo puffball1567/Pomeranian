@@ -193,8 +193,13 @@ func emitRecordExpression(e Expression, arguments []string, cpp bool) string {
 		i, _, _ := RecordFieldInfo(e.Arguments[0].Type, e.Name)
 		return "(" + arguments[0] + ")." + recordSlot(i)
 	}
-	if cpp && isOwnedRecord(e.Type) {
-		return emitCPPOwnedRecord(e, arguments)
+	if cpp {
+		if code, ok := cppRecordInitializer(e, arguments); ok {
+			return code
+		}
+		if isOwnedRecord(e.Type) {
+			return emitCPPOwnedRecord(e, arguments)
+		}
 	}
 	typ, coerce := goType, goCoerce
 	if cpp {

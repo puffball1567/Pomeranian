@@ -20,6 +20,19 @@ func validateLoopOwnershipFlow(f Function, s Statement, flow *ownershipFlow, fun
 	if !inner.terminated {
 		backedges = append(backedges, copyMovedState(inner))
 	}
+	if len(s.Post) != 0 {
+		// Body locals are out of scope. Neither breaks nor zero-trip exits run the post.
+		post := copyOwnershipFlow(*flow)
+		if len(backedges) > 0 {
+			joinMovedStates(&post, backedges)
+		}
+		if err := validateOwnershipStatements(f, s.Post, &post, functions); err != nil {
+			return fmt.Errorf("for update: %w", err)
+		}
+		if len(backedges) > 0 {
+			backedges = []map[string]bool{copyMovedState(post)}
+		}
+	}
 	for _, state := range backedges {
 		for name, typ := range flow.types {
 			if isMoveOnly(typ) && !head[name] && state[name] {

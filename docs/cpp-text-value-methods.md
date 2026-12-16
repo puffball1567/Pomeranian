@@ -69,10 +69,12 @@ preserves the source value observed before a later argument's effects.
 
 The frontend lowers methods into six KIR text operations, with independent
 arity, operand/result and metadata validation. The C++ runtime uses native
-byte-string searches and a single mutable result builder for joins; splitting
-does not repeatedly copy the already-built output array. This avoids the
-whole-prefix copies in a source-level immutable append loop. It is an
-implementation property, not a throughput benchmark or a total-heap bound.
+byte-string searches, including single-byte search for one-byte delimiters.
+Splitting builds the output vector in place. Joining checks the total byte
+count against the result string's maximum size before reserving space and
+appending the parts. These paths are shared with the corresponding
+[standard functions](cpp-standard-text.md). See the
+[measured workloads](verification/text-cost.md) for allocation counts.
 The text-processing helper prelude is emitted only in modules that use these
 operations; other byte-string programs do not acquire the additional helpers.
 

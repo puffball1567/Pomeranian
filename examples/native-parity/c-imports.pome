@@ -1,0 +1,9 @@
+import cpp { Blend, WideMix } from "native-c"
+
+export c function mix32(x: uint32_t, y: uint32_t): uint32_t {
+    return Blend(y, x)
+}
+
+export c function mix64(x: uint64_t, y: uint64_t): uint64_t {
+    return WideMix(x, y)
+}

@@ -1,0 +1,10 @@
+import { println } from "std/console";
+function observe(value: int64_t): int64_t {
+  println(value);
+  return value;
+}
+function result(): int64_t {
+  const ordered = cmpLess(observe(-1), uint64_t(observe(2)));
+  const fits = fitsInteger<uint8_t>(observe(3));
+  return ordered && fits ? 42 : 0;
+}

@@ -10,10 +10,10 @@ pomec run -project pomec.json
 ```
 
 ```ts
-import { twice as double } from "mathkit";
+import { twice as scaleByTwo } from "mathkit";
 
 function result(): int64 {
-  return double(21);
+  return scaleByTwo(21);
 }
 ```
 

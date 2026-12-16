@@ -125,8 +125,8 @@ public:
     } else if (take("CppEnum")) {
       expect("<");const auto header=string_literal_value(peek());++position;
       expect(",");const auto symbol=string_literal_value(peek());++position;
-      expect(",");const auto underlying=source_scalar_type(peek());++position;expect(">");
-      definition.parts.push_back({"native-object",native_enum_type(header,symbol,underlying),0});
+      expect(","); parse(depth + 1); expect(">");
+      definition.parts.push_back({"native-enum", "", 0, {header, symbol}});
     } else if (take("CppObject")) {
       expect("<"); const auto header = string_literal_value(peek()); ++position;
       expect(","); const auto symbol = string_literal_value(peek()); ++position;
@@ -232,7 +232,8 @@ std::string materialize(const AliasDefinition& definition, const AliasModule& mo
   for (const auto& part : definition.parts) {
     if (part.kind == "name") {
       auto type = source_scalar_type(part.text);
-      if (type.empty()) type = part.text == "void" ? "void" : module.types.at(namespace_member_name(part.text, module.namespaces, namespace_scope));
+      if (type.empty() && part.text == "void") type = "void";
+      if (type.empty()) type = module.types.at(namespace_member_name(part.text, module.namespaces, namespace_scope));
       values.push_back(type);
     } else if (part.kind == "intersection") {
       const auto right = values.back(); values.pop_back();
@@ -250,6 +251,8 @@ std::string materialize(const AliasDefinition& definition, const AliasModule& mo
       values.back() = shared_box_type(values.back(),part.kind == "weak");
     } else if (part.kind == "bounded") {
       values.back() = bounded_box_type(values.back());
+    } else if (part.kind == "native-enum") {
+      values.back() = native_enum_type(part.fields.at(0), part.fields.at(1), values.back());
     } else if (part.kind == "native-object") {
       values.push_back(part.text);
     } else if (part.kind == "native-template") {

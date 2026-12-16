@@ -37,8 +37,13 @@ func testTextBuilderTransport(t *testing.T) {
 		t.Fatal("builder transport changed", err)
 	}
 	cpp, err := kir.EmitCPP(decoded)
-	if err != nil || strings.Count(string(cpp), ".append(") < 4 {
-		t.Fatal("text library not using general append lowering", err)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, want := range []string{"return kir_text_ascii_case(std::move(", "return kir_text_join(", "text.reserve(size);", "text.append(separator);", "text.append(part);"} {
+		if !strings.Contains(string(cpp), want) {
+			t.Errorf("missing shared text lowering %q", want)
+		}
 	}
 	floatingClassificationModule(t, stringBuilderSource)
 	textBuilderCompositionCPP(t)

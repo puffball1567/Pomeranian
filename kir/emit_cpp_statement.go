@@ -2,12 +2,19 @@ package kir
 
 import (
 	"fmt"
+	"maps"
 	"strings"
 )
 
 func emitCPPStatements(function Function, statements []Statement, bindings map[string]string, bindingTypes map[string]Type, functions map[string]Function, localIndex *int, indent int, foreignEffects map[string]bool, proof cppContractProof) (string, error) {
+	return emitCPPStatementBlock(function, statements, bindings, bindingTypes, functions, localIndex, indent, foreignEffects, proof, nil)
+}
+
+func emitCPPStatementBlock(function Function, statements []Statement, bindings map[string]string, bindingTypes map[string]Type, functions map[string]Function, localIndex *int, indent int, foreignEffects map[string]bool, proof cppContractProof, rawOwners cppAllocations) (string, error) {
+	statements = cppFoldSequenceFallback(function, statements)
 	var output strings.Builder
 	padding := strings.Repeat("  ", indent)
+	var forInit string
 	projectionMoves := cppProjectionMoves(statements)
 	reads := cppContractReads(bindings, bindingTypes, proof.writes)
 	for statementIndex, statement := range statements {
@@ -73,17 +80,23 @@ func emitCPPStatements(function Function, statements []Statement, bindings map[s
 			output.WriteString(code)
 		case "break", "continue":
 			output.WriteString(padding + statement.Op + ";\n")
-		case "while":
+		case "while", "for":
 			condition, err := emitCPPExpressionWithEffects(proof.guard(*statement.Condition), reads, functions, foreignEffects)
 			if err != nil {
 				return "", err
 			}
-			body, err := emitCPPStatements(function, statement.Body, copyNames(bindings), copyTypes(bindingTypes), functions, localIndex, indent+1, foreignEffects, proof)
+			body, err := emitCPPStatementBlock(function, statement.Body, copyNames(bindings), copyTypes(bindingTypes), functions, localIndex, indent+1, foreignEffects, proof, maps.Clone(rawOwners))
 			if err != nil {
 				return "", err
 			}
 			condition = cppControlCondition(*statement.Condition, condition)
-			if statement.KoichiroGotoBackward {
+			if statement.Op == "for" {
+				post, err := emitCPPForPost(function, statement.Post, bindings, bindingTypes, reads, functions, localIndex, indent, foreignEffects, proof)
+				if err != nil {
+					return "", err
+				}
+				output.WriteString(padding + "for (" + forInit + "; " + condition + "; " + post + ") {\n" + body + padding + "}\n")
+			} else if statement.KoichiroGotoBackward {
 				output.WriteString(cppKoichiroBackwardLoop(padding, condition, body))
 			} else {
 				output.WriteString(padding + "while (" + condition + ") {\n" + body + padding + "}\n")
@@ -109,17 +122,44 @@ func emitCPPStatements(function Function, statements []Statement, bindings map[s
 				output.WriteString(padding + "(void)(" + value + ");\n")
 			}
 		case "block":
-			body, err := emitCPPStatements(function, statement.Body, copyNames(bindings), copyTypes(bindingTypes), functions, localIndex, indent+1, foreignEffects, proof)
+			body, err := emitCPPStatementBlock(function, statement.Body, copyNames(bindings), copyTypes(bindingTypes), functions, localIndex, indent+1, foreignEffects, proof, rawOwners)
 			if err != nil {
 				return "", err
 			}
 			output.WriteString(padding + "{\n" + body + padding + "}\n")
+		case "cpp-delete":
+			owner, ok := rawOwners[statement.Name]
+			if !ok {
+				return "", fmt.Errorf("missing native allocation for delete %s", statement.Name)
+			}
+			output.WriteString(padding + "delete " + owner.name + ";\n")
+			delete(rawOwners, statement.Name)
 		case "declare":
 			name := fmt.Sprintf("l%d", *localIndex)
 			*localIndex++
+			if statement.CPPAlias == cppScalarNew {
+				initial, err := emitCPPStatementValue(statement, *statement.Value, reads, functions, foreignEffects)
+				if err != nil {
+					return "", err
+				}
+				typ := cppType(statement.Type)
+				rawOwners.writeNew(&output, padding, typ, name, initial)
+				if rawOwners == nil {
+					rawOwners = make(cppAllocations)
+				}
+				rawOwners[statement.Name] = cppAllocation{name: name, ordinal: *localIndex}
+				bindings[statement.Name] = "(*" + name + ")"
+				bindingTypes[statement.Name] = statement.Type
+				reads[statement.Name] = bindings[statement.Name]
+				continue
+			}
 			if statement.CPPAlias != "" {
-				declaration, lvalue := emitCPPLocalAlias(statement, name, bindings[statement.Value.Name])
-				output.WriteString(padding + "[[maybe_unused]] " + declaration + "\n")
+				prefix, storage, err := emitCPPLocalStorage(statement, name, padding, bindings, functions, foreignEffects)
+				if err != nil {
+					return "", err
+				}
+				declaration, lvalue := emitCPPLocalAlias(statement, name, storage)
+				output.WriteString(prefix + padding + "[[maybe_unused]] " + declaration + "\n")
 				bindings[statement.Name] = lvalue
 				bindingTypes[statement.Name] = statement.Type
 				reads[statement.Name] = lvalue
@@ -165,9 +205,30 @@ func emitCPPStatements(function Function, statements []Statement, bindings map[s
 				if statement.KoichiroMem || statement.KoichiroAllocator || statement.KoichiroEscapes {
 					initializer = initializer.Arguments[0]
 				}
-				generated, err := emitCPPStatementValue(statement, initializer, reads, functions, foreignEffects)
-				if err != nil {
-					return "", err
+				var generated string
+				if initializer.Type == statement.Type && !(statementIndex == 0 && cppScopedForInitializer(statements)) {
+					if !function.Throws && cppScalarVectorLiteral(initializer) {
+						var err error
+						generated, err = cppVectorLocal(initializer, reads, functions, foreignEffects)
+						if err != nil {
+							return "", err
+						}
+					} else if cppDirectOverflow(initializer) {
+						var err error
+						generated, err = cppOverflowLocal(&output, padding, name, initializer, reads, functions, foreignEffects)
+						if err != nil {
+							return "", err
+						}
+					} else {
+						generated = cppIntegerLocal(&output, padding, name, initializer, bindings, reads)
+					}
+				}
+				if generated == "" {
+					var err error
+					generated, err = emitCPPStatementValue(statement, initializer, reads, functions, foreignEffects)
+					if err != nil {
+						return "", err
+					}
 				}
 				if statement.KoichiroCopy {
 					generated = "(" + generated + ").kir_checked_box_copy()"
@@ -202,31 +263,22 @@ func emitCPPStatements(function Function, statements []Statement, bindings map[s
 			if statement.ReadOnly && isNativeStruct(statement.Type) {
 				declarationType = "const " + declarationType
 			}
-			output.WriteString(padding + "[[maybe_unused]] " + declarationType + " " + name + " = " + value + ";")
+			declaration := "[[maybe_unused]] " + declarationType + " " + name + " = " + value
+			if statementIndex == 0 && cppScopedForInitializer(statements) {
+				forInit = declaration
+				continue
+			}
+			output.WriteString(padding + declaration + ";")
 			if statement.KoichiroMove {
 				output.WriteString(" // @move")
 			}
 			output.WriteByte('\n')
 		case "assign":
-			if bindingTypes[statement.Name] == TypeString && cppStringAppendAssignment(statement, function) {
-				value, err := emitCPPExpressionWithEffects(statement.Value.Arguments[1], reads, functions, foreignEffects)
-				if err != nil {
-					return "", err
-				}
-				output.WriteString(padding + bindings[statement.Name] + ".append(" + value + ");\n")
-				continue
-			}
-			valueBindings := cppDynamicAssignmentBindings(statement, function, reads)
-			valueBindings = cppMapAssignmentBindings(statement, function, valueBindings)
-			valueBindings = cppCheckedAssignmentBindings(statement, function, valueBindings)
-			value, err := emitCPPExpressionWithEffects(*statement.Value, valueBindings, functions, foreignEffects)
+			assignment, err := emitCPPAssignment(statement, function, bindings, bindingTypes, reads, functions, foreignEffects)
 			if err != nil {
 				return "", err
 			}
-			if isMoveOnly(statement.Type) && statement.Value.Op == "variable" {
-				value = "std::move(" + value + ")"
-			}
-			output.WriteString(padding + bindings[statement.Name] + " = " + cppCoerce(bindingTypes[statement.Name], statement.Value.Type, value) + ";")
+			output.WriteString(padding + assignment + ";")
 			if statement.MaintainsInvariant {
 				output.WriteString(" // @maintains")
 			}
@@ -241,7 +293,8 @@ func emitCPPStatements(function Function, statements []Statement, bindings map[s
 			}
 			condition = cppControlCondition(*statement.Condition, condition)
 			output.WriteString(padding + "if (" + condition + ") {\n")
-			thenBody, err := emitCPPStatements(function, statement.Then, copyNames(bindings), copyTypes(bindingTypes), functions, localIndex, indent+1, foreignEffects, proof)
+			left := maps.Clone(rawOwners)
+			thenBody, err := emitCPPStatementBlock(function, statement.Then, copyNames(bindings), copyTypes(bindingTypes), functions, localIndex, indent+1, foreignEffects, proof, left)
 			if err != nil {
 				return "", err
 			}
@@ -249,10 +302,12 @@ func emitCPPStatements(function Function, statements []Statement, bindings map[s
 			output.WriteString(padding + "}")
 			if len(statement.Else) != 0 {
 				output.WriteString(" else {\n")
-				elseBody, err := emitCPPStatements(function, statement.Else, copyNames(bindings), copyTypes(bindingTypes), functions, localIndex, indent+1, foreignEffects, proof)
+				right := maps.Clone(rawOwners)
+				elseBody, err := emitCPPStatementBlock(function, statement.Else, copyNames(bindings), copyTypes(bindingTypes), functions, localIndex, indent+1, foreignEffects, proof, right)
 				if err != nil {
 					return "", err
 				}
+				rawOwners.merge(statement, left, right)
 				output.WriteString(elseBody)
 				output.WriteString(padding + "}")
 			}
@@ -262,12 +317,17 @@ func emitCPPStatements(function Function, statements []Statement, bindings map[s
 				output.WriteString(padding + "return;\n")
 				continue
 			}
-			returnBindings := cppReturnValueBindings(*statement.Value, function, reads)
-			value, err := emitCPPExpressionWithEffects(*statement.Value, returnBindings, functions, foreignEffects)
+			result := cppTextExpression(*statement.Value, functions)
+			returnBindings := cppReturnValueBindings(result, function, reads)
+			returnBindings = cppTextReturnBindings(result, function, returnBindings)
+			value, err := emitCPPExpressionWithEffects(result, returnBindings, functions, foreignEffects)
 			if err != nil {
 				return "", err
 			}
 			value = cppCoerce(function.Result, statement.Value.Type, value)
+			if cppAggregateAliasResult(function, result) {
+				value = cppType(function.Result) + "{" + value + "}"
+			}
 			if function.KoichiroOwnsResult && statement.Value.Op != "variable" {
 				// Koichiro tracks the named RAII result through the return.
 				name := fmt.Sprintf("kir_owned_result_%d", *localIndex)

@@ -14,12 +14,22 @@ func integerNumberTheoryMode(op string) int {
 	return -1
 }
 
-func moduleUsesIntegerNumberTheory(m Module) bool {
-	found := false
+func cppNumberTheorySupport(m Module) string {
+	var midpoint, checked bool
 	for _, f := range m.Functions {
-		walkStatementExpressions(f.Body, func(e Expression) { found = found || integerNumberTheoryMode(e.Op) >= 0 })
+		walkStatementExpressions(f.Body, func(e Expression) {
+			midpoint = midpoint || e.Op == "integer-midpoint"
+			checked = checked || integerNumberTheoryMode(e.Op) > 0
+		})
 	}
-	return found
+	var code string
+	if midpoint {
+		code = "#include <numeric>\n"
+	}
+	if checked {
+		code += cppIntegerNumberTheoryPrelude
+	}
+	return code
 }
 
 func validateIntegerNumberTheory(f Function, e Expression) error {
@@ -42,5 +52,9 @@ func validateIntegerNumberTheory(f Function, e Expression) error {
 }
 
 func emitCPPIntegerNumberTheory(e Expression, args []string) string {
-	return fmt.Sprintf("([&]() noexcept -> %s { const %s kir_number_left = %s; const %s kir_number_right = %s; return kir_integer_number_theory<%s, %d>(kir_number_left, kir_number_right); }())", cppType(e.Type), cppType(e.Arguments[0].Type), args[0], cppType(e.Arguments[1].Type), args[1], cppType(e.Type), integerNumberTheoryMode(e.Op))
+	if e.Op == "integer-midpoint" {
+		return cppIntegerCall(e, args, "std::midpoint")
+	}
+	callee := fmt.Sprintf("kir_integer_number_theory<%s, %d>", cppType(e.Type), integerNumberTheoryMode(e.Op))
+	return cppIntegerCall(e, args, callee)
 }

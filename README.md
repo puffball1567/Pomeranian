@@ -1,8 +1,11 @@
 # Pomeranian
 
 Pomeranian is an experimental, statically typed language for writing native
-C++ programs with TS-like syntax. It combines automatic memory management
-with Koichiro checks built into the compiler workflow. You can use C++ libraries
+C++ programs with TS-like syntax. You choose how to manage memory.
+Low-level code can transfer ownership and choose when to release a Box. Higher-level
+APIs can handle those decisions internally, including scope-based cleanup for
+`Box<T>` and `Array<T>`. See the [memory policy and current limits](docs/memory-management.md)
+for the supported operations and Koichiro checks. You can use C++ libraries
 through explicit contracts for ownership, borrowing and effects.
 
 `pomec build` checks the generated C++ with Koichiro before native compilation.
@@ -34,31 +37,32 @@ The executable example prints `42`. Source passes through an independent C++
 frontend, KIR validation and C++20 generation, then a native compiler:
 
 ```text
-Pomeranian source -> C++ frontend -> KIR -> C++20 -> native executable
+Pomeranian source -> C++ frontend -> KIR -> C++20 -> Koichiro -> native executable
 ```
 
 The frontend is implemented in C++; the KIR validator and emitter currently
 use Go. KIR is the intermediate representation, not the language name.
 
-## Try v0.2.0
+## Try v0.3.0
 
-Install Go, Clang with C++20 support, and Koichiro v0.4.3. With `go`,
+Install Go, Clang with C++20 support, and Koichiro v0.4.4. With `go`,
 `clang++` and `koichiro` on PATH, run these commands from the repository root.
 The documented environment is Linux x86_64 with libstdc++.
 [Getting started](docs/getting-started.md) lists the verified versions.
 
-Koichiro [v0.4.3](docs/verification/koichiro-v0.4.3.md) adds checks for
-moved-from C++ classes. A known issue can reject a valid loop reassignment.
+Koichiro [v0.4.4](docs/verification/koichiro-v0.4.4.md) recognizes
+reassignment of moved-from C++ class instances inside loops.
 The [setup guide](docs/getting-started.md#select-a-fixed-koichiro-release)
 shows how to keep the selected version independent of a development checkout.
 
-**Upgrading from v0.1.2?** Build a fresh bundle in an unused directory and
-regenerate saved KIR. See the [upgrade instructions](docs/release-v0.2.md#upgrading-from-v012).
+**Upgrading from v0.2.0?** Rename identifiers that conflict with the 11 new
+[scalar names](docs/native-type-names.md), including `double`. Review the
+[upgrade instructions](docs/release-v0.3.md#upgrading-from-v020) before rebuilding.
 For earlier releases, also check the [Koichiro migration guide](docs/koichiro-migration.md).
 
 ```sh
 GOTOOLCHAIN=local go run -buildvcs=false \
-  -ldflags=-X=go-to-nim/internal/buildinfo.Version=0.2.0 \
+  -ldflags=-X=go-to-nim/internal/buildinfo.Version=0.3.0 \
   ./tools/pomeranian-bootstrap
 build/pomeranian/pomec doctor
 build/pomeranian/pomec run examples/quickstart/main.pome
@@ -73,11 +77,14 @@ exit status and removes its temporary binary. See
 [running programs](docs/running-programs.md) for execution deadlines and `--`
 argument separation.
 
-Build settings can be shared through an explicitly selected
-[project file](docs/project-files.md):
+With no source argument, `pomec` finds `pomec.json` in the current directory.
+See [project workflows](docs/project-workflows.md) for C++ bridge builds,
+checked object caching and test discovery. Use `-project` to select a
+[project file](docs/project-files.md) explicitly.
 
 ```sh
 build/pomeranian/pomec run -project examples/projects/quickstart/pomec.json
+build/pomeranian/pomec run -project examples/projects/bridge/pomec.json --example choices
 ```
 
 The [compiler command guide](docs/compiler-commands.md) also covers `check`
@@ -96,8 +103,8 @@ atomically. The source-generation interface also supports custom native
 workflows. See the
 [native build guide](docs/native-build.md) for options and initial host limits.
 
-The current experimental source release is **0.2.0**. See the
-[v0.2 release scope](docs/release-v0.2.md) for supported platforms and language features.
+The current experimental source release is **0.3.0**. See the
+[v0.3 release scope](docs/release-v0.3.md) for supported platforms and language features.
 
 ## Usable scope
 
@@ -131,6 +138,10 @@ accepted scopes and test evidence. Their counts are selected work inventories,
 not overall completion percentages or standard-library coverage.
 The [low-level parity audit](docs/cpp-parity-audit.md) records comparisons
 with handwritten C++, upstream test references and confirmed differences.
+The [performance measurements](docs/verification/performance.md) compare
+generated code with handwritten C++ across integer, array, reference, text
+and ownership workloads. See the [measurement policy](docs/api-performance.md)
+for the conditions used to evaluate API costs.
 
 ## C++ libraries and memory
 
@@ -140,8 +151,12 @@ safe source APIs. Reviewed lifetime/ownership/effect contracts remain necessary.
 See the [native string-array example](docs/cpp-native-string-arrays.md) and
 [header discovery](docs/cpp-header-discovery.md).
 
-Ordinary source code uses automatic cleanup. The compiler validates supported
-ownership and borrowing rules, and generates C++ values, moves and RAII.
+Memory management is a design choice. The [Box example](examples/memory-policy/main.pome)
+chooses an explicit release point with a consuming function. Its high-level
+`sumPair` API keeps that responsibility inside the implementation.
+The compiler checks ownership and borrowing, then emits C++ values, moves,
+references and scope guards. Arbitrary raw allocation and deletion are still
+outside the supported source subset.
 Read the [memory policy](docs/memory-management.md) and
 [Koichiro integration boundaries](docs/koichiro-configured-safety.md) for the precise
 scope. Verification includes handwritten C++ comparisons, ASan, UBSan, LSan

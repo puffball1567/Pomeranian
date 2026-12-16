@@ -1,0 +1,30 @@
+type Cell = struct { count: int64_t; };
+type Frame = struct { cell: Cell; grid: int64_t[2][3]; cells: Cell[2]; };
+
+function Make(calls: CppRef<int64_t>, x: int64_t): Frame {
+    calls++;
+    return {cell: {count: x + calls}, grid: [[x, 4, calls], [5, x + 2, 3]], cells: [{count: x}, {count: calls}]};
+}
+
+function Evaluate(x: int64_t, bits: uint64_t): int64_t {
+    let calls = 0;
+    let i = bits % 2;
+    const n: CppRef<int64_t> = Make(calls, x).cell.count;
+    let cell: CppRRef<Cell> = Make(calls, x).cells[i];
+    let slot: CppRRef<int64_t> = Make(calls, x).grid[i][bits % 3];
+    const view: CArrayRef<int64_t[3]> = Make(calls, x).grid[0];
+    let row: CArrayRRef<int64_t[3]> = Make(calls, x).grid[i];
+    const grid: CArrayRef<int64_t[2][3]> = Make(calls, x).grid;
+    i = 1 - i;
+    cell.count += 8;
+    row[1] += cell.count;
+    slot += 3;
+    return calls * 1000 + n * 7 + slot * 5 + view[2] + row[1] * 3 + grid[i][2] + cell.count;
+}
+
+function result(): int64_t {
+    let calls = 0;
+    let n: CppRRef<int64_t> = Make(calls, 39).cell.count;
+    n += 2;
+    return n;
+}

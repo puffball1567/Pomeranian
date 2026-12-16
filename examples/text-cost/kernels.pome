@@ -1,0 +1,19 @@
+import { toLowerAscii, toUpperAscii, split, join } from "std/text";
+
+export function lower(value: string): string {
+  return toLowerAscii(value);
+}
+
+export function upper(value: string): string {
+  return toUpperAscii(value);
+}
+
+export function rejoin(value: string): string {
+  const fields = split(value, ",");
+  return join(fields, "::");
+}
+
+export function compact(value: string): string {
+  const fields = split(value, ",");
+  return join(fields);
+}

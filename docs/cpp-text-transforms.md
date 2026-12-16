@@ -64,12 +64,13 @@ retain declared extension priority and ordinary-name isolation. Builtin saved
 references, optional calls and explicit method type arguments remain rejected.
 
 The frontend lowers to six KIR transform operations with independent arity,
-operand/result and metadata validation. C++ uses native literal searches and a
-single copied string for ASCII conversion; record fields are selected from the
-validated record layout. The transform helper prelude appears only in modules
-that use these operations. This describes implementation behavior, not a
-throughput measurement or bounded-allocation guarantee. Allocation requires the
-hosted profile.
+operand/result and metadata validation. C++ uses native literal searches
+and selects record fields from the validated record layout. The ASCII
+converter updates its private string in place. It can take over a by-value
+parameter in a direct return and copies input that must remain observable.
+The [text cost report](verification/text-cost.md) measures both ASCII
+conversions. Only modules using these operations receive the transform
+helpers. Allocation requires the hosted profile.
 
 See [split/join/trim methods](cpp-text-value-methods.md),
 [the progress checklist](cpp-source-progress.md) and

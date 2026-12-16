@@ -1,5 +1,9 @@
 # Importing C implementations through the C++ backend
 
+Pomeranian declarations can use [C and C++ scalar names](native-type-names.md).
+Binding catalogs continue to use KIR type identifiers, such as `u64` for
+`uint64_t`.
+
 Binding contracts accept `languageLinkage: "c"`. Omission or `"cpp"` retains
 the existing C++ rules. Source syntax stays `import cpp { Sum } from "sample"`.
 For an ordinary C declaration `uint64_t sample_sum(uint64_t, uint64_t)`, a

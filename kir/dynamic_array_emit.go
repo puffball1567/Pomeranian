@@ -8,6 +8,12 @@ import (
 // Every operand is evaluated once, in source order. Reads return values, not
 // vector references/proxies; writes and append work on independent snapshots.
 func emitCPPDynamicArray(e Expression, args []string) string {
+	if e.Op == "dynamic-len" && cppScalarBorrow(e) {
+		return "static_cast<std::int64_t>((" + args[0] + ").size())"
+	}
+	if e.Op == "dynamic-read" && cppScalarBorrow(e) {
+		return emitCPPSequenceAccess(e, args)
+	}
 	if ownedArrayExpression(e) {
 		return emitCPPOwnedArray(e, args)
 	}
@@ -17,6 +23,10 @@ func emitCPPDynamicArray(e Expression, args []string) string {
 	var b strings.Builder
 	fmt.Fprintf(&b, "([&]() noexcept -> %s { ", cppType(e.Type))
 	if e.Op == "dynamic-new" {
+		if cppScalarVectorLiteral(e) {
+			b.WriteString("return " + cppVectorList(e.Type, args) + "; }())")
+			return b.String()
+		}
 		for i, a := range args {
 			fmt.Fprintf(&b, "%s kir_dynamic_arg%d = %s; ", cppType(e.Arguments[i].Type), i, a)
 		}
@@ -70,15 +80,24 @@ func writeCPPDynamicArrayOperands(b *strings.Builder, e Expression, args []strin
 const cppDynamicArrayPrelude = `
 #include <array>
 #include <vector>
+#include <iterator>
 #include <utility>
 #include <type_traits>
 
 // @invalidates()
-template <typename T, typename I>
-static bool kir_dynamic_in_range(const std::vector<T>& values, I index, bool allow_end = false) noexcept {
+template <typename T, typename Allocator, typename I>
+static bool kir_dynamic_in_range(const std::vector<T, Allocator>& values, I index, bool allow_end = false) noexcept {
   if constexpr (std::is_signed_v<I>) { if (index < 0) return false; }
   const auto position = static_cast<std::uint64_t>(index);
   return position < values.size() || (allow_end && position == values.size());
+}
+
+template <typename Result, typename T, typename I>
+static Result kir_box_read(const std::vector<T>& values, I index) noexcept {
+  Result result{};
+  result.F0 = kir_dynamic_in_range(values, index);
+  if (result.F0) result.F1 = values.at(static_cast<std::size_t>(index)).read();
+  return result;
 }
 
 template <typename I>

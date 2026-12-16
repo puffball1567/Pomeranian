@@ -1,5 +1,6 @@
 // @koichiro
 #include "syntax.hpp"
+#include "local_aliases.hpp"
 #include "native_enums.hpp"
 #include "generic_reference_syntax.hpp"
 #include "class_generic_methods.hpp"
@@ -58,6 +59,16 @@
 
 namespace source_frontend {
 namespace {
+std::string native_alias_mode(const std::string& name) {
+  if (name == "CppRef") return "lvalue";
+  if (name == "CppRRef") return "rvalue";
+  if (name == "CppPtr") return "pointer";
+  if (name == "CArrayRRef") return "c-array-rvalue";
+  if (name == "CArrayRef") return "c-array-ref";
+  if (name == "CArrayPtr") return "c-array-pointer";
+  return {};
+}
+
 class Parser {
   const AliasModule& module;
   const std::vector<Token>& tokens;
@@ -806,13 +817,18 @@ class Parser {
       }
       Statement s; s.kind = kind; s.name = identifier();
       if (take(":")) {
-        if (peek() == "CppRef" || peek() == "CppRRef" || peek() == "CppPtr") {
-          const auto form = peek(); ++position;
+        s.cpp_alias = native_alias_mode(peek());
+        if (!s.cpp_alias.empty()) {
+          ++position;
           expect("<"); s.type = scalar_type(); expect(">"); expect("=");
-          s.cpp_alias = form == "CppRef" ? "lvalue" : form == "CppRRef" ? "rvalue" : "pointer";
-          const bool wrapped = form != "CppRef";
-          if (wrapped) { expect(form == "CppPtr" ? "addressOf" : "move"); expect("("); }
-          s.value = Expression{"name", identifier(), {}};
+          const bool wrapped = s.cpp_alias.ends_with("pointer");
+          if (s.cpp_alias == "pointer" && take("new")) {
+            if (scalar_type() != s.type) fail("new must match the CppPtr element type");
+            s.cpp_alias = "new-pointer";
+            expect("(");
+          } else if (wrapped) { expect("addressOf"); expect("("); }
+          nodes = 0;
+          s.value = expression();
           if (wrapped) expect(")");
           result.push_back(std::move(s));
           continue;
@@ -1027,9 +1043,10 @@ class Parser {
       for (const auto& binding : initializer)
         if ((binding.kind == "let" || binding.kind == "const") && binding.name == decision.front().name)
           fail("duplicate local: " + binding.name);
-      return lower_for_decision(initializer, decision, condition, update, body, for_ordinal++);
+      return lower_for_decision(std::move(initializer), std::move(decision), std::move(condition),
+                                std::move(update), std::move(body), for_ordinal++);
     }
-    return lower_for(initializer, condition, update, body, for_ordinal++);
+    return lower_for(std::move(initializer), std::move(condition), std::move(update), std::move(body));
   }
   Statement conditional() {
     if (++conditional_depth > 64) fail("conditional nesting limit exceeded");
@@ -1285,7 +1302,12 @@ class Parser {
           s.kind = "block"; s.body = block();
         }
       } else if (peek() == "{") { s.kind = "block"; s.body = block(); }
-      else { s = simple(); terminator(); }
+      else if (peek() == "delete" && position + 1 < tokens.size() && tokens.at(position + 1).text != "(") {
+        ++position;
+        s.kind = "cpp-delete";
+        s.name = identifier();
+        terminator();
+      } else { s = simple(); terminator(); }
       if (!label.empty()) label_loop(s, label);
       body.push_back(s);
     }
@@ -1314,7 +1336,17 @@ class Parser {
           }
           const bool annotated = take(":");
           if (!annotated && (!infer_result || rest)) fail("expected ':'");
-          Parameter parameter{name, annotated ? scalar_type() : ""};
+          Parameter parameter{name, ""};
+          if (annotated) parameter.cpp_alias = native_alias_mode(peek());
+          if (!parameter.cpp_alias.empty()) {
+            if (rest || !pattern.kind.empty()) fail("native aliases require named fixed parameters");
+            ++position;
+            expect("<");
+            const bool readonly = take("const");
+            parameter.type = scalar_type();
+            expect(">");
+            if (readonly) parameter.cpp_alias = "const-" + parameter.cpp_alias;
+          } else if (annotated) parameter.type = scalar_type();
           fn.contextual_arrow_parameters = fn.contextual_arrow_parameters || !annotated;
           if (rest) {
             if (!pattern.kind.empty() || dynamic_array_element(parameter.type).empty())
@@ -1334,8 +1366,11 @@ class Parser {
         } while (take(",") && peek() != ")");
         expect(")");
       }
+      if (infer_result && checking::has_alias_parameters(fn.parameters))
+        fail("native alias parameters require named functions");
       if (infer_result && peek() == "=>") return bindings;
       expect(":"); fn.result_type = take("void") ? "void" : scalar_type();
+      checking::check_alias_signature(fn);
       return bindings;
   }
   void generic_parameters(Function& fn) {

@@ -1,0 +1,364 @@
+{
+  "checksPerImplementationPerMode": 8172,
+  "compileFlags": [
+    "-std=c++20",
+    "-Wall",
+    "-Wextra",
+    "-Werror",
+    "-fno-lto",
+    "-fno-pie",
+    "-gdwarf-4"
+  ],
+  "expectedSHA256": "aa803ca1fc134e63f42567148742434c16fb7049b276a043ed684b14bc894d4b",
+  "inputPairs": 2724,
+  "inputSHA256": "6528e5c28d6c5330a169b7bbbd7c1a4352dedb440e65c797962e8587ff9415ec",
+  "kernels": [
+    "invertByte",
+    "signedMask",
+    "mergeFlags"
+  ],
+  "koichiro": {
+    "cpp": {
+      "axes": [
+        "ownership",
+        "bounds",
+        "initialisation",
+        "references"
+      ],
+      "functions": 3,
+      "modeled": 3,
+      "verified": 3
+    },
+    "pome": {
+      "axes": [
+        "ownership",
+        "bounds",
+        "initialisation",
+        "references"
+      ],
+      "functions": 19,
+      "modeled": 3,
+      "verified": 3
+    },
+    "runner": {
+      "axes": [
+        "ownership",
+        "bounds",
+        "initialisation",
+        "references"
+      ],
+      "functions": 1,
+      "modeled": 0,
+      "verified": 0
+    }
+  },
+  "machineCode": {
+    "O2": {
+      "invertByte": {
+        "bodyBytes": {
+          "cpp": 9,
+          "pome": 9
+        },
+        "bodyEqual": true,
+        "bodySHA256": {
+          "cpp": "eaf2999ef72b6613e55e602e05b231062b37d7fac705b41756f15ec3b078b536",
+          "pome": "eaf2999ef72b6613e55e602e05b231062b37d7fac705b41756f15ec3b078b536"
+        },
+        "entryEqual": true,
+        "entryJumpBytes": {},
+        "entryMatchesReference": true,
+        "objectBodyEqual": true
+      },
+      "mergeFlags": {
+        "bodyBytes": {
+          "cpp": 14,
+          "pome": 14
+        },
+        "bodyEqual": true,
+        "bodySHA256": {
+          "cpp": "16d923403c3e1a7abd7a81703f5220643c5a3c58af8f53e0e7e8f6dc9a8fd341",
+          "pome": "16d923403c3e1a7abd7a81703f5220643c5a3c58af8f53e0e7e8f6dc9a8fd341"
+        },
+        "entryEqual": true,
+        "entryJumpBytes": {},
+        "entryMatchesReference": true,
+        "objectBodyEqual": true
+      },
+      "signedMask": {
+        "bodyBytes": {
+          "cpp": 16,
+          "pome": 16
+        },
+        "bodyEqual": true,
+        "bodySHA256": {
+          "cpp": "3efb9f82e1941a248ce53181e7d3a51cd07cc00af8c2e1f707308573cf561f4a",
+          "pome": "3efb9f82e1941a248ce53181e7d3a51cd07cc00af8c2e1f707308573cf561f4a"
+        },
+        "entryEqual": true,
+        "entryJumpBytes": {},
+        "entryMatchesReference": true,
+        "objectBodyEqual": true
+      }
+    },
+    "retained": {
+      "invertByte": {
+        "bodyBytes": {
+          "cpp": 57,
+          "pome": 57
+        },
+        "bodyEqual": null,
+        "bodySHA256": {
+          "cpp": null,
+          "pome": null
+        },
+        "bodyWithConstantsEqual": null,
+        "entryEqual": null,
+        "entryJumpBytes": {},
+        "entryMatchesReference": null,
+        "objectBodyEqual": true,
+        "unlinked": {
+          "cpp": {
+            "relocations": [
+              [
+                17,
+                "R_X86_64_PLT32",
+                "_Znwm-0x0000000000000004"
+              ],
+              [
+                36,
+                "R_X86_64_PLT32",
+                "_ZdlPv-0x0000000000000004"
+              ],
+              [
+                53,
+                "R_X86_64_PLT32",
+                "__clang_call_terminate-0x0000000000000004"
+              ]
+            ],
+            "textSHA256": "952afac12c9653cc7b4e2a8bbde1179412165d4d0cbbb39f5b1091a719747022"
+          },
+          "pome": {
+            "relocations": [
+              [
+                17,
+                "R_X86_64_PLT32",
+                "_Znwm-0x0000000000000004"
+              ],
+              [
+                36,
+                "R_X86_64_PLT32",
+                "_ZdlPv-0x0000000000000004"
+              ],
+              [
+                53,
+                "R_X86_64_PLT32",
+                "__clang_call_terminate-0x0000000000000004"
+              ]
+            ],
+            "textSHA256": "952afac12c9653cc7b4e2a8bbde1179412165d4d0cbbb39f5b1091a719747022"
+          }
+        },
+        "vectorLoads": {
+          "cpp": null,
+          "pome": null
+        }
+      },
+      "mergeFlags": {
+        "bodyBytes": {
+          "cpp": 64,
+          "pome": 64
+        },
+        "bodyEqual": null,
+        "bodySHA256": {
+          "cpp": null,
+          "pome": null
+        },
+        "bodyWithConstantsEqual": null,
+        "entryEqual": null,
+        "entryJumpBytes": {},
+        "entryMatchesReference": null,
+        "objectBodyEqual": true,
+        "unlinked": {
+          "cpp": {
+            "relocations": [
+              [
+                16,
+                "R_X86_64_PLT32",
+                "_Znwm-0x0000000000000004"
+              ],
+              [
+                41,
+                "R_X86_64_PLT32",
+                "_ZdlPv-0x0000000000000004"
+              ],
+              [
+                60,
+                "R_X86_64_PLT32",
+                "__clang_call_terminate-0x0000000000000004"
+              ]
+            ],
+            "textSHA256": "1ec10363a4cbd06847e89f9e0b207c7c3afe8eb66bc1beb7d7f7fcda7300b349"
+          },
+          "pome": {
+            "relocations": [
+              [
+                16,
+                "R_X86_64_PLT32",
+                "_Znwm-0x0000000000000004"
+              ],
+              [
+                41,
+                "R_X86_64_PLT32",
+                "_ZdlPv-0x0000000000000004"
+              ],
+              [
+                60,
+                "R_X86_64_PLT32",
+                "__clang_call_terminate-0x0000000000000004"
+              ]
+            ],
+            "textSHA256": "1ec10363a4cbd06847e89f9e0b207c7c3afe8eb66bc1beb7d7f7fcda7300b349"
+          }
+        },
+        "vectorLoads": {
+          "cpp": null,
+          "pome": null
+        }
+      },
+      "signedMask": {
+        "bodyBytes": {
+          "cpp": 65,
+          "pome": 65
+        },
+        "bodyEqual": null,
+        "bodySHA256": {
+          "cpp": null,
+          "pome": null
+        },
+        "bodyWithConstantsEqual": null,
+        "entryEqual": null,
+        "entryJumpBytes": {},
+        "entryMatchesReference": null,
+        "objectBodyEqual": true,
+        "unlinked": {
+          "cpp": {
+            "relocations": [
+              [
+                17,
+                "R_X86_64_PLT32",
+                "_Znwm-0x0000000000000004"
+              ],
+              [
+                43,
+                "R_X86_64_PLT32",
+                "_ZdlPv-0x0000000000000004"
+              ],
+              [
+                61,
+                "R_X86_64_PLT32",
+                "__clang_call_terminate-0x0000000000000004"
+              ]
+            ],
+            "textSHA256": "b86b9f6d69f6a44f516b71c2696ddaead94ad4f0e3dcc7aaa9b1f85765c5d527"
+          },
+          "pome": {
+            "relocations": [
+              [
+                17,
+                "R_X86_64_PLT32",
+                "_Znwm-0x0000000000000004"
+              ],
+              [
+                43,
+                "R_X86_64_PLT32",
+                "_ZdlPv-0x0000000000000004"
+              ],
+              [
+                61,
+                "R_X86_64_PLT32",
+                "__clang_call_terminate-0x0000000000000004"
+              ]
+            ],
+            "textSHA256": "b86b9f6d69f6a44f516b71c2696ddaead94ad4f0e3dcc7aaa9b1f85765c5d527"
+          }
+        },
+        "vectorLoads": {
+          "cpp": null,
+          "pome": null
+        }
+      }
+    }
+  },
+  "memcheck": "passed",
+  "modes": {
+    "O0": [
+      "-O0"
+    ],
+    "O2": [
+      "-O2",
+      "-DNDEBUG"
+    ],
+    "asan-ubsan": [
+      "-O2",
+      "-fno-builtin",
+      "-fsanitize=address,undefined",
+      "-fno-sanitize-recover=all"
+    ],
+    "lsan": [
+      "-O2",
+      "-fno-builtin",
+      "-fsanitize=leak"
+    ],
+    "retained": [
+      "-O2",
+      "-DNDEBUG",
+      "-fno-builtin"
+    ]
+  },
+  "rejections": [
+    "release-borrow",
+    "release-continue",
+    "release-backedge",
+    "nested-break",
+    "partial-return",
+    "return-local",
+    "return-borrow",
+    "iteration-leak",
+    "break-leak",
+    "continue-leak",
+    "partial",
+    "different",
+    "leak",
+    "double",
+    "read-after-delete",
+    "write-after-delete",
+    "borrow-after-delete",
+    "new-owner",
+    "use-after-join",
+    "local-leak"
+  ],
+  "sourceSHA256": {
+    "cost_build.py": "cd8216a91ea7adf040af8976e384b921e42b1ace298ecf68e9b6e8618144c5ef",
+    "generated.cpp": "1957b712255d872111e097d963f08f0e8b88efdeee3c1619bc75515f5b491b6d",
+    "kernels.h": "64240605606fa995e40f099aabd6f49fb63aa393736107cf87a66d5f01a586b9",
+    "kernels.pome": "595e3dec5141375ccc66adc0545450fb1cce89a5f0f0bb3ed1615b1ba088f89a",
+    "native_parity.py": "61114d618d1655bd9ccf26937aa49eb35b248bb19699b9817abb83f32bbf8f19",
+    "native_parity_code.py": "d3e4524f5608d45e5b6b8175a561a8501561c6019815358ce97f5cad88e2ea30",
+    "reference.cpp": "ef3728e1fa534f9d9e42acf8e52b6c35586c88126774d784e188bedc26d091cc",
+    "runner.cpp": "aab2eb52d19b71a90a49abe2d70b895824b9b048a2390e15c27cb45e7f42ce78",
+    "scalar_lifetime_cases.py": "051fa85092b9d9c50d183b6e72e2c5fb79e38953704a41969e7cf7095afc1fe9",
+    "verify-bootstrap.py": "89087071d8606749a22e44bd6f0d145cb633fb08dcd7d308c8e338699c964cf5",
+    "verify-scalar-lifetimes.py": "4e16c31ac83e77ff2d96a189e30fa1e19219d861221a9a30df471c1409a30dea"
+  },
+  "toolSHA256": {
+    "cxx": "31925065812631303cf9af9a30b2f56427d2102667a87a9fb4ba03a306104589",
+    "driver": "92f1fffda4557d85218134a7665dfe4e84a884c1762e141bab424a97ff599a97",
+    "frontend": "4141792374021252b7a8e44b59dc1bb23119437410e3c4cd1a3b4054399068d2",
+    "koichiro": "0fff062f05d274a597e9982cc8b53522d897677daa25863652996ffda110f2c4"
+  },
+  "versions": {
+    "cxx": "Ubuntu clang version 14.0.0-1ubuntu1.1",
+    "koichiro": "koichiro 0.4.4 (Ubuntu clang version 14.0.0-1ubuntu1.1)",
+    "valgrind": "valgrind-3.18.1"
+  }
+}

@@ -51,7 +51,8 @@ func TestDirectCPPBuildConsumesKIR(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !bytes.Contains(cppSource, []byte("extern \"C\" std::int32_t "+artifacts.NativeEntry)) || !bytes.Contains(cppSource, []byte("kir_add<std::int32_t>")) {
+	if !bytes.Contains(cppSource, []byte("extern \"C\" std::int32_t "+artifacts.NativeEntry)) ||
+		!bytes.Contains(cppSource, []byte(") + kir_work_t<std::int32_t>(")) {
 		t.Fatalf("KIR C++ lowering is incomplete:\n%s", cppSource)
 	}
 

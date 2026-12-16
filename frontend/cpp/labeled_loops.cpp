@@ -59,7 +59,7 @@ class LoopLowering {
         }
         lowered.push_back(std::move(s)); continue;
       }
-      const bool boundary = s.kind == "while" || s.kind == "switch";
+      const bool boundary = s.is_loop() || s.kind == "switch";
       auto inner = stack;
       if (boundary) {
         if (!s.label.empty()) {
@@ -67,7 +67,7 @@ class LoopLowering {
           for (const auto& frame : stack)
             if (frame.label == s.label) throw std::runtime_error("duplicate active loop label: " + s.label);
         }
-        inner.push_back(Frame{s.label, next_id++, s.kind == "while", s.for_decision_body});
+        inner.push_back(Frame{s.label, next_id++, s.is_loop(), s.for_decision_body});
         s.label.clear();
       }
       auto escapes = block(s.body, inner);
@@ -111,9 +111,9 @@ public:
 }
 
 void label_loop(Statement& s, const std::string& label) {
-  // for/do/for-of already lower to a block ending in their controlling while.
+  // for/do/for-of already lower to a block ending in their controlling loop.
   if (s.kind == "block" && !s.body.empty()) { label_loop(s.body.back(), label); return; }
-  if (s.kind != "while") throw std::runtime_error("label requires a loop");
+  if (!s.is_loop()) throw std::runtime_error("label requires a loop");
   s.label = label;
 }
 

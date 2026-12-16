@@ -1,0 +1,84 @@
+export c function replaceField(x: uint64_t, y: uint64_t): uint64_t {
+  const word: CppPtr<uint64_t> = new uint64_t(x);
+  let pair = {first: y, second: x};
+  pair.first = word[0] ^ y;
+  delete word;
+  return pair.first + pair.second;
+}
+
+export c function nestedHeader(x: uint64_t, y: uint64_t): uint64_t {
+  const word: CppPtr<uint32_t> = new uint32_t(x as uint32_t);
+  let packet = {header: {tag: word[0]}, size: y};
+  packet.header.tag += y as uint32_t;
+  delete word;
+  return (packet.header.tag as uint64_t) ^ packet.size;
+}
+
+export c function replaceHeader(x: uint64_t, y: uint64_t): uint64_t {
+  const word: CppPtr<uint64_t> = new uint64_t(y);
+  let packet = {header: {tag: x}, size: x};
+  packet.header = {tag: word[0]};
+  delete word;
+  return packet.size - packet.header.tag;
+}
+
+export c function fieldArray(x: uint64_t, y: uint64_t): uint64_t {
+  const word: CppPtr<uint64_t> = new uint64_t(x);
+  let packet = {data: [word[0], y]};
+  packet.data[1] ^= packet.data[0];
+  delete word;
+  return packet.data[1];
+}
+
+export c function rowField(x: uint64_t, y: uint64_t): uint64_t {
+  const word: CppPtr<uint64_t> = new uint64_t(x);
+  let rows = [{value: word[0]}, {value: y}];
+  const index = y & 1;
+  rows[index].value += word[0];
+  delete word;
+  return rows[0].value ^ rows[1].value;
+}
+
+export c function replaceRow(x: uint64_t, y: uint64_t): uint64_t {
+  const word: CppPtr<uint64_t> = new uint64_t(y);
+  let rows = [{value: x}, {value: y}];
+  rows[0] = {value: word[0] + x};
+  delete word;
+  return rows[0].value;
+}
+
+export c function copyRow(x: uint64_t, y: uint64_t): uint64_t {
+  const word: CppPtr<uint64_t> = new uint64_t(x);
+  let grid = [[word[0], y], [y, x]];
+  const original = grid[0];
+  grid[0][1] += word[0];
+  delete word;
+  return grid[0][1] ^ original[1];
+}
+
+export c function copyPayload(x: uint64_t, y: uint64_t): uint64_t {
+  const word: CppPtr<uint64_t> = new uint64_t(x);
+  let packet = {data: [y, word[0]]};
+  const copy = packet.data;
+  packet.data[0] = word[0];
+  delete word;
+  return copy[0] + packet.data[0];
+}
+
+export c function patchCell(x: uint64_t, y: uint64_t): uint64_t {
+  const word: CppPtr<uint64_t> = new uint64_t(x);
+  let page = {rows: [{data: [x, y]}, {data: [y, x]}]};
+  const row = x & 1;
+  const column = y & 1;
+  page.rows[row].data[column] = word[0] - y;
+  delete word;
+  return page.rows[0].data[1] ^ page.rows[1].data[0];
+}
+
+export c function checkedField(x: uint64_t, y: uint64_t): uint64_t {
+  const word: CppPtr<uint64_t> = new uint64_t(x);
+  const result = {sum: checkedAdd(word[0], y)};
+  delete word;
+  if (result.sum.overflow) { return y; }
+  return result.sum.value;
+}

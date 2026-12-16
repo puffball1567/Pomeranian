@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"go-to-nim/internal/freestandingaudit"
+	"go-to-nim/internal/projectcache"
 	"io"
 	"os"
 	"path/filepath"
@@ -29,6 +30,15 @@ func Build(ctx context.Context, o Options, log io.Writer) error {
 		return err
 	}
 	defer os.RemoveAll(stage)
+	if o.Object && len(o.CPPSources) != 0 {
+		return fmt.Errorf("bridge sources require a linked executable")
+	}
+	if o.Cache && !o.Object {
+		o.store, err = projectcache.Open(o.Source.PackageProject)
+		if err != nil {
+			fmt.Fprintln(log, "Cache unavailable:", err)
+		}
+	}
 	checked, err := checkSource(ctx, o, stage, log)
 	if err != nil {
 		return err
@@ -41,12 +51,23 @@ func Build(ctx context.Context, o Options, log io.Writer) error {
 		for _, dir := range o.LibraryDirs {
 			args = append(args, "-L"+dir)
 		}
+		if o.RPath {
+			for _, dir := range o.RuntimeLibraryDirs {
+				args = append(args, "-Xlinker", "-rpath", "-Xlinker", dir)
+			}
+		}
 		for _, name := range o.Libraries {
 			args = append(args, "-l"+name)
 		}
 	}
 	if checked.mmio != nil {
 		err = compileMMIO(ctx, o.CXX, stage, checked, binary, log)
+	} else if o.store != "" || len(o.CPPSources) > 0 {
+		bridges, e := o.checkBridges(ctx, stage, checked.flags, log)
+		if e != nil {
+			return e
+		}
+		err = linkObjects(ctx, o, append([]checkedUnit{checked}, bridges...), stage, binary, args, log)
 	} else {
 		err = compile(ctx, o.CXX, stage, checked, binary, args, log)
 	}

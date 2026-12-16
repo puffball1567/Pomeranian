@@ -23,14 +23,91 @@ before code generation.
 
 ## C++ local aliases
 
-A scalar `declare` can carry `cppAlias` with value `lvalue`, `rvalue` or
-`pointer`. Its initializer must name live storage of the exact scalar type.
-`readOnly` describes the referenced object or pointee. Pointer declarations
-have a fixed address. The frontend checks the literal zero index before
-lowering each access to the scalar lvalue, which the C++ emitter renders
-as a dereference. No address-valued expression crosses this boundary.
-These declarations require the C++ backend and file-wide Koichiro reference
-checks. See [local scalar aliases](cpp-local-aliases.md).
+A scalar, native struct or fixed array `declare` can carry `cppAlias` with value
+`lvalue`, `rvalue` or `pointer`. Its initializer must select live storage
+of the exact type. `readOnly` describes the referenced object or pointee.
+Pointer declarations have a fixed address. The frontend checks the literal
+zero index before lowering each access to the underlying lvalue, which the
+C++ emitter renders as a dereference.
+
+A private scalar, native struct or fixed array parameter may carry `cppAlias` of
+`lvalue`, `const-lvalue`, `rvalue`, `const-rvalue`, `pointer` or `const-pointer`.
+Its type names the underlying object. The ownership field remains `value`
+because no owner changes hands.
+
+A storage binding in a declaration or call supplies a variable of known
+mutability, optionally followed by `native-struct-read`, `array-index` and
+`native-struct-array-read` steps. Each array step requires an integer index
+and a nonempty dimension. The validator checks literal indices. Runtime
+indices are evaluated and checked once, from the root outwards. A dynamic
+call operand binds the selected lvalue before evaluating the next operand.
+This preserves its address if a later argument changes the index.
+
+For a direct call, the `rvalue` and `const-rvalue` modes encode the
+category conversion of a storage argument. The frontend requires an
+explicit `move` in source and the emitter applies the cast at the call.
+The named parameter is an lvalue inside the function.
+
+These two modes and `const-lvalue` also accept exact temporary values
+from `constant`, `binary`, `unary`, `convert`, `call`, `array-new` and `native-struct-new`.
+Ordered calls materialize these values before evaluating later operands.
+A local `lvalue` declaration with `readOnly` or an `rvalue` declaration
+may also bind an exact temporary of one of these kinds. For a local
+binding, the lifetime lasts through the enclosing block. A scalar
+materializes at the declared width. Plain structs and fixed array
+values bind directly.
+
+A chain of `native-struct-read`, `native-struct-array-read` and
+`native-struct-array-ref` projections can start at a temporary native
+struct for local references and direct reference arguments. The last
+operation selects inline array storage. For a direct call it accepts
+`const-c-array-ref`, `c-array-rvalue` and `const-c-array-rvalue`. A scalar
+or struct subobject accepts `const-lvalue`, `rvalue` and `const-rvalue`.
+
+The emitter initializes the complete struct before checking any subscripts.
+A local binding retains the struct through the enclosing block. For a call,
+each operand has separate storage inside the call expression. Even a
+constant field path retains its receiver. A reference selects the subobject
+before the next operand runs, preserving the address and array shape.
+The receiver and each index are evaluated once. A projection through
+`std::array::operator[]` cannot extend a temporary. Pointers require
+existing storage throughout.
+
+The emitter takes the address of the selected object for pointer parameters and
+dereferences the parameter inside the callee. Read-only parameters cannot
+be written or passed to mutable aliases. Value parameters retain their
+snapshots across a nested call that updates storage. Returning a borrowed
+plain struct or fixed array by value constructs an independent result.
+
+Fixed arrays require a scalar or native struct leaf. A chain of
+`array-index` steps may select a whole row of nested `std::array` storage.
+A native struct stores inline C arrays. A fully indexed element uses
+`native-struct-array-read`. A whole field or a row uses
+`native-struct-array-ref` with the member name, a storage receiver and
+zero or more integer indices. The result type is the exact nonempty
+array shape remaining after these indices.
+
+C array declarations carry `c-array-ref`, `c-array-rvalue` or
+`c-array-pointer` and use `readOnly` for const storage. Parameters also
+admit the three corresponding `const-` modes. An rvalue array reference
+preserves the array extent. Binding an existing row requires `move`.
+An inline row of a temporary native struct binds directly.
+An array literal cannot supply this storage. The validator tracks representation through
+each binding and subscript. Only matching alias operands can take an
+inline array as storage. No implicit copy, decay or reinterpretation as
+`std::array` is allowed. A checked `array-len` on an indexed row evaluates
+the indices without materializing a row value.
+
+For hosted C++ output, a fixed array alias parameter can trigger an
+`@invalidates()` contract on the definition. The emitter restricts this
+to operations on plain fixed storage and direct calls to functions
+meeting the same criteria. Indirect calls, recursive cycles, managed
+storage and unrecognized operations exclude the function. The array
+access helpers declare the same property. Koichiro checks the bodies
+against the generated contracts.
+
+Both forms require the C++ backend and file-wide Koichiro reference checks.
+See [references and pointers](cpp-local-aliases.md).
 
 ## Frontend connection and delivery boundary
 
@@ -131,14 +208,20 @@ close to equivalent handwritten C++ using the same algorithm and comparable
 memory layout/allocation policy. This is a target to verify, not a claim that
 the current implementation has already achieved measured parity.
 
+[Zero-cost abstraction](api-performance.md) is a design goal for high-level
+APIs implemented over low-level operations. The review compares the generated
+implementation with handwritten C++ of the same semantics and checks for
+avoidable work in the optimized artifact. Record measured costs and remeasure
+after changes before declaring an optimization effective.
+
 Ownership inference and safety analysis should be resolved at compile time
 where provable. Ordinary values must not acquire mandatory heap boxing,
-reference counting, or dynamic ownership-graph analysis merely because memory
-management is automatic. Each new representation must justify allocation,
+reference counting, or dynamic ownership-graph analysis when a high-level API manages
+its resources internally. Each new representation must justify allocation,
 copying, indirection, dispatch, reference-counting, and cleanup costs required
 by its semantics. Proven borrowing and transfers should preserve native
-reference/move/value representations. Safety and Go-observable results must
-not be sacrificed to meet the performance target.
+reference/move/value representations. Preserve safety and the observable
+results of each supported native operation.
 
 When a simpler native representation is valid but the implementation does not
 yet use it, record the limitation and measure its impact rather than presenting

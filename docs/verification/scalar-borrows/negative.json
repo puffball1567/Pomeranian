@@ -1,0 +1,47 @@
+{
+  "afterDelete": {
+    "cppOutput": false,
+    "diagnostic": "frontend failed: exit status 1: CppPtr used after delete: p",
+    "source": "export c function check(x: uint64_t, y: uint64_t): uint64_t {\n  let item = {count: box(x), size: y};\n  let samples: Array<uint64_t> = [x, y];\n  let owners: Array<Box<uint64_t>> = [box(x), box(y)];\n  const p: CppPtr<uint64_t> = new uint64_t(y);\n  delete p; boxWrite(item.count, p[0]);\n  return x;\n}\n"
+  },
+  "append": {
+    "cppOutput": false,
+    "diagnostic": "invalid frontend KIR: KIR function check statement 4: new permits only scalars, records and fixed arrays of scalar values without local aliases until delete",
+    "source": "export c function check(x: uint64_t, y: uint64_t): uint64_t {\n  let item = {count: box(x), size: y};\n  let samples: Array<uint64_t> = [x, y];\n  let owners: Array<Box<uint64_t>> = [box(x), box(y)];\n  const p: CppPtr<uint64_t> = new uint64_t(y);\n  samples = samples.append(p[0]);\n  delete p;\n  return x;\n}\n"
+  },
+  "copyArray": {
+    "cppOutput": false,
+    "diagnostic": "invalid frontend KIR: KIR function check statement 4: new permits only scalars, records and fixed arrays of scalar values without local aliases until delete",
+    "source": "export c function check(x: uint64_t, y: uint64_t): uint64_t {\n  let item = {count: box(x), size: y};\n  let samples: Array<uint64_t> = [x, y];\n  let owners: Array<Box<uint64_t>> = [box(x), box(y)];\n  const p: CppPtr<uint64_t> = new uint64_t(y);\n  let copy = samples;\n  delete p;\n  return x;\n}\n"
+  },
+  "moveBox": {
+    "cppOutput": false,
+    "diagnostic": "invalid frontend KIR: KIR function check statement 4: new permits only scalars, records and fixed arrays of scalar values without local aliases until delete",
+    "source": "export c function check(x: uint64_t, y: uint64_t): uint64_t {\n  let item = {count: box(x), size: y};\n  let samples: Array<uint64_t> = [x, y];\n  let owners: Array<Box<uint64_t>> = [box(x), box(y)];\n  const p: CppPtr<uint64_t> = new uint64_t(y);\n  let other = item;\n  delete p;\n  return x;\n}\n"
+  },
+  "newBox": {
+    "cppOutput": false,
+    "diagnostic": "invalid frontend KIR: KIR function check statement 4: new permits only scalars, records and fixed arrays of scalar values without local aliases until delete",
+    "source": "export c function check(x: uint64_t, y: uint64_t): uint64_t {\n  let item = {count: box(x), size: y};\n  let samples: Array<uint64_t> = [x, y];\n  let owners: Array<Box<uint64_t>> = [box(x), box(y)];\n  const p: CppPtr<uint64_t> = new uint64_t(y);\n  let other = box(p[0]);\n  delete p;\n  return x;\n}\n"
+  },
+  "noDelete": {
+    "cppOutput": false,
+    "diagnostic": "invalid frontend KIR: KIR function check statement 5: release all live scalars before return",
+    "source": "export c function check(x: uint64_t, y: uint64_t): uint64_t {\n  let item = {count: box(x), size: y};\n  let samples: Array<uint64_t> = [x, y];\n  let owners: Array<Box<uint64_t>> = [box(x), box(y)];\n  const p: CppPtr<uint64_t> = new uint64_t(y);\n  boxWrite(item.count, p[0]);\n  return x;\n}\n"
+  },
+  "replaceOwner": {
+    "cppOutput": false,
+    "diagnostic": "invalid frontend KIR: KIR function check statement 4: writes before delete require a plain scalar or aggregate destination",
+    "source": "export c function check(x: uint64_t, y: uint64_t): uint64_t {\n  let item = {count: box(x), size: y};\n  let samples: Array<uint64_t> = [x, y];\n  let owners: Array<Box<uint64_t>> = [box(x), box(y)];\n  const p: CppPtr<uint64_t> = new uint64_t(y);\n  item.count = box(p[0]);\n  delete p;\n  return x;\n}\n"
+  },
+  "reserve": {
+    "cppOutput": false,
+    "diagnostic": "invalid frontend KIR: KIR function check statement 4: new requires nonthrowing scalar operations until delete",
+    "source": "export c function check(x: uint64_t, y: uint64_t): uint64_t {\n  let item = {count: box(x), size: y};\n  let samples: Array<uint64_t> = [x, y];\n  let owners: Array<Box<uint64_t>> = [box(x), box(y)];\n  const p: CppPtr<uint64_t> = new uint64_t(y);\n  owners.reserve(p[0]);\n  delete p;\n  return x;\n}\n"
+  },
+  "temporary": {
+    "cppOutput": false,
+    "diagnostic": "invalid frontend KIR: KIR function check statement 4: new requires nonthrowing scalar operations until delete",
+    "source": "export c function check(x: uint64_t, y: uint64_t): uint64_t {\n  let item = {count: box(x), size: y};\n  let samples: Array<uint64_t> = [x, y];\n  let owners: Array<Box<uint64_t>> = [box(x), box(y)];\n  const p: CppPtr<uint64_t> = new uint64_t(y);\n  const n = len(samples.append(p[0]));\n  delete p;\n  return x;\n}\n"
+  }
+}

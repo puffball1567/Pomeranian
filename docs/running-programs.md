@@ -9,13 +9,15 @@ build/pomeranian/pomec run examples/quickstart/main.pome
 ```
 
 The example prints `42`. `run` uses the Koichiro and Clang selections from
-[setup](getting-started.md). Every invocation builds and checks afresh. The command keeps no binary
-cache and accepts no `-o` output path; use `build` to retain an executable.
+[setup](getting-started.md). Each invocation links a fresh executable.
+Projects can opt into [checked object reuse](project-workflows.md#incremental-builds-and-cleanup).
+Use `build` to retain an executable. The `run` command rejects `-o`.
 
-An explicit [project file](project-files.md) can supply the entry and shared
-build settings. A configured persistent output is ignored by `run`:
+With no filename, `run` reads the local [project file](project-files.md).
+A configured persistent output is ignored by `run`.
 
 ```sh
+pomec run --example choices
 pomec run -project pomec.json -- program-arguments
 ```
 
@@ -35,7 +37,9 @@ An entry filename is required, either from the CLI or the project. Source input
 through stdin is not accepted by
 `run`. This leaves stdin available for the running program.
 
-The child inherits the caller's working directory and environment. Its stdin,
+The child inherits the caller's working directory and environment, with
+target `env` overrides and project `runtimeLibraryDirs` applied only to the
+child. Its stdin,
 stdout and stderr use the corresponding caller streams. Build/check diagnostics
 also use stderr, while stdout contains only the program's output. The temporary
 build location does not change the program's working directory.

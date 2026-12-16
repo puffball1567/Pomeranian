@@ -1,0 +1,252 @@
+{
+  "checksPerProfile": 2021348,
+  "foldedConstants": 168,
+  "inventorySHA256": "9328c6149546b7658a20011e1df479bc0b1e1e9e639a2f0e469392741f49ec9c",
+  "llvmRevision": "llvmorg-14.0.0",
+  "rejections": {
+    "<< >>": [
+      "uint32_t(1) << -1",
+      "uint32_t(1) >> -1"
+    ],
+    "bitCeil": [
+      "bitCeil(int32_t(-1))",
+      "bitCeil(true)"
+    ],
+    "bitFloor": [
+      "bitFloor(int32_t(-1))",
+      "bitFloor(true)"
+    ],
+    "bitWidth": [
+      "bitWidth(int32_t(-1))",
+      "bitWidth(true)"
+    ],
+    "countLeadingOnes": [
+      "countLeadingOnes(int32_t(-1))",
+      "countLeadingOnes(true)"
+    ],
+    "countLeadingZeros": [
+      "countLeadingZeros(int32_t(-1))",
+      "countLeadingZeros(true)"
+    ],
+    "countTrailingOnes": [
+      "countTrailingOnes(int32_t(-1))",
+      "countTrailingOnes(true)"
+    ],
+    "countTrailingZeros": [
+      "countTrailingZeros(int32_t(-1))",
+      "countTrailingZeros(true)"
+    ],
+    "hasSingleBit": [
+      "hasSingleBit(int32_t(-1))",
+      "hasSingleBit(true)"
+    ],
+    "popcount": [
+      "popcount(int32_t(-1))",
+      "popcount(true)"
+    ],
+    "rotateLeft": [
+      "rotateLeft(int32_t(-1), 1)",
+      "rotateLeft(true, 1)"
+    ],
+    "rotateRight": [
+      "rotateRight(int32_t(-1), 1)",
+      "rotateRight(true, 1)"
+    ]
+  },
+  "sourceFiles": {
+    "examples/llvm-bit-parity/bits.pome": "0bb5e450ef773f3d57594d3491081c767f6084412fb3bd7636b40a332dbd2f5a",
+    "examples/llvm-bit-parity/reference.cpp": "b259a3ba265c3d2401918ca5b1c7de7d172d549f02b6a585156732a5544114a6",
+    "examples/llvm-bit-parity/tests.json": "9328c6149546b7658a20011e1df479bc0b1e1e9e639a2f0e469392741f49ec9c",
+    "scripts/llvm_bit_cases.py": "ce17774c449781236e216f825d218861166c5d7bec6dd1a43a23925f09b9b579",
+    "scripts/verify_llvm_bits.py": "cc305746039cf628605be29442a1436d36a6a3bb9681cedfc8fd9c6a4b392faa"
+  },
+  "toolSHA256": {
+    "cxx": "31925065812631303cf9af9a30b2f56427d2102667a87a9fb4ba03a306104589",
+    "driver": "b71b3381ff28b417aad450fc3761bf12b9cd394546bee8dab1de3e652259becf",
+    "frontend": "29f4f873b7ec6242156ee77aff1b93909607b8c90152b4f0093d04b785163ca4",
+    "koichiro": "1b3479ab3b8b4d202c4e419715898e6575cc9854b129e8a2ecb9515330a91008"
+  },
+  "upstreamHashesChecked": true,
+  "versions": {
+    "cxx": "Ubuntu clang version 14.0.0-1ubuntu1.1",
+    "koichiro": "koichiro 0.4.3 (Ubuntu clang version 14.0.0-1ubuntu1.1)"
+  },
+  "widths": {
+    "16": {
+      "cases": {
+        "ceilings": 32769,
+        "rotations": 524288,
+        "shifts": 196608,
+        "values": 65536
+      },
+      "checksPerProfile": 1998849,
+      "koichiro": {
+        "generated.cpp": {
+          "axes": [
+            "ownership",
+            "bounds",
+            "initialisation"
+          ],
+          "functions": 32,
+          "modeled": 0,
+          "verified": 0
+        },
+        "reference.cpp": {
+          "axes": [
+            "ownership",
+            "bounds",
+            "initialisation"
+          ],
+          "functions": 3,
+          "modeled": 0,
+          "verified": 0
+        }
+      },
+      "profiles": [
+        "O0",
+        "O2",
+        "asan",
+        "lsan",
+        "valgrind"
+      ],
+      "sha256": {
+        "bits.h": "de6217096337c2da8535c15de12bb1b3f40feb83c48ea1bbb0237850549665db",
+        "bits.pome": "10785dd21c40e6fe76435ce146d312bce86deab5e953b1c5711d901be5733191",
+        "generated.cpp": "152d2949f1ce7dc94334af88ce483aeeeb54a786620a5e600263e96679064864",
+        "reference.cpp": "b259a3ba265c3d2401918ca5b1c7de7d172d549f02b6a585156732a5544114a6"
+      }
+    },
+    "32": {
+      "cases": {
+        "ceilings": 97,
+        "rotations": 1280,
+        "shifts": 480,
+        "values": 160
+      },
+      "checksPerProfile": 4897,
+      "koichiro": {
+        "generated.cpp": {
+          "axes": [
+            "ownership",
+            "bounds",
+            "initialisation"
+          ],
+          "functions": 32,
+          "modeled": 0,
+          "verified": 0
+        },
+        "reference.cpp": {
+          "axes": [
+            "ownership",
+            "bounds",
+            "initialisation"
+          ],
+          "functions": 3,
+          "modeled": 0,
+          "verified": 0
+        }
+      },
+      "profiles": [
+        "O0",
+        "O2",
+        "asan",
+        "lsan",
+        "valgrind"
+      ],
+      "sha256": {
+        "bits.h": "64dad2d958b1610f9aa757df0b1eaaf6856d60c0af4201ef0dd05c4981901165",
+        "bits.pome": "d4418cea66a6080f5aabd5da8ef154205e46d8b4ea6b3f9789e28d14167075db",
+        "generated.cpp": "f995ddb1c2eb9e40c015ec4f9abf6edb174d99368755edb043585dd5f186ad37",
+        "reference.cpp": "b259a3ba265c3d2401918ca5b1c7de7d172d549f02b6a585156732a5544114a6"
+      }
+    },
+    "64": {
+      "cases": {
+        "ceilings": 193,
+        "rotations": 2560,
+        "shifts": 960,
+        "values": 320
+      },
+      "checksPerProfile": 9793,
+      "koichiro": {
+        "generated.cpp": {
+          "axes": [
+            "ownership",
+            "bounds",
+            "initialisation"
+          ],
+          "functions": 32,
+          "modeled": 0,
+          "verified": 0
+        },
+        "reference.cpp": {
+          "axes": [
+            "ownership",
+            "bounds",
+            "initialisation"
+          ],
+          "functions": 3,
+          "modeled": 0,
+          "verified": 0
+        }
+      },
+      "profiles": [
+        "O0",
+        "O2",
+        "asan",
+        "lsan",
+        "valgrind"
+      ],
+      "sha256": {
+        "bits.h": "8d1c465339d3b745c9dc9a0f72a1d80c08145058123382f350cb359f8ad63189",
+        "bits.pome": "338bb7b905be8bf02dbc41d2cd5f5b2c508687484430d553873ab1e6ef09ff76",
+        "generated.cpp": "d915c8c5dd0599572b4a0dbd98168f21e1dff8aa70d162ea9c80126c9323e93d",
+        "reference.cpp": "b259a3ba265c3d2401918ca5b1c7de7d172d549f02b6a585156732a5544114a6"
+      }
+    },
+    "8": {
+      "cases": {
+        "ceilings": 129,
+        "rotations": 2048,
+        "shifts": 768,
+        "values": 256
+      },
+      "checksPerProfile": 7809,
+      "koichiro": {
+        "generated.cpp": {
+          "axes": [
+            "ownership",
+            "bounds",
+            "initialisation"
+          ],
+          "functions": 32,
+          "modeled": 0,
+          "verified": 0
+        },
+        "reference.cpp": {
+          "axes": [
+            "ownership",
+            "bounds",
+            "initialisation"
+          ],
+          "functions": 3,
+          "modeled": 0,
+          "verified": 0
+        }
+      },
+      "profiles": [
+        "O0",
+        "O2",
+        "asan",
+        "lsan",
+        "valgrind"
+      ],
+      "sha256": {
+        "bits.h": "bb08f320b02976c12615d627a33482cbba4026c5673ab543c24978c2cc5d72ac",
+        "bits.pome": "0bb5e450ef773f3d57594d3491081c767f6084412fb3bd7636b40a332dbd2f5a",
+        "generated.cpp": "80e54cfdb704acbcdf9618ec6c03e3eb4fda75997eabc083b5e649ddd0e2ea9a",
+        "reference.cpp": "b259a3ba265c3d2401918ca5b1c7de7d172d549f02b6a585156732a5544114a6"
+      }
+    }
+  }
+}
