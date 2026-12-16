@@ -1,0 +1,114 @@
+{
+  "checksPerProfile": 3256352,
+  "evaluationOrder": [
+    "-1",
+    "2",
+    "3",
+    "42"
+  ],
+  "foldedConstants": 182,
+  "inputsPerProfile": 407044,
+  "inventorySHA256": "adc3a2dbb74b847ac05f80cd232a1b48a1ee6eab8a57ef45827a0a1c12c5ab28",
+  "koichiro": {
+    "generated.cpp": {
+      "axes": [
+        "ownership",
+        "bounds",
+        "initialisation"
+      ],
+      "functions": 81,
+      "modeled": 0,
+      "verified": 0
+    },
+    "reference.cpp": {
+      "axes": [
+        "ownership",
+        "bounds",
+        "initialisation"
+      ],
+      "functions": 3,
+      "modeled": 0,
+      "verified": 0
+    }
+  },
+  "llvmRevision": "llvmorg-14.0.0",
+  "orderedTypePairs": 64,
+  "profiles": [
+    "O0",
+    "O2",
+    "asan",
+    "lsan",
+    "valgrind"
+  ],
+  "rejections": [
+    "cmpEqual(true, 0)",
+    "cmpEqual(0, true)",
+    "cmpEqual(1.5, 0)",
+    "cmpEqual(0, 1.5)",
+    "cmpEqual(1)",
+    "cmpEqual<int32_t>(0, 1)",
+    "cmpNotEqual(true, 0)",
+    "cmpNotEqual(0, true)",
+    "cmpNotEqual(1.5, 0)",
+    "cmpNotEqual(0, 1.5)",
+    "cmpNotEqual(1)",
+    "cmpNotEqual<int32_t>(0, 1)",
+    "cmpLess(true, 0)",
+    "cmpLess(0, true)",
+    "cmpLess(1.5, 0)",
+    "cmpLess(0, 1.5)",
+    "cmpLess(1)",
+    "cmpLess<int32_t>(0, 1)",
+    "cmpLessEqual(true, 0)",
+    "cmpLessEqual(0, true)",
+    "cmpLessEqual(1.5, 0)",
+    "cmpLessEqual(0, 1.5)",
+    "cmpLessEqual(1)",
+    "cmpLessEqual<int32_t>(0, 1)",
+    "cmpGreater(true, 0)",
+    "cmpGreater(0, true)",
+    "cmpGreater(1.5, 0)",
+    "cmpGreater(0, 1.5)",
+    "cmpGreater(1)",
+    "cmpGreater<int32_t>(0, 1)",
+    "cmpGreaterEqual(true, 0)",
+    "cmpGreaterEqual(0, true)",
+    "cmpGreaterEqual(1.5, 0)",
+    "cmpGreaterEqual(0, 1.5)",
+    "cmpGreaterEqual(1)",
+    "cmpGreaterEqual<int32_t>(0, 1)",
+    "fitsInteger<bool>(1)",
+    "fitsInteger<double>(1)",
+    "fitsInteger<uint8_t>(true)",
+    "fitsInteger<int8_t>(1.5)",
+    "fitsInteger(1)",
+    "fitsInteger<int8_t>(1, 2)"
+  ],
+  "sha256": {
+    "cases.inc": "eedd16c120b8b81f5671111e5ac9de32cc261211f4e575e5efbed8a57501cee0",
+    "generated.cpp": "d244d84cd28779f4d9b1145cd2cd4623d4e0ebea293319b64430218a9c51297f",
+    "pairs.h": "bf89d4876bedcc29d455f8d08e0be1a49f60b056f6af6f6bb4694ad46e93e8f5",
+    "pairs.pome": "ad392f2637c8530ea40173e5889738fd6b3ce11a081a72e0acda97986689342d",
+    "reference.cpp": "6b00d51d9777a4441258d5afba42635cf28d70888824c9f5b0472443154a6ebb"
+  },
+  "sourceFiles": {
+    "examples/llvm-integer-parity/order.pome": "e960a7be8943016620e1b0521eecc40a9111368299ac3af7554840b867d811ef",
+    "examples/llvm-integer-parity/pairs.pome": "69ddd50879e1ca31efc81f5bbc16f118accc2d6dfe046cf42e71da72c53e8200",
+    "examples/llvm-integer-parity/reference.cpp": "6b00d51d9777a4441258d5afba42635cf28d70888824c9f5b0472443154a6ebb",
+    "examples/llvm-integer-parity/tests.json": "adc3a2dbb74b847ac05f80cd232a1b48a1ee6eab8a57ef45827a0a1c12c5ab28",
+    "scripts/llvm_bit_cases.py": "ce17774c449781236e216f825d218861166c5d7bec6dd1a43a23925f09b9b579",
+    "scripts/llvm_integer_cases.py": "f53e023ab8c650d9696cba6f72dcde3b9ec32a14942882e21143e52d25e90b6b",
+    "scripts/verify_llvm_integers.py": "1a8f22efe4a89f980b6be98b7f7183913f9092dd2cd5da6802283701facb5e90"
+  },
+  "toolSHA256": {
+    "cxx": "31925065812631303cf9af9a30b2f56427d2102667a87a9fb4ba03a306104589",
+    "driver": "29aed7eacae925c8a2747bcf29dcec2659722eab1af6a7b55647ffee37bddfe2",
+    "frontend": "5c54f6bdb185d7129e0844fb63be7f20ccf3d43b95a2d4306510051ad6d2b850",
+    "koichiro": "0fff062f05d274a597e9982cc8b53522d897677daa25863652996ffda110f2c4"
+  },
+  "upstreamHashesChecked": false,
+  "versions": {
+    "cxx": "Ubuntu clang version 14.0.0-1ubuntu1.1",
+    "koichiro": "koichiro 0.4.4 (Ubuntu clang version 14.0.0-1ubuntu1.1)"
+  }
+}

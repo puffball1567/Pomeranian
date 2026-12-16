@@ -106,26 +106,27 @@ func TestCPPFrontendFreestandingLoopBudgetRejectsOldPlacement(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	// Negative control: without the source-body marker the legacy placement
-	// charges the lowered for's final condition-only pass as a seventh entry.
-	removed := 0
-	var clear func([]kir.Statement)
-	clear = func(body []kir.Statement) {
+	// Negative control: move the exit test into the body. Instrumentation
+	// will then count the final condition-only pass as a seventh entry.
+	changed := 0
+	var moveCondition func([]kir.Statement)
+	moveCondition = func(body []kir.Statement) {
 		for i := range body {
-			if body[i].LoopBodyStart != 0 {
-				body[i].LoopBodyStart = 0
-				removed++
+			s := &body[i]
+			if s.Op == "for" {
+				stop := kir.Expression{Op: "unary", Type: kir.TypeBool, Operator: "!", Arguments: []kir.Expression{*s.Condition}}
+				s.Condition = &kir.Expression{Op: "constant", Type: kir.TypeBool, Value: "true"}
+				s.Body = append([]kir.Statement{{Op: "if", Condition: &stop, Then: []kir.Statement{{Op: "break"}}}}, s.Body...)
+				changed++
 			}
-			clear(body[i].Body)
-			clear(body[i].Then)
-			clear(body[i].Else)
+			moveCondition(s.Body)
 		}
 	}
 	for i := range module.Functions {
-		clear(module.Functions[i].Body)
+		moveCondition(module.Functions[i].Body)
 	}
-	if removed != 1 {
-		t.Fatalf("expected one lowered-for marker, got %d", removed)
+	if changed != 1 {
+		t.Fatalf("expected one native for, got %d", changed)
 	}
 	options.FreestandingMaxLoopIterations = 6
 	data, err = sourcecompiler.Emit(options, module)

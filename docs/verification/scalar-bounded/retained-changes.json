@@ -1,0 +1,97 @@
+{
+  "packByte": {
+    "afterBytes": 56,
+    "afterObject": {
+      "relocations": [
+        [
+          16,
+          "R_X86_64_PLT32",
+          "_Znwm-0x0000000000000004"
+        ],
+        [
+          33,
+          "R_X86_64_PLT32",
+          "_ZdlPv-0x0000000000000004"
+        ],
+        [
+          52,
+          "R_X86_64_PLT32",
+          "__clang_call_terminate-0x0000000000000004"
+        ]
+      ],
+      "textSHA256": "2a15cb54505571d7adc6b5a45f81bb9f9f6d64bd41b23f6225f6f31a2d9a2b35"
+    },
+    "before": "(*l0) = static_cast<std::uint8_t>((static_cast<std::uint8_t>(kir_work_t<std::uint8_t>((*l0)) << (3LL))) | (static_cast<std::uint8_t>((static_cast<std::uint8_t>(p1)) & (7LL))));",
+    "beforeBytes": 59,
+    "beforeObject": {
+      "relocations": [
+        [
+          16,
+          "R_X86_64_PLT32",
+          "_Znwm-0x0000000000000004"
+        ],
+        [
+          36,
+          "R_X86_64_PLT32",
+          "_ZdlPv-0x0000000000000004"
+        ],
+        [
+          55,
+          "R_X86_64_PLT32",
+          "__clang_call_terminate-0x0000000000000004"
+        ]
+      ],
+      "textSHA256": "d1ab6b644f846c0aeea165093bbfd573d99fe425b6bdc5d97b7348378ff59aff"
+    },
+    "beforeSourceSHA256": "933ce042979d39209bfc176a983a097324ee8bd416e68d5681ca29c6e33f43a8",
+    "isolatedChange": "(*l0) = static_cast<std::uint8_t>((static_cast<std::uint8_t>(kir_work_t<std::uint8_t>((*l0)) << (3LL))) | (((static_cast<std::uint8_t>(p1)) & (7LL))));",
+    "referenceBytes": 56
+  },
+  "signedMask": {
+    "afterBytes": 65,
+    "afterObject": {
+      "relocations": [
+        [
+          17,
+          "R_X86_64_PLT32",
+          "_Znwm-0x0000000000000004"
+        ],
+        [
+          43,
+          "R_X86_64_PLT32",
+          "_ZdlPv-0x0000000000000004"
+        ],
+        [
+          61,
+          "R_X86_64_PLT32",
+          "__clang_call_terminate-0x0000000000000004"
+        ]
+      ],
+      "textSHA256": "b86b9f6d69f6a44f516b71c2696ddaead94ad4f0e3dcc7aaa9b1f85765c5d527"
+    },
+    "before": "(*l0) = static_cast<std::int16_t>(((*l0)) | (((l1) & (255LL))));",
+    "beforeBytes": 66,
+    "beforeObject": {
+      "relocations": [
+        [
+          17,
+          "R_X86_64_PLT32",
+          "_Znwm-0x0000000000000004"
+        ],
+        [
+          44,
+          "R_X86_64_PLT32",
+          "_ZdlPv-0x0000000000000004"
+        ],
+        [
+          62,
+          "R_X86_64_PLT32",
+          "__clang_call_terminate-0x0000000000000004"
+        ]
+      ],
+      "textSHA256": "70b3a87dfcd5d5a2e02b04bfa469e4ac19a01eb8cd72fe6b794af9816d192dae"
+    },
+    "beforeSourceSHA256": "632dc6cf8f33221c02d21428eb840a47966483a2a203924407a89a1af39997df",
+    "referenceBytes": 65
+  }
+}

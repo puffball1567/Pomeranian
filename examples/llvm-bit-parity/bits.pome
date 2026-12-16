@@ -1,0 +1,16 @@
+// The verification runner instantiates Word at each fixed unsigned width.
+type Word = uint8_t
+
+export c function leadingOnes(x: Word): int64_t { return countLeadingOnes(x) }
+export c function trailingOnes(x: Word): int64_t { return countTrailingOnes(x) }
+export c function leadingZeros(x: Word): int64_t { return countLeadingZeros(x) }
+export c function trailingZeros(x: Word): int64_t { return countTrailingZeros(x) }
+export c function population(x: Word): int64_t { return popcount(x) }
+export c function widthOf(x: Word): int64_t { return bitWidth(x) }
+export c function floorOf(x: Word): Word { return bitFloor(x) }
+export c function ceilingOf(x: Word): Word { return bitCeil(x) }
+export c function singleBit(x: Word): bool { return hasSingleBit(x) }
+export c function turnLeft(x: Word, n: int32_t): Word { return rotateLeft(x, n) }
+export c function turnRight(x: Word, n: int32_t): Word { return rotateRight(x, n) }
+export c function shiftLeft(x: Word, n: int32_t): Word { return x << n }
+export c function shiftRight(x: Word, n: int32_t): Word { return x >> n }

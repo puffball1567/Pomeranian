@@ -10,7 +10,8 @@ Pomeranian source
   -> C++ source frontend
   -> serialized KIR
   -> KIR type/ownership/target validation
-  -> C++ emission
+  -> C++ emission with checked ownership contracts
+  -> Koichiro verification
   -> native C++ toolchain
 ```
 
@@ -20,6 +21,17 @@ frontend AST from backend representations and supports independent migration of
 these components. KIR validation and emission currently share the `kir` package;
 they are separate responsibilities within that package rather than a package-
 enforced dependency boundary.
+
+## Memory management boundaries
+
+The programmer or library author chooses a lifetime strategy. KIR records
+borrow and consume modes. The C++ emitter preserves those choices and attaches
+Koichiro contracts to the supported operations. The driver stops native builds
+on Red or checker failure. A high-level API can hide allocation and release
+from callers while keeping its implementation subject to the same checks.
+The [memory policy](memory-management.md) lists the current limits. The
+[Box verification example](verification/memory-policy.md) follows both
+explicit release and an encapsulated implementation through the pipeline.
 
 ## Applied patterns
 

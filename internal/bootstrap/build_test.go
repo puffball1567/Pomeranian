@@ -9,6 +9,7 @@ import (
 	"go-to-nim/internal/projectconfig"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 )
@@ -92,7 +93,31 @@ func helper() int {
 	if len(args) > 0 && args[0] == "build" {
 		record("go")
 	} else {
-		record("cxx")
+		if strings.HasPrefix(mode, "parallel-") {
+			if i := slices.Index(args, "-c"); i >= 0 {
+				record("object")
+				if mode == "parallel-fail" && filepath.Base(args[i+1]) == "main.cpp" {
+					os.Stderr.WriteString("object compilation failed")
+					return 2
+				}
+			} else {
+				record("link")
+				var objects []string
+				for _, arg := range args {
+					if strings.HasSuffix(arg, ".o") {
+						if _, err := os.Stat(arg); err != nil {
+							return 2
+						}
+						objects = append(objects, filepath.Base(arg))
+					}
+				}
+				if strings.Join(objects, " ") != "unit-0.o unit-1.o unit-2.o" {
+					return 2
+				}
+			}
+		} else {
+			record("cxx")
+		}
 		if mode == "compile-fails" {
 			return 2
 		}
@@ -284,6 +309,52 @@ func TestBuildFailureAndSourceChangesLeaveNoBundle(t *testing.T) {
 			stage, _ := filepath.Glob(filepath.Join(filepath.Dir(o.Output), ".pomeranian-build-*"))
 			if len(stage) != 0 {
 				t.Fatal("staging leaked")
+			}
+		})
+	}
+}
+
+func TestParallelFrontendBuild(t *testing.T) {
+	for _, mode := range []string{"parallel-success", "parallel-fail", "finding"} {
+		t.Run(mode, func(t *testing.T) {
+			o, log := fixture(t)
+			o.Jobs = 2
+			t.Setenv("POMERANIAN_BOOTSTRAP_CASE", mode)
+			scratch := t.TempDir()
+			t.Setenv("TMPDIR", scratch)
+			for _, file := range []string{"extra.cpp", "other file.cpp"} {
+				if err := os.WriteFile(filepath.Join(o.Root, "frontend", "cpp", file), []byte(file), 0600); err != nil {
+					t.Fatal(err)
+				}
+			}
+			var out bytes.Buffer
+			err := Build(context.Background(), o, &out)
+			calls, readErr := os.ReadFile(log)
+			if readErr != nil {
+				t.Fatal(readErr)
+			}
+			if files, e := os.ReadDir(scratch); e != nil || len(files) != 0 {
+				t.Fatal("scratch files left behind", files, e)
+			}
+			if mode == "parallel-success" {
+				if err != nil || string(calls) != "control\ncheck\nobject\nobject\nobject\nlink\ngo\ngo\n" {
+					t.Fatal(err, string(calls), out.String())
+				}
+				return
+			}
+			if err == nil {
+				t.Fatal("expected build failure")
+			}
+			if _, e := os.Stat(o.Output); !os.IsNotExist(e) {
+				t.Fatal("incomplete bundle published")
+			}
+			if mode == "finding" && string(calls) != "control\ncheck\n" {
+				t.Fatal("compiler ran after failed check", string(calls))
+			}
+			if mode == "parallel-fail" && (!strings.Contains(err.Error(), "main.cpp") ||
+				!strings.Contains(out.String(), "object compilation failed") ||
+				bytes.Contains(calls, []byte("link")) || bytes.Contains(calls, []byte("go"))) {
+				t.Fatal(err, string(calls), out.String())
 			}
 		})
 	}

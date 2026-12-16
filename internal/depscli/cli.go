@@ -16,6 +16,11 @@ func Run(parent context.Context, args []string, output, diagnostics io.Writer) e
 	}
 	ctx, cancel := context.WithTimeout(parent, o.BuildTimeout)
 	defer cancel()
+	cleanup, err := o.PrepareInputs(ctx, diagnostics)
+	if err != nil {
+		return err
+	}
+	defer cleanup()
 	report, err := sourcecompiler.Dependencies(ctx, o.Native.Source)
 	if err != nil {
 		return err

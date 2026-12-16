@@ -1,0 +1,24 @@
+type Line = struct { samples: int64_t[2]; };
+type Matrix = struct { samples: int64_t[2][3]; };
+type Packet = struct { header: Line; data: Matrix; };
+
+function Make(x: int64_t): Packet {
+    return {header: {samples: [x, x + 3]}, data: {samples: [[1, x, 7], [x + 1, 5, x + 2]]}};
+}
+
+function Evaluate(x: int64_t, bits: uint64_t): int64_t {
+    const i = bits % 2;
+    const j = bits % 3;
+    let packet = Make(x);
+    const copy = packet;
+    let edit: CppRef<int64_t> = packet.header.samples[i];
+    const row: CArrayRef<int64_t[3]> = copy.data.samples[i];
+    edit += row[j];
+    packet.data.samples[i][j] += edit;
+    const snapshot: CppRef<int64_t> = Make(x).header.samples[i];
+    return packet.data.samples[i][j] + row[j] * 3 + snapshot * 5 + edit + copy.data.samples[0][j];
+}
+
+function result(): int64_t {
+    return Evaluate(5, 0);
+}

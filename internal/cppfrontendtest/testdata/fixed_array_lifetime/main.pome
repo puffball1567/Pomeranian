@@ -1,0 +1,24 @@
+function Replace(dst: CppPtr<int64_t[2][2]>, src: int64_t[2][2]): void {
+    dst[0] = src;
+    dst[0][1][1] += 2;
+}
+
+function Width(empty: CppRef<const int32_t[0]>): int64_t {
+    return len(empty);
+}
+
+function Evaluate(x: int64_t, bits: uint64_t): int64_t {
+    let values: int64_t[2][2] = [[1, 2], [3, x]];
+    const before = values;
+    const ptr: CppPtr<int64_t[2][2]> = addressOf(values);
+    let bottom: CppRef<int64_t[2]> = ptr[0][1];
+    const empty: int32_t[0] = [];
+    const n = Width(empty);
+    Replace(ptr, [[3, 4], [x + 5, (bits & 63) as int64_t]]);
+    bottom[0]++;
+    return bottom[1] + before[1][1] * 3 + values[1][0] * 5 + n;
+}
+
+function result(): int64_t {
+    return Evaluate(-1, 18);
+}

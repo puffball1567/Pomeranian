@@ -21,11 +21,15 @@ type Options struct {
 	Koichiro string
 	CXX      string
 	Go       string
+	Jobs     int
 }
 
 // Build keeps all generated files in staging until verification and every build
 // succeeds. It never downloads tools or overwrites an existing output bundle.
 func Build(ctx context.Context, o Options, log io.Writer) error {
+	if o.Jobs < 0 {
+		return fmt.Errorf("negative frontend job count")
+	}
 	root, err := filepath.Abs(o.Root)
 	if err != nil {
 		return err
@@ -127,7 +131,14 @@ func Build(ctx context.Context, o Options, log io.Writer) error {
 	}
 	fmt.Fprintln(log, "Building checked C++ frontend...")
 	flags := []string{"-std=c++20", "-Wall", "-Wextra", "-Werror", "-O1", "-gdwarf-4"}
-	args := append(append([]string{}, flags...), sources...)
+	inputs := sources
+	if o.Jobs > 1 {
+		inputs, err = compileObjects(ctx, o, root, scratch, sources, flags, log)
+		if err != nil {
+			return err
+		}
+	}
+	args := append(append([]string{}, flags...), inputs...)
 	args = append(args, "-o", filepath.Join(stage, "pomeranian-frontend"))
 	if err = run(o.CXX, args...); err != nil {
 		return err

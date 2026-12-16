@@ -1,0 +1,131 @@
+{
+  "flags": [
+    "-std=c++20",
+    "-Wall",
+    "-Wextra",
+    "-Werror",
+    "-fno-lto",
+    "-fno-pie",
+    "-gdwarf-4",
+    "-O2",
+    "-DNDEBUG"
+  ],
+  "machineCode": {
+    "clang++": {
+      "isEmpty": {
+        "bodyBytes": {
+          "cpp": 11,
+          "pome": 11
+        },
+        "bodyEqual": true,
+        "bodySHA256": {
+          "cpp": "45913a67b55ff4a2e1efdbac20b34e0f6181cc721d534ca7ba4cb56f2780e899",
+          "pome": "45913a67b55ff4a2e1efdbac20b34e0f6181cc721d534ca7ba4cb56f2780e899"
+        },
+        "entryEqual": true,
+        "entryJumpBytes": {},
+        "entryMatchesReference": true
+      },
+      "swapStorage": {
+        "bodyBytes": {
+          "cpp": 29,
+          "pome": 29
+        },
+        "bodyEqual": true,
+        "bodySHA256": {
+          "cpp": "29bc30ae95dcb9357475cc075b9e226672fcb65352b32ff0ab53d5eab73f6c6c",
+          "pome": "29bc30ae95dcb9357475cc075b9e226672fcb65352b32ff0ab53d5eab73f6c6c"
+        },
+        "entryEqual": true,
+        "entryJumpBytes": {},
+        "entryMatchesReference": true
+      }
+    },
+    "g++": {
+      "isEmpty": {
+        "bodyBytes": {
+          "cpp": 15,
+          "pome": 15
+        },
+        "bodyEqual": true,
+        "bodySHA256": {
+          "cpp": "f59e4f8c539f2afef26f7ea1576633c54658fda241b7e8d06efa70e5ec11e4ff",
+          "pome": "f59e4f8c539f2afef26f7ea1576633c54658fda241b7e8d06efa70e5ec11e4ff"
+        },
+        "entryEqual": true,
+        "entryJumpBytes": {},
+        "entryMatchesReference": true
+      },
+      "swapStorage": {
+        "bodyBytes": {
+          "cpp": 49,
+          "pome": 49
+        },
+        "bodyEqual": true,
+        "bodySHA256": {
+          "cpp": "f0b60312dad2768f4b28038bdec5ea00a6638f2cc70b4de2a666f1d2e400f5b4",
+          "pome": "f0b60312dad2768f4b28038bdec5ea00a6638f2cc70b4de2a666f1d2e400f5b4"
+        },
+        "entryEqual": true,
+        "entryJumpBytes": {},
+        "entryMatchesReference": true
+      }
+    }
+  },
+  "rejections": [
+    "readonly-left",
+    "readonly-right",
+    "different-type",
+    "scalar",
+    "void",
+    "empty-arity",
+    "range-arity",
+    "transfer-source",
+    "transfer-target",
+    "exchange-source"
+  ],
+  "sameCppAsBuiltin": [
+    "transfer",
+    "transferAll",
+    "transferRange",
+    "exchange"
+  ],
+  "scope": {
+    "cpp": {
+      "axes": [
+        "ownership",
+        "bounds",
+        "initialisation",
+        "references"
+      ],
+      "functions": 2,
+      "modeled": 0,
+      "verified": 0
+    },
+    "pome": {
+      "axes": [
+        "ownership",
+        "bounds",
+        "initialisation",
+        "references"
+      ],
+      "functions": 2,
+      "modeled": 0,
+      "verified": 0
+    }
+  },
+  "sourceSHA256": {
+    "storage-probe.cpp": "27e5e00a4f812b3f6d60cd66530364b4d47408c60f90a2255f3c174df6690d04",
+    "storage-reference.cpp": "34eb143d191d6aeed4e45c1967d0c46986cd5588d5384e61766dc61da15c6044",
+    "storage.cpp": "71bf9a6634b221ddcb39f2135c975f263f959c273b38b9c8d971659ea5800ef1",
+    "storage.pome": "9840ed15f02c8d3bcfd6e1bf7adf5138b3a260ed0613828ed23eec415c6a9be4",
+    "verify-vector-storage.py": "0025ac1cc9faf3f74a0c60653061bb357d3d0a8b5655ba9c0732b7f6a234fe80"
+  },
+  "toolSHA256": {
+    "clang++": "31925065812631303cf9af9a30b2f56427d2102667a87a9fb4ba03a306104589",
+    "driver": "4b38a63e770839261d9fe514e2bd5cd98df5f20ae95b8c78616cf59352f73e4f",
+    "frontend": "2894dd706e162f77393045169466b15faf5835522d0de8870530638358ebb3ce",
+    "g++": "c673ac20dcb4bf52bb1a20d0226cec91b8450f652a5496ec169514509552b43b",
+    "koichiro": "0fff062f05d274a597e9982cc8b53522d897677daa25863652996ffda110f2c4"
+  }
+}

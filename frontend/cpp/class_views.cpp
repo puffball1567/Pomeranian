@@ -40,9 +40,8 @@ struct ClassViews {
     }
   }
 
-  void block(std::vector<Statement>& body, ViewScope scope, unsigned* decision_end = nullptr) const {
+  void block(std::vector<Statement>& body, ViewScope scope) const {
     bool has_views = false;
-    const auto boundary = decision_end ? *decision_end : 0;
     for (std::size_t i = 0; i < body.size(); ++i) {
       auto& s = body.at(i);
       if (s.cpp_alias == "base") {
@@ -51,7 +50,6 @@ struct ClassViews {
           throw std::runtime_error("CppRef requires a locally constructed direct derived class");
         scope.views.emplace(s.name, s.value);
         has_views = true;
-        if (i < boundary) --*decision_end;
         continue;
       }
       expression(s.value, scope);
@@ -61,7 +59,7 @@ struct ClassViews {
       if ((s.kind == "let" || s.kind == "const") && s.value.kind == "call" &&
           factories.count(s.value.text) && factories.at(s.value.text) == s.type)
         scope.constructed.insert(s.name);
-      if (!s.body.empty()) block(s.body, scope, &s.loop_body_start);
+      if (!s.body.empty()) block(s.body, scope);
       if (!s.alternative.empty()) block(s.alternative, scope);
       for (auto& branch : s.cases) {
         expression(branch.value, scope);

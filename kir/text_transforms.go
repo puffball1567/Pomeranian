@@ -48,11 +48,12 @@ func validateTextTransform(e Expression) error {
 }
 
 func emitCPPTextTransform(e Expression, args []string) string {
+	if e.Op == "string-lower-ascii" || e.Op == "string-upper-ascii" {
+		return fmt.Sprintf("kir_text_ascii_case(%s, %t)", args[0], e.Op == "string-upper-ascii")
+	}
 	var out strings.Builder
 	out.WriteString(cppTextOperandPrefix(e, args))
 	switch e.Op {
-	case "string-lower-ascii", "string-upper-ascii":
-		fmt.Fprintf(&out, "return kir_text_ascii_case(kir_text_0, %t);", e.Op == "string-upper-ascii")
 	case "string-strip-prefix":
 		out.WriteString("return kir_text_0.starts_with(kir_text_1) ? kir_text_0.substr(kir_text_1.size()) : kir_text_0;")
 	case "string-strip-suffix":
@@ -74,8 +75,7 @@ func emitCPPTextTransform(e Expression, args []string) string {
 }
 
 const cppTextTransformsPrelude = `
-[[maybe_unused]] static inline std::string kir_text_ascii_case(const std::string& text, bool upper) noexcept {
-  std::string result = text;
+[[maybe_unused]] static inline void kir_text_ascii_inplace(std::string& result, bool upper) noexcept {
   for (char& c : result) {
     const auto byte = static_cast<unsigned char>(c);
     if (upper) {
@@ -84,6 +84,9 @@ const cppTextTransformsPrelude = `
       if (byte >= 65 && byte <= 90) c = static_cast<char>(byte + 32);
     }
   }
+}
+[[maybe_unused]] static inline std::string kir_text_ascii_case(std::string result, bool upper) noexcept {
+  kir_text_ascii_inplace(result, upper);
   return result;
 }
 `

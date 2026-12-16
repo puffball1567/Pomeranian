@@ -31,6 +31,7 @@ func collectFreestandingBindingNames(statements []kir.Statement, used map[string
 		collectFreestandingBindingNames(statement.Then, used)
 		collectFreestandingBindingNames(statement.Else, used)
 		collectFreestandingBindingNames(statement.Body, used)
+		collectFreestandingBindingNames(statement.Post, used)
 		for _, entry := range statement.Cases {
 			collectFreestandingBindingNames(entry.Body, used)
 		}
@@ -49,7 +50,7 @@ func instrumentFreestandingLoopStatements(statements []kir.Statement, limit uint
 				statement.Cases[index].Body = instrumentFreestandingLoopStatements(statement.Cases[index].Body, limit, used, ordinal)
 			}
 		}
-		if statement.Op != "while" {
+		if statement.Op != "while" && statement.Op != "for" {
 			result = append(result, statement)
 			continue
 		}
@@ -71,7 +72,7 @@ func instrumentFreestandingLoopStatements(statements []kir.Statement, limit uint
 		increment := kir.Expression{Op: "binary", Type: kir.TypeU64, Operator: "+", Arguments: []kir.Expression{counter(), one}}
 		guard := kir.Statement{Op: "if", Condition: &condition, Then: []kir.Statement{{Op: "trap"}}}
 		bodyStart := int(statement.LoopBodyStart)
-		// A lowered for enters its synthetic while once more to perform the
+		// A legacy lowered for enters its synthetic while once more to perform the
 		// final update and false exit-condition check. Charge only the source
 		// body: placing this guard before that control prefix would reject a
 		// loop that completed exactly limit iterations, including continue.

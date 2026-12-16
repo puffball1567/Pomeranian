@@ -1,0 +1,37 @@
+{
+  "headerChangeObjectHits": 1,
+  "preservedPreviousExecutable": true,
+  "rejectedChangedBridge": true,
+  "results": {
+    "cold": "42",
+    "headerChange": "43",
+    "testEnvironment": "44",
+    "warm": "42"
+  },
+  "runtimeSearch": [
+    "child environment",
+    "RUNPATH"
+  ],
+  "sha256": {
+    "clang++": "31925065812631303cf9af9a30b2f56427d2102667a87a9fb4ba03a306104589",
+    "driver": "cabb5029625c306f8fabc3d9502b1538df5f50d5b9b4a2164f6ccf6579b28ed3",
+    "frontend": "b2132a2a90aaf37b1e2a28aceca954522cf668a38b0df211c6d7c5514c6b6f34",
+    "koichiro": "0fff062f05d274a597e9982cc8b53522d897677daa25863652996ffda110f2c4",
+    "verification": "b902683472791e79ca12db105e11bb7749a105937a4e59bb38a91e49c8999163"
+  },
+  "sharedLibraryScope": {
+    "axes": [
+      "ownership",
+      "bounds",
+      "initialisation"
+    ],
+    "functions": 1,
+    "modeled": 0,
+    "verified": 0
+  },
+  "valgrind": [
+    "in use at exit: 0 bytes in 0 blocks",
+    "ERROR SUMMARY: 0 errors"
+  ],
+  "warmObjectHits": 2
+}

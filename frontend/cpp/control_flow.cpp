@@ -21,7 +21,7 @@ unsigned statement_exits(const Statement& s) {
   if (s.kind == "continue") return continued;
   if (s.kind == "block") return block_exits(s.body);
   if (s.kind == "if") return block_exits(s.body) | block_exits(s.alternative);
-  if (s.kind == "while") return next | (block_exits(s.body) & (returned | thrown));
+  if (s.is_loop()) return next | (block_exits(s.body) & (returned | thrown));
   if (s.kind != "switch") return next;
   unsigned exits = 0, following = 0;
   bool has_default = false;

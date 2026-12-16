@@ -1,0 +1,61 @@
+{
+  "isolatedFunctions": {
+    "addBox": {
+      "pomec": "accepted",
+      "pomec-before": "KIR rejected borrow"
+    },
+    "copySibling": {
+      "pomec": "accepted",
+      "pomec-before": "KIR rejected borrow"
+    },
+    "countSamples": {
+      "pomec": "accepted",
+      "pomec-before": "KIR rejected borrow"
+    },
+    "readBoxed": {
+      "pomec": "accepted",
+      "pomec-before": "KIR rejected borrow"
+    },
+    "readField": {
+      "pomec": "accepted",
+      "pomec-before": "KIR rejected borrow"
+    },
+    "readSample": {
+      "pomec": "accepted",
+      "pomec-before": "KIR rejected borrow"
+    },
+    "readSigned": {
+      "pomec": "accepted",
+      "pomec-before": "KIR rejected borrow"
+    },
+    "relativeBoxed": {
+      "pomec": "accepted",
+      "pomec-before": "KIR rejected borrow"
+    },
+    "relativeSample": {
+      "pomec": "accepted",
+      "pomec-before": "KIR rejected borrow"
+    },
+    "sampleOr": {
+      "pomec": "accepted",
+      "pomec-before": "KIR rejected borrow"
+    },
+    "updateCounter": {
+      "pomec": "accepted",
+      "pomec-before": "KIR rejected borrow"
+    },
+    "writeBoxed": {
+      "pomec": "accepted",
+      "pomec-before": "KIR rejected borrow"
+    },
+    "writeField": {
+      "pomec": "accepted",
+      "pomec-before": "KIR rejected borrow"
+    }
+  },
+  "tools": {
+    "pomec": "92f1fffda4557d85218134a7665dfe4e84a884c1762e141bab424a97ff599a97",
+    "pomec-before": "5a9247396ec0c4753ebc97ee56e93c779340d46cdea4210d7f45089f55ec2a39",
+    "pomeranian-frontend": "4141792374021252b7a8e44b59dc1bb23119437410e3c4cd1a3b4054399068d2"
+  }
+}

@@ -1,0 +1,56 @@
+type Cell = struct { count: int64_t; };
+
+function Sum(row: CppRef<const int64_t[3]>): int64_t {
+    return row[0] + row[1] + row[2];
+}
+
+function Snapshot(row: CppRef<const int64_t[3]>): int64_t[3] {
+    return row;
+}
+
+function Change(row: CppRef<int64_t[3]>, delta: int64_t): int64_t {
+    row[1] += delta;
+    return Sum(row);
+}
+
+function Write(row: CppPtr<int64_t[3]>, view: CppPtr<const int64_t[3]>): int64_t {
+    row[0][2] += 4;
+    row[0][0] = view[0][2];
+    return Change(row[0], view[0][0]);
+}
+
+function Replace(dst: CppRRef<int64_t[3]>, src: int64_t[3]): int64_t {
+    dst = src;
+    return Sum(dst);
+}
+
+function Touch(cells: CppPtr<Cell[2]>): int64_t {
+    cells[0][1].count += 3;
+    let cell: CppRef<Cell> = cells[0][1];
+    cell.count++;
+    return cells[0][1].count;
+}
+
+function Evaluate(x: int64_t, bits: uint64_t): int64_t {
+    let grid: int64_t[2][3] = [[1, x, 3], [x, 4, (bits & 15) as int64_t]];
+    let matrix: CppRef<int64_t[2][3]> = grid;
+    let row: CppRef<int64_t[3]> = matrix[1];
+    const view: CppRef<int64_t[3]> = grid[1];
+    const before = Snapshot(row);
+    const ptr: CppPtr<int64_t[3]> = addressOf(grid[1]);
+    const written = Write(ptr, addressOf(matrix[1]));
+    const staged = Change(row, Change(matrix[0], 2));
+    const seen = Sum(view);
+    const replaced = Replace(move(grid[1]), matrix[0]);
+    let cells: Cell[2] = [{}, { count: row[1] }];
+    const touched = Touch(addressOf(cells));
+    const literal = Sum([1, 2, 3]);
+    const copy = Sum(Snapshot(row));
+    return Sum(before) + written * 3 + staged * 5 + seen * 7 + replaced + touched + cells[1].count + literal + copy;
+}
+
+function result(): int64_t {
+    let values: int64_t[3] = [1, 37, 2];
+    Change(values, 2);
+    return Sum(values);
+}

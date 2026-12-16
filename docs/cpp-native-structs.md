@@ -46,6 +46,10 @@ function timestamp(): uint64 {
 | `type Tile = struct { cells: uint16[2][3]; };` | `struct Tile { std::uint16_t cells[2][3]; };` |
 | `type Path = struct { points: Point[3]; };` | `struct Path { Point points[3]; };` |
 
+A private function can update its caller's storage with a `CppRef<Packet>`
+or `CppPtr<Packet>` parameter. The read-only forms are `CppRef<const Packet>`
+and `CppPtr<const Packet>`. See [struct aliases and field arguments](cpp-local-aliases.md#native-structs-and-nested-fields).
+
 Native structs can contain other native structs by value. Use the same field
 syntax to initialize or replace an entire member or to access its fields.
 
@@ -301,7 +305,7 @@ type Packet = struct alignas(4) alignas(alignOf<Boundary>()) {
 See the [multiple alignment verification](verification/native-struct-multiple-alignments.md).
 
 Union and nontrivial members, uninitialized storage, bitfields,
-reference parameters, indirect and generic calls, and
+reference returns, indirect and generic calls, and
 external C or C++ ABI signatures remain outside this profile. Each struct
 declaration may define up to 64 members. Its canonical KIR type descriptor
 can occupy up to 64 KiB, including nested type descriptions.

@@ -102,6 +102,7 @@ func renameExecutableSymbols(m Module, symbols map[string]string) Module {
 			}
 			*s = mapStatementExpressions(*s, expression)
 			s.Then, s.Else, s.Body = statements(s.Then), statements(s.Else), statements(s.Body)
+			s.Post = statements(s.Post)
 			for j := range s.Cases {
 				c := &s.Cases[j]
 				c.Body = statements(c.Body)

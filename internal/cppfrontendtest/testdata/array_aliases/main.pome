@@ -1,0 +1,40 @@
+type Cell = struct { count: int64_t; flags: uint64_t[2]; };
+type Frame = struct { cells: Cell[2][2]; };
+
+function Add(dst: CppRef<int64_t>, delta: int64_t): int64_t {
+    dst += delta;
+    return dst;
+}
+
+function Observe(dst: CppPtr<int64_t>, view: CppRef<const int64_t>): int64_t {
+    dst[0] += 2;
+    return view;
+}
+
+function Update(frame: CppPtr<Frame>, view: CppPtr<const uint64_t>): int64_t {
+    let cell: CppRef<Cell> = frame[0].cells[1][0];
+    const bit: CppPtr<uint64_t> = addressOf(cell.flags[1]);
+    bit[0] ^= 5;
+    return Add(frame[0].cells[1][0].count, (view[0] & 15) as int64_t);
+}
+
+function Evaluate(x: int64_t, bits: uint64_t): int64_t {
+    let values: int64_t[2][2] = [[0, 3], [x, 7]];
+    let slot: CppRef<int64_t> = values[1][0];
+    const before = slot;
+    const seen = Observe(addressOf(values[1][0]), values[1][0]);
+    const nested = Add(values[1][0], Add(values[0][1], 1));
+    let cells: Cell[2] = [{ count: 1 }, { count: slot, flags: [0, bits] }];
+    let frames: Frame[2] = [{}, { cells: [[], [cells[1]]] }];
+    const ptr: CppPtr<Frame> = addressOf(frames[1]);
+    const changed = Update(ptr, addressOf(frames[1].cells[1][0].flags[1]));
+    let field: CppRef<int64_t> = frames[1].cells[1][0].count;
+    field++;
+    const other = Add(cells[1].count, 3);
+    return before + seen * 3 + nested * 5 + changed * 7 + ptr[0].cells[1][0].count + other;
+}
+
+function result(): int64_t {
+    let values: int64_t[3] = [0, 40, 1];
+    return Observe(addressOf(values[1]), values[1]);
+}

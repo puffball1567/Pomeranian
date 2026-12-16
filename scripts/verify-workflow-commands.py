@@ -9,6 +9,10 @@ import shutil
 import sys
 import tempfile
 
+from native_parity import INPUTS as NATIVE_PARITY_INPUTS, verify_native_parity
+from verify_llvm_bits import INPUTS as LLVM_BIT_INPUTS, verify as verify_llvm_bits
+from verify_llvm_integers import INPUTS as LLVM_INTEGER_INPUTS, verify as verify_llvm_integers
+from verify_memory_policy import INPUTS as MEMORY_POLICY_INPUTS, verify_memory_policy
 from verify_freestanding_mmio import INPUTS as MMIO_INPUTS, verify_mmio
 from verify_tagged_unions import INPUTS as UNION_INPUTS, verify_tagged_unions
 from verify_native_unions import INPUTS as NATIVE_UNION_INPUTS, verify_native_unions
@@ -186,9 +190,9 @@ def verify(root, driver, checker, cxx):
     concurrent_examples = ("examples/task-data.kirsrc", "examples/channel-data.kirsrc")
     extra = {path: checks.digest(root / path) for path in
              (script, "scripts/verify_freestanding_mmio.py", "scripts/verify_tagged_unions.py", "scripts/verify_native_unions.py",
-              "scripts/verify_cpp_api_parity.py", PARITY_REFERENCE,
+              "scripts/verify_cpp_api_parity.py", PARITY_REFERENCE, *NATIVE_PARITY_INPUTS, *LLVM_BIT_INPUTS, *LLVM_INTEGER_INPUTS,
               "examples/compiler-commands/annotations.kirsrc", "examples/freestanding-atomics.pome",
-              *MMIO_INPUTS, *UNION_INPUTS, *NATIVE_UNION_INPUTS, *concurrent_examples)}
+              *MEMORY_POLICY_INPUTS, *MMIO_INPUTS, *UNION_INPUTS, *NATIVE_UNION_INPUTS, *concurrent_examples)}
     inputs.update(extra)
     tools = {"pomec": driver, "frontend": frontend, "koichiro": checker, "cxx": cxx}
     hashes = {name: checks.digest(path) for name, path in tools.items()}
@@ -265,6 +269,12 @@ def verify(root, driver, checker, cxx):
         result["freestandingMMIO"] = verify_mmio(command, checks, checker, cxx, work, root, env)
         result["freestandingTaggedUnions"] = verify_tagged_unions(command, checks, checker, cxx, work, root, env)
         result["freestandingNativeUnions"] = verify_native_unions(command, checks, checker, cxx, work, root, env)
+        parity_dir = work / "native-parity"
+        parity_dir.mkdir()
+        result["nativeParity"] = verify_native_parity(root, checks, driver, checker, parity_dir)
+        result["llvmBitParity"] = verify_llvm_bits(root, checks, driver, checker, work / "llvm-bits")
+        result["llvmIntegerParity"] = verify_llvm_integers(root, checks, driver, checker, work / "llvm-integers")
+        result["memoryPolicy"] = verify_memory_policy(root, checks, driver, checker, cxx, work / "memory-policy")
         result["cppAPIParity"] = verify_cpp_api_parity(command, checks, checker, cxx, work, root, env)
         result["concurrentExamples"] = {}
         for source in concurrent_examples:

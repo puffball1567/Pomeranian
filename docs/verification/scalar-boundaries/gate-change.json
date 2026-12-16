@@ -1,0 +1,45 @@
+{
+  "isolatedFunctions": {
+    "alignedSize": {
+      "pomec": "accepted",
+      "pomec-before": "KIR rejected local record"
+    },
+    "checkedSigned": {
+      "pomec": "accepted",
+      "pomec-before": "KIR rejected local record"
+    },
+    "clampByte": {
+      "pomec": "accepted",
+      "pomec-before": "LEAK"
+    },
+    "magnitude": {
+      "pomec": "accepted",
+      "pomec-before": "LEAK"
+    },
+    "mixedLess": {
+      "pomec": "accepted",
+      "pomec-before": "LEAK"
+    },
+    "nextPower": {
+      "pomec": "accepted",
+      "pomec-before": "LEAK"
+    },
+    "roundedCapacity": {
+      "pomec": "accepted",
+      "pomec-before": "KIR rejected local record"
+    },
+    "safeQuotient": {
+      "pomec": "accepted",
+      "pomec-before": "KIR rejected local record"
+    },
+    "signedMiddle": {
+      "pomec": "accepted",
+      "pomec-before": "LEAK"
+    }
+  },
+  "tools": {
+    "pomec": "29aed7eacae925c8a2747bcf29dcec2659722eab1af6a7b55647ffee37bddfe2",
+    "pomec-before": "42b4ddc039f1e09bd45f891e8652afedfc0dd8f49f7d1907449768967be8170d",
+    "pomeranian-frontend": "5c54f6bdb185d7129e0844fb63be7f20ccf3d43b95a2d4306510051ad6d2b850"
+  }
+}

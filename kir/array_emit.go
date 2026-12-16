@@ -38,13 +38,22 @@ func emitCPPArray(e Expression, arguments []string) string {
 		}
 		return cppType(e.Type) + "{{" + strings.Join(values, ", ") + "}}"
 	case "array-index":
+		// The literal is in range and has no effects. The cast copies the
+		// element before a temporary receiver reaches its end of lifetime.
+		if e.Arguments[1].Op == "constant" && cppScalarLocalValue(e.Type) {
+			return "static_cast<" + cppType(e.Type) + ">((" + arguments[0] + ")[" + arguments[1] + "])"
+		}
+		// Two named operands need no lifetime extension or sequencing.
+		// Read by value so the element reference cannot escape.
+		if e.Arguments[0].Op == "variable" && e.Arguments[1].Op == "variable" && cppScalarLocalValue(e.Type) {
+			return "static_cast<" + cppType(e.Type) + ">(kir_array_at(" + arguments[0] + ", " + arguments[1] + "))"
+		}
 		// Preserve an lvalue array reference and extend an rvalue's lifetime
-		// only through the checked read. The result is a scalar value, not a
-		// reference escaping a temporary.
+		// only through the checked read. Return a copy of the selected value.
 		return "([&]() noexcept -> " + cppType(e.Type) + " { auto&& kir_array = " + arguments[0] + "; auto kir_index = " + arguments[1] + "; return kir_array_at(kir_array, kir_index); }())"
 	case "array-len":
 		length, _, _ := ArrayInfo(e.Arguments[0].Type)
-		return fmt.Sprintf("([&]() noexcept -> std::int64_t { (void)(%s); return %d; }())", arguments[0], length)
+		return fmt.Sprintf("(static_cast<void>(%s), std::int64_t{%d})", arguments[0], length)
 	}
 	panic("validated array operation expected")
 }
@@ -79,25 +88,4 @@ static inline bool kir_array_in_range(const std::array<T, N>&, I index) noexcept
   if constexpr (std::is_signed_v<I>) { if (index < 0) return false; }
   return static_cast<std::uint64_t>(index) < N;
 }
-`
-
-const cppHostedArrayAccess = `
-template <typename T, std::size_t N, typename I>
-static inline T& kir_array_at(std::array<T, N>& value, I index) noexcept {
-  if constexpr (std::is_signed_v<I>) {
-    if (index < 0) kir_trap();
-  }
-  if (static_cast<std::uint64_t>(index) >= N) kir_trap();
-  return value.at(static_cast<std::size_t>(index));
-}
-
-template <typename T, std::size_t N, typename I>
-static inline const T& kir_array_at(const std::array<T, N>& value, I index) noexcept {
-  if constexpr (std::is_signed_v<I>) {
-    if (index < 0) kir_trap();
-  }
-  if (static_cast<std::uint64_t>(index) >= N) kir_trap();
-  return value.at(static_cast<std::size_t>(index));
-}
-
 `

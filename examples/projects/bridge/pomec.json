@@ -1,0 +1,18 @@
+{
+  "version": 1,
+  "entry": "main.pome",
+  "output": "build/demo",
+  "cache": true,
+  "includeDirs": ["native"],
+  "native": {
+    "cpp": { "sources": ["native/*.cpp"] },
+    "bindings": { "plan": "selections.json" }
+  },
+  "examples": {
+    "choices": { "entry": "examples/choices.pome" },
+    "editor": { "entry": "examples/editor.pome", "output": "build/editor" }
+  },
+  "tests": {
+    "include": ["tests/**/*.test.pome"]
+  }
+}

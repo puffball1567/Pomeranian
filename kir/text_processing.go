@@ -110,10 +110,19 @@ const cppTextProcessingPrelude = `
 }
 template <typename Range> static inline std::string kir_text_join(const Range& parts, const std::string& separator) noexcept {
   std::string text;
+  if (parts.empty()) return text;
+  const auto gaps = parts.size() - 1;
+  if (gaps && separator.size() > text.max_size() / gaps) kir_trap();
+  auto size = gaps * separator.size();
+  for (const auto& part : parts) {
+    if (part.size() > text.max_size() - size) kir_trap();
+    size += part.size();
+  }
+  text.reserve(size);
   bool first = true;
   for (const auto& part : parts) {
-    if (!first) text += separator;
-    text += part;
+    if (!first) text.append(separator);
+    text.append(part);
     first = false;
   }
   return text;
@@ -139,7 +148,8 @@ const cppTextSplitPrelude = `
     if (limit > 0 && parts.size() == static_cast<std::uint64_t>(limit) - 1) {
       parts.push_back(text.substr(cursor)); return parts;
     }
-    const auto next = text.find(separator, cursor);
+    const auto next = separator.size() == 1 ? text.find(separator.front(), cursor)
+                                            : text.find(separator, cursor);
     if (next == std::string::npos) { parts.push_back(text.substr(cursor)); return parts; }
     parts.push_back(text.substr(cursor, next - cursor));
     cursor = next + separator.size();

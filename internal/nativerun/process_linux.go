@@ -7,7 +7,7 @@ import (
 	"syscall"
 )
 
-func configureProcess(cmd *exec.Cmd, input io.Reader, output, diagnostics io.Writer) {
+func ConfigureProcess(cmd *exec.Cmd, input io.Reader, output, diagnostics io.Writer) {
 	// Character-device streams stay in the foreground job's process group.
 	// Noninteractive streams can isolate descendants for deadline cancellation.
 	for _, stream := range []any{input, output, diagnostics} {

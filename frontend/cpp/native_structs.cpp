@@ -190,6 +190,14 @@ bool lower_native_array_path(Expression& result, const Expression& path, const s
 }
 }
 
+bool native_inline_array_type(const std::string& type) {
+  return native_array_member(type);
+}
+
+bool lower_native_array_reference(Expression& value) {
+  return lower_native_array_path(value, value, "native-struct-array-ref", value.type);
+}
+
 void lower_native_struct_array_read(Expression& value) {
   // Intermediate rows stay in the index chain until it reaches an element.
   if (native_aggregate_scalar(value.type) || native_struct_type(value.type))

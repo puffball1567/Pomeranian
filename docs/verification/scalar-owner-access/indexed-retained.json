@@ -1,0 +1,102 @@
+{
+  "callsPerKernel": 2724,
+  "compileFlags": [
+    "-std=c++20",
+    "-Wall",
+    "-Wextra",
+    "-Werror",
+    "-fno-lto",
+    "-fno-pie",
+    "-gdwarf-4",
+    "-O2",
+    "-DNDEBUG",
+    "-fno-builtin"
+  ],
+  "expectedSHA256": "c049e655fbe6ede7dd794f4ee011d4bcba681ec6bd9627aa4b221eebe8325f25",
+  "gnuSizeText": {
+    "before": 7168,
+    "cpp": 8022,
+    "pome": 6672
+  },
+  "inputSHA256": "6528e5c28d6c5330a169b7bbbd7c1a4352dedb440e65c797962e8587ff9415ec",
+  "instructions": {
+    "reorderList": {
+      "before": 1877880,
+      "cpp": 2069190,
+      "pome": 1962007
+    }
+  },
+  "koichiro": {
+    "before": {
+      "axes": [
+        "ownership",
+        "bounds",
+        "initialisation",
+        "references"
+      ],
+      "functions": 48,
+      "modeled": 16,
+      "verified": 12
+    },
+    "cpp": {
+      "axes": [
+        "ownership",
+        "bounds",
+        "initialisation",
+        "references"
+      ],
+      "functions": 18,
+      "modeled": 14,
+      "verified": 10
+    },
+    "pome": {
+      "axes": [
+        "ownership",
+        "bounds",
+        "initialisation",
+        "references"
+      ],
+      "functions": 49,
+      "modeled": 17,
+      "verified": 13
+    },
+    "runner": {
+      "axes": [
+        "ownership",
+        "bounds",
+        "initialisation",
+        "references"
+      ],
+      "functions": 1,
+      "modeled": 0,
+      "verified": 0
+    }
+  },
+  "sourceSHA256": {
+    "before.cpp": "9e9284b371a2522219afd22fe0f4594e0bcd344706c03108a595a9d4eb4e4a4c",
+    "cost_build.py": "cd8216a91ea7adf040af8976e384b921e42b1ace298ecf68e9b6e8618144c5ef",
+    "kernels.h": "5cd98cf1e76ea4ef74e45df257bd2e8f804660f225d5cac326798d8272817846",
+    "kernels.pome": "e701171ed0894893df99f19ed0db40342f7b5e47180229c6b9c718e1022e946a",
+    "measure-scalar-instructions.py": "6cef354b9d31243f4b586f826fe9748ecf88a938f7298d1cc403062899cfe4f3",
+    "native_parity.py": "61114d618d1655bd9ccf26937aa49eb35b248bb19699b9817abb83f32bbf8f19",
+    "pome.cpp": "1cddea25607f2c00229168b3ea7fed8957c7b765f133775095bfce1141b1c44f",
+    "reference.cpp": "1f0450643e85008080f494e4ffd2e8f6ef1fab905ea9ec8929f0fc84b95d4040",
+    "runner.cpp": "0f57e79ad871045578a1e056496384d5e2fdeb7ab3b84f013595727dfa7d279d",
+    "scalar_lifetime_cases.py": "76d0e8c3272311042444ee30592b1cdeeeb64a008b5bde9e7d8284aa9fed89cd",
+    "verify-bootstrap.py": "89087071d8606749a22e44bd6f0d145cb633fb08dcd7d308c8e338699c964cf5"
+  },
+  "suite": "moves",
+  "toolSHA256": {
+    "before": "32d0e65b84cf98afc3bb6d88d78ab19d1a4310706a91766f34fe71141550485b",
+    "cxx": "31925065812631303cf9af9a30b2f56427d2102667a87a9fb4ba03a306104589",
+    "driver": "bfd30aa6f891fce5b20de78bd6c0690de915fba6a908c8b052a1e25b731eaf3c",
+    "frontend": "2894dd706e162f77393045169466b15faf5835522d0de8870530638358ebb3ce",
+    "koichiro": "0fff062f05d274a597e9982cc8b53522d897677daa25863652996ffda110f2c4",
+    "valgrind": "4652774bd116cb49951ef74115ad4237cad5021b2bd4d80002f09d986ec438b9"
+  },
+  "versions": {
+    "cxx": "Ubuntu clang version 14.0.0-1ubuntu1.1",
+    "koichiro": "koichiro 0.4.4 (Ubuntu clang version 14.0.0-1ubuntu1.1)",
+    "valgrind": "valgrind-3.18.1"
+  }
+}

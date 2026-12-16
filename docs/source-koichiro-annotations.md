@@ -16,6 +16,10 @@ verification of its generated C++ translation unit. Use
 `// @borrows(parameter)` to select the existing borrow contract for a task,
 channel, or shared/weak handle parameter. The compiler checks the name and
 type and emits a Koichiro borrow annotation using the generated parameter name.
+For [Box parameters](cpp-owned-values.md#choosing-the-release-point) the
+backend infers this annotation from read-only or mutable KIR borrows.
+Callers do not write `@borrows` for a Box. The `@frees` and `@moves` contracts
+consume the owner and do not receive an inferred borrow.
 
 ```ts
 function increment(value: int64): int64 {
@@ -734,14 +738,14 @@ translation unit, including through source imports.
 
 ```ts
 // @threadsafe
-function double(value: int64): int64 {
+function twice(value: int64): int64 {
   return value * 2;
 }
 
 function result(): int64 {
   // @typecheck
   {
-    return double(21);
+    return twice(21);
   }
 }
 ```

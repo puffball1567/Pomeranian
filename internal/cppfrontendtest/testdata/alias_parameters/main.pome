@@ -1,0 +1,40 @@
+function Add(dst: CppRef<int64_t>, delta: int64_t): int64_t {
+    dst += delta;
+    return dst;
+}
+
+function Observe(p: CppPtr<int64_t>, view: CppRef<const int64_t>): int64_t {
+    p[0] += 2;
+    return view;
+}
+
+function Read(p: CppPtr<const int64_t>): int64_t {
+    return p[0];
+}
+
+function Forward(p: CppPtr<int64_t>): int64_t {
+    const snapshot = Read(p);
+    return Add(p[0], snapshot);
+}
+
+function Toggle(mask: CppPtr<uint64_t>): void {
+    mask[0] ^= 3;
+}
+
+function Evaluate(x: int64_t, bits: uint64_t): int64_t {
+    let slot = x;
+    const p: CppPtr<int64_t> = addressOf(slot);
+    let alias: CppRef<int64_t> = slot;
+    const observed = Observe(p, alias);
+    const doubled = Forward(addressOf(alias));
+    const nested = Add(slot, Add(alias, 1));
+    const snapshot = Read(addressOf(nested));
+    let word = bits;
+    Toggle(addressOf(word));
+    return observed * 5 + doubled * 7 + snapshot * 11 + slot + ((word & 7) as int64_t);
+}
+
+function result(): int64_t {
+    let value = 40;
+    return Observe(addressOf(value), value);
+}

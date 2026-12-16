@@ -1,0 +1,24 @@
+import { println } from "std/console";
+
+function observe(value: uint32_t): uint32_t {
+  println(value);
+  return value;
+}
+
+function snapshot(value: uint32_t, index: uint32_t): uint32_t {
+  const word: CppPtr<uint32_t> = new uint32_t(value);
+  let page = {rows: [{data: [index, value]}, {data: [value, index]}]};
+  const row = index & 1;
+  const before = page.rows[row].data;
+  page.rows[row].data[0] += word[0];
+  delete word;
+  return page.rows[row].data[0] - before[0];
+}
+
+function result(): int64_t {
+  let table = {rows: [{data: [1, 2]}, {data: [3, 4]}]};
+  table.rows[observe(1)].data[observe(0)] = observe(37) as int64_t;
+  const row = table.rows[1].data;
+  table.rows[1].data[0] = 0;
+  return row[0] + (snapshot(5, 3) as int64_t);
+}

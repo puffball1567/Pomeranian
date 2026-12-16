@@ -21,7 +21,7 @@ bool local_transfers(const std::vector<Statement>& body, bool loop = false, bool
     if (statement.kind == "return" || statement.kind == "trap") return false;
     if (statement.kind == "break" && !loop && !selection) return false;
     if (statement.kind == "continue" && !loop) return false;
-    const bool inner_loop = loop || statement.kind == "while";
+    const bool inner_loop = loop || statement.is_loop();
     const bool inner_selection = selection || statement.kind == "switch";
     if (!local_transfers(statement.body, inner_loop, inner_selection) ||
         !local_transfers(statement.alternative, inner_loop, inner_selection)) return false;

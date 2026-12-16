@@ -8,7 +8,7 @@ No additional source syntax or KIR opcode is required.
 | `min`, `max` | `integer`, `signedInteger`, `unsignedInteger`, `number` or `floating` | Eight fixed-width integers and float32/float64 |
 | `abs`, `floor`, `ceil`, `trunc`, `round` | `floating` | float32/float64 |
 | `isFinite`, `isNaN`, `isInfinite`, `signBit` | `floating` | float32/float64 |
-| `popcount`, `countLeadingZeros`, `countTrailingZeros` | `unsignedInteger` | uint8/uint16/uint32/uint64 |
+| `popcount`, `countLeadingZeros`, `countTrailingZeros`, `countLeadingOnes`, `countTrailingOnes` | `unsignedInteger` | uint8/uint16/uint32/uint64 |
 
 ```ts
 function bounds<T extends number>(left: T, right: T): [2]T {

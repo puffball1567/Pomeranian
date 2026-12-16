@@ -6,6 +6,8 @@
 #include <bit>
 #include <stdexcept>
 
+#include "integer_comparison.hpp"
+
 namespace source_frontend {
 namespace {
 using namespace constant_integer;
@@ -36,8 +38,8 @@ Bits saturate(const std::string& operation, const std::string& type, Bits left, 
 }
 
 bool constant_builtin_name(const std::string& name) {
-  return name == "min" || name == "max" || name == "popcount" ||
-      name == "countLeadingZeros" || name == "countTrailingZeros" ||
+  return integer_comparison_name(name) || name == "fitsInteger" ||
+      name == "min" || name == "max" || bit_count_name(name) ||
       bit_shape_name(name) || bit_transform_name(name) || saturating_arithmetic_name(name);
 }
 bool constant_intrinsic_kind(const std::string& kind) {
@@ -65,6 +67,9 @@ std::uint64_t evaluate_constant_intrinsic(const Expression& expression, const st
   if (op == "popcount") return std::popcount(left);
   if (op == "countLeadingZeros") return std::countl_zero(left) - (64 - bits);
   if (op == "countTrailingZeros") return left == 0 ? bits : std::countr_zero(left);
+  // Narrow constants occupy the low bits of a 64-bit storage word.
+  if (op == "countLeadingOnes") return std::countl_one(left << (64 - bits));
+  if (op == "countTrailingOnes") return std::countr_one(left & limit);
   if (op == "bitWidth") return std::bit_width(left);
   if (op == "hasSingleBit") return std::has_single_bit(left);
   if (op == "bitFloor") return std::bit_floor(left);

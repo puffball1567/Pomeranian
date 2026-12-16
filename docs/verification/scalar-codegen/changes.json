@@ -1,0 +1,1534 @@
+{
+  "drivers": {
+    "after": "4b38a63e770839261d9fe514e2bd5cd98df5f20ae95b8c78616cf59352f73e4f",
+    "before": "5cb305589ffe587369521a27bf94a34817d1f0936dec69dfc052b5b824dbf421"
+  },
+  "suites": {
+    "arithmetic": {
+      "O2": {
+        "accumulateWords": {
+          "after": "exact",
+          "afterBytes": 59,
+          "before": "exact",
+          "beforeBytes": 59,
+          "referenceBytes": 59
+        },
+        "narrowProduct": {
+          "after": "exact",
+          "afterBytes": 7,
+          "before": "exact",
+          "beforeBytes": 7,
+          "referenceBytes": 7
+        },
+        "reverseBalance": {
+          "after": "exact",
+          "afterBytes": 8,
+          "before": "exact",
+          "beforeBytes": 8,
+          "referenceBytes": 8
+        },
+        "signedDelta": {
+          "after": "exact",
+          "afterBytes": 10,
+          "before": "exact",
+          "beforeBytes": 10,
+          "referenceBytes": 10
+        }
+      },
+      "retained": {
+        "accumulateWords": {
+          "after": "exact",
+          "afterBytes": 111,
+          "before": "exact",
+          "beforeBytes": 111,
+          "referenceBytes": 111
+        },
+        "narrowProduct": {
+          "after": "exact",
+          "afterBytes": 54,
+          "before": "exact",
+          "beforeBytes": 54,
+          "referenceBytes": 54
+        },
+        "reverseBalance": {
+          "after": "exact",
+          "afterBytes": 56,
+          "before": "exact",
+          "beforeBytes": 56,
+          "referenceBytes": 56
+        },
+        "signedDelta": {
+          "after": "exact",
+          "afterBytes": 57,
+          "before": "exact",
+          "beforeBytes": 57,
+          "referenceBytes": 57
+        }
+      }
+    },
+    "bitwise": {
+      "O2": {
+        "invertByte": {
+          "after": "exact",
+          "afterBytes": 9,
+          "before": "exact",
+          "beforeBytes": 9,
+          "referenceBytes": 9
+        },
+        "mergeFlags": {
+          "after": "exact",
+          "afterBytes": 14,
+          "before": "exact",
+          "beforeBytes": 14,
+          "referenceBytes": 14
+        },
+        "signedMask": {
+          "after": "exact",
+          "afterBytes": 16,
+          "before": "exact",
+          "beforeBytes": 16,
+          "referenceBytes": 16
+        }
+      },
+      "retained": {
+        "invertByte": {
+          "after": "exact",
+          "afterBytes": 57,
+          "before": "exact",
+          "beforeBytes": 57,
+          "referenceBytes": 57
+        },
+        "mergeFlags": {
+          "after": "exact",
+          "afterBytes": 64,
+          "before": "exact",
+          "beforeBytes": 64,
+          "referenceBytes": 64
+        },
+        "signedMask": {
+          "after": "exact",
+          "afterBytes": 65,
+          "before": "exact",
+          "beforeBytes": 65,
+          "referenceBytes": 65
+        }
+      }
+    },
+    "borrows": {
+      "O2": {
+        "addBox": {
+          "after": "exact",
+          "afterBytes": 5,
+          "before": "exact",
+          "beforeBytes": 5,
+          "referenceBytes": 5
+        },
+        "copySibling": {
+          "after": "exact",
+          "afterBytes": 8,
+          "before": "exact",
+          "beforeBytes": 8,
+          "referenceBytes": 8
+        },
+        "countSamples": {
+          "after": "exact",
+          "afterBytes": 58,
+          "before": "exact",
+          "beforeBytes": 58,
+          "referenceBytes": 58
+        },
+        "readBoxed": {
+          "after": "differentText",
+          "afterBytes": 204,
+          "before": "differentText",
+          "beforeBytes": 267,
+          "referenceBytes": 143
+        },
+        "readField": {
+          "after": "exact",
+          "afterBytes": 63,
+          "before": "exact",
+          "beforeBytes": 63,
+          "referenceBytes": 63
+        },
+        "readSample": {
+          "after": "exact",
+          "afterBytes": 74,
+          "before": "differentText",
+          "beforeBytes": 83,
+          "referenceBytes": 74
+        },
+        "readSigned": {
+          "after": "exact",
+          "afterBytes": 70,
+          "before": "differentText",
+          "beforeBytes": 80,
+          "referenceBytes": 70
+        },
+        "relativeBoxed": {
+          "after": "differentText",
+          "afterBytes": 215,
+          "before": "differentText",
+          "beforeBytes": 278,
+          "referenceBytes": 159
+        },
+        "relativeSample": {
+          "after": "exact",
+          "afterBytes": 81,
+          "before": "differentText",
+          "beforeBytes": 81,
+          "referenceBytes": 81
+        },
+        "sampleOr": {
+          "after": "exact",
+          "afterBytes": 74,
+          "before": "exact",
+          "beforeBytes": 74,
+          "referenceBytes": 74
+        },
+        "updateCounter": {
+          "after": "exact",
+          "afterBytes": 14,
+          "before": "exact",
+          "beforeBytes": 14,
+          "referenceBytes": 14
+        },
+        "writeBoxed": {
+          "after": "differentText",
+          "afterBytes": 236,
+          "before": "differentText",
+          "beforeBytes": 291,
+          "referenceBytes": 176
+        },
+        "writeField": {
+          "after": "differentText",
+          "afterBytes": 212,
+          "before": "differentText",
+          "beforeBytes": 253,
+          "referenceBytes": 171
+        }
+      },
+      "retained": {
+        "addBox": {
+          "after": "sameTextDifferentReferences",
+          "afterBytes": 117,
+          "before": "sameTextDifferentReferences",
+          "beforeBytes": 117,
+          "referenceBytes": 117
+        },
+        "copySibling": {
+          "after": "differentText",
+          "afterBytes": 130,
+          "before": "differentText",
+          "beforeBytes": 130,
+          "referenceBytes": 130
+        },
+        "countSamples": {
+          "after": "exact",
+          "afterBytes": 100,
+          "before": "exact",
+          "beforeBytes": 100,
+          "referenceBytes": 100
+        },
+        "readBoxed": {
+          "after": "differentText",
+          "afterBytes": 283,
+          "before": "differentText",
+          "beforeBytes": 325,
+          "referenceBytes": 192
+        },
+        "readField": {
+          "after": "differentText",
+          "afterBytes": 137,
+          "before": "differentText",
+          "beforeBytes": 137,
+          "referenceBytes": 105
+        },
+        "readSample": {
+          "after": "exact",
+          "afterBytes": 116,
+          "before": "differentText",
+          "beforeBytes": 135,
+          "referenceBytes": 116
+        },
+        "readSigned": {
+          "after": "exact",
+          "afterBytes": 112,
+          "before": "differentText",
+          "beforeBytes": 132,
+          "referenceBytes": 112
+        },
+        "relativeBoxed": {
+          "after": "differentText",
+          "afterBytes": 294,
+          "before": "differentText",
+          "beforeBytes": 336,
+          "referenceBytes": 208
+        },
+        "relativeSample": {
+          "after": "exact",
+          "afterBytes": 123,
+          "before": "differentText",
+          "beforeBytes": 123,
+          "referenceBytes": 123
+        },
+        "sampleOr": {
+          "after": "exact",
+          "afterBytes": 116,
+          "before": "exact",
+          "beforeBytes": 116,
+          "referenceBytes": 116
+        },
+        "updateCounter": {
+          "after": "differentText",
+          "afterBytes": 122,
+          "before": "differentText",
+          "beforeBytes": 122,
+          "referenceBytes": 122
+        },
+        "writeBoxed": {
+          "after": "differentText",
+          "afterBytes": 351,
+          "before": "differentText",
+          "beforeBytes": 376,
+          "referenceBytes": 243
+        },
+        "writeField": {
+          "after": "differentText",
+          "afterBytes": 290,
+          "before": "differentText",
+          "beforeBytes": 327,
+          "referenceBytes": 221
+        }
+      }
+    },
+    "boundaries": {
+      "O2": {
+        "alignedSize": {
+          "after": "exact",
+          "afterBytes": 48,
+          "before": "exact",
+          "beforeBytes": 48,
+          "referenceBytes": 48
+        },
+        "checkedSigned": {
+          "after": "exact",
+          "afterBytes": 20,
+          "before": "exact",
+          "beforeBytes": 20,
+          "referenceBytes": 20
+        },
+        "clampByte": {
+          "after": "exact",
+          "afterBytes": 29,
+          "before": "exact",
+          "beforeBytes": 29,
+          "referenceBytes": 29
+        },
+        "magnitude": {
+          "after": "exact",
+          "afterBytes": 35,
+          "before": "exact",
+          "beforeBytes": 35,
+          "referenceBytes": 35
+        },
+        "mixedLess": {
+          "after": "exact",
+          "afterBytes": 18,
+          "before": "exact",
+          "beforeBytes": 18,
+          "referenceBytes": 18
+        },
+        "nextPower": {
+          "after": "exact",
+          "afterBytes": 59,
+          "before": "exact",
+          "beforeBytes": 59,
+          "referenceBytes": 59
+        },
+        "roundedCapacity": {
+          "after": "exact",
+          "afterBytes": 51,
+          "before": "exact",
+          "beforeBytes": 51,
+          "referenceBytes": 51
+        },
+        "safeQuotient": {
+          "after": "exact",
+          "afterBytes": 60,
+          "before": "exact",
+          "beforeBytes": 60,
+          "referenceBytes": 60
+        },
+        "signedMiddle": {
+          "after": "exact",
+          "afterBytes": 40,
+          "before": "exact",
+          "beforeBytes": 40,
+          "referenceBytes": 40
+        }
+      },
+      "retained": {
+        "alignedSize": {
+          "after": "exact",
+          "afterBytes": 97,
+          "before": "exact",
+          "beforeBytes": 97,
+          "referenceBytes": 97
+        },
+        "checkedSigned": {
+          "after": "exact",
+          "afterBytes": 70,
+          "before": "exact",
+          "beforeBytes": 70,
+          "referenceBytes": 70
+        },
+        "clampByte": {
+          "after": "exact",
+          "afterBytes": 76,
+          "before": "exact",
+          "beforeBytes": 76,
+          "referenceBytes": 76
+        },
+        "magnitude": {
+          "after": "exact",
+          "afterBytes": 83,
+          "before": "exact",
+          "beforeBytes": 83,
+          "referenceBytes": 83
+        },
+        "mixedLess": {
+          "after": "exact",
+          "afterBytes": 64,
+          "before": "exact",
+          "beforeBytes": 64,
+          "referenceBytes": 64
+        },
+        "nextPower": {
+          "after": "exact",
+          "afterBytes": 111,
+          "before": "exact",
+          "beforeBytes": 111,
+          "referenceBytes": 111
+        },
+        "roundedCapacity": {
+          "after": "exact",
+          "afterBytes": 105,
+          "before": "exact",
+          "beforeBytes": 105,
+          "referenceBytes": 105
+        },
+        "safeQuotient": {
+          "after": "exact",
+          "afterBytes": 116,
+          "before": "exact",
+          "beforeBytes": 116,
+          "referenceBytes": 116
+        },
+        "signedMiddle": {
+          "after": "exact",
+          "afterBytes": 88,
+          "before": "exact",
+          "beforeBytes": 88,
+          "referenceBytes": 88
+        }
+      }
+    },
+    "bounded": {
+      "O2": {
+        "oddQuotient": {
+          "after": "exact",
+          "afterBytes": 30,
+          "before": "exact",
+          "beforeBytes": 30,
+          "referenceBytes": 30
+        },
+        "oddRemainder": {
+          "after": "exact",
+          "afterBytes": 13,
+          "before": "exact",
+          "beforeBytes": 13,
+          "referenceBytes": 13
+        },
+        "packByte": {
+          "after": "exact",
+          "afterBytes": 11,
+          "before": "exact",
+          "beforeBytes": 11,
+          "referenceBytes": 11
+        },
+        "signedBuckets": {
+          "after": "exact",
+          "afterBytes": 53,
+          "before": "exact",
+          "beforeBytes": 53,
+          "referenceBytes": 53
+        },
+        "signedShift": {
+          "after": "exact",
+          "afterBytes": 14,
+          "before": "exact",
+          "beforeBytes": 14,
+          "referenceBytes": 14
+        },
+        "windowBits": {
+          "after": "exact",
+          "afterBytes": 51,
+          "before": "exact",
+          "beforeBytes": 51,
+          "referenceBytes": 51
+        }
+      },
+      "retained": {
+        "oddQuotient": {
+          "after": "exact",
+          "afterBytes": 80,
+          "before": "exact",
+          "beforeBytes": 80,
+          "referenceBytes": 80
+        },
+        "oddRemainder": {
+          "after": "exact",
+          "afterBytes": 59,
+          "before": "exact",
+          "beforeBytes": 59,
+          "referenceBytes": 59
+        },
+        "packByte": {
+          "after": "exact",
+          "afterBytes": 56,
+          "before": "exact",
+          "beforeBytes": 56,
+          "referenceBytes": 56
+        },
+        "signedBuckets": {
+          "after": "exact",
+          "afterBytes": 99,
+          "before": "exact",
+          "beforeBytes": 99,
+          "referenceBytes": 99
+        },
+        "signedShift": {
+          "after": "exact",
+          "afterBytes": 59,
+          "before": "exact",
+          "beforeBytes": 59,
+          "referenceBytes": 59
+        },
+        "windowBits": {
+          "after": "exact",
+          "afterBytes": 98,
+          "before": "exact",
+          "beforeBytes": 98,
+          "referenceBytes": 98
+        }
+      }
+    },
+    "bytes": {
+      "O2": {
+        "adjustByte": {
+          "after": "exact",
+          "afterBytes": 22,
+          "before": "exact",
+          "beforeBytes": 22,
+          "referenceBytes": 22
+        },
+        "byteAt": {
+          "after": "exact",
+          "afterBytes": 17,
+          "before": "exact",
+          "beforeBytes": 17,
+          "referenceBytes": 17
+        },
+        "copyBytes": {
+          "after": "exact",
+          "afterBytes": 37,
+          "before": "exact",
+          "beforeBytes": 37,
+          "referenceBytes": 37
+        },
+        "firstByte": {
+          "after": "exact",
+          "afterBytes": 9,
+          "before": "exact",
+          "beforeBytes": 9,
+          "referenceBytes": 9
+        },
+        "networkTag": {
+          "after": "exact",
+          "afterBytes": 9,
+          "before": "exact",
+          "beforeBytes": 9,
+          "referenceBytes": 9
+        },
+        "replaceTag": {
+          "after": "exact",
+          "afterBytes": 17,
+          "before": "exact",
+          "beforeBytes": 17,
+          "referenceBytes": 17
+        },
+        "signedField": {
+          "after": "exact",
+          "afterBytes": 11,
+          "before": "exact",
+          "beforeBytes": 11,
+          "referenceBytes": 11
+        },
+        "swappedWide": {
+          "after": "exact",
+          "afterBytes": 10,
+          "before": "exact",
+          "beforeBytes": 10,
+          "referenceBytes": 10
+        },
+        "swappedWord": {
+          "after": "exact",
+          "afterBytes": 8,
+          "before": "exact",
+          "beforeBytes": 8,
+          "referenceBytes": 8
+        },
+        "twoWords": {
+          "after": "exact",
+          "afterBytes": 4,
+          "before": "exact",
+          "beforeBytes": 4,
+          "referenceBytes": 4
+        }
+      },
+      "retained": {
+        "adjustByte": {
+          "after": "exact",
+          "afterBytes": 73,
+          "before": "exact",
+          "beforeBytes": 73,
+          "referenceBytes": 73
+        },
+        "byteAt": {
+          "after": "exact",
+          "afterBytes": 66,
+          "before": "exact",
+          "beforeBytes": 66,
+          "referenceBytes": 66
+        },
+        "copyBytes": {
+          "after": "exact",
+          "afterBytes": 98,
+          "before": "exact",
+          "beforeBytes": 98,
+          "referenceBytes": 98
+        },
+        "firstByte": {
+          "after": "exact",
+          "afterBytes": 57,
+          "before": "exact",
+          "beforeBytes": 57,
+          "referenceBytes": 57
+        },
+        "networkTag": {
+          "after": "exact",
+          "afterBytes": 55,
+          "before": "exact",
+          "beforeBytes": 55,
+          "referenceBytes": 55
+        },
+        "replaceTag": {
+          "after": "exact",
+          "afterBytes": 62,
+          "before": "exact",
+          "beforeBytes": 62,
+          "referenceBytes": 62
+        },
+        "signedField": {
+          "after": "exact",
+          "afterBytes": 58,
+          "before": "exact",
+          "beforeBytes": 58,
+          "referenceBytes": 58
+        },
+        "swappedWide": {
+          "after": "exact",
+          "afterBytes": 56,
+          "before": "exact",
+          "beforeBytes": 56,
+          "referenceBytes": 56
+        },
+        "swappedWord": {
+          "after": "exact",
+          "afterBytes": 54,
+          "before": "exact",
+          "beforeBytes": 54,
+          "referenceBytes": 54
+        },
+        "twoWords": {
+          "after": "exact",
+          "afterBytes": 53,
+          "before": "exact",
+          "beforeBytes": 53,
+          "referenceBytes": 53
+        }
+      }
+    },
+    "fields": {
+      "O2": {
+        "checkedField": {
+          "after": "exact",
+          "afterBytes": 11,
+          "before": "exact",
+          "beforeBytes": 11,
+          "referenceBytes": 11
+        },
+        "copyPayload": {
+          "after": "exact",
+          "afterBytes": 5,
+          "before": "exact",
+          "beforeBytes": 5,
+          "referenceBytes": 5
+        },
+        "copyRow": {
+          "after": "exact",
+          "afterBytes": 8,
+          "before": "exact",
+          "beforeBytes": 8,
+          "referenceBytes": 8
+        },
+        "fieldArray": {
+          "after": "exact",
+          "afterBytes": 7,
+          "before": "exact",
+          "beforeBytes": 7,
+          "referenceBytes": 7
+        },
+        "nestedHeader": {
+          "after": "exact",
+          "afterBytes": 7,
+          "before": "exact",
+          "beforeBytes": 7,
+          "referenceBytes": 7
+        },
+        "patchCell": {
+          "after": "exact",
+          "afterBytes": 47,
+          "before": "exact",
+          "beforeBytes": 47,
+          "referenceBytes": 47
+        },
+        "replaceField": {
+          "after": "exact",
+          "afterBytes": 8,
+          "before": "exact",
+          "beforeBytes": 8,
+          "referenceBytes": 8
+        },
+        "replaceHeader": {
+          "after": "exact",
+          "afterBytes": 7,
+          "before": "exact",
+          "beforeBytes": 7,
+          "referenceBytes": 7
+        },
+        "replaceRow": {
+          "after": "exact",
+          "afterBytes": 5,
+          "before": "exact",
+          "beforeBytes": 5,
+          "referenceBytes": 5
+        },
+        "rowField": {
+          "after": "exact",
+          "afterBytes": 29,
+          "before": "exact",
+          "beforeBytes": 29,
+          "referenceBytes": 29
+        }
+      },
+      "retained": {
+        "checkedField": {
+          "after": "exact",
+          "afterBytes": 57,
+          "before": "exact",
+          "beforeBytes": 57,
+          "referenceBytes": 57
+        },
+        "copyPayload": {
+          "after": "exact",
+          "afterBytes": 53,
+          "before": "exact",
+          "beforeBytes": 53,
+          "referenceBytes": 53
+        },
+        "copyRow": {
+          "after": "exact",
+          "afterBytes": 56,
+          "before": "exact",
+          "beforeBytes": 56,
+          "referenceBytes": 56
+        },
+        "fieldArray": {
+          "after": "exact",
+          "afterBytes": 53,
+          "before": "exact",
+          "beforeBytes": 53,
+          "referenceBytes": 53
+        },
+        "nestedHeader": {
+          "after": "exact",
+          "afterBytes": 55,
+          "before": "exact",
+          "beforeBytes": 55,
+          "referenceBytes": 55
+        },
+        "patchCell": {
+          "after": "exact",
+          "afterBytes": 99,
+          "before": "exact",
+          "beforeBytes": 99,
+          "referenceBytes": 99
+        },
+        "replaceField": {
+          "after": "exact",
+          "afterBytes": 56,
+          "before": "exact",
+          "beforeBytes": 56,
+          "referenceBytes": 56
+        },
+        "replaceHeader": {
+          "after": "exact",
+          "afterBytes": 53,
+          "before": "exact",
+          "beforeBytes": 53,
+          "referenceBytes": 53
+        },
+        "replaceRow": {
+          "after": "exact",
+          "afterBytes": 53,
+          "before": "exact",
+          "beforeBytes": 53,
+          "referenceBytes": 53
+        },
+        "rowField": {
+          "after": "exact",
+          "afterBytes": 78,
+          "before": "exact",
+          "beforeBytes": 78,
+          "referenceBytes": 78
+        }
+      }
+    },
+    "lifetimes": {
+      "O2": {
+        "loopBorrow": {
+          "after": "exact",
+          "afterBytes": 60,
+          "before": "exact",
+          "beforeBytes": 60,
+          "referenceBytes": 60
+        },
+        "loopLocal": {
+          "after": "exact",
+          "afterBytes": 65,
+          "before": "exact",
+          "beforeBytes": 65,
+          "referenceBytes": 65
+        },
+        "loopNested": {
+          "after": "exact",
+          "afterBytes": 299,
+          "before": "exact",
+          "beforeBytes": 299,
+          "referenceBytes": 299
+        },
+        "loopPost": {
+          "after": "exact",
+          "afterBytes": 79,
+          "before": "exact",
+          "beforeBytes": 79,
+          "referenceBytes": 79
+        },
+        "releaseEarly": {
+          "after": "exact",
+          "afterBytes": 21,
+          "before": "exact",
+          "beforeBytes": 21,
+          "referenceBytes": 21
+        },
+        "releasePair": {
+          "after": "exact",
+          "afterBytes": 28,
+          "before": "exact",
+          "beforeBytes": 28,
+          "referenceBytes": 28
+        },
+        "releasePartial": {
+          "after": "exact",
+          "afterBytes": 18,
+          "before": "exact",
+          "beforeBytes": 18,
+          "referenceBytes": 18
+        }
+      },
+      "retained": {
+        "loopBorrow": {
+          "after": "exact",
+          "afterBytes": 120,
+          "before": "exact",
+          "beforeBytes": 120,
+          "referenceBytes": 120
+        },
+        "loopLocal": {
+          "after": "exact",
+          "afterBytes": 162,
+          "before": "exact",
+          "beforeBytes": 162,
+          "referenceBytes": 162
+        },
+        "loopNested": {
+          "after": "exact",
+          "afterBytes": 395,
+          "before": "exact",
+          "beforeBytes": 395,
+          "referenceBytes": 395
+        },
+        "loopPost": {
+          "after": "exact",
+          "afterBytes": 115,
+          "before": "exact",
+          "beforeBytes": 115,
+          "referenceBytes": 115
+        },
+        "releaseEarly": {
+          "after": "exact",
+          "afterBytes": 173,
+          "before": "exact",
+          "beforeBytes": 173,
+          "referenceBytes": 173
+        },
+        "releasePair": {
+          "after": "exact",
+          "afterBytes": 146,
+          "before": "exact",
+          "beforeBytes": 146,
+          "referenceBytes": 146
+        },
+        "releasePartial": {
+          "after": "exact",
+          "afterBytes": 123,
+          "before": "exact",
+          "beforeBytes": 123,
+          "referenceBytes": 123
+        }
+      }
+    },
+    "loop-exits": {
+      "O2": {
+        "findStep": {
+          "after": "exact",
+          "afterBytes": 128,
+          "before": "exact",
+          "beforeBytes": 128,
+          "referenceBytes": 128
+        },
+        "nestedExit": {
+          "after": "exact",
+          "afterBytes": 125,
+          "before": "exact",
+          "beforeBytes": 125,
+          "referenceBytes": 125
+        },
+        "skipOrFinish": {
+          "after": "exact",
+          "afterBytes": 89,
+          "before": "exact",
+          "beforeBytes": 89,
+          "referenceBytes": 89
+        }
+      },
+      "retained": {
+        "findStep": {
+          "after": "exact",
+          "afterBytes": 182,
+          "before": "exact",
+          "beforeBytes": 182,
+          "referenceBytes": 182
+        },
+        "nestedExit": {
+          "after": "exact",
+          "afterBytes": 234,
+          "before": "exact",
+          "beforeBytes": 234,
+          "referenceBytes": 234
+        },
+        "skipOrFinish": {
+          "after": "exact",
+          "afterBytes": 254,
+          "before": "exact",
+          "beforeBytes": 254,
+          "referenceBytes": 254
+        }
+      }
+    },
+    "moves": {
+      "O2": {
+        "assignBox": {
+          "after": "exact",
+          "afterBytes": 8,
+          "before": "exact",
+          "beforeBytes": 8,
+          "referenceBytes": 8
+        },
+        "drainList": {
+          "after": "differentText",
+          "afterBytes": 316,
+          "before": "differentText",
+          "beforeBytes": 366,
+          "referenceBytes": 565
+        },
+        "growList": {
+          "after": "differentText",
+          "afterBytes": 729,
+          "before": "differentText",
+          "beforeBytes": 747,
+          "referenceBytes": 910
+        },
+        "insertItem": {
+          "after": "differentText",
+          "afterBytes": 545,
+          "before": "differentText",
+          "beforeBytes": 565,
+          "referenceBytes": 422
+        },
+        "moveBox": {
+          "after": "exact",
+          "afterBytes": 5,
+          "before": "exact",
+          "beforeBytes": 5,
+          "referenceBytes": 5
+        },
+        "moveList": {
+          "after": "differentText",
+          "afterBytes": 207,
+          "before": "differentText",
+          "beforeBytes": 245,
+          "referenceBytes": 250
+        },
+        "movePage": {
+          "after": "exact",
+          "afterBytes": 8,
+          "before": "exact",
+          "beforeBytes": 8,
+          "referenceBytes": 8
+        },
+        "reorderList": {
+          "after": "differentText",
+          "afterBytes": 352,
+          "before": "differentText",
+          "beforeBytes": 407,
+          "referenceBytes": 1788
+        },
+        "replaceField": {
+          "after": "exact",
+          "afterBytes": 11,
+          "before": "exact",
+          "beforeBytes": 11,
+          "referenceBytes": 11
+        },
+        "replaceItem": {
+          "after": "differentText",
+          "afterBytes": 284,
+          "before": "differentText",
+          "beforeBytes": 337,
+          "referenceBytes": 220
+        }
+      },
+      "retained": {
+        "assignBox": {
+          "after": "sameTextDifferentReferences",
+          "afterBytes": 173,
+          "before": "sameTextDifferentReferences",
+          "beforeBytes": 173,
+          "referenceBytes": 173
+        },
+        "drainList": {
+          "after": "differentText",
+          "afterBytes": 396,
+          "before": "differentText",
+          "beforeBytes": 449,
+          "referenceBytes": 615
+        },
+        "growList": {
+          "after": "differentText",
+          "afterBytes": 801,
+          "before": "differentText",
+          "beforeBytes": 821,
+          "referenceBytes": 982
+        },
+        "insertItem": {
+          "after": "differentText",
+          "afterBytes": 637,
+          "before": "differentText",
+          "beforeBytes": 656,
+          "referenceBytes": 523
+        },
+        "moveBox": {
+          "after": "sameTextDifferentReferences",
+          "afterBytes": 117,
+          "before": "sameTextDifferentReferences",
+          "beforeBytes": 117,
+          "referenceBytes": 117
+        },
+        "moveList": {
+          "after": "differentText",
+          "afterBytes": 269,
+          "before": "differentText",
+          "beforeBytes": 303,
+          "referenceBytes": 285
+        },
+        "movePage": {
+          "after": "sameTextDifferentReferences",
+          "afterBytes": 130,
+          "before": "sameTextDifferentReferences",
+          "beforeBytes": 130,
+          "referenceBytes": 130
+        },
+        "reorderList": {
+          "after": "differentText",
+          "afterBytes": 422,
+          "before": "differentText",
+          "beforeBytes": 453,
+          "referenceBytes": 1856
+        },
+        "replaceField": {
+          "after": "sameTextDifferentReferences",
+          "afterBytes": 188,
+          "before": "sameTextDifferentReferences",
+          "beforeBytes": 188,
+          "referenceBytes": 188
+        },
+        "replaceItem": {
+          "after": "differentText",
+          "afterBytes": 369,
+          "before": "differentText",
+          "beforeBytes": 400,
+          "referenceBytes": 314
+        }
+      }
+    },
+    "overflow": {
+      "O2": {
+        "addByte": {
+          "after": "exact",
+          "afterBytes": 20,
+          "before": "exact",
+          "beforeBytes": 20,
+          "referenceBytes": 20
+        },
+        "addLimit": {
+          "after": "exact",
+          "afterBytes": 15,
+          "before": "exact",
+          "beforeBytes": 15,
+          "referenceBytes": 15
+        },
+        "allocationSize": {
+          "after": "exact",
+          "afterBytes": 26,
+          "before": "exact",
+          "beforeBytes": 26,
+          "referenceBytes": 26
+        },
+        "multiplyLimit": {
+          "after": "exact",
+          "afterBytes": 18,
+          "before": "exact",
+          "beforeBytes": 18,
+          "referenceBytes": 18
+        },
+        "multiplyWord": {
+          "after": "exact",
+          "afterBytes": 16,
+          "before": "exact",
+          "beforeBytes": 16,
+          "referenceBytes": 16
+        },
+        "signedAddLimit": {
+          "after": "exact",
+          "afterBytes": 29,
+          "before": "exact",
+          "beforeBytes": 29,
+          "referenceBytes": 29
+        },
+        "signedMultiplyLimit": {
+          "after": "exact",
+          "afterBytes": 43,
+          "before": "exact",
+          "beforeBytes": 43,
+          "referenceBytes": 43
+        },
+        "signedSubtractLimit": {
+          "after": "exact",
+          "afterBytes": 29,
+          "before": "exact",
+          "beforeBytes": 29,
+          "referenceBytes": 29
+        },
+        "subtractHalf": {
+          "after": "exact",
+          "afterBytes": 19,
+          "before": "exact",
+          "beforeBytes": 19,
+          "referenceBytes": 19
+        },
+        "subtractLimit": {
+          "after": "exact",
+          "afterBytes": 10,
+          "before": "exact",
+          "beforeBytes": 10,
+          "referenceBytes": 10
+        }
+      },
+      "retained": {
+        "addByte": {
+          "after": "exact",
+          "afterBytes": 68,
+          "before": "exact",
+          "beforeBytes": 68,
+          "referenceBytes": 68
+        },
+        "addLimit": {
+          "after": "exact",
+          "afterBytes": 61,
+          "before": "exact",
+          "beforeBytes": 61,
+          "referenceBytes": 61
+        },
+        "allocationSize": {
+          "after": "exact",
+          "afterBytes": 77,
+          "before": "exact",
+          "beforeBytes": 77,
+          "referenceBytes": 77
+        },
+        "multiplyLimit": {
+          "after": "exact",
+          "afterBytes": 64,
+          "before": "exact",
+          "beforeBytes": 64,
+          "referenceBytes": 64
+        },
+        "multiplyWord": {
+          "after": "exact",
+          "afterBytes": 65,
+          "before": "exact",
+          "beforeBytes": 65,
+          "referenceBytes": 65
+        },
+        "signedAddLimit": {
+          "after": "exact",
+          "afterBytes": 78,
+          "before": "exact",
+          "beforeBytes": 78,
+          "referenceBytes": 78
+        },
+        "signedMultiplyLimit": {
+          "after": "exact",
+          "afterBytes": 92,
+          "before": "exact",
+          "beforeBytes": 92,
+          "referenceBytes": 92
+        },
+        "signedSubtractLimit": {
+          "after": "exact",
+          "afterBytes": 78,
+          "before": "exact",
+          "beforeBytes": 78,
+          "referenceBytes": 78
+        },
+        "subtractHalf": {
+          "after": "exact",
+          "afterBytes": 70,
+          "before": "exact",
+          "beforeBytes": 70,
+          "referenceBytes": 70
+        },
+        "subtractLimit": {
+          "after": "exact",
+          "afterBytes": 56,
+          "before": "exact",
+          "beforeBytes": 56,
+          "referenceBytes": 56
+        }
+      }
+    },
+    "ranges": {
+      "O2": {
+        "copyOverlap": {
+          "after": "differentText",
+          "afterBytes": 645,
+          "before": "differentText",
+          "beforeBytes": 730,
+          "referenceBytes": 395
+        },
+        "eraseSlice": {
+          "after": "differentText",
+          "afterBytes": 620,
+          "before": "differentText",
+          "beforeBytes": 670,
+          "referenceBytes": 471
+        },
+        "exchangeItem": {
+          "after": "differentText",
+          "afterBytes": 442,
+          "before": "differentText",
+          "beforeBytes": 571,
+          "referenceBytes": 347
+        },
+        "fillTail": {
+          "after": "differentText",
+          "afterBytes": 290,
+          "before": "differentText",
+          "beforeBytes": 342,
+          "referenceBytes": 341
+        },
+        "rotateReverse": {
+          "after": "differentText",
+          "afterBytes": 468,
+          "before": "differentText",
+          "beforeBytes": 562,
+          "referenceBytes": 1681
+        },
+        "swapEmpty": {
+          "after": "differentText",
+          "afterBytes": 207,
+          "before": "differentText",
+          "beforeBytes": 245,
+          "referenceBytes": 282
+        },
+        "swapStorage": {
+          "after": "differentText",
+          "afterBytes": 317,
+          "before": "differentText",
+          "beforeBytes": 402,
+          "referenceBytes": 331
+        },
+        "transferBatch": {
+          "after": "differentText",
+          "afterBytes": 1199,
+          "before": "differentText",
+          "beforeBytes": 1231,
+          "referenceBytes": 352
+        },
+        "transferEvery": {
+          "after": "differentText",
+          "afterBytes": 1073,
+          "before": "differentText",
+          "beforeBytes": 1122,
+          "referenceBytes": 381
+        },
+        "transferOne": {
+          "after": "differentText",
+          "afterBytes": 629,
+          "before": "differentText",
+          "beforeBytes": 727,
+          "referenceBytes": 570
+        }
+      },
+      "retained": {
+        "copyOverlap": {
+          "after": "differentText",
+          "afterBytes": 734,
+          "before": "differentText",
+          "beforeBytes": 890,
+          "referenceBytes": 448
+        },
+        "eraseSlice": {
+          "after": "differentText",
+          "afterBytes": 704,
+          "before": "differentText",
+          "beforeBytes": 751,
+          "referenceBytes": 539
+        },
+        "exchangeItem": {
+          "after": "differentText",
+          "afterBytes": 541,
+          "before": "differentText",
+          "beforeBytes": 615,
+          "referenceBytes": 417
+        },
+        "fillTail": {
+          "after": "differentText",
+          "afterBytes": 362,
+          "before": "differentText",
+          "beforeBytes": 394,
+          "referenceBytes": 381
+        },
+        "rotateReverse": {
+          "after": "differentText",
+          "afterBytes": 522,
+          "before": "differentText",
+          "beforeBytes": 564,
+          "referenceBytes": 1733
+        },
+        "swapEmpty": {
+          "after": "differentText",
+          "afterBytes": 293,
+          "before": "differentText",
+          "beforeBytes": 330,
+          "referenceBytes": 359
+        },
+        "swapStorage": {
+          "after": "differentText",
+          "afterBytes": 439,
+          "before": "differentText",
+          "beforeBytes": 492,
+          "referenceBytes": 391
+        },
+        "transferBatch": {
+          "after": "differentText",
+          "afterBytes": 1314,
+          "before": "differentText",
+          "beforeBytes": 1347,
+          "referenceBytes": 383
+        },
+        "transferEvery": {
+          "after": "differentText",
+          "afterBytes": 1227,
+          "before": "differentText",
+          "beforeBytes": 1276,
+          "referenceBytes": 444
+        },
+        "transferOne": {
+          "after": "differentText",
+          "afterBytes": 810,
+          "before": "differentText",
+          "beforeBytes": 859,
+          "referenceBytes": 640
+        }
+      }
+    },
+    "transforms": {
+      "O2": {
+        "flipWide": {
+          "after": "exact",
+          "afterBytes": 90,
+          "before": "exact",
+          "beforeBytes": 90,
+          "referenceBytes": 90
+        },
+        "flipWord": {
+          "after": "exact",
+          "afterBytes": 63,
+          "before": "exact",
+          "beforeBytes": 63,
+          "referenceBytes": 63
+        },
+        "swapHalf": {
+          "after": "exact",
+          "afterBytes": 10,
+          "before": "exact",
+          "beforeBytes": 10,
+          "referenceBytes": 10
+        },
+        "swapWide": {
+          "after": "exact",
+          "afterBytes": 10,
+          "before": "exact",
+          "beforeBytes": 10,
+          "referenceBytes": 10
+        },
+        "turnMask": {
+          "after": "exact",
+          "afterBytes": 54,
+          "before": "exact",
+          "beforeBytes": 54,
+          "referenceBytes": 54
+        },
+        "turnSample": {
+          "after": "exact",
+          "afterBytes": 10,
+          "before": "exact",
+          "beforeBytes": 10,
+          "referenceBytes": 10
+        }
+      },
+      "retained": {
+        "flipWide": {
+          "after": "exact",
+          "afterBytes": 136,
+          "before": "exact",
+          "beforeBytes": 136,
+          "referenceBytes": 136
+        },
+        "flipWord": {
+          "after": "exact",
+          "afterBytes": 109,
+          "before": "exact",
+          "beforeBytes": 109,
+          "referenceBytes": 109
+        },
+        "swapHalf": {
+          "after": "exact",
+          "afterBytes": 57,
+          "before": "exact",
+          "beforeBytes": 57,
+          "referenceBytes": 57
+        },
+        "swapWide": {
+          "after": "exact",
+          "afterBytes": 56,
+          "before": "exact",
+          "beforeBytes": 56,
+          "referenceBytes": 56
+        },
+        "turnMask": {
+          "after": "exact",
+          "afterBytes": 101,
+          "before": "exact",
+          "beforeBytes": 101,
+          "referenceBytes": 101
+        },
+        "turnSample": {
+          "after": "exact",
+          "afterBytes": 56,
+          "before": "exact",
+          "beforeBytes": 56,
+          "referenceBytes": 56
+        }
+      }
+    }
+  },
+  "summary": {
+    "O2": {
+      "after": 81,
+      "before": 78,
+      "functions": 101,
+      "gained": [
+        "borrows/readSample",
+        "borrows/readSigned",
+        "borrows/relativeSample"
+      ],
+      "larger": [],
+      "lost": [],
+      "sameTextDifferentReferences": []
+    },
+    "retained": {
+      "after": 73,
+      "before": 70,
+      "functions": 101,
+      "gained": [
+        "borrows/readSample",
+        "borrows/readSigned",
+        "borrows/relativeSample"
+      ],
+      "larger": [],
+      "lost": [],
+      "sameTextDifferentReferences": [
+        "moves/moveBox",
+        "moves/assignBox",
+        "moves/replaceField",
+        "moves/movePage",
+        "borrows/addBox"
+      ]
+    }
+  }
+}

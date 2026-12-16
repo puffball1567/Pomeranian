@@ -1,6 +1,38 @@
 # Changelog
 
-## Unreleased
+## 0.3.0
+
+- Build the compiler frontend in parallel with the bootstrap option
+  `-jobs N`. Compilation starts after the full Koichiro check.
+- Run a project from its directory with `pomec run`. Select named examples,
+  build all examples, and discover or filter tests. An explicit source
+  still skips project discovery. See [project workflows](docs/project-workflows.md).
+- Build C++ bridges, generate a binding catalog from a reviewed plan,
+  and set runtime library paths for Linux. External build commands
+  require explicit approval with `--allow-scripts` on each invocation.
+- Opt into local reuse of verified objects with `--cache`. Changed inputs
+  require fresh checks. Use `--no-cache` to rebuild or `pomec clean --cache`
+  to remove the project's cached objects.
+- Use [Koichiro v0.4.4](docs/verification/koichiro-v0.4.4.md) for the
+  compiler and generated C++. This resolves a false positive when
+  reassigning a moved-from class instance inside a loop.
+
+- The new [native scalar names](docs/native-type-names.md) are reserved.
+  Rename existing declarations and import aliases such as `double` before
+  upgrading. Both `double(x)` and `x as double` now convert a numeric value.
+  The previous spellings, including `float64` and `boolean`, remain available.
+- Compare mixed signed and unsigned integers with the
+  [C++20 comparison helpers](docs/verification/llvm-integer-parity.md)
+  and check representability with `fitsInteger<T>(x)`.
+- Pass [references and pointers](docs/cpp-local-aliases.md) to private
+  functions, borrow fixed arrays and nested fields, and extend the lifetime
+  of supported temporaries. Explicit scalar allocation uses `new T(value)`
+  and `delete p` with checked ownership.
+- Read [boxed arrays](docs/cpp-owned-arrays.md#reading-with-a-default)
+  with a fallback value using `atOr` and `readOr`. The two operations
+  differ on negative indices.
+
+See the [upgrade guide and verification scope](docs/release-v0.3.md).
 
 ## 0.2.0
 

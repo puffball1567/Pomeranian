@@ -19,7 +19,7 @@ func TestCPPFrontendLocalPointers(t *testing.T) {
 }
 
 func TestCPPFrontendLocalAliasGate(t *testing.T) {
-	for _, fixture := range []string{"local_references", "local_pointers"} {
+	for _, fixture := range []string{"local_references", "local_pointers", "alias_parameters", "struct_aliases", "struct_field_aliases", "array_aliases", "rref_parameters", "fixed_array_references", "c_array_references", "indexed_aliases", "indexed_c_array_aliases", "reference_temporaries", "temporary_members", "temporary_index_order", "temporary_arguments", "temporary_array_arguments"} {
 		t.Run(fixture, func(t *testing.T) {
 			opts := sourcecompiler.Options{Frontend: buildFrontend(t), SourceFile: filepath.Join("testdata", fixture, "main.pome"), Emit: "cpp"}
 			ctx := context.Background()
@@ -41,7 +41,7 @@ func TestCPPFrontendLocalAliasRejections(t *testing.T) {
 	for _, tc := range []struct{ name, body string }{
 		{"uninitialized", `let r:CppRef<int64>=r;return r;`},
 		{"wrong type", `let r:CppRef<uint64>=x;return x;`},
-		{"temporary", `const r:CppRef<int64>=x+1;return r;`},
+		{"mutable temporary", `let r:CppRef<int64>=x+1;return r;`},
 		{"const root", `let r:CppRef<int64>=y;return r;`},
 		{"const ref", `const r:CppRef<int64>=x;r++;return x;`},
 		{"lost const", `const r:CppRef<int64>=x;let m:CppRef<int64>=r;return m;`},

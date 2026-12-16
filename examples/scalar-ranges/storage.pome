@@ -1,0 +1,30 @@
+function swapBuffers(left: Array<Box<uint64_t>>, right: Array<Box<uint64_t>>): void {
+  left.swap(right);
+}
+
+function isEmpty(items: Array<Box<uint64_t>>): boolean {
+  return items.empty();
+}
+
+function swapElements(items: Array<Box<uint64_t>>, i: uint64_t, j: uint64_t): boolean {
+  return items.swap(i, j);
+}
+
+function exchangeElements(left: Array<Box<uint64_t>>, right: Array<Box<uint64_t>>, i: uint64_t, j: uint64_t): boolean {
+  return left.exchange(right, i, j);
+}
+
+function readDefault(items: Array<Box<uint64_t>>, i: int64_t, fallback: uint64_t): uint64_t {
+  return items.readOr(i, fallback);
+}
+
+function relativeDefault(items: Array<Box<uint64_t>>, i: int64_t, fallback: uint64_t): uint64_t {
+  return items.atOr(i, fallback);
+}
+
+export c function checkSwap(x: uint64_t, y: uint64_t): uint64_t {
+  let left: Array<Box<uint64_t>> = [box(x)];
+  let right: Array<Box<uint64_t>> = [box(y)];
+  swapBuffers(left, right);
+  return isEmpty(left) ? x : left.read(0).value;
+}

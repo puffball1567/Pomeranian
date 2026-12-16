@@ -11,6 +11,7 @@ import (
 )
 
 type checkedUnit struct {
+	slot              objectSlot
 	path, digest      string
 	flags             []string
 	freestandingAudit string
@@ -58,7 +59,7 @@ func checkSource(ctx context.Context, o Options, work string, log io.Writer) (ch
 	for _, dir := range o.IncludeDirs {
 		unit.flags = append(unit.flags, "-I"+dir)
 	}
-	if err = verifyImplementation(ctx, implementation, o.Koichiro, unit.path, work, "", unit.flags, log); err != nil {
+	if err = o.verifyUnit(ctx, &unit, implementation, o.Source.SourceFile, log); err != nil {
 		return unit, err
 	}
 	if implementation.MMIO != nil {

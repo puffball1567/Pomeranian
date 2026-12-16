@@ -90,12 +90,16 @@ func emitCPPString(e Expression, args []string) string {
 	if e.Op == "string-from-bytes" || e.Op == "string-to-bytes" {
 		return emitCPPStringBytes(e, args[0])
 	}
-	if e.Op == "string-literal" {
-		var bytes strings.Builder
-		for i := 0; i < len(e.Value); i += 2 {
-			bytes.WriteString("\\x" + e.Value[i:i+2])
+	if cppEraseByte(e) {
+		return fmt.Sprintf("kir_string_erase_byte(%s, '\\x%s')", args[0], e.Arguments[1].Value)
+	}
+	if e.Op == "string-replace-all" {
+		if call := cppByteReplacement(e, args[0]); call != "" {
+			return call
 		}
-		return fmt.Sprintf("std::string(\"%s\", %d)", bytes.String(), len(e.Value)/2)
+	}
+	if e.Op == "string-literal" {
+		return fmt.Sprintf("std::string(%s, %d)", cppQuotedBytes(e.Value), len(e.Value)/2)
 	}
 	var out strings.Builder
 	fmt.Fprintf(&out, "([&]() noexcept -> %s { ", cppType(e.Type))
@@ -149,3 +153,13 @@ template <typename I, typename J> static inline std::string kir_string_slice(con
   return std::string(text, static_cast<std::size_t>(begin), static_cast<std::size_t>(end - begin));
 }
 `
+
+func cppQuotedBytes(hexBytes string) string {
+	var literal strings.Builder
+	literal.WriteByte('"')
+	for i := 0; i < len(hexBytes); i += 2 {
+		literal.WriteString("\\x" + hexBytes[i:i+2])
+	}
+	literal.WriteByte('"')
+	return literal.String()
+}

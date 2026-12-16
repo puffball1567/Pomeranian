@@ -1,7 +1,7 @@
 # Koichiro annotation coverage
 
 The inventory follows the 54 C and C++ directive names registered by Koichiro
-v0.4.3 at `c33e39689b158f3da297089602152d4f5363e67d`. Each row tracks a
+v0.4.4 at `c7d83e383290f446916c45ff8b383e33d7d84fb3`. Each row tracks a
 separate annotation name and the Pomeranian surface it applies to.
 
 **52 of 54** directives (96.3%) have a verified use directly in Pomeranian
@@ -38,7 +38,7 @@ handwritten C++ on the same workload.
 | `@allocator` | Source | Compiler-owned `new`/`delete` family for a local hosted `Box<T>` initialized with `box(...)`. |
 | `@arena` | Source | A local numeric Array literal, with a compiler-owned construction arena and verified release. |
 | `@arena_alloc` | Source | A local numeric Array literal using a concrete slot allocator whose native result borrows from the construction arena. |
-| `@borrows` | Source | Task, channel and shared/weak handle parameters. Native adapters have a separate read-only buffer profile. |
+| `@borrows` | Source | Task, channel and shared/weak handle parameters. KIR also infers read-only and mutable Box borrow annotations for generated C++. Native adapters have a separate read-only buffer profile. |
 | `@calls` | Source | Finite target sets for local callbacks initialized and reassigned with direct named functions. |
 | `@contract` | Source | Named contracts combining Box parameter moves and owned results on private source functions. |
 | `@contracts_for` | Source | A version and required C++ definitions on a named Box ownership contract. |

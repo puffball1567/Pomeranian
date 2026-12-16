@@ -34,6 +34,7 @@ func cppCallTargetBody(body []Statement, active map[string][]string) []Statement
 		s.Then = cppCallTargetBody(s.Then, active)
 		s.Else = cppCallTargetBody(s.Else, active)
 		s.Body = cppCallTargetBody(s.Body, active)
+		s.Post = cppCallTargetBody(s.Post, active)
 		for j := range s.Cases {
 			s.Cases[j].Body = cppCallTargetBody(s.Cases[j].Body, active)
 		}

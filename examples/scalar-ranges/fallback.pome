@@ -1,0 +1,27 @@
+import { println } from "std/console";
+
+function trace(n: int64_t): int64_t {
+  println(n);
+  return n;
+}
+
+function source(): Array<Box<int64_t>> {
+  println(10);
+  return [box(11), box(22)];
+}
+
+// @refcheck
+function result(): int64_t {
+  const items: Array<Box<int64_t>> = [box(13), box(17)];
+  const word: CppPtr<int64_t> = new int64_t(-1);
+  const last = items.atOr(word[0], 0);
+  const missing = items.readOr(word[0], 19);
+  delete word;
+  const a = source().atOr(trace(-1), trace(91));
+  const b = source().readOr(trace(-1), trace(92));
+  const words: Array<Box<string>> = [box("hello")];
+  const flags: Array<Box<boolean>> = [box(false)];
+  if (words.atOr(-1, "missing") != "hello") { return -1; }
+  if (flags.readOr(0, true)) { return -1; }
+  return a + b + last + missing;
+}

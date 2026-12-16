@@ -6,20 +6,8 @@ func emitCPPOwnedArrayValueAccess(e Expression, prefix string) string {
 	if e.Op == "dynamic-box-at" {
 		return prefix + fmt.Sprintf(`%s kir_access_result{};
 const auto kir_access_size = kir_box_arg0.size();
-std::size_t kir_access_position = 0;
-const bool kir_access_relative = [](auto index, std::size_t size, std::size_t& position) noexcept {
- if constexpr (std::is_signed_v<decltype(index)>) {
-  if (index < 0) {
-   const auto distance = static_cast<std::uint64_t>(-(index + 1)) + 1;
-   if (distance > size) return false;
-   position = size - static_cast<std::size_t>(distance); return true;
-  }
- }
- const auto offset = static_cast<std::uint64_t>(index);
- if (offset >= size) return false;
- position = static_cast<std::size_t>(offset); return true;
-}(kir_box_arg1, kir_access_size, kir_access_position);
-if (kir_access_relative && kir_access_position < kir_access_size) {
+const auto kir_access_position = kir_sequence_position(kir_access_size, kir_box_arg1, true);
+if (kir_access_position < kir_access_size) {
  kir_access_result.F0 = true; kir_access_result.F1 = kir_box_arg0.at(kir_access_position).read();
 } return kir_access_result; }())`, cppType(e.Type))
 	}

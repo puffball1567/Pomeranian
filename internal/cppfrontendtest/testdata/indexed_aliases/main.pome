@@ -1,0 +1,37 @@
+function Flip(index: CppRef<int64_t>): int64_t {
+    index = 1 - index;
+    return index;
+}
+
+function Adjust(slot: CppRef<int64_t>, delta: int64_t): int64_t {
+    slot += delta + 3;
+    return slot;
+}
+
+function Visit(row: CppPtr<int64_t[3]>, i: uint64_t): int64_t {
+    let item: CppRRef<int64_t> = move(row[0][i]);
+    item += 2;
+    return item;
+}
+
+function Evaluate(x: int64_t, bits: uint64_t): int64_t {
+    let grid: int64_t[2][3] = [[x, 3, 8], [7, 11, x + 1]];
+    let i = (bits & 1) as int64_t;
+    const j = bits % 3;
+    let chosen: CppRef<int64_t> = grid[i][j];
+    const before = chosen;
+    const adjusted = Adjust(grid[i][j], Flip(i));
+    const seen = chosen;
+    const ptr: CppPtr<int64_t> = addressOf(grid[i][(j + 1) % 3]);
+    i = 1 - i;
+    ptr[0] += 5;
+    const visited = Visit(addressOf(grid[Flip(i)]), j);
+    const other = Adjust(grid[Flip(i)][j], Flip(i));
+    return before + adjusted * 2 + seen * 3 + visited * 5 + other * 7 + i + grid[0][0] + grid[1][2];
+}
+
+function result(): int64_t {
+    let values: int64_t[2] = [38, 7];
+    let i = 0;
+    return Adjust(values[i], Flip(i));
+}

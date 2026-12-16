@@ -1,0 +1,22 @@
+import { println } from "std/console";
+
+function observe(value: int64_t): int64_t {
+  println(value);
+  return value;
+}
+
+function result(): int64_t {
+  const samples: Array<int64_t> = [observe(10), observe(20)];
+  const bits: Array<bool> = [true, false];
+  const counters: Array<Box<int64_t>> = [box(2), box(3)];
+  const value = samples.readOr(observe(1), observe(99));
+  const word: CppPtr<int64_t> = new int64_t(-2);
+  const bit = bits.readOr(word[0], false);
+  const relative = bits.atOr(word[0], false);
+  const counter = counters.at(word[0]);
+  const capacity = counters.capacity();
+  const count = len(counters);
+  delete word;
+  if (bit || !relative || !counter.ok || capacity < count) { return 0; }
+  return value + samples.read(1).value + counter.value;
+}

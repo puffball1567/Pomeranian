@@ -1,0 +1,71 @@
+{
+  "checksPerImplementationPerMode": 35412,
+  "compileFlags": [
+    "-std=c++20",
+    "-Wall",
+    "-Wextra",
+    "-Werror",
+    "-fno-lto",
+    "-fno-pie",
+    "-gdwarf-4"
+  ],
+  "cxx": "g++ (Ubuntu 11.4.0-1ubuntu1~22.04.5) 11.4.0",
+  "cxxSHA256": "c673ac20dcb4bf52bb1a20d0226cec91b8450f652a5496ec169514509552b43b",
+  "expectedSHA256": "8a3115a2fe658c40303733bb38f3d8aa4d00173086616490ec3b341a30ab3641",
+  "koichiro": {
+    "cpp": {
+      "axes": [
+        "ownership",
+        "bounds",
+        "initialisation",
+        "references"
+      ],
+      "functions": 15,
+      "modeled": 15,
+      "verified": 14
+    },
+    "pome": {
+      "axes": [
+        "ownership",
+        "bounds",
+        "initialisation",
+        "references"
+      ],
+      "functions": 53,
+      "modeled": 19,
+      "verified": 16
+    },
+    "runner": {
+      "axes": [
+        "ownership",
+        "bounds",
+        "initialisation",
+        "references"
+      ],
+      "functions": 1,
+      "modeled": 0,
+      "verified": 0
+    }
+  },
+  "koichiroSHA256": "0fff062f05d274a597e9982cc8b53522d897677daa25863652996ffda110f2c4",
+  "modes": {
+    "O0": [
+      "-O0"
+    ],
+    "O2": [
+      "-O2",
+      "-DNDEBUG"
+    ],
+    "retained": [
+      "-O2",
+      "-DNDEBUG",
+      "-fno-builtin"
+    ]
+  },
+  "sourceSHA256": {
+    "generated.cpp": "458a5261220844b8ece01cf51c1e88854b41cd55ff93204eda5be75520dd3e37",
+    "kernels.h": "330823a527bcf74b682a4915d4fb03b7a5fb400951bcbab094cb1f321647ef97",
+    "reference.cpp": "30404dbe6dea5e522a2e07e58d88254fa26754c3ab28b0d73c55b5c842cc4f9f",
+    "runner.cpp": "653da7aa28cec020ad6f4327cc95a878dc4be91b8a92188a5903e671ca9bc2b6"
+  }
+}

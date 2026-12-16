@@ -5,7 +5,7 @@ the previous checker.
 
 ## Rebuild the compiler bundle
 
-Install Koichiro [v0.4.3](verification/koichiro-v0.4.3.md), then run these commands from the Pomeranian repository
+Install Koichiro [v0.4.4](verification/koichiro-v0.4.4.md), then run these commands from the Pomeranian repository
 root. Choose an unused directory for `-out`.
 
 ```sh

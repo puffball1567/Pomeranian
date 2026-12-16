@@ -42,8 +42,7 @@ arbitrary-precision runtime. Operand evaluation may still fail, and saturation
 does not suppress such failures. Other compiler-family fallbacks and retained
 Go output are not provided in this increment.
 
-Tests compare all eight integer types and all three operations against a
-handwritten Go arbitrary-precision clamp oracle. Boundary signs, unsigned
-underflow, record/array composition, builtin shadowing, operand evaluation and
-invalid arguments have explicit coverage. This is not exhaustive coverage of
-all operand pairs or a whole-program numeric-safety guarantee.
+The [C++20 comparison](verification/scalar-overflow.md) covers signed and
+unsigned saturation while a scalar allocation is live. The width tests
+compare all six operations against wider arithmetic, including all pairs
+of 8-bit operands. Larger integer widths use selected boundary values.

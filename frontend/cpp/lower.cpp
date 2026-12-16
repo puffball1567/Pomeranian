@@ -135,6 +135,9 @@ std::string expression_json(const Expression& expr, const std::map<std::string,s
   else if (expr.kind.starts_with("atomic-compare-exchange")) {
     out += quote(expr.kind) + ",\"operator\":" + quote(expr.text) + ",\"value\":" + quote(expr.fields.at(0));
   }
+  else if (expr.kind == "integer-compare") out += quote(expr.kind) + ",\"operator\":" + quote(expr.text);
+  else if (expr.kind == "integer-in-range")
+    out += quote(expr.kind) + ",\"typeArguments\":[" + quote(ir_type(expr.type_arguments.at(0))) + "]";
   else if (expr.kind == "convert") out += "\"convert\",\"target\":" + quote(ir_type(expr.text));
   else if (expr.kind == "owned-new" || expr.kind == "owned-read" || expr.kind == "owned-write" || expr.kind == "select" || expr.kind == "indirect-call" || expr.kind == "optional-call" || expr.kind == "function-nil" || expr.kind == "function-isnil" || expr.kind == "function-coalesce" || expr.kind.rfind("sequence-", 0) == 0 || expr.kind.rfind("string-", 0) == 0 || expr.kind.rfind("array-", 0) == 0 || expr.kind.rfind("dynamic-", 0) == 0 || expr.kind.rfind("map-", 0) == 0 || expr.kind.rfind("integer-", 0) == 0 || expr.kind.rfind("checked-", 0) == 0 || expr.kind.rfind("saturating-", 0) == 0) out += quote(expr.kind);
   else out += quote(expr.kind) + ",\"operator\":" + quote(expr.text);
@@ -168,8 +171,8 @@ std::string statements_json(const std::vector<Statement>& body, const std::map<s
       }
       out += "]}";
     }
-    else if (s.kind == "while") out += "{\"op\":\"while\",\"condition\":" + expression_json(s.value, symbols) +
-      (s.loop_body_start == 0 ? "" : ",\"loopBodyStart\":" + std::to_string(s.loop_body_start)) +
+    else if (s.is_loop()) out += "{\"op\":" + quote(s.kind) + ",\"condition\":" + expression_json(s.value, symbols) +
+      (s.kind == "for" ? ",\"post\":" + statements_json(s.alternative, symbols) : "") +
       (s.koichiro_goto_backward ? ",\"koichiroGotoBackward\":true" : "") +
       ",\"body\":" + statements_json(s.body, symbols) + "}";
     else if (s.kind == "if") out += "{\"op\":\"if\",\"condition\":" + expression_json(s.value, symbols) +
@@ -188,9 +191,9 @@ std::string statements_json(const std::vector<Statement>& body, const std::map<s
       if (!s.type.empty()) out += ",\"type\":" + quote(ir_type(s.type));
       if (!s.cpp_alias.empty()) {
         out += ",\"cppAlias\":" + quote(s.cpp_alias);
-        if (s.cpp_alias == "pointer" ? s.const_pointee : s.kind == "const")
+        if (s.cpp_alias.ends_with("pointer") ? s.const_pointee : s.kind == "const")
           out += ",\"readOnly\":true";
-      } else if (s.kind == "const" && (native_struct_type(s.type) || native_union_type(s.type) || !shared_atomic_element(s.type).empty() || !task_element(s.type).empty() || shared_reference_type(s.type) || !bounded_box_element(s.type).empty() || native_object_type(s.type) || !owned_value_element(s.type).empty() || !owned_array_payload(s.type).empty() || owned_record_type(s.type) || !reference_element(s.type).empty()))
+      } else if (s.kind == "const" && (s.type.starts_with("array:") || native_struct_type(s.type) || native_union_type(s.type) || !shared_atomic_element(s.type).empty() || !task_element(s.type).empty() || shared_reference_type(s.type) || !bounded_box_element(s.type).empty() || native_object_type(s.type) || !owned_value_element(s.type).empty() || !owned_array_payload(s.type).empty() || owned_record_type(s.type) || !reference_element(s.type).empty()))
         out += ",\"readOnly\":true";
       if (s.kind == "array-set" || s.kind == "array-update") {
         if (s.indices.empty()) out += ",\"index\":" + expression_json(s.index, symbols);
@@ -293,6 +296,7 @@ std::string lower(std::vector<Function> functions, const std::string& entry, uns
       if (!first_parameter) out += ",";
       first_parameter = false;
       out += "{\"name\":" + quote(parameter.name) + ",\"type\":" + quote(ir_type(parameter.type));
+      if (!parameter.cpp_alias.empty()) out += ",\"cppAlias\":" + quote(parameter.cpp_alias);
       if (parameter.no_consume) out += ",\"noConsume\":true";
       else if (owned_receiver) {
         if (fn.class_setter || fn.class_getter)

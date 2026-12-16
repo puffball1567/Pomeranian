@@ -213,10 +213,9 @@ function result(): int64 {
 
 Capacity is implementation-dependent. Reserve requests at least that capacity;
 a request below the current length/capacity is a successful no-op. Negative or
-above-maximum requests return false before allocation. Reserve is a capacity
-hint with automatic ownership, not a manual allocation/free obligation. Valid
-allocation requests retain the existing hosted allocation-failure profile;
-false is not a promise to recover from every out-of-memory condition.
+above-maximum requests return false before allocation. A successful reserve leaves
+the length unchanged. See [growth failures](#in-place-growth-and-range-transfer)
+for the behavior when a valid request cannot be satisfied.
 
 Preparing enough target capacity makes transfer/exchange allocate and release
 nothing. Without enough capacity, transfer can grow only the vector buffer;
@@ -269,9 +268,17 @@ or release of existing Boxes. Constructing the incoming Box has its ordinary
 allocation cost. Growth allocates only vector storage and moves existing handles;
 invalid insert releases exactly its incoming Box. Insert shifts the suffix;
 range transfer moves the interval and shifts source survivors. Push has the
-usual amortized constant-time vector growth profile. These remain hosted
-operations with the existing allocation-failure policy, not bounded allocation
-or a guarantee of recovery from out-of-memory failure.
+usual amortized constant-time vector growth profile.
+
+With C++ exceptions enabled, `reserve`, `push`, `insert`, `transfer`,
+`transferAll` and `transferRange` return `false` if vector growth throws
+`std::bad_alloc`. Both arrays keep their elements and capacities on a failed
+transfer. For push and insert, the separately supplied Box is consumed even
+on failure. Callers can continue to an explicit `delete`. Creating boxes
+and evaluating arguments retain their existing allocation policies. Builds
+with exceptions disabled still validate positions and lengths, but cannot
+recover from allocator failure this way. See the
+[bounded allocator test](verification/scalar-ranges.md#allocation-failure).
 
 See the [runnable example](../examples/owned-array-insertion.kirsrc) and
 [verification report](verification/owned-array-insertion.md).
@@ -497,6 +504,12 @@ Cleanup remains automatic under the owner-storage policy.
 handwritten Go differential, identity/allocation checks and memory tools.
 
 ## Owner-preserving segment operations
+
+`items.extract(start, end)` moves the selected owners into a new array
+and leaves the other owners in `items`. Use `items.slice(start, end)`
+when the entire input can be consumed. Both construct the result from a
+C++ move range. See the [source example](../examples/scalar-intervals/kernels.pome)
+and [verification results](verification/scalar-intervals.md).
 
 | Method | Explicit form | Result |
 | --- | --- | --- |
@@ -962,6 +975,49 @@ changed independently of their source. The hosted-memory requirement remains.
 See the [example](../examples/owned-array-clones.kirsrc) and
 [verification report](verification/owned-array-clones.md).
 
+## Reading with a default
+
+```ts
+const items: Array<Box<int64_t>> = [box(13), box(17)];
+const last = items.atOr(-1, 0);      // 17
+const missing = items.readOr(-1, 0); // 0
+```
+
+Both methods borrow the array and return a value of type `T`. An empty array
+or an out-of-range index returns the supplied default. Only `atOr` counts
+negative indices from the end. A stored `false`, zero or empty string is
+a hit. A returned string has independent storage.
+
+The receiver, index and default are evaluated once in that order, including
+on a hit. Use an explicit branch on `.read(i).ok` or `.at(i).ok` to compute
+an expensive default only on a miss. Mutating the borrowed array while
+evaluating an argument is rejected. See the
+[runnable example](../examples/scalar-ranges/fallback.pome) and
+[verification results](verification/scalar-owner-access.md).
+
+## Direct vector operations
+
+For `Array<Box<T>>`, these methods map directly to members of the underlying
+C++ vector. In particular, swapping two arrays does not traverse the elements.
+
+| Pomeranian | C++20 | Result |
+| --- | --- | --- |
+| `items.empty()` | `items.empty()` | Boolean, also available on a read-only array |
+| `items.swap(other)` | `items.swap(other)` | `void`. Exchanges the two buffers, including their lengths and capacities |
+
+```ts
+let ready: Array<Box<uint64_t>> = [];
+let pending: Array<Box<uint64_t>> = [box(x), box(y)];
+ready.swap(pending);
+const drained = pending.empty();
+const swapped = ready.swap(0, 1);
+```
+
+Both arrays must be mutable and have the same element type for the
+one-argument swap. The two-index overload exchanges individual elements
+within one array and reports whether the indices were valid. See the
+[isolated machine code and ownership checks](verification/scalar-ranges.md).
+
 ## Basic mutating methods
 
 Owner arrays accept these method forms of the existing prefixed builtins:
@@ -980,7 +1036,16 @@ Owner arrays accept these method forms of the existing prefixed builtins:
 | `items.swap(first, second)` | `arrayBoxSwap(items, first, second)` | Checked `boolean`; swaps original owner handles |
 | `items.move(from, to)` | `arrayBoxMove(items, from, to)` | Checked `boolean`; moves an original owner to the destination index, shifting intervening handles |
 | `items.clear()` | `arrayBoxClear(items)` | `int64`; destroys all element owners and returns the removed count |
+| `dest.transfer(src, i)` | `arrayBoxTransfer(dest, src, i)` | Append the owner from position `i` and remove its original slot |
+| `dest.transferRange(src, start, count)` | `arrayBoxTransferRange(dest, src, start, count)` | Append a contiguous group in source order |
+| `dest.transferAll(src)` | `arrayBoxTransferAll(dest, src)` | Append all owners and empty the source |
+| `left.exchange(right, i, j)` | `arrayBoxExchange(left, right, i, j)` | Exchange one owner in each array |
 | `items.truncate(count)` | `arrayBoxTruncate(items, count)` | Checked `boolean`; destroys the tail only when count is in `0..length` |
+
+The four two-array methods return a boolean. They are Pomeranian operations
+built from C++ vector primitives. Transfers reject identical source and
+destination arrays, while indexed exchange permits them. A transfer keeps
+the destination prefix, unlike swapping whole buffers.
 
 These methods produce the same KIR as the explicit builtins. All receivers are
 mutably borrowed except the read-only `capacity` query. Mutating a `const` array

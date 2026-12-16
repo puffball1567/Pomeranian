@@ -1,0 +1,43 @@
+export c function packByte(x: uint64_t, y: uint64_t): uint64_t {
+  const byte: CppPtr<uint8_t> = new uint8_t(x as uint8_t);
+  byte[0] = (byte[0] << 3) | ((y as uint8_t) & 7);
+  const packed = byte[0] as uint64_t;
+  delete byte;
+  return packed;
+}
+
+export c function signedShift(x: uint64_t, y: uint64_t): uint64_t {
+  const sample: CppPtr<int16_t> = new int16_t(x as int16_t);
+  const scaled = sample[0] >> (y & 15);
+  delete sample;
+  return scaled as uint64_t;
+}
+
+export c function windowBits(x: uint64_t, y: uint64_t): uint64_t {
+  const word: CppPtr<uint32_t> = new uint32_t(x as uint32_t);
+  const bits = (word[0] >> (y % 29)) & 15;
+  delete word;
+  return bits as uint64_t;
+}
+
+export c function signedBuckets(x: uint64_t, y: uint64_t): uint64_t {
+  const sample: CppPtr<int64_t> = new int64_t((x ^ y) as int64_t);
+  const quotient = sample[0] / 7;
+  const remainder = sample[0] % 7;
+  delete sample;
+  return (quotient as uint64_t) ^ (remainder as uint64_t);
+}
+
+export c function oddQuotient(x: uint64_t, y: uint64_t): uint64_t {
+  const total: CppPtr<uint64_t> = new uint64_t(x);
+  const quotient = total[0] / (y | 1);
+  delete total;
+  return quotient;
+}
+
+export c function oddRemainder(x: uint64_t, y: uint64_t): uint64_t {
+  const total: CppPtr<uint32_t> = new uint32_t(x as uint32_t);
+  const remainder = total[0] % (1 | (y as uint32_t));
+  delete total;
+  return remainder as uint64_t;
+}

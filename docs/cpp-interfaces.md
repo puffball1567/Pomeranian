@@ -9,11 +9,11 @@ interface Operation {
 }
 
 function increment(value: int64): int64 { return value + 1 }
-function double(value: int64): int64 { return value * 2 }
+function twice(value: int64): int64 { return value * 2 }
 
 function choose(flag: boolean): Operation {
   if (flag) { return { run: increment, tag: 1 } }
-  return { run: double, tag: 2 }
+  return { run: twice, tag: 2 }
 }
 
 function apply(operation: Operation, value: int64): int64 {

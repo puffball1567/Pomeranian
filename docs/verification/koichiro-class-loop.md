@@ -1,5 +1,9 @@
 # Koichiro class reassignment in a loop
 
+[Koichiro 0.4.4](koichiro-v0.4.4.md) accepts the reassignment example.
+Removing the assignment still produces both diagnostics. The results below
+document the behavior of earlier releases.
+
 [Koichiro issue #42](https://github.com/puffball1567/koichiro/issues/42)
 tracks the two diagnostics below. Both inputs also produced the same findings
 with Koichiro 0.4.3 at `cde468df5460f4be1e9fcc75e49eac550a94c596`

@@ -25,6 +25,8 @@ func runContext(ctx context.Context, args []string, stdin io.Reader, stdout, std
 		return sourcecli.Run(buildinfo.CompilerCommand, args, stdin, stdout, stderr)
 	}
 	switch args[0] {
+	case "clean":
+		return buildcli.Clean(args[1:], stderr)
 	case "build":
 		return buildcli.Run(ctx, args[1:], stderr)
 	case "run":
@@ -67,7 +69,7 @@ func runContext(ctx context.Context, args []string, stdin io.Reader, stdout, std
 			return err
 		}
 		switch args[1] {
-		case "build", "run", "check", "emit", "package", "install", "update", "uninstall", "search", "doctor", "init", "test", "fmt", "bindings", "deps":
+		case "clean", "build", "run", "check", "emit", "package", "install", "update", "uninstall", "search", "doctor", "init", "test", "fmt", "bindings", "deps":
 			return runContext(ctx, []string{args[1], "-h"}, stdin, stdout, stdout)
 		default:
 			return fmt.Errorf("unknown help command %q", args[1])
@@ -99,7 +101,8 @@ func help(output io.Writer) error {
   pomec uninstall name […]                Remove source packages
   pomec doctor [options]                   Inspect the selected toolchain
   pomec init [directory]                   Create a minimal project
-  pomec test [options] [test.pome …]     Build and run explicit test programs
+  pomec test [options] [test.pome …]     Discover or run selected test programs
+  pomec clean [--cache]                   Clear tracked project outputs and cached objects
   pomec fmt [-check|-w] source.pome      Format source whitespace
   pomec bindings -plan selections.json     Generate a selected C++ binding catalog
   pomec deps [options] source.pome        Report source and catalog dependencies
@@ -107,7 +110,7 @@ func help(output io.Writer) error {
   pomec help [command]                     Show help without running tools
 
 build, run, check, emit, package, test, deps and doctor accept -project <pomec.json>.
-Use pomec help <command> for flags. Legacy source-generation flags remain
+With no source, project commands look for ./pomec.json.\nUse pomec help <command> for flags. Legacy source-generation flags remain
 available directly, for example pomec -emit kir source.pome.
 `)
 	return err

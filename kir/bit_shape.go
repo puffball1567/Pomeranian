@@ -37,12 +37,10 @@ func validateFunctionBitShape(function Function, e Expression) error {
 }
 
 func emitCPPBitShape(e Expression, args []string) string {
-	operation := map[string]string{"bitWidth": "bit_width", "bitFloor": "bit_floor", "bitCeil": "bit_ceil", "hasSingleBit": "has_single_bit"}[e.Operator]
-	input := cppType(e.Arguments[0].Type)
-	start := "([&]() noexcept -> " + cppType(e.Type) + " { const " + input + " kir_bits_value = static_cast<" + input + ">(" + args[0] + "); "
+	value := cppIntegerArgument(e.Arguments[0].Type, args[0])
 	if e.Operator == "bitCeil" {
-		width := "std::numeric_limits<" + input + ">::digits"
-		start += "if (static_cast<std::uint64_t>(kir_bits_value) > (std::uint64_t{1} << (" + width + " - 1))) kir_trap(); "
+		return "kir_bit_ceil(" + value + ")"
 	}
-	return start + "return static_cast<" + cppType(e.Type) + ">(std::" + operation + "(kir_bits_value)); }())"
+	operation := map[string]string{"bitWidth": "bit_width", "bitFloor": "bit_floor", "hasSingleBit": "has_single_bit"}[e.Operator]
+	return "static_cast<" + cppType(e.Type) + ">(std::" + operation + "(" + value + "))"
 }

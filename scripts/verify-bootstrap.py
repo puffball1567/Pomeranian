@@ -29,10 +29,25 @@ def require_success(result, phase):
     return result.stdout
 
 
-def gate(checker, unit, include_dirs, work):
-    args = [checker, "--format=json", unit, "--", "-std=c++20"]
+def gate(checker, unit, include_dirs, work, *, standard="c++20"):
+    args = [checker, "--format=json", unit, "--", "-std=" + standard]
     args.extend("-I" + str(p) for p in include_dirs)
     result = invoke(args, cwd=work)
+    # The checker writes rejected findings to JSON on stdout. Preserve the
+    # location and diagnostic even when the process has no stderr output.
+    if result.returncode and result.stdout:
+        try:
+            report = json.loads(result.stdout)
+        except json.JSONDecodeError:
+            report = None
+        if isinstance(report, dict) and report.get("tool") == "koichiro":
+            findings = report.get("findings")
+            if isinstance(findings, list) and findings and isinstance(findings[0], dict):
+                issue = findings[0]
+                raise RuntimeError(
+                    f"Koichiro rejected {unit.name} ({len(findings)} findings)\n"
+                    f"{issue.get('file', unit.name)}:{issue.get('line', '?')} "
+                    f"{issue.get('code', 'unknown')} {issue.get('message', '')}")
     data = json.loads(require_success(result, "Koichiro"))
     if (data.get("version") != 1 or data.get("tool") != "koichiro"
             or data.get("findings") != []

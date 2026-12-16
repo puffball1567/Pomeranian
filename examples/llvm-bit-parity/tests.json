@@ -1,0 +1,77 @@
+{
+  "revision": "llvmorg-14.0.0",
+  "tests": [
+    {
+      "source": "libcxx/test/std/numerics/bit/bitops.count/countl_zero.pass.cpp",
+      "sha256": "c0a66d7780e0a81c9b85d46ded97ae6cb263a6593d8b9797743d1f5643efacba",
+      "operation": "countLeadingZeros",
+      "diagnostic": "bit count"
+    },
+    {
+      "source": "libcxx/test/std/numerics/bit/bitops.count/countr_zero.pass.cpp",
+      "sha256": "ab2c926443f9a59bc9945b2c3372e4c60e43687b15ec3fbc71a5c340426fb9e0",
+      "operation": "countTrailingZeros",
+      "diagnostic": "bit count"
+    },
+    {
+      "source": "libcxx/test/std/numerics/bit/bitops.count/countl_one.pass.cpp",
+      "sha256": "b0c672886e066f67e8a8781c3baf9958474345ebaddcee05315c2637f56fd598",
+      "operation": "countLeadingOnes",
+      "diagnostic": "bit count"
+    },
+    {
+      "source": "libcxx/test/std/numerics/bit/bitops.count/countr_one.pass.cpp",
+      "sha256": "a5b69e49c4981a1bdd5e6dbd2945b68460753eaba711e83842020c93a8062cd1",
+      "operation": "countTrailingOnes",
+      "diagnostic": "bit count"
+    },
+    {
+      "source": "libcxx/test/std/numerics/bit/bitops.count/popcount.pass.cpp",
+      "sha256": "0318d30fff66f0a4865fae0e3e8442820f3449ae5f7f44a114a2e3ecce1a20de",
+      "operation": "popcount",
+      "diagnostic": "bit count"
+    },
+    {
+      "source": "libcxx/test/std/numerics/bit/bit.pow.two/has_single_bit.pass.cpp",
+      "sha256": "bc0048a7ceb2f6b9526c757eb353bab743558aa6c6d4fb3d70aa59c3ab934fdd",
+      "operation": "hasSingleBit",
+      "diagnostic": "bit shape"
+    },
+    {
+      "source": "libcxx/test/std/numerics/bit/bit.pow.two/bit_floor.pass.cpp",
+      "sha256": "552049ee0dcb5b391e110161460886c3e8fb9b656dcb16509d1d1ef5a7552c90",
+      "operation": "bitFloor",
+      "diagnostic": "bit shape"
+    },
+    {
+      "source": "libcxx/test/std/numerics/bit/bit.pow.two/bit_ceil.pass.cpp",
+      "sha256": "3eeb2ad7be97f1bcb5bb489f9bf77293768d33648e42aaa3cfaca2031ad54f1c",
+      "operation": "bitCeil",
+      "diagnostic": "bit shape"
+    },
+    {
+      "source": "libcxx/test/std/numerics/bit/bit.pow.two/bit_width.pass.cpp",
+      "sha256": "6673b01913d9ae9013760579e875f5f776fad0f4798b36b8519f7284cfa9a7c1",
+      "operation": "bitWidth",
+      "diagnostic": "bit shape"
+    },
+    {
+      "source": "libcxx/test/std/numerics/bit/bitops.rot/rotl.pass.cpp",
+      "sha256": "45be4290fecbe96c3f4ec379deccb8958a652d2069c055e9e0e884c3339a725a",
+      "operation": "rotateLeft",
+      "diagnostic": "bit transform"
+    },
+    {
+      "source": "libcxx/test/std/numerics/bit/bitops.rot/rotr.pass.cpp",
+      "sha256": "6ba5f998e15554e9121d0807eabe7b08b7408888af90f640e0eff041b8fec1fc",
+      "operation": "rotateRight",
+      "diagnostic": "bit transform"
+    },
+    {
+      "source": "clang/test/SemaCXX/shift.cpp",
+      "sha256": "006b6d525d5cec742626671b0c8959ec79d9ceafa2b6996b154ab99fe66d5465",
+      "operation": "<< >>",
+      "diagnostic": "module constant shift count is negative"
+    }
+  ]
+}

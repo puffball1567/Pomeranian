@@ -11,7 +11,7 @@ import (
 func foreignStatefulFunctions(functions map[string]Function) map[string]bool {
 	effects := map[string]bool{}
 	for name, f := range functions {
-		if containsTrap(f.Body) || f.ForeignCPP != nil && (f.ForeignCPP.Effects == "stateful" || foreignCStringMayTrap(f.ForeignCPP) || f.ForeignCPP.ResultPassing == "array-span-copy" || foreignPointerResultMayTrap(f)) {
+		if f.hasCPPAliasParameters() || containsTrap(f.Body) || f.ForeignCPP != nil && (f.ForeignCPP.Effects == "stateful" || foreignCStringMayTrap(f.ForeignCPP) || f.ForeignCPP.ResultPassing == "array-span-copy" || foreignPointerResultMayTrap(f)) {
 			effects[name] = true
 		}
 	}
@@ -52,6 +52,11 @@ func walkStatementInputs(s Statement, visit func(Expression)) {
 			expression(a)
 		}
 	}
+	visitStatementOperands(s, expression)
+}
+
+// Visit each expression root once. Callers decide how to traverse its operands.
+func visitStatementOperands(s Statement, expression func(Expression)) {
 	if s.Value != nil {
 		expression(*s.Value)
 	}
@@ -114,6 +119,10 @@ func needsCPPSequencing(e Expression, effects map[string]bool) bool {
 		return false
 	}
 	if integerSafeMode(e.Op) >= 0 {
+		return false
+	}
+	if cppOverflowOperator(e.Op) != "" {
+		// The overflow helper takes a single ordered braced initializer.
 		return false
 	}
 	// Writes have a checked stable receiver and evaluate their scalar RHS

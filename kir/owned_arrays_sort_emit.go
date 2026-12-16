@@ -78,7 +78,7 @@ for (std::size_t i = 0; i < kir_sort_size; ++i) kir_sort_work.at(kir_sort_order.
 for (std::size_t i = 0; i < kir_sort_size; ++i) {
   while (kir_sort_work.at(i) != i) {
     const auto next = kir_sort_work.at(i);
-    std::swap(kir_box_arg0.at(i), kir_box_arg0.at(next));
+    kir_box_arg0.at(i).swap(kir_box_arg0.at(next));
     std::swap(kir_sort_work.at(i), kir_sort_work.at(next));
   }
 }

@@ -1,7 +1,8 @@
 package kir
 
 func stagedReadOnlyOwnedArray(e Expression) bool {
-	return ownedArrayClone(e.Op) || ownedArrayComparison(e.Op) || ownedArrayValueAccess(e.Op) || e.Op == "dynamic-box-read" || readOnlyOwnedArrayCallback(e)
+	return ownedArrayClone(e.Op) || ownedArrayComparison(e.Op) || ownedArrayValueAccess(e.Op) ||
+		e.Op == "dynamic-box-read" || ownedSequenceFallback(e) || readOnlyOwnedArrayCallback(e)
 }
 
 func readOnlyOwnedArrayCallback(e Expression) bool {

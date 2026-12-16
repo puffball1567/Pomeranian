@@ -1,0 +1,53 @@
+type Cell = struct { count: int64_t; };
+
+function Add(slot: CppRRef<int64_t>, delta: int64_t): int64_t {
+    slot += delta;
+    return slot;
+}
+
+function Bump(slot: CppRef<int64_t>): int64_t {
+    slot++;
+    return slot;
+}
+
+function Forward(cell: CppRRef<Cell>, delta: int64_t): Cell {
+    Bump(cell.count);
+    Add(move(cell.count), delta);
+    return cell;
+}
+
+function Inspect(view: CppRRef<const Cell>): int64_t {
+    return view.count;
+}
+
+function Pair(before: CppRef<const int64_t>, after: CppRRef<int64_t>): int64_t {
+    after += 3;
+    return before * 5 + after;
+}
+
+function Narrow(value: CppRRef<int16_t>, flag: CppRRef<const bool>): int64_t {
+    if (flag) { value++; }
+    return value as int64_t;
+}
+
+function Evaluate(x: int64_t, bits: uint64_t): int64_t {
+    let cells: Cell[2] = [{ count: x }, { count: 10 }];
+    let alias: CppRRef<Cell> = move(cells[0]);
+    const step = (bits & 15) as int64_t;
+    const snapshot = Forward(move(alias), step);
+    const ptr: CppPtr<int64_t> = addressOf(cells[0].count);
+    const observed = Pair(ptr[0], move(cells[0].count));
+    const staged = Pair(ptr[0] + 2, Bump(ptr[0]));
+    const fresh = Inspect(Forward({ count: x }, step));
+    const saved = Inspect(move(snapshot));
+    const nested = Add(move(ptr[0]), Add(x + 1, 3));
+    const narrow = Narrow(x as int16_t, bits != 0);
+    const literal = Narrow(2, true);
+    return observed + staged * 3 + fresh * 5 + saved + nested + alias.count + narrow + literal;
+}
+
+function result(): int64_t {
+    let value = 40;
+    Add(move(value), 2);
+    return value;
+}

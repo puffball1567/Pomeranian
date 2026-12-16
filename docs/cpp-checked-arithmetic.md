@@ -44,8 +44,8 @@ performing a potentially undefined signed operation. No arbitrary-precision
 runtime is included. Other native compiler families have no fallback in this
 increment. The retained Go emitter rejects these KIR operations.
 
-Tests compare the value and overflow fields separately against independent
-handwritten Go using math/big, across every supported width and operation at
-O0 and O2 with UBSan. Composition, operand evaluation and invalid inputs have
-separate tests. This API helps check numeric limits; it does not establish
-allocator bounds, pointer validity or whole-program memory safety.
+The [C++20 comparison](verification/scalar-overflow.md) exercises both fields
+after releasing an input allocation. Clang and GCC tests compare each field
+with a wider arithmetic result for all eight integer types. These operations
+check numeric limits. Allocation bounds and pointer lifetimes require
+separate checks.

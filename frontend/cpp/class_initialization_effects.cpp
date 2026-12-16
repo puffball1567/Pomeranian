@@ -36,9 +36,9 @@ bool effects(const std::vector<Statement>& source, const std::set<std::string>& 
         if (!effects(branch.body, fields, locals, selected_context, written)) return false;
       continue;
     }
-    if (statement.kind == "block" || statement.kind == "if" || statement.kind == "while") {
+    if (statement.kind == "block" || statement.kind == "if" || statement.is_loop()) {
       auto inner_context = context;
-      inner_context.loop = context.loop || statement.kind == "while";
+      inner_context.loop = context.loop || statement.is_loop();
       if (!effects(statement.body, fields, locals, inner_context, written) ||
           !effects(statement.alternative, fields, locals, inner_context, written)) return false;
       continue;

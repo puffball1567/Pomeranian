@@ -5,6 +5,10 @@
 #include <stdexcept>
 
 namespace source_frontend {
+bool bit_count_name(const std::string& name) {
+  return name == "popcount" || name == "countLeadingZeros" || name == "countTrailingZeros" ||
+         name == "countLeadingOnes" || name == "countTrailingOnes";
+}
 bool bit_shape_name(const std::string& name) {
   return name == "bitWidth" || name == "bitFloor" || name == "bitCeil" || name == "hasSingleBit";
 }

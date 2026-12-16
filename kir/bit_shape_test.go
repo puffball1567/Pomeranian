@@ -25,7 +25,7 @@ func TestBitShapeContract(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			if op == "bitCeil" && !strings.Contains(string(out), "))) kir_trap(); return static_cast<") {
+			if op == "bitCeil" && !strings.Contains(string(out), "if (value > kir_highest_power<T>) kir_trap();") {
 				t.Fatal("missing pre-call overflow guard")
 			}
 			if _, err := EmitGo(m, "sample"); err == nil {

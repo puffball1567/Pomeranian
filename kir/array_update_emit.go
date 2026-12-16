@@ -1,7 +1,7 @@
 package kir
 
 // Native compound operators would expose C++ signed overflow and integer
-// promotion rules. Stage the operands once, then use the shared Go-compatible
+// promotion rules. Stage the operands once, then use the shared fixed-width
 // arithmetic helpers on the checked element reference. The RHS precedes the
 // element access, including when that access will trap.
 func emitCPPArrayUpdate(s Statement, bindings map[string]string, functions map[string]Function, effects map[string]bool, padding string) (string, error) {
@@ -27,10 +27,14 @@ func emitCPPArrayUpdate(s Statement, bindings map[string]string, functions map[s
 
 // Shared by indexed arrays and mixed record/array paths after validation.
 func emitCPPUpdateValue(element Type, operator string, right Expression) (string, error) {
+	return emitCPPUpdateOperands(element, operator, right, "kir_current", "kir_rhs")
+}
+
+func emitCPPUpdateOperands(element Type, operator string, right Expression, target, value string) (string, error) {
 	if element == TypeString {
-		return "kir_current + kir_rhs", nil
+		return target + " + " + value, nil
 	}
 	left := Expression{Op: "variable", Type: element}
 	binary := Expression{Op: "binary", Type: element, Operator: operator, Arguments: []Expression{left, right}}
-	return emitCPPBinary(binary, []string{"kir_current", "kir_rhs"})
+	return emitCPPBinary(binary, []string{target, value})
 }

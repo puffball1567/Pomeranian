@@ -34,18 +34,27 @@ func validateFunctionBitTransform(function Function, e Expression) error {
 }
 
 func emitCPPBitTransform(e Expression, args []string) string {
-	width := "std::numeric_limits<" + cppType(e.Type) + ">::digits"
-	start := "([&]() noexcept -> " + cppType(e.Type) + " { const auto kir_bits_value = " + args[0] + "; "
-	if e.Operator == "rotateLeft" || e.Operator == "rotateRight" {
-		op := "rotl"
-		if e.Operator == "rotateRight" {
-			op = "rotr"
+	t := cppType(e.Type)
+	if e.Operator == "reverseBits" || e.Operator == "reverseBytes" {
+		value := "static_cast<" + t + ">(" + args[0] + ")"
+		if e.Operator == "reverseBytes" && e.Type == TypeU8 {
+			return value
 		}
-		return start + "const auto kir_bits_count = " + args[1] + "; return std::" + op + "(static_cast<" + cppType(e.Type) + ">(kir_bits_value), static_cast<int>(kir_bits_count % " + width + ")); }())"
+		return cppReversalName(e.Type, e.Operator == "reverseBits") + "(" + value + ")"
 	}
-	step, mask := 1, "1"
-	if e.Operator == "reverseBytes" {
-		step, mask = 8, "255"
+	op := "std::rotl"
+	if e.Operator == "rotateRight" {
+		op = "std::rotr"
 	}
-	return start + fmt.Sprintf("std::uint64_t kir_bits_input = static_cast<std::uint64_t>(kir_bits_value), kir_bits_result = 0; for (unsigned kir_bits_index = 0; kir_bits_index < %s; kir_bits_index += %d) { kir_bits_result = (kir_bits_result << %d) | (kir_bits_input & %s); kir_bits_input >>= %d; } return static_cast<%s>(kir_bits_result); }())", width, step, step, mask, step, cppType(e.Type))
+	// Reduce before converting the count to int. This also handles the
+	// minimum signed count without negating it.
+	rotate := func(value, count string) string {
+		return op + "(static_cast<" + t + ">(" + value + "), static_cast<int>((" + count + ") % std::numeric_limits<" + t + ">::digits))"
+	}
+	if cppStableIntegerOperand(e.Arguments[0]) && cppStableIntegerOperand(e.Arguments[1]) {
+		return rotate(args[0], args[1])
+	}
+	// A count expression can mutate the source of the first argument.
+	return "([&]() noexcept -> " + t + " { const auto kir_bits_value = " + args[0] +
+		"; const auto kir_bits_count = " + args[1] + "; return " + rotate("kir_bits_value", "kir_bits_count") + "; }())"
 }

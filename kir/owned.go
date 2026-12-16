@@ -125,6 +125,9 @@ public:
   kir_owned_scalar(kir_owned_scalar&&) noexcept = default;
   kir_owned_scalar& operator=(kir_owned_scalar&&) noexcept = default;
   ~kir_owned_scalar() = default;
+  void swap(kir_owned_scalar& other) noexcept {
+    storage.swap(other.storage);
+  }
   T read() const noexcept {
     if (!storage) kir_trap();
     return *storage;

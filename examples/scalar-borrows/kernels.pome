@@ -1,0 +1,112 @@
+export c function addBox(x: uint64_t, y: uint64_t): uint64_t {
+  let total = box(x);
+  const word: CppPtr<uint64_t> = new uint64_t(y);
+  boxWrite(total, boxRead(total) + word[0]);
+  delete word;
+  return boxRead(total);
+}
+
+export c function updateCounter(x: uint64_t, y: uint64_t): uint64_t {
+  let item = {count: box(x), mask: y};
+  const word: CppPtr<uint64_t> = new uint64_t(y);
+  boxWrite(item.count, boxRead(item.count) ^ word[0]);
+  item.mask = word[0] + x;
+  delete word;
+  return boxRead(item.count) + item.mask;
+}
+
+export c function copySibling(x: uint64_t, y: uint64_t): uint64_t {
+  let packet = {key: box(y), tags: [x, y]};
+  const word: CppPtr<uint64_t> = new uint64_t(x);
+  const tags = packet.tags;
+  packet.tags[0] += word[0];
+  word[0] = tags[0] ^ boxRead(packet.key);
+  const saved = word[0];
+  delete word;
+  return saved + packet.tags[0];
+}
+
+export c function countSamples(x: uint64_t, y: uint64_t): uint64_t {
+  const samples: Array<uint64_t> = [x, y];
+  const word: CppPtr<uint64_t> = new uint64_t(x);
+  const size = len(samples);
+  word[0] += size as uint64_t;
+  const saved = word[0];
+  delete word;
+  return saved;
+}
+
+export c function readSample(x: uint64_t, y: uint64_t): uint64_t {
+  const samples: Array<uint64_t> = [x, y];
+  const word: CppPtr<uint64_t> = new uint64_t(y & 3);
+  const sample = samples.read(word[0]);
+  delete word;
+  return sample.ok ? sample.value : x ^ y;
+}
+
+export c function readSigned(x: uint64_t, y: uint64_t): uint64_t {
+  const samples: Array<uint64_t> = [x, y];
+  const word: CppPtr<int64_t> = new int64_t(x as int64_t);
+  const sample = samples.read(word[0]);
+  delete word;
+  return sample.ok ? sample.value : y + 1;
+}
+
+export c function readField(x: uint64_t, y: uint64_t): uint64_t {
+  let page: {seed: uint64_t, values: Array<uint64_t>} = {seed: x, values: [x, y]};
+  const word: CppPtr<uint64_t> = new uint64_t(x & 1);
+  const entry = page.values.read(word[0]);
+  page.seed += entry.value;
+  delete word;
+  return page.seed;
+}
+
+export c function readBoxed(x: uint64_t, y: uint64_t): uint64_t {
+  const values: Array<Box<uint64_t>> = [box(x), box(y)];
+  const word: CppPtr<uint64_t> = new uint64_t(y);
+  const entry = values.read(word[0]);
+  delete word;
+  return entry.ok ? entry.value : x + y;
+}
+
+export c function writeBoxed(x: uint64_t, y: uint64_t): uint64_t {
+  let values: Array<Box<uint64_t>> = [box(x), box(y)];
+  const word: CppPtr<uint64_t> = new uint64_t(x + y);
+  const ok = values.write(x & 3, word[0]);
+  delete word;
+  if (!ok) { return values.read(0).value + values.read(1).value; }
+  return values.read(0).value ^ values.read(1).value;
+}
+
+export c function writeField(x: uint64_t, y: uint64_t): uint64_t {
+  let page: {values: Array<Box<uint64_t>>} = {values: [box(x), box(y)]};
+  const word: CppPtr<uint64_t> = new uint64_t(x ^ y);
+  const ok = page.values.write(y & 1, word[0]);
+  const entry = page.values.read(0);
+  delete word;
+  return ok ? entry.value : y;
+}
+
+export c function sampleOr(x: uint64_t, y: uint64_t): uint64_t {
+  const samples: Array<uint64_t> = [x, y];
+  const word: CppPtr<uint64_t> = new uint64_t(y & 3);
+  const value = samples.readOr(word[0], x ^ y);
+  delete word;
+  return value;
+}
+
+export c function relativeSample(x: uint64_t, y: uint64_t): uint64_t {
+  const samples: Array<uint64_t> = [x, y];
+  const word: CppPtr<int64_t> = new int64_t(x as int64_t);
+  const value = samples.atOr(word[0], y + 1);
+  delete word;
+  return value;
+}
+
+export c function relativeBoxed(x: uint64_t, y: uint64_t): uint64_t {
+  const values: Array<Box<uint64_t>> = [box(x), box(y)];
+  const word: CppPtr<int64_t> = new int64_t(y as int64_t);
+  const sample = values.at(word[0]);
+  delete word;
+  return sample.ok ? sample.value : x ^ y;
+}

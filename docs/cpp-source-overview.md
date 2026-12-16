@@ -1,5 +1,9 @@
 # Source-language capability overview
 
+[C and C++ scalar names](native-type-names.md) are reserved alongside
+the existing scalar names. Numeric types support both function-style
+conversions and `as` conversions.
+
 [String-view reference copies](cpp-native-view-references.md) materialize all
 four native reference categories as owning strings and add precise mutable/const
 view rvalue inputs without exporting view lifetimes.
@@ -71,15 +75,11 @@ imported namespace subtrees while preserving existing functions/types/constants.
 aliases and compile-time values alongside functions, including dependent array
 lengths and automatically managed owning-record type aliases.
 
-The high-level surface builds on that foundation so ordinary application code
-does not manage object release, lifetime annotations or per-call ownership
-bookkeeping. The compiler should infer ownership and borrowing and generate
-automatic cleanup. Values, moves and RAII are preferred where sufficient;
-sharing uses explicitly supported shared/weak representations rather than
-mandatory reference counting on every value. Exceptional manual operations
-require a separate Koichiro-checked boundary; general source manual blocks are not
-implemented. See the [language policy](kinmokusei-target-policy.md#c-language-foundation)
-and [memory policy](memory-management.md#minimal-unsafe-and-koichiro-integration-policy).
+Programmers choose the memory strategy. High-level APIs can manage resources
+internally and use C++ scope cleanup. Both layers require Koichiro checks.
+Explicit consuming calls can end a Box lifetime. General raw allocation and
+deletion are still open. See the [language policy](kinmokusei-target-policy.md#c-language-foundation)
+and [memory policy](memory-management.md).
 
 [Lazy owner value flow](cpp-lazy-owners.md) also connects Box observations and
 checked calls to `?:`, `&&` and `||`, with branch-aware movement and automatic
@@ -186,6 +186,9 @@ in the nonallocating freestanding profile.
 all eight-by-eight integer type pairs, including independently constrained
 source/destination generics, without changing ordinary wrapping casts or
 existing floating-to-integer conversion.
+[Integer comparisons](cpp-integer-conversion.md#comparing-without-converting)
+compare mixed signed and unsigned values and test whether a conversion would
+preserve the input.
 [Integer midpoint, GCD and LCM](cpp-integer-number-theory.md) add nonoverflowing
 integer midpoint and checked nonnegative divisor/multiple results, including
 signed-minimum inputs without signed absolute-value overflow.
@@ -304,10 +307,10 @@ export function twice(value: uint32): uint32 {
 
 ```ts
 // main.kirsrc
-import { twice as double } from "./math.kirsrc"
+import { twice as scaleByTwo } from "./math.kirsrc"
 
 function result(): uint32 {
-  return double(21)
+  return scaleByTwo(21)
 }
 ```
 

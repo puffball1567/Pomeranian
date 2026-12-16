@@ -1,0 +1,5 @@
+import cpp { clampIndex } from "selection";
+
+function result(): int64_t {
+  return clampIndex(-2, 3);
+}

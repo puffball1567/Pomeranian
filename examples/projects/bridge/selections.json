@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "library": "selection",
+  "header": "selection.hpp",
+  "functions": [
+    {
+      "name": "clampIndex",
+      "symbol": "selection::clampIndex",
+      "trustReason": "The local implementation takes two integers by value and retains no state."
+    }
+  ]
+}

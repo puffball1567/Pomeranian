@@ -1,0 +1,47 @@
+type Cell = struct { count: int64_t; };
+
+function MakeRow(x: int64_t): int64_t[3] {
+    return [x, x + 1, x + 2];
+}
+
+function Add(dst: CppRef<int64_t>, n: int64_t): int64_t {
+    dst += n;
+    return dst;
+}
+
+function CopyRow(x: int64_t): int64_t[3] {
+    let row: CppRRef<int64_t[3]> = MakeRow(x);
+    row[1] += 5;
+    return row;
+}
+
+function Evaluate(x: int64_t, bits: uint64_t): int64_t {
+    let input = x;
+    const saved: CppRef<int64_t> = input + 3;
+    let value: CppRRef<int64_t> = Add(input, 2);
+    const flag: CppRef<bool> = bits != 0;
+    const narrow: CppRRef<int16_t> = x as int16_t;
+    const literal: CppRef<int16_t> = 9;
+    const ptr: CppPtr<int64_t> = addressOf(value);
+    const row: CppRef<int64_t[3]> = CopyRow(input);
+    let cells: CppRRef<Cell[2]> = [{count: input}, {count: saved}];
+    let cell: CppRRef<Cell> = {count: value};
+    input += 10;
+    if (flag) { ptr[0] += 2; }
+    cell.count += 4;
+    const j = bits % 2;
+    cells[j].count += value;
+    let extra = 0;
+    {
+        const part: CppRef<int64_t> = Add(value, 1);
+        extra = part + row[1];
+    }
+    return saved + input + extra * 3 + value * 5 + cell.count + cells[0].count * 7 + cells[1].count + (narrow as int64_t) + (literal as int64_t);
+}
+
+function result(): int64_t {
+    let x = 39;
+    const snapshot: CppRef<int64_t> = x + 3;
+    x++;
+    return snapshot;
+}

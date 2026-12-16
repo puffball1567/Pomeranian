@@ -15,6 +15,8 @@
 #include <limits>
 #include <stdexcept>
 
+#include "integer_comparison.hpp"
+
 namespace source_frontend {
 namespace {
 using namespace constant_integer;
@@ -98,6 +100,7 @@ Expression fold_module_constant(const Expression& expression) {
   if (constant_checked_kind(folded.kind)) return fold_checked_constant(folded);
   if (constant_integer_operation_kind(folded.kind)) return fold_integer_operation_constant(folded);
   if (constant_integer_alignment_kind(folded.kind)) return fold_integer_alignment_constant(folded);
+  if (folded.kind == "integer-compare") return fold_integer_comparison(folded);
   if (constant_integer_conversion_kind(folded.kind)) return fold_integer_conversion_constant(folded);
   if (constant_byte_kind(folded.kind)) return fold_byte_constant(folded);
   if (folded.kind.rfind("string-", 0) == 0) return fold_string_constant(folded);

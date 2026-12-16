@@ -1,0 +1,16 @@
+function Shift(x: int64_t, count: uint64_t): int64_t {
+    return x >> count;
+}
+function Narrow(x: int64_t): int8_t {
+    return x as int8_t;
+}
+function Widen(x: int8_t): int64_t {
+    return x as int64_t;
+}
+function Evaluate(x: int64_t, bits: uint64_t): int64_t {
+    let data: int64_t[3] = [x, x ^ 7, Widen(Narrow(x))];
+    const i = bits % 3;
+    data[i] ^= Shift(x, bits);
+    return data[i];
+}
+function result(): int64_t { return Evaluate(-9, 1); }

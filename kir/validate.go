@@ -241,6 +241,9 @@ func Validate(module Module) error {
 		if err := validateKoichiroReview(function); err != nil {
 			return err
 		}
+		if err := validateCPPAliasParameters(function, module); err != nil {
+			return fmt.Errorf("KIR function %s: %w", function.Name, err)
+		}
 		if err := validateSourceContracts(function, module.Exports); err != nil {
 			return err
 		}

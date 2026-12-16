@@ -2,7 +2,6 @@ package cppfrontendtest
 
 import (
 	"context"
-	"encoding/binary"
 	"encoding/json"
 	"fmt"
 	"go-to-nim/internal/sourcecompiler"
@@ -10,7 +9,6 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
-	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -18,16 +16,16 @@ import (
 
 const cImportSource = `import cpp {Reset,Calls,Mix,Bytes,Empty,Text,CString} from "plain";
 import cpp {Narrow} from "demo";
-const HEADER:[4]uint8=stringToBytes<4>("A\0\xffZ");
-const WORD:uint32=fromBytesBE<uint32>(HEADER);
-function Evaluate(x:int64):int64{
- Reset();const data=toBytesLE(uint64(x));const empty:[0]uint8=[];
- const mixed=Mix(uint64(x),uint64(WORD));const bytes=Bytes(data);
+const HEADER:uint8_t[4]=stringToBytes<4>("A\0\xffZ");
+const WORD:uint32_t=fromBytesBE<uint32_t>(HEADER);
+function Evaluate(x:int64_t):int64_t{
+ Reset();const data=toBytesLE(x as uint64_t);const empty:uint8_t[0]=[];
+ const mixed:uint64_t=Mix(x as uint64_t,WORD as uint64_t);const bytes=Bytes(data);
  assert(Empty(empty)==uint64(0));
  const text=stringFromBytes(HEADER)+formatInteger(uint64(x));
  const textSum=Text(text);const cSum=CString("abc\xff"+formatInteger(uint64(x)));
  assert(Calls()==uint64(5));assert(HEADER[0]==uint8(65));
- return int64(mixed+bytes+textSum+cSum+uint64(Narrow(uint64(x))));
+ return (mixed+bytes+textSum+cSum+(Narrow(x as uint64_t) as uint64_t)) as int64_t;
 }function result():int64{return Evaluate(1);}`
 
 func cImportCatalog(t *testing.T) string {
@@ -122,28 +120,30 @@ func TestCPPFrontendCImportDifferential(t *testing.T) {
 	if err = os.WriteFile(path, cpp, 0600); err != nil {
 		t.Fatal(err)
 	}
-	var input, want strings.Builder
+	var input strings.Builder
 	values := []int64{-9223372036854775808, 9223372036854775807}
 	for x := int64(-100); x <= 100; x++ {
 		values = append(values, x)
 	}
 	for _, x := range values {
 		fmt.Fprintln(&input, x)
-		var bytes [8]byte
-		binary.LittleEndian.PutUint64(bytes[:], uint64(x))
-		sum := uint64(x)*3 + uint64(binary.BigEndian.Uint32([]byte{'A', 0, 255, 'Z'})) + uint64(uint32(x))
-		for _, b := range bytes {
-			sum += uint64(b)
-		}
-		for _, text := range []string{"A\x00\xffZ" + strconv.FormatUint(uint64(x), 10), "abc\xff" + strconv.FormatUint(uint64(x), 10)} {
-			for i := 0; i < len(text); i++ {
-				sum += uint64(text[i])
-			}
-		}
-		fmt.Fprintln(&want, int64(sum))
 	}
-	checkMixedNativeOutput(t, dir, path, "testdata/c_import.c", "testdata/cpp_import.cpp", input.String(), want.String())
-	t.Log("203 handwritten Go results matched across five modes, with a separately compiled C11 implementation and a native C++ template in the same program")
+	const reference = "testdata/c_import_reference.cpp"
+	checkNativeOwnerKoichiro(t, reference)
+	ctx, cancel := context.WithTimeout(context.Background(), time.Minute)
+	defer cancel()
+	binary := filepath.Join(dir, "reference")
+	if out, err := exec.CommandContext(ctx, "clang++", "-std=c++20", "-Wall", "-Wextra", "-Werror", "-O2", reference, "-o", binary).CombinedOutput(); err != nil {
+		t.Fatalf("build C++ reference: %v\n%s", err, out)
+	}
+	cmd := exec.CommandContext(ctx, binary)
+	cmd.Stdin = strings.NewReader(input.String())
+	want, err := cmd.Output()
+	if err != nil || strings.Count(string(want), "\n") != len(values) {
+		t.Fatalf("C++ reference failed: %v (%d inputs)", err, len(values))
+	}
+	checkMixedNativeOutput(t, dir, path, "testdata/c_import.c", "testdata/cpp_import.cpp", input.String(), string(want))
+	t.Logf("%d inputs compared with handwritten C++ using a C11 implementation and a C++ template", len(values))
 }
 
 func TestCPPFrontendCImportCompilerMemory(t *testing.T) {

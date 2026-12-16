@@ -11,7 +11,7 @@ permissions:
 jobs:
   go-checks:
     runs-on: ubuntu-22.04
-    timeout-minutes: 15
+    timeout-minutes: 25
     env:
       GOTOOLCHAIN: local
     steps:
@@ -26,12 +26,12 @@ jobs:
         run: sudo apt-get update && sudo apt-get install -y clang
       - name: Check Go packages and fail-closed bootstrap
         run: >-
-          go test -buildvcs=false -count=1
+          go test -buildvcs=false -count=1 -timeout=20m
           ./internal/bootstrap ./internal/bundle ./internal/distribution ./internal/koichirogate
           ./testsupport/koichirotest
           ./internal/buildcli ./internal/nativebuild
           ./internal/runcli ./internal/nativerun
-          ./internal/projectconfig
+          ./internal/projectconfig ./internal/projectcache
           ./internal/sourcepackages ./internal/sourcepackagecli
           ./internal/checkcli ./internal/emitcli ./internal/sourceartifact
           ./internal/doctorcli ./internal/initcli ./internal/testcli ./internal/depscli
@@ -45,7 +45,7 @@ jobs:
           ./testsupport/koichirotest
           ./internal/buildcli ./internal/nativebuild
           ./internal/runcli ./internal/nativerun
-          ./internal/projectconfig
+          ./internal/projectconfig ./internal/projectcache
           ./internal/sourcepackages ./internal/sourcepackagecli
           ./internal/checkcli ./internal/emitcli ./internal/sourceartifact
           ./internal/doctorcli ./internal/initcli ./internal/testcli ./internal/depscli

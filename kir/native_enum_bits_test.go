@@ -8,7 +8,7 @@ import (
 
 func TestNativeEnumBitAlgorithms(t *testing.T) {
 	for _, base := range []Type{TypeI8, TypeI16, TypeI32, TypeI64, TypeU8, TypeU16, TypeU32, TypeU64} {
-		for _, op := range []string{"popcount", "countLeadingZeros", "countTrailingZeros", "bitWidth", "bitFloor", "hasSingleBit", "rotateLeft", "rotateRight", "reverseBits", "reverseBytes", "tryBitCeil"} {
+		for _, op := range []string{"popcount", "countLeadingZeros", "countTrailingZeros", "countLeadingOnes", "countTrailingOnes", "bitWidth", "bitFloor", "hasSingleBit", "rotateLeft", "rotateRight", "reverseBits", "reverseBytes", "tryBitCeil"} {
 			m := nativeEnumModule(base)
 			f := &m.Functions[0]
 			typ := f.Parameters[0].Type

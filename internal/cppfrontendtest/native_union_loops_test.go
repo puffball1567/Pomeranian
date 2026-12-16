@@ -35,6 +35,8 @@ func TestCPPFrontendNativeUnionLoopJoins(t *testing.T) {
 func TestCPPFrontendNativeUnionLoopJoinRejections(t *testing.T) {
 	opts := sourcecompiler.Options{Frontend: buildFrontend(t), Koichiro: os.Getenv("KIR_KOICHIRO"), Emit: "cpp"}
 	for _, tc := range []struct{ name, body, want string }{
+		{"for update invalidates guard", `for (; payload.ticks < limit; payload.ready = true) { continue; } return 0;`, "not proven active"},
+		{"continue changes member before update", `for (; limit > 0; payload.ticks++) { payload.ready = false; continue; } return 0;`, "not proven active"},
 		{"normal backedge changes the guard member", `while (payload.ticks < limit) { payload.ready = true; } return 0;`, "not proven active"},
 		{"continue from switch changes the guard member", `while (payload.ticks < limit) { switch (limit) { case 1: payload.ready = true; continue; } break; } return 0;`, "not proven active"},
 		{"continue through catch changes the guard member", `while (payload.ticks < limit) { try { throw 1; } catch (code) { payload.ready = true; continue; } } return 0;`, "not proven active"},

@@ -14,6 +14,9 @@ const MaxBytes = 1 << 20
 // Exact spellings also reject encoding/json's case-insensitive field aliases.
 // Typed decoding subsequently checks which object may contain each field.
 var fieldNames = map[string]bool{
+	"examples": true, "tests": true, "include": true, "cases": true, "env": true, "platforms": true, "requiresEnv": true,
+	"scripts": true, "prebuild": true, "native": true, "cpp": true, "sources": true, "bindings": true, "plan": true,
+	"runtimeLibraryDirs": true, "rpath": true, "cache": true,
 	"version": true, "target": true, "entry": true, "output": true,
 	"moduleRoot": true, "cppBindings": true, "cppDefines": true, "koichiroChecks": true, "includeDirs": true,
 	"cppHeaders": true, "header": true, "namespace": true, "trustReason": true,
@@ -68,8 +71,8 @@ func Read(path string) (Config, error) {
 func uniqueKeys(data []byte) error {
 	d := json.NewDecoder(bytes.NewReader(data))
 	d.UseNumber()
-	var value func(int) error
-	value = func(depth int) error {
+	var value func(int, string) error
+	value = func(depth int, parent string) error {
 		if depth > 32 {
 			return fmt.Errorf("project JSON exceeds nesting limit")
 		}
@@ -93,17 +96,21 @@ func uniqueKeys(data []byte) error {
 					if !ok || keys[name] {
 						return fmt.Errorf("duplicate/invalid project key %q", name)
 					}
-					if !fieldNames[name] {
+					if parent != "examples" && parent != "cases" && parent != "env" && !fieldNames[name] {
 						return fmt.Errorf("unknown project field %q", name)
 					}
 					keys[name] = true
-					if err = value(depth + 1); err != nil {
+					child := name
+					if parent == "examples" || parent == "cases" || parent == "env" {
+						child = ""
+					}
+					if err = value(depth+1, child); err != nil {
 						return err
 					}
 				}
 			case '[':
 				for d.More() {
-					if err := value(depth + 1); err != nil {
+					if err := value(depth+1, ""); err != nil {
 						return err
 					}
 				}
@@ -115,7 +122,7 @@ func uniqueKeys(data []byte) error {
 		}
 		return nil
 	}
-	if err := value(0); err != nil {
+	if err := value(0, ""); err != nil {
 		return err
 	}
 	if _, err := d.Token(); err != io.EOF {

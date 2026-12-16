@@ -1,0 +1,20 @@
+import { println } from "std/console";
+
+function observe(value: int64_t): int64_t {
+  println(value);
+  return value;
+}
+
+function choose(index: int64_t): int64_t {
+  const values: Array<Box<int64_t>> = [box(observe(11)), box(observe(22))];
+  const word: CppPtr<int64_t> = new int64_t(index);
+  const entry = values.at(word[0]);
+  delete word;
+  return entry.ok ? entry.value : observe(99);
+}
+
+function result(): int64_t {
+  const present = choose(-1);
+  const absent = choose(-3);
+  return present + absent;
+}

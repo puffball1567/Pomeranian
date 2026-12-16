@@ -1,0 +1,77 @@
+export c function networkTag(x: uint64_t, y: uint64_t): uint64_t {
+  const word: CppPtr<uint32_t> = new uint32_t((x ^ y) as uint32_t);
+  const bytes = toBytesBE(word[0]);
+  delete word;
+  return bytes[0] as uint64_t;
+}
+
+export c function signedField(x: uint64_t, y: uint64_t): uint64_t {
+  const word: CppPtr<int16_t> = new int16_t((x + y) as int16_t);
+  const bytes = toBytesLE(word[0]);
+  const value = fromBytesBE<int16_t>(bytes);
+  delete word;
+  return value as uint64_t;
+}
+
+export c function swappedWord(x: uint64_t, y: uint64_t): uint64_t {
+  const word: CppPtr<uint32_t> = new uint32_t((x - y) as uint32_t);
+  const bytes = toBytesBE(word[0]);
+  delete word;
+  return fromBytesLE<uint32_t>(bytes) as uint64_t;
+}
+
+export c function swappedWide(x: uint64_t, y: uint64_t): uint64_t {
+  const word: CppPtr<uint64_t> = new uint64_t(x ^ y);
+  const value = fromBytesBE<uint64_t>(toBytesLE(word[0]));
+  delete word;
+  return value;
+}
+
+export c function replaceTag(x: uint64_t, y: uint64_t): uint64_t {
+  const word: CppPtr<uint32_t> = new uint32_t(x as uint32_t);
+  let bytes = toBytesBE(word[0]);
+  bytes[0] = y as uint8_t;
+  delete word;
+  return fromBytesBE<uint32_t>(bytes) as uint64_t;
+}
+
+export c function adjustByte(x: uint64_t, y: uint64_t): uint64_t {
+  const word: CppPtr<uint64_t> = new uint64_t(x);
+  let bytes = toBytesLE(word[0]);
+  bytes[2] += y as uint8_t;
+  delete word;
+  return fromBytesLE<uint64_t>(bytes);
+}
+
+export c function byteAt(x: uint64_t, y: uint64_t): uint64_t {
+  const word: CppPtr<uint64_t> = new uint64_t(x);
+  const bytes = toBytesBE(word[0]);
+  const index = y & 7;
+  const result = bytes[index];
+  delete word;
+  return result as uint64_t;
+}
+
+export c function copyBytes(x: uint64_t, y: uint64_t): uint64_t {
+  const word: CppPtr<uint32_t> = new uint32_t(x as uint32_t);
+  const original = toBytesLE(word[0]);
+  let copy = original;
+  copy[1] ^= y as uint8_t;
+  delete word;
+  return (fromBytesLE<uint32_t>(copy) as uint64_t) + (original[1] as uint64_t);
+}
+
+export c function twoWords(x: uint64_t, y: uint64_t): uint64_t {
+  const word: CppPtr<uint32_t> = new uint32_t(x as uint32_t);
+  let parts = [word[0], y as uint32_t];
+  parts[0] += parts[1];
+  delete word;
+  return parts[0] as uint64_t;
+}
+
+export c function firstByte(x: uint64_t, y: uint64_t): uint64_t {
+  const word: CppPtr<uint64_t> = new uint64_t(x + y);
+  const result = toBytesBE(word[0])[0];
+  delete word;
+  return result as uint64_t;
+}

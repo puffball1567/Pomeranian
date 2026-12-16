@@ -21,21 +21,28 @@ func cppStableValueOperand(e Expression) bool {
 // Value-only transformations never mutate a source. A later call or unknown
 // operation still requires the earlier value to be snapshotted before it runs;
 // effect declarations do not prove the absence of aliases or mutation.
-func cppArrayReadBinding(e Expression, index int) string {
+func cppCanBorrowArrayInput(e Expression, index int) bool {
 	if !cppStableValueOperand(e.Arguments[index]) {
-		return "const auto"
+		return false
 	}
 	for _, later := range e.Arguments[index+1:] {
 		if !cppReadOnlyOperand(later) {
-			return "const auto"
+			return false
 		}
 	}
-	return "const auto&"
+	return true
+}
+
+func cppArrayReadBinding(e Expression, index int) string {
+	if cppCanBorrowArrayInput(e, index) {
+		return "const auto&"
+	}
+	return "const auto"
 }
 
 // A staged value has private storage and can donate elements to the result.
 func stageCPPValueInput(out *strings.Builder, e Expression, index int, name, value string) bool {
-	borrow := cppArrayReadBinding(e, index) == "const auto&"
+	borrow := cppCanBorrowArrayInput(e, index)
 	binding := "auto"
 	if borrow {
 		binding = "const auto&"
