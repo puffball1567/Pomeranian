@@ -24,10 +24,3 @@ func validateFunctionCheckedArithmetic(function Function, e Expression) error {
 	}
 	return nil
 }
-
-func emitCPPCheckedArithmetic(e Expression, args []string) string {
-	op := map[string]string{"checked-add": "add", "checked-sub": "sub", "checked-mul": "mul"}[e.Op]
-	// Separate declarations preserve source ordering and evaluate each operand once.
-	// The compiler builtin writes the truncated result even when overflow is true.
-	return fmt.Sprintf("([&]() noexcept -> %s { const auto kir_checked_left = %s; const auto kir_checked_right = %s; %s kir_checked_result{}; kir_checked_result.F0 = __builtin_%s_overflow(kir_checked_left, kir_checked_right, &kir_checked_result.F1); return kir_checked_result; }())", cppType(e.Type), args[0], args[1], cppType(e.Type), op)
-}

@@ -23,16 +23,9 @@ func validateByteOrder(e Expression) error {
 }
 
 func emitCPPByteOrder(e Expression, arg string) string {
-	encode := e.Op == "bytes-encode-le" || e.Op == "bytes-encode-be"
 	big := e.Op == "bytes-encode-be" || e.Op == "bytes-decode-be"
-	width := bitCastWidth(e.Type)
-	index := "kir_byte_index"
-	if big {
-		index = fmt.Sprintf("%d - 1 - kir_byte_index", width)
+	if e.Op == "bytes-encode-le" || e.Op == "bytes-encode-be" {
+		return fmt.Sprintf("kir_encode_bytes<%s, %t>(%s)", cppType(e.Arguments[0].Type), big, arg)
 	}
-	prefix := "([&]() noexcept -> " + cppType(e.Type) + " { const auto kir_byte_source = " + arg + "; "
-	if encode {
-		return prefix + cppType(e.Type) + " kir_byte_result{}; const auto kir_byte_bits = static_cast<std::uint64_t>(kir_byte_source); " + fmt.Sprintf("for (std::size_t kir_byte_index = 0; kir_byte_index < %d; ++kir_byte_index) { kir_byte_result[%s] = static_cast<std::uint8_t>(kir_byte_bits >> (kir_byte_index * 8)); } return kir_byte_result; }())", width, index)
-	}
-	return prefix + "std::uint64_t kir_byte_bits = 0; " + fmt.Sprintf("for (std::size_t kir_byte_index = 0; kir_byte_index < %d; ++kir_byte_index) { kir_byte_bits |= static_cast<std::uint64_t>(kir_byte_source[%s]) << (kir_byte_index * 8); } return kir_cast<%s>(kir_byte_bits); }())", width, index, cppType(e.Type))
+	return fmt.Sprintf("kir_decode_bytes<%s, %t>(%s)", cppType(e.Type), big, arg)
 }

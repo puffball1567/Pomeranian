@@ -1,0 +1,64 @@
+export c function clampByte(x: uint64_t, y: uint64_t): uint64_t {
+  const sample: CppPtr<int64_t> = new int64_t((x - y) as int64_t);
+  const result = saturatingInteger<uint8_t>(sample[0]);
+  delete sample;
+  return result as uint64_t;
+}
+
+export c function checkedSigned(x: uint64_t, y: uint64_t): uint64_t {
+  const word: CppPtr<uint64_t> = new uint64_t(x ^ y);
+  const result = tryInteger<int16_t>(word[0]);
+  delete word;
+  return result.ok ? (result.value as uint64_t) : 32768;
+}
+
+export c function magnitude(x: uint64_t, y: uint64_t): uint64_t {
+  const sample: CppPtr<int64_t> = new int64_t((x + y) as int64_t);
+  const result = saturatingAbs(sample[0]);
+  delete sample;
+  return result as uint64_t;
+}
+
+export c function nextPower(x: uint64_t, y: uint64_t): uint64_t {
+  const size: CppPtr<uint16_t> = new uint16_t(((x ^ y) & 32767) as uint16_t);
+  const result = bitCeil(size[0]);
+  delete size;
+  return result as uint64_t;
+}
+
+export c function roundedCapacity(x: uint64_t, y: uint64_t): uint64_t {
+  const size: CppPtr<uint32_t> = new uint32_t((x + y) as uint32_t);
+  const result = tryBitCeil(size[0]);
+  delete size;
+  return result.ok ? (result.value as uint64_t) : 0;
+}
+
+export c function alignedSize(x: uint64_t, y: uint64_t): uint64_t {
+  const size: CppPtr<uint64_t> = new uint64_t(x);
+  const result = tryAlignUp(size[0], y);
+  delete size;
+  return result.ok ? result.value : 1;
+}
+
+export c function signedMiddle(x: uint64_t, y: uint64_t): uint64_t {
+  const left: CppPtr<int64_t> = new int64_t(x as int64_t);
+  const right = y as int64_t;
+  const result = midpoint(left[0], right);
+  delete left;
+  return result as uint64_t;
+}
+
+export c function safeQuotient(x: uint64_t, y: uint64_t): uint64_t {
+  const total: CppPtr<int64_t> = new int64_t(x as int64_t);
+  const divisor = y as int64_t;
+  const result = tryDiv(total[0], divisor);
+  delete total;
+  return result.ok ? (result.value as uint64_t) : 42;
+}
+
+export c function mixedLess(x: uint64_t, y: uint64_t): uint64_t {
+  const sample: CppPtr<int64_t> = new int64_t(x as int64_t);
+  const result = cmpLess(sample[0], y);
+  delete sample;
+  return result ? 1 : 0;
+}

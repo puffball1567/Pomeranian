@@ -5,13 +5,13 @@ with lexical targets, scoped alias chains and qualified ancestor views.
 
 Pomeranian's foundation is a TS-like surface over C++ capabilities. Development
 prioritizes the low-level facilities needed to use existing C/C++ libraries and
-write systems code. Managed conveniences build on these facilities, with
-automatic lifetime management as the ordinary programming model.
+write systems code. Programmers choose allocation and release strategies.
+Higher-level APIs encapsulate resource management using these facilities.
 
 ## Priority for first usable implementations
 
 The [correspondence inventory](cpp-pomeranian-correspondence.md) now includes
-[local scalar references and pointers](cpp-local-aliases.md),
+[references and pointers to scalars and native structs](cpp-local-aliases.md),
 [scoped destructors](cpp-class-destructors.md) and
 [single inheritance with local base views](cpp-class-inheritance.md).
 All 37 selected low-level families have an executable subset. Six meet their
@@ -280,15 +280,15 @@ it unlocks. Memory-safety fixes and regressions remain priorities in every layer
 
 ## Safety and cost
 
-Ordinary code uses automatic ownership, borrowing and destruction. Exceptional
-manual operations require an explicit low-level region with fresh mandatory
-Koichiro verification and suitable contracts/configuration. Unverified regions or
-tool failures cannot silently compile as a supported safe profile. General
-source manual regions are still unimplemented.
+Manual lifetime control and high-level resource management both require
+Koichiro verification before native compilation. Cover the allocator, transfer,
+release and failure paths inside the implementation. Preserve existing RAII
+contracts. General raw allocation and deallocation in source remain open.
+See the [memory policy](memory-management.md).
 
 Low-level interop preserves native type distinctions and allows efficient native
 representations. Verification records allocation/move/destruction behavior where
-relevant and compares generated operations with handwritten Go and C++ models.
+relevant and compares generated operations with handwritten C++ and C for C imports.
 Hosted cleanup does not establish bounded heap/stack use, freestanding support
 or WCET. Strict systems profiles need explicit build/target budgets and evidence.
 

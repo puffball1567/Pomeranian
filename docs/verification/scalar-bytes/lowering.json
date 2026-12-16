@@ -1,0 +1,132 @@
+{
+  "O2": {
+    "copyBytes": {
+      "native": {
+        "relocations": [],
+        "textSHA256": "3b542293dbbaf3c8cef83612d85813df0649cd20b9e5e8af1a0a7fb37488bffc"
+      },
+      "nativeBytes": 37,
+      "range": {
+        "relocations": [],
+        "textSHA256": "bb736541f3d9a1ee3b533c392e2e337b17312f7a93a565102b77c544f3b45c3e"
+      },
+      "rangeBytes": 31
+    },
+    "replaceTag": {
+      "native": {
+        "relocations": [],
+        "textSHA256": "310af8444d24f9ba0c053302a3229e00b2375ffc925a4efd4b04d654b5559c54"
+      },
+      "nativeBytes": 17,
+      "range": {
+        "relocations": [],
+        "textSHA256": "07c33f03ec72d513087fd308db3d6e5d44efdeeca1fb0880fbbe9177e125dbf9"
+      },
+      "rangeBytes": 36
+    }
+  },
+  "kernels": [
+    "networkTag",
+    "signedField",
+    "swappedWord",
+    "swappedWide",
+    "replaceTag",
+    "adjustByte",
+    "byteAt",
+    "copyBytes",
+    "twoWords"
+  ],
+  "nativeSourceSHA256": "4b339c2ea916713c8d7ff84f159481f494c9e6d1eb33ffda1cfc344c40a5e096",
+  "rangeSourceSHA256": "4eaa6138f4e80ff688e4b36382d45cd6d5fc979aac57aeb317d71f33dca27f71",
+  "referenceSHA256": "84d690c12e6653399cbe4bb212ae0ee55ed1d265a31e81ee518f10dd75949ed4",
+  "retained": {
+    "copyBytes": {
+      "native": {
+        "relocations": [
+          [
+            20,
+            "R_X86_64_PLT32",
+            "_Znwm-0x0000000000000004"
+          ],
+          [
+            51,
+            "R_X86_64_PLT32",
+            "_ZdlPv-0x0000000000000004"
+          ],
+          [
+            94,
+            "R_X86_64_PLT32",
+            "__clang_call_terminate-0x0000000000000004"
+          ]
+        ],
+        "textSHA256": "465bc8773af8298fd785cd3ca3476157ac144408b7c26300a16ee338e1bde47e"
+      },
+      "nativeBytes": 98,
+      "range": {
+        "relocations": [
+          [
+            17,
+            "R_X86_64_PLT32",
+            "_Znwm-0x0000000000000004"
+          ],
+          [
+            37,
+            "R_X86_64_PLT32",
+            "_ZdlPv-0x0000000000000004"
+          ],
+          [
+            78,
+            "R_X86_64_PLT32",
+            "__clang_call_terminate-0x0000000000000004"
+          ]
+        ],
+        "textSHA256": "4ae30b38063a1dafe5989cfdc1f67bdd9296bc51d8d6ca128faea7140e2849cc"
+      },
+      "rangeBytes": 82
+    },
+    "replaceTag": {
+      "native": {
+        "relocations": [
+          [
+            16,
+            "R_X86_64_PLT32",
+            "_Znwm-0x0000000000000004"
+          ],
+          [
+            34,
+            "R_X86_64_PLT32",
+            "_ZdlPv-0x0000000000000004"
+          ],
+          [
+            58,
+            "R_X86_64_PLT32",
+            "__clang_call_terminate-0x0000000000000004"
+          ]
+        ],
+        "textSHA256": "ef0666e65f97b1e759000d9786e8ccc15d0c4ad91a4c2a7b4736d1dba414ce20"
+      },
+      "nativeBytes": 62,
+      "range": {
+        "relocations": [
+          [
+            16,
+            "R_X86_64_PLT32",
+            "_Znwm-0x0000000000000004"
+          ],
+          [
+            33,
+            "R_X86_64_PLT32",
+            "_ZdlPv-0x0000000000000004"
+          ],
+          [
+            79,
+            "R_X86_64_PLT32",
+            "__clang_call_terminate-0x0000000000000004"
+          ]
+        ],
+        "textSHA256": "0a631050b8b8cb760e94e3bf9ef11f1ea81b43bb9dd05389ff161a4ec6aed01c"
+      },
+      "rangeBytes": 83
+    }
+  }
+}

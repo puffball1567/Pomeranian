@@ -75,6 +75,7 @@ func collectFreestandingCalls(statements []kir.Statement, callees map[string]boo
 		collectFreestandingCalls(statement.Then, callees)
 		collectFreestandingCalls(statement.Else, callees)
 		collectFreestandingCalls(statement.Body, callees)
+		collectFreestandingCalls(statement.Post, callees)
 		for _, entry := range statement.Cases {
 			for _, expression := range entry.Values {
 				collectFreestandingExpressionCalls(expression, callees)

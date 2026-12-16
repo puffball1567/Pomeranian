@@ -64,7 +64,7 @@ func TestIntegerConversionContracts(t *testing.T) {
 func TestIntegerConversionStaging(t *testing.T) {
 	e := Expression{Op: "integer-convert-checked", Type: integerSafeResultType(TypeI8), Arguments: []Expression{{Op: "call", Type: TypeI64}}}
 	code := emitCPPIntegerConversion(e, "Build()")
-	if strings.Count(code, "Build()") != 1 || !strings.Contains(code, "const std::int64_t kir_conversion_input = Build();") || cppReadOnlyOperand(e) {
+	if strings.Count(code, "Build()") != 1 || !strings.Contains(code, "static_cast<std::int64_t>(Build())") || cppReadOnlyOperand(e) {
 		t.Fatal(code)
 	}
 	e.Arguments[0].Op = "variable"

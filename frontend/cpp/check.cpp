@@ -125,6 +125,8 @@
 #include <stdexcept>
 #include <utility>
 
+#include "integer_comparison.hpp"
+
 namespace source_frontend {
 namespace {
 using namespace checking;
@@ -365,6 +367,8 @@ void check_expression(Expression& expr, const Scope& parameters,
         throw std::runtime_error("unknown value: " + expr.text);
       }
       const auto& signature = signatures.at(expr.text);
+      if (has_alias_parameters(signature.parameters))
+        throw std::runtime_error("native alias parameters require direct calls");
       if (signature.rest_parameter) throw std::runtime_error("rest function values are not supported: " + expr.text);
       if (signature.global_constant) {
         if (!expr.type_arguments.empty()) throw std::runtime_error("module constants do not accept type arguments");
@@ -591,7 +595,9 @@ void check_expression(Expression& expr, const Scope& parameters,
         expr.kind = expr.text == "toFilled" ? "array-fill-range" : "array-copy-within";
       } else if (array_algorithm_name(expr.text)) {
         expr.kind = "array-" + expr.text;
-      } else if (expr.text == "popcount" || expr.text == "countLeadingZeros" || expr.text == "countTrailingZeros") {
+      } else if (integer_comparison_name(expr.text) || expr.text == "fitsInteger") {
+        expr.kind = expr.text == "fitsInteger" ? "integer-in-range" : "integer-compare";
+      } else if (bit_count_name(expr.text)) {
         expr.kind = "bit-count";
       } else if (bit_transform_name(expr.text)) {
         expr.kind = "bit-transform";
@@ -658,6 +664,18 @@ void check_expression(Expression& expr, const Scope& parameters,
     std::string context;
     if (expr.kind == "call") {
       const auto& signature = signatures.at(expr.text);
+      if (!signature.parameters.at(i).cpp_alias.empty()) {
+        const auto& parameter = signature.parameters.at(i);
+        if (alias_temporary_candidate(argument, parameter)) {
+          check_expression(argument, parameters, signatures, parameter.type);
+          check_alias_temporary(argument, parameter.type, parameter.cpp_alias);
+        } else {
+          check_alias_argument(argument, parameter, parameters, [&](Expression& index) {
+            check_expression(index, parameters, signatures);
+          });
+        }
+        continue;
+      }
       if (expr.type_arguments.size() == signature.type_parameters.size())
         context = specialize_type(signature.parameters.at(i).type, signature, expr.type_arguments);
       else context = generic_argument_context(signature, expr.arguments, i, expr.type_arguments);
@@ -704,6 +722,8 @@ void check_expression(Expression& expr, const Scope& parameters,
     else if (expr.kind == "dynamic-concat") context = expected;
     else if (expr.kind == "dynamic-append" && i == 0) context = expected;
     else if (expr.kind == "dynamic-append" && i > 0) context = dynamic_array_element(expr.arguments.at(0).type);
+    else if (i == 2 && sequence_fallback_access(expr.kind) && !owned_array_payload(expr.arguments.front().type).empty())
+      context = owned_array_payload(expr.arguments.front().type);
     else if (i == 2 && (sequence_fallback_access(expr.kind) || sequence_write_operation(expr.kind)))
       context = sequence_access_element(expr.arguments.front().type);
     else if (array_range_edit_operation(expr.kind)) context = array_range_edit_context(expr, i, expected);
@@ -758,7 +778,7 @@ void check_expression(Expression& expr, const Scope& parameters,
     else if (expr.kind == "array-pattern" || expr.kind == "record-pattern") context = expected;
     else if (expr.kind == "float-neighbor") context = i == 0 ? expected : expr.arguments.at(0).type;
     else if (expr.kind == "minmax") context = expected;
-    else if (expr.kind.rfind("integer-", 0) == 0 && i == 1) context = expr.arguments.at(0).type;
+    else if (expr.kind != "integer-compare" && expr.kind.rfind("integer-", 0) == 0 && i == 1) context = expr.arguments.at(0).type;
     else if ((expr.kind.rfind("checked-", 0) == 0 || expr.kind.rfind("saturating-", 0) == 0) && i == 1) context = expr.arguments.at(0).type;
     else if (expr.kind == "convert" && (argument.kind == "literal" || argument.kind == "floating-literal")) {
       context = floating_type(expr.text) ? expr.text : literal_fits(argument.text, "i64") ? "i64" : "u64";
@@ -923,6 +943,8 @@ void check_expression(Expression& expr, const Scope& parameters,
     check_floating_neighbor(expr);
   } else if (expr.kind == "float-math") {
     check_floating_math(expr);
+  } else if (expr.kind == "integer-compare" || expr.kind == "integer-in-range") {
+    check_integer_comparison(expr);
   } else if (expr.kind == "integer-convert-checked" || expr.kind == "integer-convert-saturating") {
     check_integer_conversion(expr);
   } else if (expr.kind == "integer-bit-ceil-checked" || expr.kind == "integer-align-up" || expr.kind == "integer-align-down" || expr.kind == "integer-is-aligned") {
@@ -1171,6 +1193,14 @@ bool check_statements(std::vector<Statement>& body, Scope scope,
       result.accept("void");
       returned = true; continue;
     }
+    if (s.kind == "cpp-delete") {
+      const auto found = scope.find(s.name);
+      if (found == scope.end() || !found->second.cpp_pointer || !found->second.initialized)
+        throw std::runtime_error("delete requires a live CppPtr");
+      s.name = found->second.symbol;
+      found->second.initialized = false;
+      continue;
+    }
     if (s.kind == "let" && s.value.kind.empty() && native_union_type(s.type)) {
       auto& binding = scope.at(s.name);
       binding.initialized = true;
@@ -1178,14 +1208,18 @@ bool check_statements(std::vector<Statement>& body, Scope scope,
       continue;
     }
     std::string expected;
-    if (!s.cpp_alias.empty()) check_local_alias(s, scope);
+    if (!s.cpp_alias.empty()) {
+      check_local_alias(s, scope, [&](Expression& value, const std::string& context) {
+        check_expression(value, scope, signatures, context);
+      });
+    }
     const bool pointer_store = lower_pointer_store(s, scope);
     if ((s.kind == "array-set" || s.kind == "array-update") && scope.count(s.name))
       lower_tuple_index_write(s, scope.at(s.name).type);
     if (s.kind == "value-set" || s.kind == "value-update") {
       if (!scope.count(s.name)) throw std::runtime_error("unknown value target: " + s.name);
       const auto binding = scope.at(s.name);
-      if (!binding.initialized || binding.constant) throw std::runtime_error("value target must be initialized and mutable");
+      if (!binding.initialized || (binding.constant && !pointer_store)) throw std::runtime_error("value target must be initialized and mutable");
       if (native_struct_type(binding.type) || native_struct_array_type(binding.type)) {
         lower_native_struct_assignment(s, Expression{"name", binding.symbol, {}, binding.type},
             [&](Expression& value, const std::string& member) { check_expression(value, scope, signatures, member); });
@@ -1230,7 +1264,7 @@ bool check_statements(std::vector<Statement>& body, Scope scope,
     if (s.kind == "array-set" || s.kind == "array-update") {
       if (!scope.count(s.name)) throw std::runtime_error("unknown array target: " + s.name);
       const auto binding = scope.at(s.name);
-      if (!binding.initialized || binding.constant) throw std::runtime_error("array target must be initialized and mutable");
+      if (!binding.initialized || (binding.constant && !pointer_store)) throw std::runtime_error("array target must be initialized and mutable");
       check_expression(s.index, scope, signatures);
       check_array_index(binding.type, s.index);
       auto element = array_element(binding.type);
@@ -1242,6 +1276,8 @@ bool check_statements(std::vector<Statement>& body, Scope scope,
       const bool shift = s.operation == "<<" || s.operation == ">>";
       check_expression(s.value, scope, signatures, shift ? "" : element);
       s.type = binding.type;
+      if (binding.c_array && element.starts_with("array:"))
+        throw std::runtime_error("C array rows cannot be assigned as a whole");
       if (s.kind == "array-update") check_array_update(s);
       else if (s.value.type != element) throw std::runtime_error("array write type mismatch");
       s.name = binding.symbol; continue;
@@ -1266,7 +1302,9 @@ bool check_statements(std::vector<Statement>& body, Scope scope,
           result.infer_flat_map_element};
       check_expression(s.value, scope, signatures, expected, &context);
     }
-    else check_expression(s.value, scope, signatures, expected);
+    // Native alias initializers have already been type-checked.
+    else if (s.cpp_alias.empty() || s.cpp_alias == "base")
+      check_expression(s.value, scope, signatures, expected);
     if (s.koichiro_arena || s.koichiro_arena_alloc) {
       const auto element = dynamic_array_element(s.value.type);
       if (s.value.kind != "dynamic-new" || element == "bool" || !managed_scalar_payload_type(element))
@@ -1342,6 +1380,7 @@ bool check_statements(std::vector<Statement>& body, Scope scope,
       const auto binding = scope.at(s.name);
       if (!binding.initialized) throw std::runtime_error("assignment before initialization: " + s.name);
       s.type = binding.type;
+      if (binding.c_array) throw std::runtime_error("C arrays cannot be assigned as a whole");
       if (binding.constant && !pointer_store) throw std::runtime_error("assignment to const: " + s.name);
       if (binding.type != s.value.type) throw std::runtime_error("assignment type mismatch");
       s.name = binding.symbol;
@@ -1368,10 +1407,11 @@ bool check_statements(std::vector<Statement>& body, Scope scope,
         c.fallthrough = !stops && i + 1 < s.cases.size();
       }
       returned = !falls_through(s);
-    } else if (s.kind == "while") {
-      if (s.value.type != "bool") throw std::runtime_error("while condition must be boolean");
+    } else if (s.is_loop()) {
+      if (s.value.type != "bool") throw std::runtime_error(s.kind + " condition must be boolean");
+      if (s.kind == "for") check_statements(s.alternative, scope, signatures, result, ordinal, {}, true);
       check_statements(s.body, scope, signatures, result, ordinal, {}, true);
-      // A while can execute zero times. Body transfers terminate only that
+      // A loop can execute zero times. Body transfers terminate only that
       // body's path, not the enclosing function or an outer loop.
     } else if (s.kind == "if") {
       if (s.value.type != "bool") throw std::runtime_error("if condition must be boolean");
@@ -1529,6 +1569,7 @@ void check(std::vector<Function>& functions, const std::string& entry) {
       const bool readonly_receiver = name == "this" && fn.value_method && !fn.class_setter && class_type_name(parameter.type) && !mutable_owner_method;
       parameters.emplace(name, Binding{parameter.type, readonly_receiver ||
           (signatures.at(fn.name).captures.count(name) != 0 && !parameter.no_consume), parameter.name, true});
+      bind_alias_parameter(parameter, parameters.at(name));
       parameters.at(name).snapshot_only = signatures.at(fn.name).snapshot_only_captures.count(name) != 0;
     }
     if (lowered_minimums.size() != fn.parameter_minimums.size())

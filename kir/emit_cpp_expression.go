@@ -10,13 +10,20 @@ func emitCPPExpression(expression Expression, bindings map[string]string, functi
 }
 
 func emitCPPExpressionWithEffects(expression Expression, bindings map[string]string, functions map[string]Function, effects map[string]bool) (string, error) {
+	return emitCPPSubexpression(expression, bindings, functions, effects, false)
+}
+
+func emitCPPSubexpression(expression Expression, bindings map[string]string, functions map[string]Function, effects map[string]bool, bitwiseChain bool) (string, error) {
+	expression = cppTextExpression(expression, functions)
 	if borrowedArrayAlgorithm(expression.Op) {
 		return emitCPPBorrowedArray(expression, bindings, functions, effects)
 	}
 	if expression.SnapshotArguments {
 		return emitCPPSnapshotOwnerCall(expression, bindings, functions, effects)
 	}
-	if expression.Op == "call" && functions[expression.Target].Throws {
+	if expression.Op == "call" && (functions[expression.Target].Throws ||
+		functions[expression.Target].hasCPPAliasParameters() && (needsCPPSequencing(expression, effects) ||
+			cppCallSelectsStorage(expression, functions[expression.Target]))) {
 		return emitCPPCallArguments(expression, bindings, functions, effects)
 	}
 	if expression.Op == "optional-call" {
@@ -28,11 +35,11 @@ func emitCPPExpressionWithEffects(expression Expression, bindings map[string]str
 		})
 	}
 	if nativeStructOperation(expression.Op) {
-		return emitCPPNativeStructPath(expression, func(arg Expression) (string, error) {
+		return emitCPPNativeStructPath(expression, false, func(arg Expression) (string, error) {
 			return emitCPPExpressionWithEffects(arg, bindings, functions, effects)
 		})
 	}
-	if needsCPPStableOwnerCallArguments(expression, functions, effects) || needsCPPCallArguments(expression) {
+	if needsCPPStableOwnerCallArguments(expression, functions, effects) || (!cppForwardScalarCall(expression, functions) && needsCPPCallArguments(expression)) {
 		return emitCPPCallArguments(expression, bindings, functions, effects)
 	}
 	if expression.Op == "array-index" || expression.Op == "record-field" {
@@ -40,7 +47,7 @@ func emitCPPExpressionWithEffects(expression Expression, bindings map[string]str
 			return emitCPPMixedRead(expression, base, path, bindings, functions, effects)
 		}
 	}
-	if expression.Op == "array-index" && expression.Arguments[0].Op == "array-index" {
+	if (expression.Op == "array-index" || expression.Op == "array-len") && expression.Arguments[0].Op == "array-index" {
 		return emitCPPNestedArrayRead(expression, bindings, functions, effects)
 	}
 	// A read of the same native scalar twice is reflexive and has no effects.
@@ -62,8 +69,8 @@ func emitCPPExpressionWithEffects(expression Expression, bindings map[string]str
 	}
 	expression = fuseCPPConcat(expression)
 	arguments := make([]string, len(expression.Arguments))
-	for index, argument := range expression.Arguments {
-		value, err := emitCPPExpressionWithEffects(argument, bindings, functions, effects)
+	for index := range expression.Arguments {
+		value, err := emitCPPCallOperand(expression, index, bindings, functions, effects)
 		if err != nil {
 			return "", err
 		}
@@ -88,6 +95,9 @@ func emitCPPExpressionWithEffects(expression Expression, bindings map[string]str
 		}
 		body.WriteString("return " + value + "; }())")
 		return body.String(), nil
+	}
+	if bitwiseChain {
+		return cppBitwiseInfix(expression.Operator, arguments[0], arguments[1]), nil
 	}
 	return emitCPPExpressionOperation(expression, bindings, functions, arguments)
 }
@@ -161,7 +171,7 @@ func emitCPPExpressionOperation(expression Expression, bindings map[string]strin
 		return emitCPPArrayZip(expression, arguments), nil
 	case "array-distinct", "array-union", "array-intersection", "array-difference":
 		return emitCPPArraySetOperation(expression, arguments), nil
-	case "dynamic-box-clone", "dynamic-box-clone-range", "dynamic-box-to-values", "dynamic-box-extract-if", "dynamic-box-remove-if", "dynamic-box-splice", "dynamic-box-extract-range", "dynamic-box-erase-range", "dynamic-box-rotate-at", "dynamic-box-fill", "dynamic-box-copy-within", "dynamic-box-reverse", "dynamic-box-equal", "dynamic-box-starts-with", "dynamic-box-ends-with", "dynamic-box-index-of", "dynamic-box-last-index-of", "dynamic-box-includes", "dynamic-box-at", "dynamic-box-find", "dynamic-box-find-last", "dynamic-box-find-or", "dynamic-box-find-last-or", "dynamic-box-for-each", "dynamic-box-map", "dynamic-box-flat-map", "dynamic-box-reduce", "dynamic-box-reduce-right", "dynamic-box-find-index", "dynamic-box-find-last-index", "dynamic-box-some", "dynamic-box-every", "dynamic-box-sort", "dynamic-box-sort-by", "dynamic-box-transform", "dynamic-box-retain", "dynamic-box-count-if", "dynamic-box-push", "dynamic-box-insert", "dynamic-box-transfer-range", "dynamic-box-read", "dynamic-box-write", "dynamic-box-replace", "dynamic-box-pop", "dynamic-box-shift", "dynamic-box-remove", "dynamic-box-swap", "dynamic-box-move", "dynamic-box-clear", "dynamic-box-truncate", "dynamic-box-transfer", "dynamic-box-transfer-all", "dynamic-box-exchange", "dynamic-box-reserve", "dynamic-box-capacity":
+	case "dynamic-box-clone", "dynamic-box-clone-range", "dynamic-box-to-values", "dynamic-box-extract-if", "dynamic-box-remove-if", "dynamic-box-splice", "dynamic-box-extract-range", "dynamic-box-erase-range", "dynamic-box-rotate-at", "dynamic-box-fill", "dynamic-box-copy-within", "dynamic-box-reverse", "dynamic-box-equal", "dynamic-box-starts-with", "dynamic-box-ends-with", "dynamic-box-index-of", "dynamic-box-last-index-of", "dynamic-box-includes", "dynamic-box-at", "dynamic-box-find", "dynamic-box-find-last", "dynamic-box-find-or", "dynamic-box-find-last-or", "dynamic-box-for-each", "dynamic-box-map", "dynamic-box-flat-map", "dynamic-box-reduce", "dynamic-box-reduce-right", "dynamic-box-find-index", "dynamic-box-find-last-index", "dynamic-box-some", "dynamic-box-every", "dynamic-box-sort", "dynamic-box-sort-by", "dynamic-box-transform", "dynamic-box-retain", "dynamic-box-count-if", "dynamic-box-push", "dynamic-box-insert", "dynamic-box-transfer-range", "dynamic-box-read", "dynamic-box-write", "dynamic-box-replace", "dynamic-box-pop", "dynamic-box-shift", "dynamic-box-remove", "dynamic-box-swap", "dynamic-box-move", "dynamic-box-clear", "dynamic-box-truncate", "dynamic-box-transfer", "dynamic-box-transfer-all", "dynamic-box-exchange", "dynamic-box-swap-storage", "dynamic-box-empty", "dynamic-box-reserve", "dynamic-box-capacity":
 		return emitCPPOwnedArray(expression, arguments), nil
 	case "dynamic-new", "dynamic-len", "dynamic-append", "dynamic-concat", "dynamic-read", "dynamic-write", "dynamic-reversed", "dynamic-sorted", "dynamic-slice", "dynamic-index-of", "dynamic-last-index-of", "dynamic-includes", "dynamic-pop", "dynamic-shift", "dynamic-remove", "dynamic-splice":
 		return emitCPPDynamicArray(expression, arguments), nil
@@ -244,9 +254,9 @@ func emitCPPExpressionOperation(expression Expression, bindings map[string]strin
 		case "+":
 			return typed, nil
 		case "-":
-			return "kir_neg<" + cppType(expression.Type) + ">(" + typed + ")", nil
+			return cppIntegerNegation(expression.Type, typed), nil
 		case "~":
-			return "kir_not<" + cppType(expression.Type) + ">(" + typed + ")", nil
+			return cppBitwiseNot(expression.Type, typed), nil
 		case "!":
 			return "(!" + arguments[0] + ")", nil
 		}
@@ -266,6 +276,8 @@ func emitCPPExpressionOperation(expression Expression, bindings map[string]strin
 		return emitCPPFloatingMath(expression, arguments[0]), nil
 	case "float-to-integer":
 		return emitCPPFloatingInteger(expression, arguments[0]), nil
+	case "integer-compare", "integer-in-range":
+		return emitCPPIntegerComparison(expression, arguments), nil
 	case "integer-convert-checked", "integer-convert-saturating":
 		return emitCPPIntegerConversion(expression, arguments[0]), nil
 	case "integer-midpoint", "integer-try-gcd", "integer-try-lcm":
@@ -310,12 +322,10 @@ func emitCPPExpressionOperation(expression Expression, bindings map[string]strin
 		return emitCPPStaticAssertion(arguments[0]), nil
 	case "runtime-assert":
 		return "([&]() noexcept -> bool { if (!(" + arguments[0] + ")) kir_trap(); return true; }())", nil
-	case "checked-add", "checked-sub", "checked-mul":
-		return emitCPPCheckedArithmetic(expression, arguments), nil
+	case "checked-add", "checked-sub", "checked-mul", "saturating-add", "saturating-sub", "saturating-mul":
+		return emitCPPOverflow(expression, arguments), nil
 	case "integer-try-div", "integer-try-rem", "integer-try-neg", "integer-try-abs", "integer-saturating-neg", "integer-saturating-abs":
 		return emitCPPIntegerSafe(expression, arguments), nil
-	case "saturating-add", "saturating-sub", "saturating-mul":
-		return emitCPPSaturatingArithmetic(expression, arguments), nil
 	case "bytes-encode-le", "bytes-encode-be", "bytes-decode-le", "bytes-decode-be":
 		return emitCPPByteOrder(expression, arguments[0]), nil
 	case "layout-size", "layout-align", "layout-offset":
@@ -337,6 +347,13 @@ func emitCPPExpressionOperation(expression Expression, bindings map[string]strin
 		}
 		for index := range arguments {
 			arguments[index] = cppCoerce(substituteType(callee.Parameters[index].Type, substitutions), expression.Arguments[index].Type, arguments[index])
+			if callee.Parameters[index].cppPointerAlias() {
+				arguments[index] = "&(" + arguments[index] + ")"
+			} else if p := callee.Parameters[index]; p.cppRValueAlias() {
+				// A named T&& parameter is itself an lvalue inside the callee.
+				// Apply the category conversion only at the actual call.
+				arguments[index] = "static_cast<" + cppAliasParameterType(p) + ">(" + arguments[index] + ")"
+			}
 			if callee.Parameters[index].Ownership == OwnershipConsume && isOwnershipBearing(substituteType(callee.Parameters[index].Type, substitutions)) &&
 				(expression.Arguments[index].Op == "variable" || expression.Arguments[index].Op == "record-field" && isOwnedScalar(expression.Arguments[index].Type)) {
 				arguments[index] = "std::move(" + arguments[index] + ")"
@@ -360,6 +377,9 @@ func emitCPPExpressionOperation(expression Expression, bindings map[string]strin
 }
 
 func cppParameterType(parameter Value) string {
+	if parameter.CPPAlias != "" {
+		return cppAliasParameterType(parameter)
+	}
 	typ := cppType(parameter.Type)
 	switch parameter.Ownership {
 	case OwnershipBorrow:
@@ -390,11 +410,7 @@ func emitCPPBinary(expression Expression, arguments []string) (string, error) {
 	}
 	left := cppCoerce(expression.Type, expression.Arguments[0].Type, arguments[0])
 	if operator == "<<" || operator == ">>" {
-		helper := "kir_shl"
-		if operator == ">>" {
-			helper = "kir_shr"
-		}
-		return helper + "<" + cppType(expression.Type) + ">(" + left + ", " + arguments[1] + ")", nil
+		return cppIntegerShift(expression, left, arguments[1]), nil
 	}
 	right := cppCoerce(expression.Type, expression.Arguments[1].Type, arguments[1])
 	if isComplex(expression.Type) {
@@ -405,10 +421,19 @@ func emitCPPBinary(expression Expression, arguments []string) (string, error) {
 		helpers := map[string]string{"+": "add", "-": "sub", "*": "mul", "/": "div"}
 		return "kir_float_" + helpers[operator] + "<" + cppType(expression.Type) + ">(" + left + ", " + right + ")", nil
 	}
-	if operator == "&^" {
-		return "kir_and<" + cppType(expression.Type) + ">(" + left + ", kir_not<" + cppType(expression.Type) + ">(" + right + "))", nil
+	switch operator {
+	case "/", "%":
+		if cppSafeDivisor(expression.Type, expression.Arguments[1]) {
+			return cppIntegerDivision(expression, left, right), nil
+		}
+	case "+", "-", "*":
+		if isRuntimeInteger(expression.Type) {
+			return cppWrappingBinary(expression.Type, operator, left, right), nil
+		}
+	case "&", "|", "^", "&^":
+		return cppBitwiseBinary(expression.Type, operator, left, right), nil
 	}
-	helpers := map[string]string{"+": "kir_add", "-": "kir_sub", "*": "kir_mul", "/": "kir_div", "%": "kir_rem", "&": "kir_and", "|": "kir_or", "^": "kir_xor"}
+	helpers := map[string]string{"+": "kir_add", "-": "kir_sub", "*": "kir_mul", "/": "kir_div", "%": "kir_rem"}
 	helper, exists := helpers[operator]
 	if !exists {
 		return "", fmt.Errorf("emit C++ binary operator %s", operator)
@@ -420,9 +445,9 @@ func cppCoerce(target, source Type, value string) string {
 	if target == source || target == TypeBool && source == TypeConstBool {
 		return value
 	}
-	if contractInteger(target) && source == TypeConstInt {
-		// C++20 defines the same modular integer conversion. A builtin cast lets
-		// Koichiro see the literal in argument contracts and their guarding checks.
+	if isRuntimeInteger(target) && isRuntimeInteger(source) || contractInteger(target) && source == TypeConstInt {
+		// C++20 defines the same modular conversion for fixed-width integers.
+		// A direct cast also keeps literals visible in Koichiro argument contracts.
 		return "static_cast<" + cppType(target) + ">(" + value + ")"
 	}
 	if isFloating(target) {

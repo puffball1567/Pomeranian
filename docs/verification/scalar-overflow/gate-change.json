@@ -1,0 +1,49 @@
+{
+  "isolatedFunctions": {
+    "addByte": {
+      "pomec": "accepted",
+      "pomec-before": "LEAK"
+    },
+    "addLimit": {
+      "pomec": "accepted",
+      "pomec-before": "LEAK"
+    },
+    "allocationSize": {
+      "pomec": "accepted",
+      "pomec-before": "LEAK"
+    },
+    "multiplyLimit": {
+      "pomec": "accepted",
+      "pomec-before": "LEAK"
+    },
+    "multiplyWord": {
+      "pomec": "accepted",
+      "pomec-before": "LEAK"
+    },
+    "signedAddLimit": {
+      "pomec": "accepted",
+      "pomec-before": "LEAK"
+    },
+    "signedMultiplyLimit": {
+      "pomec": "accepted",
+      "pomec-before": "LEAK"
+    },
+    "signedSubtractLimit": {
+      "pomec": "accepted",
+      "pomec-before": "LEAK"
+    },
+    "subtractHalf": {
+      "pomec": "accepted",
+      "pomec-before": "LEAK"
+    },
+    "subtractLimit": {
+      "pomec": "accepted",
+      "pomec-before": "LEAK"
+    }
+  },
+  "tools": {
+    "pomec": "e107176daed69c05f1e0a9ad91a111528ab58b67572990fb5a6d418127a9fe68",
+    "pomec-before": "29aed7eacae925c8a2747bcf29dcec2659722eab1af6a7b55647ffee37bddfe2",
+    "pomeranian-frontend": "ace57a34c9b37d5eb9046a5f03d31e05a29c56b0ad2f5e824e4e79e1331648f8"
+  }
+}

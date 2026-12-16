@@ -190,8 +190,10 @@ one the condition reads before the next iteration. A `break` contributes
 its own state to reads after the loop. A condition that can be false also
 contributes a possible exit before the first iteration and after later
 iterations. A literal `while (true)` has no false-condition exit. The same
-analysis applies to the loops generated for `for` and `do`/`while`. It tracks
-active members independently of scalar predicates.
+analysis applies to `for` and `do`/`while`. A `for` update sees the members
+active after normal body completion and all `continue` paths targeting the
+loop. Its writes affect the next condition check. A `break` skips the
+update. The analysis tracks active members independently of scalar predicates.
 [Loop verification](verification/native-union-loop-joins.md)
 
 ## Updating an active member

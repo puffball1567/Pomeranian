@@ -2,7 +2,7 @@ package kir
 
 import "fmt"
 
-// A lowered for loop evaluates its update and exit condition in the first
+// Legacy KIR for-loop lowering evaluates its update and exit condition in the first
 // two statements of a while(true) body. This marker lets source-level
 // instrumentation charge only entered user-body iterations.
 func validateLoopBodyStart(statement Statement) error {

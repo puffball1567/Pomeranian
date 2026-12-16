@@ -1,0 +1,23 @@
+{
+  "before": {
+    "bytes": 1314,
+    "stackFrameAdjustment": 56,
+    "instructionsMentioningRsp": 43,
+    "callInstructions": 27,
+    "textSHA256": "2f6648fa11ecdb3be68f690db3f754d1c5cc6c7140872a2c57c2bda7b7abbf68"
+  },
+  "reuse": {
+    "bytes": 1386,
+    "stackFrameAdjustment": 72,
+    "instructionsMentioningRsp": 51,
+    "callInstructions": 27,
+    "textSHA256": "d56ddea1c0cd5db100c54d1f093ec7169cfb69695e3c998824405e5675ff7c91"
+  },
+  "after": {
+    "bytes": 1298,
+    "stackFrameAdjustment": 56,
+    "instructionsMentioningRsp": 43,
+    "callInstructions": 27,
+    "textSHA256": "637975a7f3b189e258c3cb4a589d55ef3736ceb59d51279cca22e42193f3041b"
+  }
+}

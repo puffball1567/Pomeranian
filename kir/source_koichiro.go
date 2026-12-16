@@ -11,7 +11,7 @@ func (m Module) NeedsSourceKoichiro() bool {
 		return true
 	}
 	for _, function := range m.Functions {
-		if function.SourceKoichiro || len(function.KoichiroChecks) != 0 || function.hasSourceContracts() ||
+		if function.hasCPPAliasParameters() || function.SourceKoichiro || len(function.KoichiroChecks) != 0 || function.hasSourceContracts() ||
 			function.CPPReturnsInto != "" || function.hasCPPPointerNullability() || function.CPPList != nil || function.KoichiroReview != "" ||
 			function.KoichiroBoxRAII || function.CPPLocks != nil || function.CPPJump != nil ||
 			function.CPPRealloc != nil || function.CPPDistinct != nil || function.CPPRefcounted != nil || function.CPPUnsafeRelease != "" {
@@ -70,7 +70,7 @@ func (m Module) SourceKoichiroChecks() (koichirochecks.Set, error) {
 			return 0, err
 		}
 		result |= checks
-		if len(function.ReferenceEffects) != 0 || function.CPPReturnsInto != "" {
+		if function.hasCPPAliasParameters() || len(function.ReferenceEffects) != 0 || function.CPPReturnsInto != "" {
 			result |= koichirochecks.References
 		}
 		if function.CPPLocks != nil {

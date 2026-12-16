@@ -223,10 +223,13 @@ func collectCPPSurface(root string) (cppSurfaceReport, error) {
 			row.CurrentScope += " Native structs preserve explicit type and member alignment across source-module type imports, local copies and internal signatures."
 			row.CurrentScope += " Hosted fields and inline fixed arrays can store scoped native enum values with the exact declared C++ type."
 			row.Evidence = append(row.Evidence, backendEvidence{"internal/cppfrontendtest/native_enum_aggregates_test.go", "TestCPPFrontendNativeEnumAggregates"})
-			row.Remaining = "Foreign and packed layouts, union or owning members, and reference and external ABI signatures for native structs."
+			row.CurrentScope += " Private direct calls can borrow native structs and nested fields via mutable or read-only references and single-object pointers."
+			row.Evidence = append(row.Evidence, backendEvidence{"internal/cppfrontendtest/struct_aliases_test.go", "TestCPPFrontendStructAliases"})
+			row.Implementation = append(row.Implementation, "frontend/cpp/local_aliases.cpp", "kir/cpp_alias_parameters.go")
+			row.Remaining = "Foreign and packed layouts, union or owning members, reference returns and external ABI signatures for native structs."
 			row.Implementation = append(row.Implementation, "frontend/cpp/native_structs.cpp", "frontend/cpp/source_type_exports.cpp", "kir/native_structs.go", "kir/native_struct_flow.go", "kir/native_aggregates_emit.go", "kir/native_struct_arrays.go")
 			row.Implementation = append(row.Implementation, "internal/sourcecompiler/freestanding_native_structs.go", "kir/freestanding_aggregate_memory.go", "internal/nativebuild/build.go")
-			row.Implementation = append(row.Implementation, "kir/freestanding_array_access.go", "kir/native_struct_alignment.go")
+			row.Implementation = append(row.Implementation, "kir/fixed_array_access_cpp.go", "kir/native_struct_alignment.go")
 			row.Evidence = append([]backendEvidence{
 				{"internal/cppfrontendtest/freestanding_native_struct_array_test.go", "TestCPPFrontendFreestandingNativeStructArrays"},
 				{"internal/cppfrontendtest/native_struct_array_values_test.go", "TestCPPFrontendNativeStructArrayValues"},
@@ -459,7 +462,7 @@ func formatCPPSurface(format string, report cppSurfaceReport) ([]byte, error) {
 			fmt.Fprintf(&out, "| `%s`: %s | `%s` | %s | %s | %s |\n", row.ID, surfaceCell(row.CPP), surfaceCell(row.Source), row.Status, surfaceCell(remaining), evidence)
 		}
 	}
-	out.WriteString("\nDetailed current scopes remain in [source progress](cpp-source-progress.md), referenced by `existingPlanGoal` in JSON. Automatic management follows [the memory policy](memory-management.md); low-level operations are not permission to bypass Koichiro checks.\n")
+	out.WriteString("\nDetailed current scopes remain in [source progress](cpp-source-progress.md), referenced by `existingPlanGoal` in JSON. The [memory policy](memory-management.md) covers programmer-controlled lifetimes and resource management inside high-level APIs. Both require Koichiro checks.\n")
 	return []byte(out.String()), nil
 }
 

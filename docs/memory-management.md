@@ -1,5 +1,61 @@
 # Memory management and native-safety policy
 
+## Pomeranian
+
+The programmer chooses a storage and lifetime strategy. Low-level code may
+manage memory manually. An API that acquires storage must define its allocator,
+the owner, how ownership can move, how long borrowers remain valid, and which
+operation releases it. Each path, including early return and failure, must
+release the allocation exactly once or transfer that obligation. The compiler
+must preserve the selected strategy without inserting a universal allocator,
+collector, reference count or implicit release on normal scope exit.
+
+A high-level API implements that contract internally using low-level operations.
+It can use scoped C++ destruction, move-only values or explicit cleanup. Callers
+need only observe its public contract. For example, a function returning a value
+can consume and release its internal Box before returning. A function returning
+an owner transfers responsibility to the caller. Changing the language policy
+does not remove destructors from existing types or permit freeing a borrow.
+
+### What is checked today
+
+- `pomec` validates KIR and runs Koichiro on generated C++ before native
+  compilation. The gate applies to both layers. A Red finding or a failed
+  checker stops the build. Koichiro runs at build time and never frees storage
+  at run time.
+- A [consuming parameter](source-koichiro-annotations.md) with `// @frees(owner)`
+  marks the release contract for a supported Box. The caller can choose the
+  release point by calling that function. Its parameter is destroyed by C++
+  scope exit. KIR rejects subsequent reads, writes and repeat releases of
+  the consumed Box.
+  For read-only and mutable Box borrows the backend generates `@borrows`.
+  See the [executable example](../examples/memory-policy/main.pome) and
+  [verification record](verification/memory-policy.md).
+- [Explicit scalar allocation](cpp-local-aliases.md#explicit-scalar-allocation)
+  uses a local `CppPtr<T>` initialized by `new T(value)`. Each normal path
+  must execute `delete` exactly once before leaving the declaring block.
+  KIR tracks each pointer across nested blocks and requires continuing
+  branches to agree on which pointers remain live. If a later allocation
+  throws, the generated exception handler releases earlier live scalars
+  before termination. See the [verification record](verification/scalar-lifetimes.md).
+  Every loop entry owner must survive ordinary iteration, `continue` and
+  `break`. Iteration-local allocations must be released before leaving their
+  scope. An early return must release all live allocations, including those
+  outside the loop. See [scalar loop verification](verification/scalar-loops.md)
+  and [early returns](verification/scalar-loop-exits.md).
+  A pointer borrowed from another owner cannot be deleted. Array allocation, arbitrary
+  pointer deletion and custom allocator selection remain outside this form.
+  Native libraries may manage their own
+  storage. A declaration or trusted import does not verify the implementation
+  of a separately built library.
+- Implementations must test successful cleanup, transfer, early exits and
+  rejected misuse as applicable. Check the generated code and handwritten C++
+  reference with Koichiro before compilation. Exercise valid paths with memory
+  instrumentation. Record the checker version, scope and any trusted boundaries.
+
+## Legacy Go-to-Nim targets
+
+The KoutenDB-style policy below applies to the retained Go-to-Nim targets only.
 Go-to-Nim's hosted backend emits Nim that uses ARC. `--mm:arc` is part of every
 hosted managed target contract, and hosted differential-test paths must
 preserve it. The F1 Nim freestanding backend instead uses `--mm:none`; F2b's
@@ -28,16 +84,13 @@ copy/fill support. Raw regions and arenas
 remain later phases. The
 architecture is defined in [low-level-backend.md](low-level-backend.md).
 
-The KIR-to-C++ path uses a separate automatic ownership lowering. Kinmokusei
-users do not call `free` or carry release keys. The compiler infers read-only
-borrows, mutable borrows, values, and consumes; serialized KIR makes that
-decision auditable, and generated C++ maps it to references, moved values, and
-RAII destructors. Concrete `owned:T` scalar storage now supports read-only
-borrowing and automatic transfer/replacement with private, move-only C++
-storage. It requires explicit hosted build metadata; ordinary scalars remain
-values. Generated Go uses pointers after the same static ownership checks,
-so logical results agree without promising identical GC/destructor timing.
-Users do not choose a per-value allocator or manually release these owners.
+## Pomeranian types with internal cleanup
+
+The KIR-to-C++ path supports values, read-only and mutable borrows and
+consuming arguments. Serialized KIR records those decisions. The backend uses
+references, moves and RAII destructors for these types. Concrete `owned:T`
+storage is private and move-only, requires explicit hosted build metadata,
+and supports transfer and replacement. Ordinary scalars remain values.
 
 The new source frontend also has an initial hosted owning-string profile.
 Strings lower to C++ `std::string` values with automatic copying and RAII
@@ -254,8 +307,7 @@ stack/work bounds and general owner-bearing array elements remain separate work.
 
 A particular bare-metal product may additionally impose platform limits on
 ownership depth, destructor work, allocation sizes, and allocator latency for
-its whole-system worst-case execution-time proof. Those are deployment bounds,
-not missing pieces of the KoutenDB ownership model. The planned build-time
+its whole-system worst-case execution-time proof. Verify those deployment bounds separately from ownership. The planned build-time
 configuration and implementation phases are defined in
 [embedded-target-profile.md](embedded-target-profile.md).
 
@@ -475,76 +527,24 @@ replacement-on-failure semantics.
 
 ## Minimal Unsafe and koichiro integration policy
 
-Implementation should exercise Koichiro-supported native ownership mechanisms
-before imposing a source restriction. Move-only storage, inferred borrows and
-RAII can be implemented and verified directly; an unconnected frontend or KIR
-path is implementation backlog, rather than evidence that the native mechanism
-is unsafe. Resolve checker findings in implementation or checked contracts,
-retain positive/negative gate controls, and verify generated programs before
-accepting the feature. Copy elimination must preserve the specified independent
-value semantics; move-only containers transfer their owners instead of cloning
-them. Users retain automatic cleanup.
+Manual management does not waive verification. Check the implementation of
+each supported allocation, borrow, transfer and release operation, including
+the contracts at C and C++ boundaries. Keep the source and KIR checks for
+ownership and aliasing. Reuse a checked library contract across calls.
+High-level wrappers must check their internal resource handling and expose
+any remaining obligations in their public API.
 
-Low-level operations requiring externally established safety conditions
-("Unsafe" here) are permitted in generated C++, the internal runtime, and
-user-authored boundaries for external C++ libraries. Foreign-library integration
-cannot always be hidden inside compiler/runtime implementations; an explicit
-source-level Unsafe boundary is allowed where the library contract requires it.
-Koichiro already gates compiler C++ and native verification in this project.
-Supported native ownership mechanisms should use those checks directly.
-General user-source Unsafe/manual regions and target-specific boundary contracts
-still require concrete frontend integration; those remaining connections are
-implementation work, not permanent limits on the language design.
-
-The intended [external C++ library experience](kir.md#external-c-library-experience)
-is ordinary Kinmokusei-style imports and calls. The default practice is to attach
-safety-contract annotations to the C++ library, check them with koichiro and let the
-compiler consume those contracts. Application users should not repeat those
-annotations or manually implement resource management at each call. Required
-foreign metadata and Unsafe implementation details belong in reusable library
-integration wherever possible. Explicit Unsafe remains an option for unresolved
-boundary conditions; mandatory use-site markers and their syntax/granularity
-are not yet decided. Annotation presence alone is not proof of safety.
-
-The priority is to **minimize the Unsafe surface**, not to make widespread
-Unsafe acceptable merely because another checker is available:
-
-- Prefer ordinary values, compiler-inferred ownership, references and RAII when
-  they meet the required semantics and execution-efficiency goals. Do not replace
-  them with raw operations by default.
-- Confine necessary raw storage, allocator, device and foreign-boundary operations
-  to small reusable implementations and library bindings. Prefer a safe interface
-  for ordinary callers when its contract can be enforced. Do not require Unsafe
-  at every import or call merely because the implementation is external C++;
-  do not label an unenforced foreign contract safe merely by wrapping it.
-- Users integrating external C++ may need to express an Unsafe boundary and its
-  safety conditions. Reuse that boundary rather than spreading the obligation
-  through application logic. Routine Kinmokusei programming must not require
-  Unsafe blocks, lifetime annotations, release calls or ownership bookkeeping.
-  The compiler generates ownership/borrow contracts and automatic cleanup where
-  sufficient metadata is available. A foreign adapter may bind a deleter, but
-  application users are not expected to manually manage each object's memory.
-  Unsafe is not an alternative default memory-management mode.
-- Each addition must identify why the safe implementation is insufficient, its
-  safety conditions, the responsible enforcement/checks and the affected boundary.
-  A performance justification needs comparative evidence, not an assumption that
-  raw operations are faster. Reuse, narrow or remove existing Unsafe where possible.
-
-Unsafe operations are not permission to suppress koichiro findings with `@unsafe`.
-Checker exclusions are a separate, explicit trusted boundary, not verified code;
-missing checks, skipped AST bodies and zero diagnostics do not establish safety.
-Planned koichiro capabilities must remain distinct from executed verification.
-Go differential tests and the native-safety matrix below remain required; koichiro
-does not replace them or authorize changing observable results. Integrating the
-checker must not silently relax existing KIR ownership restrictions.
+An `@unsafe` exclusion, a trusted declaration or an unexamined function body
+is outside the verified scope. Record such boundaries explicitly. Keep positive
+and negative gate controls, compare observable behavior with handwritten C++
+(or C for C imports), and run the native memory checks below. Timing, device
+protocols and resource budgets require independent evidence.
 
 K5a's first native foreign-call implementation is an explicit trusted boundary:
 hosted metadata, scalar values, declared pure/nothrow effects, `safety: "trusted"`
 and a recorded reason. Native compilation checks the header signature and
 `noexcept`, not body safety or purity. `trustedCPPCount` reports imported
-declarations, not verified functions. This is not koichiro integration or an
-automatic source-level Unsafe policy. Foreign owner/deleter integration remains
-pending; the existing automatic memory-management policy is unchanged.
+declarations, not verified functions. Verification of the imported body requires separate evidence.
 
 K5b additionally accepts explicitly stateful scalar imports. Compile-time effect
 propagation and native scalar temporaries preserve call order; they add no
@@ -649,7 +649,7 @@ measurements.
 
 Runtime costs still exist: actual allocation/deallocation, payload access,
 pointer indirection, owner validity checks, and destruction. The current hosted
-`owned:T` wrapper performs one heap allocation when constructed, checks its
+`owned:T` wrapper requests a heap allocation on construction, checks its
 pointer when read, and uses private `std::unique_ptr<T>` storage. It has no
 reference counter or cycle collector. Ordinary scalar values remain unboxed.
 This first concrete owner is not a recommendation to allocate every integer on
@@ -745,12 +745,13 @@ and automatic cleanup. The checked freestanding profile still rejects unresolved
 generics, including scalar-only adapters: lack of an inherent allocation does
 not establish the configured stack, work or native-runtime bounds.
 
-There is not yet a measured guarantee against large slowdowns. Future container,
-sharing, and allocator decisions must preserve observable semantics and be
-measured against equivalent handwritten C++ and Go. Compare unsanitized release
-builds with matching workloads and allocation policies; report throughput,
-allocation counts/bytes, peak live memory, and latency distributions separately
-from compiler time. Stack placement, allocation elimination, and bounded pools
+For container, sharing and allocator changes, preserve observable semantics
+and follow the [API cost review](api-performance.md). Compare unsanitized
+release builds with handwritten C++ using matching workloads and allocation
+policies. Use C as the baseline for operations implemented by C imports.
+Report throughput, allocation counts and bytes, peak live memory and latency
+distributions separately from compiler time. The [Box measurement](verification/api-cost.md)
+tests a local owner whose payload never escapes. Stack placement, allocation elimination, and bounded pools
 are possible later optimizations, not completed features. Deterministic scope
 cleanup alone does not prove bounded allocator or destructor latency.
 

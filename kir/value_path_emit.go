@@ -34,9 +34,9 @@ func emitGoValuePath(s Statement, bindings map[string]string, functions map[stri
 	return target + " " + op + " " + rhs, nil
 }
 
-// Selectors are staged without accessing storage. The caller chooses when to
-// evaluate the RHS, then uses the checked address; no aggregate copy is needed.
-func emitCPPValueAddress(typ Type, target string, path []ValueStep, bindings map[string]string, functions map[string]Function, effects map[string]bool) (string, string, error) {
+// Writes snapshot variable indices before the RHS can modify them. A simple
+// read has no intervening evaluation and can use the named indices directly.
+func emitCPPValueAddress(typ Type, target string, path []ValueStep, directRead bool, bindings map[string]string, functions map[string]Function, effects map[string]bool) (string, string, error) {
 	var staging strings.Builder
 	for i, step := range path {
 		if step.Index != nil {
@@ -44,9 +44,16 @@ func emitCPPValueAddress(typ Type, target string, path []ValueStep, bindings map
 			if err != nil {
 				return "", "", err
 			}
-			name := fmt.Sprintf("kir_selector%d", i)
-			fmt.Fprintf(&staging, "auto %s = %s; ", name, index)
-			target = "kir_array_at(" + target + ", " + name + ")"
+			if step.Index.Op == "constant" {
+				target = "(" + target + ")[" + index + "]"
+			} else {
+				if !directRead {
+					name := fmt.Sprintf("kir_selector%d", i)
+					fmt.Fprintf(&staging, "auto %s = %s; ", name, index)
+					index = name
+				}
+				target = "kir_array_at(" + target + ", " + index + ")"
+			}
 		} else {
 			slot, _, _ := RecordFieldInfo(typ, step.Field)
 			target = "(" + target + ")." + recordSlot(slot)
@@ -57,7 +64,7 @@ func emitCPPValueAddress(typ Type, target string, path []ValueStep, bindings map
 }
 
 func emitCPPValueWrite(s Statement, bindings map[string]string, functions map[string]Function, effects map[string]bool) (string, error) {
-	staging, target, err := emitCPPValueAddress(s.Type, bindings[s.Name], s.Path, bindings, functions, effects)
+	staging, target, err := emitCPPValueAddress(s.Type, bindings[s.Name], s.Path, false, bindings, functions, effects)
 	if err != nil {
 		return "", err
 	}
@@ -84,11 +91,28 @@ func emitCPPMixedRead(e, base Expression, path []ValueStep, bindings map[string]
 	if err != nil {
 		return "", err
 	}
-	staging, target, err := emitCPPValueAddress(base.Type, "kir_base", path, bindings, functions, effects)
+	direct := base.Op == "variable" && cppScalarLocalValue(e.Type) && simpleValuePath(path)
+	root := "kir_base"
+	if direct {
+		root = value
+	}
+	staging, target, err := emitCPPValueAddress(base.Type, root, path, direct, bindings, functions, effects)
 	if err != nil {
 		return "", err
+	}
+	if direct {
+		return "static_cast<" + cppType(e.Type) + ">(" + target + ")", nil
 	}
 	// auto&& retains the original value or extends a returned temporary only
 	// until the checked read completes. The lambda returns a value, never a ref.
 	return "([&]() noexcept -> " + cppType(e.Type) + " { auto&& kir_base = " + value + "; " + staging + "return " + target + "; }())", nil
+}
+
+func simpleValuePath(path []ValueStep) bool {
+	for _, step := range path {
+		if step.Index != nil && step.Index.Op != "constant" && step.Index.Op != "variable" {
+			return false
+		}
+	}
+	return true
 }

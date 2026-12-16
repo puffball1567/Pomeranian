@@ -32,9 +32,8 @@ struct ScopedClasses {
       expression(e.arguments.at(i), read && i == 0);
   }
 
-  void block(std::vector<Statement>& body, bool factory, unsigned* decision_end = nullptr) const {
+  void block(std::vector<Statement>& body, bool factory) const {
     std::vector<Statement> lowered;
-    const auto boundary = decision_end ? *decision_end : 0;
     for (std::size_t i = 0; i < body.size(); ++i) {
       auto& s = body.at(i);
       const bool scoped = destructors.count(s.type) != 0;
@@ -48,7 +47,7 @@ struct ScopedClasses {
       expression(s.index);
       for (const auto& index : s.indices) expression(index);
       for (const auto& step : s.path) expression(step.index);
-      block(s.body, factory, &s.loop_body_start);
+      block(s.body, factory);
       block(s.alternative, factory);
       for (auto& branch : s.cases) {
         expression(branch.value);
@@ -62,7 +61,6 @@ struct ScopedClasses {
       cleanup.value = Expression{"call", destructors.at(variable.type),
                                  {Expression{"name", variable.name, {}, variable.type}}, "void"};
       lowered.push_back(std::move(cleanup));
-      if (i < boundary) ++*decision_end;
     }
     body = std::move(lowered);
   }

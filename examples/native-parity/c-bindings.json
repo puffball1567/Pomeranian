@@ -1,0 +1,28 @@
+{
+  "version": 1,
+  "libraries": [{
+    "name": "native-c",
+    "functions": [
+      {
+        "name": "Blend",
+        "parameters": [{"name": "x", "type": "u32"}, {"name": "y", "type": "u32"}],
+        "result": "u32",
+        "contract": {
+          "header": "c-operations.h", "symbol": "blend", "languageLinkage": "c",
+          "effects": "pure", "noThrow": true, "safety": "trusted",
+          "trustReason": "Unsigned value arithmetic in reference.c with no external calls or stored state."
+        }
+      },
+      {
+        "name": "WideMix",
+        "parameters": [{"name": "x", "type": "u64"}, {"name": "y", "type": "u64"}],
+        "result": "u64",
+        "contract": {
+          "header": "c-operations.h", "symbol": "wideMix", "languageLinkage": "c",
+          "effects": "pure", "noThrow": true, "safety": "trusted",
+          "trustReason": "Unsigned value arithmetic in reference.c with no external calls or stored state."
+        }
+      }
+    ]
+  }]
+}

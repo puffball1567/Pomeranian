@@ -6,9 +6,10 @@ func (c nativeUnionCheck) loop(s *Statement, state map[string]nativeUnionState, 
 	// Even a disabled body is checked and lowered, without contributing exits.
 	constant := s.Condition.Op == "constant"
 	if constant && s.Condition.Value == "false" {
-		return c.branch(&s.Body, maps.Clone(state), nativeUnionTransfers{})
+		_, err := c.iteration(s, state, nativeUnionTransfers{})
+		return err
 	}
-	head, err := c.loopHeader(s.Body, state)
+	head, err := c.loopHeader(s, state)
 	if err != nil {
 		return err
 	}
@@ -23,14 +24,42 @@ func (c nativeUnionCheck) loop(s *Statement, state map[string]nativeUnionState, 
 	if !constant || s.Condition.Value != "true" {
 		exits.add(head)
 	}
-	if err := c.branch(&s.Body, head, nativeUnionTransfers{breaks: &exits, throws: throws}); err != nil {
+	if _, err := c.iteration(s, head, nativeUnionTransfers{breaks: &exits, throws: throws}); err != nil {
 		return err
 	}
 	exits.apply()
 	return nil
 }
 
-func (c nativeUnionCheck) loopHeader(body []Statement, entry map[string]nativeUnionState) (map[string]nativeUnionState, error) {
+// Join only the paths that reach the update. An early break bypasses it,
+// and a continue still runs it after leaving the body scope.
+func (c nativeUnionCheck) iteration(s *Statement, head map[string]nativeUnionState, transfers nativeUnionTransfers) (map[string]nativeUnionState, error) {
+	incoming := nativeUnionJoin{scope: head}
+	transfers.continues = &incoming
+	tail := maps.Clone(head)
+	if err := c.branch(&s.Body, tail, transfers); err != nil {
+		return nil, err
+	}
+	if blockExits(s.Body)&exitNext != 0 {
+		incoming.add(tail)
+	}
+	if len(s.Post) != 0 {
+		post := incoming.joined
+		var throws *nativeUnionJoin
+		if post == nil {
+			// Still check unreachable syntax, but do not publish its effects.
+			post = maps.Clone(head)
+		} else {
+			throws = transfers.throws
+		}
+		if err := c.branch(&s.Post, post, nativeUnionTransfers{throws: throws}); err != nil {
+			return nil, err
+		}
+	}
+	return incoming.joined, nil
+}
+
+func (c nativeUnionCheck) loopHeader(s *Statement, entry map[string]nativeUnionState) (map[string]nativeUnionState, error) {
 	head := maps.Clone(entry)
 	if len(head) == 0 {
 		return head, nil
@@ -38,19 +67,17 @@ func (c nativeUnionCheck) loopHeader(body []Statement, entry map[string]nativeUn
 
 	// Writes that preserve the incoming member cannot affect any backedge.
 	stable := maps.Clone(entry)
-	for _, s := range body {
-		forgetChangedUnionMembers(s, stable)
-	}
+	forgetChangedUnionMembers(*s, stable)
 	trial := c
 	trial.lowerCopies = false
 	for !maps.Equal(head, stable) {
 		backedges := nativeUnionJoin{scope: head}
 		backedges.add(head)
-		tail := maps.Clone(head)
-		if _, err := trial.block(body, tail, nativeUnionTransfers{continues: &backedges}); err != nil {
+		tail, err := trial.iteration(s, head, nativeUnionTransfers{})
+		if err != nil {
 			return nil, err
 		}
-		if blockExits(body)&exitNext != 0 {
+		if tail != nil {
 			backedges.add(tail)
 		}
 		if maps.Equal(head, backedges.joined) {

@@ -1,0 +1,23 @@
+import { println } from "std/console";
+
+function observe(value: uint32_t): uint32_t {
+  println(value);
+  return value;
+}
+
+function difference<T extends integer>(x: T, y: T): T {
+  const result = checkedSub(x, y);
+  return result.overflow ? saturatingSub(x, y) : result.value;
+}
+
+function result(): int64_t {
+  const local = checkedSub(observe(50), observe(5));
+  const limited = saturatingSub(observe(1), observe(3));
+  const nested = difference(
+    saturatingSub(observe(48), observe(2)),
+    checkedAdd(observe(4), observe(7)).value
+  );
+  const underflow = difference(uint32_t(0), uint32_t(1));
+  return !local.overflow && local.value == 45 && limited == 0 &&
+    nested == 35 && underflow == 0 ? 42 : 0;
+}

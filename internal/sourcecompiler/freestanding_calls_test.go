@@ -60,3 +60,20 @@ func TestFreestandingCallDepthChecksNestedOperandsAndDeadFunctions(t *testing.T)
 		t.Fatal("call in a runtime switch label was not counted")
 	}
 }
+
+func TestFreestandingCallDepthForUpdate(t *testing.T) {
+	m := sampleModule()
+	helper := m.Functions[0]
+	helper.Name, helper.Symbol, helper.ExportC = "helper", "helper_symbol", false
+	m.Functions = append(m.Functions, helper)
+	call := kir.Expression{Op: "call", Type: kir.TypeI64, Target: helper.Symbol}
+	condition := kir.Expression{Op: "constant", Type: kir.TypeBool, Value: "true"}
+	loop := kir.Statement{Op: "for", Condition: &condition, Post: []kir.Statement{{Op: "discard", Value: &call}}}
+	m.Functions[0].Body = append([]kir.Statement{loop}, m.Functions[0].Body...)
+	if err := validateFreestandingCallDepth(m, 1); err == nil {
+		t.Fatal("call in a for update was not counted")
+	}
+	if err := validateFreestandingCallDepth(m, 2); err != nil {
+		t.Fatal(err)
+	}
+}

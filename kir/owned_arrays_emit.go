@@ -12,25 +12,28 @@ func cppOwnedArrayOperand(e Expression, code string) string {
 	return code
 }
 func emitCPPOwnedArray(e Expression, args []string) string {
+	// With named storage, neither vector expression has observable effects.
+	if e.Op == "dynamic-box-empty" && cppNamedReceiver(e.Arguments[0]) {
+		return "(" + args[0] + ").empty()"
+	}
+	if e.Op == "dynamic-box-swap-storage" && cppNamedReceiver(e.Arguments[0]) && cppNamedReceiver(e.Arguments[1]) {
+		return "(" + args[0] + ").swap(" + args[1] + ")"
+	}
+	// A stable receiver and a read-only index need no capture or staging.
+	if e.Op == "dynamic-box-read" && cppNamedReceiver(e.Arguments[0]) && cppReadOnlyOperand(e.Arguments[1]) {
+		return fmt.Sprintf("kir_box_read<%s>(%s, %s)", cppType(e.Type), args[0], args[1])
+	}
 	if ownedArrayFind(e.Op) {
 		return emitCPPOwnedArrayFind(e, args)
 	}
 	if ownedArrayFold(e.Op) {
 		return emitCPPOwnedArrayFold(e, args)
 	}
+	if e.Op == "dynamic-new" {
+		return emitCPPOwnedArrayLiteral(e, args)
+	}
 	var out strings.Builder
 	fmt.Fprintf(&out, "([&]() noexcept -> %s { ", cppType(e.Type))
-	if e.Op == "dynamic-new" {
-		for i, a := range args {
-			fmt.Fprintf(&out, "auto kir_box_arg%d = %s; ", i, cppOwnedArrayOperand(e.Arguments[i], a))
-		}
-		fmt.Fprintf(&out, "%s kir_box_out; kir_box_out.reserve(%d); ", cppType(e.Type), len(args))
-		for i := range args {
-			fmt.Fprintf(&out, "kir_box_out.push_back(std::move(kir_box_arg%d)); ", i)
-		}
-		out.WriteString("return kir_box_out; }())")
-		return out.String()
-	}
 	for i, a := range args {
 		mode := ownedArrayArgumentMode(e, i)
 		binding := "auto"
@@ -80,19 +83,12 @@ func emitCPPOwnedArray(e Expression, args []string) string {
 	case "dynamic-reversed":
 		out.WriteString("std::reverse(kir_box_arg0.begin(), kir_box_arg0.end()); return kir_box_arg0; ")
 	case "dynamic-slice":
-		start, end := "std::int64_t{0}", "std::numeric_limits<std::int64_t>::max()"
-		if len(args) > 1 {
-			start = "kir_box_arg1"
-		}
-		if len(args) > 2 {
-			end = "kir_box_arg2"
-		}
-		fmt.Fprintf(&out, "const auto kir_box_first = kir_dynamic_offset(kir_box_arg0.size(), %s); const auto kir_box_last = kir_dynamic_offset(kir_box_arg0.size(), %s); %s kir_box_out; if (kir_box_first < kir_box_last) { kir_box_out.reserve(kir_box_last - kir_box_first); for (auto i=kir_box_first; i<kir_box_last; ++i) kir_box_out.push_back(std::move(kir_box_arg0.at(i))); } return kir_box_out; ", start, end, cppType(e.Type))
-	case "dynamic-box-reserve", "dynamic-box-capacity":
+		return emitCPPOwnedArraySegment(e, out.String())
+	case "dynamic-box-empty", "dynamic-box-reserve", "dynamic-box-capacity":
 		return emitCPPOwnedArrayStorage(e, out.String())
 	case "dynamic-box-push", "dynamic-box-insert":
 		return emitCPPOwnedArrayInsert(e, out.String())
-	case "dynamic-box-transfer-range", "dynamic-box-transfer", "dynamic-box-transfer-all", "dynamic-box-exchange":
+	case "dynamic-box-transfer-range", "dynamic-box-transfer", "dynamic-box-transfer-all", "dynamic-box-exchange", "dynamic-box-swap-storage":
 		return emitCPPOwnedArrayTransfer(e, out.String())
 	case "dynamic-box-swap", "dynamic-box-move", "dynamic-box-clear", "dynamic-box-truncate":
 		return emitCPPOwnedArrayLayout(e, out.String())

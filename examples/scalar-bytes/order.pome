@@ -1,0 +1,27 @@
+import { println } from "std/console";
+
+function observe(value: uint32_t): uint32_t {
+  println(value);
+  return value;
+}
+
+function update(value: uint32_t, index: uint32_t): uint32_t {
+  const word: CppPtr<uint32_t> = new uint32_t(value);
+  let bytes: uint8_t[4] = toBytesBE(word[0]);
+  const count = len(bytes);
+  if (index < (count as uint32_t)) {
+    bytes[index] ^= uint8_t(255);
+  }
+  delete word;
+  return fromBytesBE<uint32_t>(bytes);
+}
+
+function result(): int64_t {
+  const first = toBytesBE(observe(0x01020304))[0];
+  const count = len(toBytesLE(observe(7)));
+  const reversed = fromBytesBE<uint32_t>(toBytesLE(observe(5)));
+  const changed = update(0x01020304, 1);
+  const unchanged = update(0x01020304, 4);
+  return first == 1 && count == 4 && reversed == 0x05000000 &&
+    changed == 0x01fd0304 && unchanged == 0x01020304 ? 42 : 0;
+}

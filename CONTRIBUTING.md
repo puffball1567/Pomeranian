@@ -40,8 +40,9 @@ Identify separately licensed material and preserve its notices.
   generation/compilation and atomic executable publication.
 - `internal/runcli`, `internal/nativerun`: temporary checked builds, program
   streams/status and execution cleanup.
-- `internal/projectconfig`: explicit versioned project loading and validation;
+- `internal/projectconfig`: project discovery, versioned settings and validation;
   `internal/buildcli/project.go` resolves project settings into native options.
+- `internal/projectcache`: local checked objects, input fingerprints and cleanup.
 - `internal/sourcepackages`, `internal/sourcepackagecli`: Git source packages,
   version selection, lock files, installed snapshots and dependency commands.
 - `internal/checkcli`, `internal/nativebuild/check.go`: shared checked generation
@@ -56,11 +57,11 @@ Identify separately licensed material and preserve its notices.
 Run the focused Go checks used by the fast CI job:
 
 ```sh
-go test -buildvcs=false ./internal/bootstrap ./internal/bundle \
+go test -buildvcs=false -count=1 -timeout=20m ./internal/bootstrap ./internal/bundle \
   ./internal/distribution ./internal/koichirogate \
   ./internal/buildcli ./internal/nativebuild \
   ./internal/runcli ./internal/nativerun \
-  ./internal/projectconfig \
+  ./internal/projectconfig ./internal/projectcache \
   ./internal/sourcepackages ./internal/sourcepackagecli \
   ./internal/checkcli ./internal/emitcli ./internal/sourceartifact \
   ./internal/sourcecompiler ./internal/sourcecli ./internal/bindingcli \
@@ -68,8 +69,8 @@ go test -buildvcs=false ./internal/bootstrap ./internal/bundle \
   ./tools/pomeranian-bootstrap ./tools/pomeranian-dist ./tools/coverage-report
 ```
 
-Native work uses the [Koichiro v0.4.3 release build](docs/getting-started.md#select-a-fixed-koichiro-release).
-The KIR and frontend tests use `build/koichiro-v0.4.3/koichiro` by default.
+Native work uses the [Koichiro v0.4.4 release build](docs/getting-started.md#select-a-fixed-koichiro-release).
+The KIR and frontend tests use `build/koichiro-v0.4.4/koichiro` by default.
 They check its version before use. Keep `KIR_KOICHIRO` unset for the default
 installation. Use an explicit path for comparisons with other releases.
 The frontend package runs the shared mandatory gate before compilation. Keep
@@ -89,6 +90,22 @@ Pomeranian-specific behavior explicitly in the reference.
 Use ASan/UBSan and full Valgrind on native ownership changes; unsupported LSan
 runtimes must be reported as skips without leak-free credit. Preserve historical
 verification records and add scoped new evidence with reproducible commands.
+
+For scalar C ABI changes, extend the three [native parity fixtures](examples/native-parity)
+together. The [verification guide](docs/verification/native-parity.md) covers
+result comparisons, machine-code checks and the optional memory profiles.
+
+### API cost review
+
+For a new high-level API or a change to a hot implementation, follow the
+[zero-cost abstraction and measurement policy](docs/api-performance.md).
+Include a matching handwritten C++ baseline, the actual release measurements
+and any remaining overhead in the review. When optimizing, record both
+revisions with the same workload and toolchain. Investigate additional
+allocations or a repeatable slowdown and rerun the checks after a fix.
+Keep wall-clock thresholds out of shared CI unless the runner is controlled.
+The [worked example](docs/verification/api-cost.md) includes an executable
+check for Box allocation elimination.
 
 ### Koichiro updates
 

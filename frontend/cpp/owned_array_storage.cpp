@@ -5,7 +5,7 @@
 #include <stdexcept>
 namespace source_frontend {
 bool owned_array_storage_operation(const std::string& op) {
-  return op == "dynamic-box-reserve" || op == "dynamic-box-capacity";
+  return op == "dynamic-box-empty" || op == "dynamic-box-reserve" || op == "dynamic-box-capacity";
 }
 void check_owned_array_storage(Expression& value) {
   const bool reserve = value.kind == "dynamic-box-reserve";
@@ -14,7 +14,7 @@ void check_owned_array_storage(Expression& value) {
   if (owned_array_payload(value.arguments.at(0).type).empty() ||
       (reserve && !integer_type(value.arguments.at(1).type)))
     throw std::runtime_error("array Box storage requires Array<Box<T>> and an integer capacity when reserving");
-  value.type = reserve ? "bool" : "i64";
+  value.type = value.kind == "dynamic-box-capacity" ? "i64" : "bool";
   value.text.clear();
 }
 }

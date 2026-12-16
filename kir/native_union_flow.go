@@ -51,7 +51,7 @@ func (c nativeUnionCheck) block(body []Statement, state map[string]nativeUnionSt
 	}
 	for i := range body {
 		s := &body[i]
-		if s.Op == "while" {
+		if s.Op == "while" || s.Op == "for" {
 			if err := c.loop(s, state, transfers.throws); err != nil {
 				return nil, err
 			}

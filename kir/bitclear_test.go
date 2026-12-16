@@ -33,7 +33,7 @@ func TestBitClearRejectsInvalidOperandTypes(t *testing.T) {
 // Compile-time evaluation must also avoid UB. This independently pins the
 // promotion regression that 16-bit runtime multiplication exposed under UBSan.
 func TestCPPIntegerHelpersRemainUnsignedDuringPromotion(t *testing.T) {
-	source := cppPrelude + `
+	source := "// @koichiro file\n// @spatial file\n// @initcheck file\n" + cppPrelude + `
 static_assert(std::is_unsigned_v<kir_work_t<std::uint16_t>>);
 static_assert(kir_mul<std::uint16_t>(65535, 65535) == 1);
 static_assert(kir_mul<std::int16_t>(-1, -1) == 1);
@@ -43,5 +43,6 @@ static_assert(kir_neg<std::int16_t>(-32768) == -32768);
 static_assert(kir_mul<std::uint64_t>(UINT64_MAX, UINT64_MAX) == 1);
 int main() { return 0; }
 `
+	checkCPPScalarSource(t, source)
 	runStandaloneCPP(t, []byte(source), nil)
 }

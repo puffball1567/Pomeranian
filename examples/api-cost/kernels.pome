@@ -1,0 +1,43 @@
+import { clamp, inRange } from "std/numeric";
+
+export c function limitValue(x: uint64_t, a: uint64_t, b: uint64_t): uint64_t {
+  return clamp(x, a, b);
+}
+
+export c function withinBounds(x: uint64_t, a: uint64_t, b: uint64_t): bool {
+  return inRange(x, a, b);
+}
+
+export c function valueTotal(x: uint64_t, a: uint64_t, b: uint64_t): uint64_t {
+  return x + a + b;
+}
+
+// @frees(owner)
+function release(owner: Box<uint64_t>): void {}
+
+function add(counter: Box<uint64_t>, delta: uint64_t): void {
+  boxWrite(counter, boxRead(counter) + delta);
+}
+
+export c function boxTotal(x: uint64_t, a: uint64_t, b: uint64_t): uint64_t {
+  // @allocator
+  let counter = box(x);
+  add(counter, a);
+  add(counter, b);
+  const total = boxRead(counter);
+  release(counter);
+  return total;
+}
+
+function addRaw(counter: CppRef<uint64_t>, delta: uint64_t): void {
+  counter += delta;
+}
+
+export c function rawTotal(x: uint64_t, a: uint64_t, b: uint64_t): uint64_t {
+  const counter: CppPtr<uint64_t> = new uint64_t(x);
+  addRaw(counter[0], a);
+  addRaw(counter[0], b);
+  const total = counter[0];
+  delete counter;
+  return total;
+}

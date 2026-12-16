@@ -1,9 +1,6 @@
 package kir
 
-import (
-	"fmt"
-	"strings"
-)
+import "fmt"
 
 func integerAlignmentMode(op string) int {
 	switch op {
@@ -22,7 +19,9 @@ func integerAlignmentMode(op string) int {
 func moduleUsesIntegerAlignment(m Module) bool {
 	found := false
 	for _, f := range m.Functions {
-		walkStatementExpressions(f.Body, func(e Expression) { found = found || integerAlignmentMode(e.Op) >= 0 })
+		walkStatementExpressions(f.Body, func(e Expression) {
+			found = found || integerAlignmentMode(e.Op) >= 0 || e.Op == "bit-shape" && e.Operator == "bitCeil"
+		})
 	}
 	return found
 }
@@ -51,15 +50,6 @@ func validateIntegerAlignment(f Function, e Expression) error {
 }
 
 func emitCPPIntegerAlignment(e Expression, args []string) string {
-	var out strings.Builder
-	fmt.Fprintf(&out, "([&]() noexcept -> %s { const %s kir_alignment_value = %s; ", cppType(e.Type), cppType(e.Arguments[0].Type), args[0])
-	if len(args) == 2 {
-		fmt.Fprintf(&out, "const %s kir_alignment_boundary = %s; ", cppType(e.Arguments[1].Type), args[1])
-	}
-	fmt.Fprintf(&out, "return kir_integer_alignment<%s, %d>(kir_alignment_value", cppType(e.Type), integerAlignmentMode(e.Op))
-	if len(args) == 2 {
-		out.WriteString(", kir_alignment_boundary")
-	}
-	out.WriteString("); }())")
-	return out.String()
+	callee := fmt.Sprintf("kir_integer_alignment<%s, %d>", cppType(e.Type), integerAlignmentMode(e.Op))
+	return cppIntegerCall(e, args, callee)
 }

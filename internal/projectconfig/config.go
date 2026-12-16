@@ -1,4 +1,4 @@
-// Package projectconfig reads explicit, versioned native-project settings.
+// Package projectconfig reads versioned native-project settings.
 package projectconfig
 
 import (
@@ -25,26 +25,33 @@ type Package struct {
 }
 
 type Config struct {
-	Version        int                           `json:"version"`
-	Target         *string                       `json:"target,omitempty"`
-	Entry          *string                       `json:"entry,omitempty"`
-	Output         *string                       `json:"output,omitempty"`
-	ModuleRoot     *string                       `json:"moduleRoot,omitempty"`
-	CPPBindings    *string                       `json:"cppBindings,omitempty"`
-	CPPHeaders     []cppbindings.AutomaticHeader `json:"cppHeaders,omitempty"`
-	CPPDefines     []string                      `json:"cppDefines,omitempty"`
-	KoichiroChecks []string                      `json:"koichiroChecks,omitempty"`
-	IncludeDirs    []string                      `json:"includeDirs,omitempty"`
-	LibraryDirs    []string                      `json:"libraryDirs,omitempty"`
-	Libraries      []string                      `json:"libraries,omitempty"`
-	Optimization   *int                          `json:"optimization,omitempty"`
-	BoxSlots       *uint32                       `json:"boxSlots,omitempty"`
-	BuildTimeout   *string                       `json:"buildTimeout,omitempty"`
-	RunTimeout     *string                       `json:"runTimeout,omitempty"`
-	SourceRegistry *string                       `json:"sourceRegistry,omitempty"`
-	Tools          Tools                         `json:"tools,omitempty"`
-	Package        *Package                      `json:"package,omitempty"`
-	Path           string                        `json:"-"`
+	Examples           map[string]Target             `json:"examples,omitempty"`
+	Tests              *Tests                        `json:"tests,omitempty"`
+	Scripts            Scripts                       `json:"scripts,omitempty"`
+	Native             Native                        `json:"native,omitempty"`
+	Cache              bool                          `json:"cache,omitempty"`
+	RPath              bool                          `json:"rpath,omitempty"`
+	RuntimeLibraryDirs []string                      `json:"runtimeLibraryDirs,omitempty"`
+	Version            int                           `json:"version"`
+	Target             *string                       `json:"target,omitempty"`
+	Entry              *string                       `json:"entry,omitempty"`
+	Output             *string                       `json:"output,omitempty"`
+	ModuleRoot         *string                       `json:"moduleRoot,omitempty"`
+	CPPBindings        *string                       `json:"cppBindings,omitempty"`
+	CPPHeaders         []cppbindings.AutomaticHeader `json:"cppHeaders,omitempty"`
+	CPPDefines         []string                      `json:"cppDefines,omitempty"`
+	KoichiroChecks     []string                      `json:"koichiroChecks,omitempty"`
+	IncludeDirs        []string                      `json:"includeDirs,omitempty"`
+	LibraryDirs        []string                      `json:"libraryDirs,omitempty"`
+	Libraries          []string                      `json:"libraries,omitempty"`
+	Optimization       *int                          `json:"optimization,omitempty"`
+	BoxSlots           *uint32                       `json:"boxSlots,omitempty"`
+	BuildTimeout       *string                       `json:"buildTimeout,omitempty"`
+	RunTimeout         *string                       `json:"runTimeout,omitempty"`
+	SourceRegistry     *string                       `json:"sourceRegistry,omitempty"`
+	Tools              Tools                         `json:"tools,omitempty"`
+	Package            *Package                      `json:"package,omitempty"`
+	Path               string                        `json:"-"`
 }
 
 func (c Config) validate() error {
@@ -101,7 +108,7 @@ func (c Config) validate() error {
 			return fmt.Errorf("invalid project %s duration", item.name)
 		}
 	}
-	return nil
+	return c.validateWorkflow()
 }
 
 // FilePath resolves file/directory values relative to the selected config.

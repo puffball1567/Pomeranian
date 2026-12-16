@@ -1,0 +1,832 @@
+{
+  "checksPerImplementationPerMode": 24516,
+  "compileFlags": [
+    "-std=c++20",
+    "-Wall",
+    "-Wextra",
+    "-Werror",
+    "-fno-lto",
+    "-fno-pie",
+    "-gdwarf-4"
+  ],
+  "expectedSHA256": "a42918f5ed57cbb48cbf5dcf3349e2eb4d7a7988845ff21465bb2e1ca0da5f84",
+  "inputPairs": 2724,
+  "inputSHA256": "6528e5c28d6c5330a169b7bbbd7c1a4352dedb440e65c797962e8587ff9415ec",
+  "kernels": [
+    "clampByte",
+    "checkedSigned",
+    "magnitude",
+    "nextPower",
+    "roundedCapacity",
+    "alignedSize",
+    "signedMiddle",
+    "safeQuotient",
+    "mixedLess"
+  ],
+  "koichiro": {
+    "cpp": {
+      "axes": [
+        "ownership",
+        "bounds",
+        "initialisation",
+        "references"
+      ],
+      "functions": 9,
+      "modeled": 9,
+      "verified": 9
+    },
+    "pome": {
+      "axes": [
+        "ownership",
+        "bounds",
+        "initialisation",
+        "references"
+      ],
+      "functions": 30,
+      "modeled": 9,
+      "verified": 9
+    },
+    "runner": {
+      "axes": [
+        "ownership",
+        "bounds",
+        "initialisation",
+        "references"
+      ],
+      "functions": 1,
+      "modeled": 0,
+      "verified": 0
+    }
+  },
+  "machineCode": {
+    "O2": {
+      "alignedSize": {
+        "bodyBytes": {
+          "cpp": 48,
+          "pome": 48
+        },
+        "bodyEqual": true,
+        "bodySHA256": {
+          "cpp": "69ddf13f4e8f1fafe970717acb495f706c651a5d90ae91f9b992100a49e30657",
+          "pome": "69ddf13f4e8f1fafe970717acb495f706c651a5d90ae91f9b992100a49e30657"
+        },
+        "entryEqual": true,
+        "entryJumpBytes": {},
+        "entryMatchesReference": true,
+        "objectBodyEqual": true
+      },
+      "checkedSigned": {
+        "bodyBytes": {
+          "cpp": 20,
+          "pome": 20
+        },
+        "bodyEqual": true,
+        "bodySHA256": {
+          "cpp": "1ea4960e476d1167ee8c66d2e492c0f8e3b6cf4cc6cd90a0de8d390b15fa6dd1",
+          "pome": "1ea4960e476d1167ee8c66d2e492c0f8e3b6cf4cc6cd90a0de8d390b15fa6dd1"
+        },
+        "entryEqual": true,
+        "entryJumpBytes": {},
+        "entryMatchesReference": true,
+        "objectBodyEqual": true
+      },
+      "clampByte": {
+        "bodyBytes": {
+          "cpp": 29,
+          "pome": 29
+        },
+        "bodyEqual": true,
+        "bodySHA256": {
+          "cpp": "a46f9dffde43c4d2832391cb2cd30af868310fa1c268055b98b47ea0ce9d5489",
+          "pome": "a46f9dffde43c4d2832391cb2cd30af868310fa1c268055b98b47ea0ce9d5489"
+        },
+        "entryEqual": true,
+        "entryJumpBytes": {},
+        "entryMatchesReference": true,
+        "objectBodyEqual": true
+      },
+      "magnitude": {
+        "bodyBytes": {
+          "cpp": 35,
+          "pome": 35
+        },
+        "bodyEqual": true,
+        "bodySHA256": {
+          "cpp": "70e4bc020d642415e3b81f1da42abd5d929b9485896bb4dbb0e7d5d473cc9c01",
+          "pome": "70e4bc020d642415e3b81f1da42abd5d929b9485896bb4dbb0e7d5d473cc9c01"
+        },
+        "entryEqual": true,
+        "entryJumpBytes": {},
+        "entryMatchesReference": true,
+        "objectBodyEqual": true
+      },
+      "mixedLess": {
+        "bodyBytes": {
+          "cpp": 18,
+          "pome": 18
+        },
+        "bodyEqual": true,
+        "bodySHA256": {
+          "cpp": "e8afb6d4d2ad0369b49565c1ffce086c2b09f535aced8c248b64b662d27e3307",
+          "pome": "e8afb6d4d2ad0369b49565c1ffce086c2b09f535aced8c248b64b662d27e3307"
+        },
+        "entryEqual": true,
+        "entryJumpBytes": {},
+        "entryMatchesReference": true,
+        "objectBodyEqual": true
+      },
+      "nextPower": {
+        "bodyBytes": {
+          "cpp": 59,
+          "pome": 59
+        },
+        "bodyEqual": true,
+        "bodySHA256": {
+          "cpp": "e5b61a9a9a28640201eed03e35cdb1e2ed40562a8c98081bd64efb1148ef9164",
+          "pome": "e5b61a9a9a28640201eed03e35cdb1e2ed40562a8c98081bd64efb1148ef9164"
+        },
+        "entryEqual": true,
+        "entryJumpBytes": {},
+        "entryMatchesReference": true,
+        "objectBodyEqual": true
+      },
+      "roundedCapacity": {
+        "bodyBytes": {
+          "cpp": 51,
+          "pome": 51
+        },
+        "bodyEqual": true,
+        "bodySHA256": {
+          "cpp": "a3c0fda7671e8f2961d934ce7d8d7241f506c65ec9cec8286df160850d7ca22c",
+          "pome": "a3c0fda7671e8f2961d934ce7d8d7241f506c65ec9cec8286df160850d7ca22c"
+        },
+        "entryEqual": true,
+        "entryJumpBytes": {},
+        "entryMatchesReference": true,
+        "objectBodyEqual": true
+      },
+      "safeQuotient": {
+        "bodyBytes": {
+          "cpp": 60,
+          "pome": 60
+        },
+        "bodyEqual": true,
+        "bodySHA256": {
+          "cpp": "a766a470b497bb2f5f991b9d6b19e30a1c9d7f4458db849171566854ada81c6d",
+          "pome": "a766a470b497bb2f5f991b9d6b19e30a1c9d7f4458db849171566854ada81c6d"
+        },
+        "entryEqual": true,
+        "entryJumpBytes": {},
+        "entryMatchesReference": true,
+        "objectBodyEqual": true
+      },
+      "signedMiddle": {
+        "bodyBytes": {
+          "cpp": 40,
+          "pome": 40
+        },
+        "bodyEqual": true,
+        "bodySHA256": {
+          "cpp": "72d3ce32eb1fa8cebf5a101824e432348f02bc7382aaee9e98c6b20258f7ed8a",
+          "pome": "72d3ce32eb1fa8cebf5a101824e432348f02bc7382aaee9e98c6b20258f7ed8a"
+        },
+        "entryEqual": true,
+        "entryJumpBytes": {},
+        "entryMatchesReference": true,
+        "objectBodyEqual": true
+      }
+    },
+    "retained": {
+      "alignedSize": {
+        "bodyBytes": {
+          "cpp": 97,
+          "pome": 97
+        },
+        "bodyEqual": null,
+        "bodySHA256": {
+          "cpp": null,
+          "pome": null
+        },
+        "bodyWithConstantsEqual": null,
+        "entryEqual": null,
+        "entryJumpBytes": {},
+        "entryMatchesReference": null,
+        "objectBodyEqual": true,
+        "unlinked": {
+          "cpp": {
+            "relocations": [
+              [
+                17,
+                "R_X86_64_PLT32",
+                "_Znwm-0x0000000000000004"
+              ],
+              [
+                76,
+                "R_X86_64_PLT32",
+                "_ZdlPv-0x0000000000000004"
+              ],
+              [
+                93,
+                "R_X86_64_PLT32",
+                "__clang_call_terminate-0x0000000000000004"
+              ]
+            ],
+            "textSHA256": "f1653dc89fd02c3f97096e9ac17e7e132428ea98a721e0f0ad0027a850ae864d"
+          },
+          "pome": {
+            "relocations": [
+              [
+                17,
+                "R_X86_64_PLT32",
+                "_Znwm-0x0000000000000004"
+              ],
+              [
+                76,
+                "R_X86_64_PLT32",
+                "_ZdlPv-0x0000000000000004"
+              ],
+              [
+                93,
+                "R_X86_64_PLT32",
+                "__clang_call_terminate-0x0000000000000004"
+              ]
+            ],
+            "textSHA256": "f1653dc89fd02c3f97096e9ac17e7e132428ea98a721e0f0ad0027a850ae864d"
+          }
+        },
+        "vectorLoads": {
+          "cpp": null,
+          "pome": null
+        }
+      },
+      "checkedSigned": {
+        "bodyBytes": {
+          "cpp": 70,
+          "pome": 70
+        },
+        "bodyEqual": null,
+        "bodySHA256": {
+          "cpp": null,
+          "pome": null
+        },
+        "bodyWithConstantsEqual": null,
+        "entryEqual": null,
+        "entryJumpBytes": {},
+        "entryMatchesReference": null,
+        "objectBodyEqual": true,
+        "unlinked": {
+          "cpp": {
+            "relocations": [
+              [
+                16,
+                "R_X86_64_PLT32",
+                "_Znwm-0x0000000000000004"
+              ],
+              [
+                47,
+                "R_X86_64_PLT32",
+                "_ZdlPv-0x0000000000000004"
+              ],
+              [
+                66,
+                "R_X86_64_PLT32",
+                "__clang_call_terminate-0x0000000000000004"
+              ]
+            ],
+            "textSHA256": "771aff0f4027f3492c316c287dee26f7d50f365924e25579cb95aa7e000f4596"
+          },
+          "pome": {
+            "relocations": [
+              [
+                16,
+                "R_X86_64_PLT32",
+                "_Znwm-0x0000000000000004"
+              ],
+              [
+                47,
+                "R_X86_64_PLT32",
+                "_ZdlPv-0x0000000000000004"
+              ],
+              [
+                66,
+                "R_X86_64_PLT32",
+                "__clang_call_terminate-0x0000000000000004"
+              ]
+            ],
+            "textSHA256": "771aff0f4027f3492c316c287dee26f7d50f365924e25579cb95aa7e000f4596"
+          }
+        },
+        "vectorLoads": {
+          "cpp": null,
+          "pome": null
+        }
+      },
+      "clampByte": {
+        "bodyBytes": {
+          "cpp": 76,
+          "pome": 76
+        },
+        "bodyEqual": null,
+        "bodySHA256": {
+          "cpp": null,
+          "pome": null
+        },
+        "bodyWithConstantsEqual": null,
+        "entryEqual": null,
+        "entryJumpBytes": {},
+        "entryMatchesReference": null,
+        "objectBodyEqual": true,
+        "unlinked": {
+          "cpp": {
+            "relocations": [
+              [
+                16,
+                "R_X86_64_PLT32",
+                "_Znwm-0x0000000000000004"
+              ],
+              [
+                47,
+                "R_X86_64_PLT32",
+                "_ZdlPv-0x0000000000000004"
+              ],
+              [
+                72,
+                "R_X86_64_PLT32",
+                "__clang_call_terminate-0x0000000000000004"
+              ]
+            ],
+            "textSHA256": "a855af600f3ca3bd4438650a1a515751fbb7d97bae6260ad9a17f848b41c2f10"
+          },
+          "pome": {
+            "relocations": [
+              [
+                16,
+                "R_X86_64_PLT32",
+                "_Znwm-0x0000000000000004"
+              ],
+              [
+                47,
+                "R_X86_64_PLT32",
+                "_ZdlPv-0x0000000000000004"
+              ],
+              [
+                72,
+                "R_X86_64_PLT32",
+                "__clang_call_terminate-0x0000000000000004"
+              ]
+            ],
+            "textSHA256": "a855af600f3ca3bd4438650a1a515751fbb7d97bae6260ad9a17f848b41c2f10"
+          }
+        },
+        "vectorLoads": {
+          "cpp": null,
+          "pome": null
+        }
+      },
+      "magnitude": {
+        "bodyBytes": {
+          "cpp": 83,
+          "pome": 83
+        },
+        "bodyEqual": null,
+        "bodySHA256": {
+          "cpp": null,
+          "pome": null
+        },
+        "bodyWithConstantsEqual": null,
+        "entryEqual": null,
+        "entryJumpBytes": {},
+        "entryMatchesReference": null,
+        "objectBodyEqual": true,
+        "unlinked": {
+          "cpp": {
+            "relocations": [
+              [
+                17,
+                "R_X86_64_PLT32",
+                "_Znwm-0x0000000000000004"
+              ],
+              [
+                62,
+                "R_X86_64_PLT32",
+                "_ZdlPv-0x0000000000000004"
+              ],
+              [
+                79,
+                "R_X86_64_PLT32",
+                "__clang_call_terminate-0x0000000000000004"
+              ]
+            ],
+            "textSHA256": "ab4b0a8eb3f67f6a4bd5801860ea677fac6611b41e13e0440863fbef6ab9ab46"
+          },
+          "pome": {
+            "relocations": [
+              [
+                17,
+                "R_X86_64_PLT32",
+                "_Znwm-0x0000000000000004"
+              ],
+              [
+                62,
+                "R_X86_64_PLT32",
+                "_ZdlPv-0x0000000000000004"
+              ],
+              [
+                79,
+                "R_X86_64_PLT32",
+                "__clang_call_terminate-0x0000000000000004"
+              ]
+            ],
+            "textSHA256": "ab4b0a8eb3f67f6a4bd5801860ea677fac6611b41e13e0440863fbef6ab9ab46"
+          }
+        },
+        "vectorLoads": {
+          "cpp": null,
+          "pome": null
+        }
+      },
+      "mixedLess": {
+        "bodyBytes": {
+          "cpp": 64,
+          "pome": 64
+        },
+        "bodyEqual": null,
+        "bodySHA256": {
+          "cpp": null,
+          "pome": null
+        },
+        "bodyWithConstantsEqual": null,
+        "entryEqual": null,
+        "entryJumpBytes": {},
+        "entryMatchesReference": null,
+        "objectBodyEqual": true,
+        "unlinked": {
+          "cpp": {
+            "relocations": [
+              [
+                16,
+                "R_X86_64_PLT32",
+                "_Znwm-0x0000000000000004"
+              ],
+              [
+                41,
+                "R_X86_64_PLT32",
+                "_ZdlPv-0x0000000000000004"
+              ],
+              [
+                60,
+                "R_X86_64_PLT32",
+                "__clang_call_terminate-0x0000000000000004"
+              ]
+            ],
+            "textSHA256": "c8dfe5853a2044d69105320761836d9c0151b93f129148002a55ee70df5aab94"
+          },
+          "pome": {
+            "relocations": [
+              [
+                16,
+                "R_X86_64_PLT32",
+                "_Znwm-0x0000000000000004"
+              ],
+              [
+                41,
+                "R_X86_64_PLT32",
+                "_ZdlPv-0x0000000000000004"
+              ],
+              [
+                60,
+                "R_X86_64_PLT32",
+                "__clang_call_terminate-0x0000000000000004"
+              ]
+            ],
+            "textSHA256": "c8dfe5853a2044d69105320761836d9c0151b93f129148002a55ee70df5aab94"
+          }
+        },
+        "vectorLoads": {
+          "cpp": null,
+          "pome": null
+        }
+      },
+      "nextPower": {
+        "bodyBytes": {
+          "cpp": 111,
+          "pome": 111
+        },
+        "bodyEqual": null,
+        "bodySHA256": {
+          "cpp": null,
+          "pome": null
+        },
+        "bodyWithConstantsEqual": null,
+        "entryEqual": null,
+        "entryJumpBytes": {},
+        "entryMatchesReference": null,
+        "objectBodyEqual": true,
+        "unlinked": {
+          "cpp": {
+            "relocations": [
+              [
+                16,
+                "R_X86_64_PLT32",
+                "_Znwm-0x0000000000000004"
+              ],
+              [
+                88,
+                "R_X86_64_PLT32",
+                "_ZdlPv-0x0000000000000004"
+              ],
+              [
+                107,
+                "R_X86_64_PLT32",
+                "__clang_call_terminate-0x0000000000000004"
+              ]
+            ],
+            "textSHA256": "b241421f2a8a17f44acb49475fe57c99ba0a461b9a1c26c28143f9b4529ab128"
+          },
+          "pome": {
+            "relocations": [
+              [
+                16,
+                "R_X86_64_PLT32",
+                "_Znwm-0x0000000000000004"
+              ],
+              [
+                88,
+                "R_X86_64_PLT32",
+                "_ZdlPv-0x0000000000000004"
+              ],
+              [
+                107,
+                "R_X86_64_PLT32",
+                "__clang_call_terminate-0x0000000000000004"
+              ]
+            ],
+            "textSHA256": "b241421f2a8a17f44acb49475fe57c99ba0a461b9a1c26c28143f9b4529ab128"
+          }
+        },
+        "vectorLoads": {
+          "cpp": null,
+          "pome": null
+        }
+      },
+      "roundedCapacity": {
+        "bodyBytes": {
+          "cpp": 105,
+          "pome": 105
+        },
+        "bodyEqual": null,
+        "bodySHA256": {
+          "cpp": null,
+          "pome": null
+        },
+        "bodyWithConstantsEqual": null,
+        "entryEqual": null,
+        "entryJumpBytes": {},
+        "entryMatchesReference": null,
+        "objectBodyEqual": true,
+        "unlinked": {
+          "cpp": {
+            "relocations": [
+              [
+                16,
+                "R_X86_64_PLT32",
+                "_Znwm-0x0000000000000004"
+              ],
+              [
+                82,
+                "R_X86_64_PLT32",
+                "_ZdlPv-0x0000000000000004"
+              ],
+              [
+                101,
+                "R_X86_64_PLT32",
+                "__clang_call_terminate-0x0000000000000004"
+              ]
+            ],
+            "textSHA256": "680abaed81ab3543f5e8eb4daa196e639edefa0fc095c6e0946dcd808177076f"
+          },
+          "pome": {
+            "relocations": [
+              [
+                16,
+                "R_X86_64_PLT32",
+                "_Znwm-0x0000000000000004"
+              ],
+              [
+                82,
+                "R_X86_64_PLT32",
+                "_ZdlPv-0x0000000000000004"
+              ],
+              [
+                101,
+                "R_X86_64_PLT32",
+                "__clang_call_terminate-0x0000000000000004"
+              ]
+            ],
+            "textSHA256": "680abaed81ab3543f5e8eb4daa196e639edefa0fc095c6e0946dcd808177076f"
+          }
+        },
+        "vectorLoads": {
+          "cpp": null,
+          "pome": null
+        }
+      },
+      "safeQuotient": {
+        "bodyBytes": {
+          "cpp": 116,
+          "pome": 116
+        },
+        "bodyEqual": null,
+        "bodySHA256": {
+          "cpp": null,
+          "pome": null
+        },
+        "bodyWithConstantsEqual": null,
+        "entryEqual": null,
+        "entryJumpBytes": {},
+        "entryMatchesReference": null,
+        "objectBodyEqual": true,
+        "unlinked": {
+          "cpp": {
+            "relocations": [
+              [
+                17,
+                "R_X86_64_PLT32",
+                "_Znwm-0x0000000000000004"
+              ],
+              [
+                95,
+                "R_X86_64_PLT32",
+                "_ZdlPv-0x0000000000000004"
+              ],
+              [
+                112,
+                "R_X86_64_PLT32",
+                "__clang_call_terminate-0x0000000000000004"
+              ]
+            ],
+            "textSHA256": "ec107b49d6aa100c9abaf1a1f9a2dc1f605393ae62d66bc151d3b342f710c8b8"
+          },
+          "pome": {
+            "relocations": [
+              [
+                17,
+                "R_X86_64_PLT32",
+                "_Znwm-0x0000000000000004"
+              ],
+              [
+                95,
+                "R_X86_64_PLT32",
+                "_ZdlPv-0x0000000000000004"
+              ],
+              [
+                112,
+                "R_X86_64_PLT32",
+                "__clang_call_terminate-0x0000000000000004"
+              ]
+            ],
+            "textSHA256": "ec107b49d6aa100c9abaf1a1f9a2dc1f605393ae62d66bc151d3b342f710c8b8"
+          }
+        },
+        "vectorLoads": {
+          "cpp": null,
+          "pome": null
+        }
+      },
+      "signedMiddle": {
+        "bodyBytes": {
+          "cpp": 88,
+          "pome": 88
+        },
+        "bodyEqual": null,
+        "bodySHA256": {
+          "cpp": null,
+          "pome": null
+        },
+        "bodyWithConstantsEqual": null,
+        "entryEqual": null,
+        "entryJumpBytes": {},
+        "entryMatchesReference": null,
+        "objectBodyEqual": true,
+        "unlinked": {
+          "cpp": {
+            "relocations": [
+              [
+                17,
+                "R_X86_64_PLT32",
+                "_Znwm-0x0000000000000004"
+              ],
+              [
+                67,
+                "R_X86_64_PLT32",
+                "_ZdlPv-0x0000000000000004"
+              ],
+              [
+                84,
+                "R_X86_64_PLT32",
+                "__clang_call_terminate-0x0000000000000004"
+              ]
+            ],
+            "textSHA256": "1f650e24a9ab5b63d2be633ae8f5d892c7673b4cba4fcd6f8427a3d075012b05"
+          },
+          "pome": {
+            "relocations": [
+              [
+                17,
+                "R_X86_64_PLT32",
+                "_Znwm-0x0000000000000004"
+              ],
+              [
+                67,
+                "R_X86_64_PLT32",
+                "_ZdlPv-0x0000000000000004"
+              ],
+              [
+                84,
+                "R_X86_64_PLT32",
+                "__clang_call_terminate-0x0000000000000004"
+              ]
+            ],
+            "textSHA256": "1f650e24a9ab5b63d2be633ae8f5d892c7673b4cba4fcd6f8427a3d075012b05"
+          }
+        },
+        "vectorLoads": {
+          "cpp": null,
+          "pome": null
+        }
+      }
+    }
+  },
+  "memcheck": "passed",
+  "modes": {
+    "O0": [
+      "-O0"
+    ],
+    "O2": [
+      "-O2",
+      "-DNDEBUG"
+    ],
+    "asan-ubsan": [
+      "-O2",
+      "-fno-builtin",
+      "-fsanitize=address,undefined",
+      "-fno-sanitize-recover=all"
+    ],
+    "lsan": [
+      "-O2",
+      "-fno-builtin",
+      "-fsanitize=leak"
+    ],
+    "retained": [
+      "-O2",
+      "-DNDEBUG",
+      "-fno-builtin"
+    ]
+  },
+  "rejections": [
+    "release-borrow",
+    "release-continue",
+    "release-backedge",
+    "nested-break",
+    "partial-return",
+    "return-local",
+    "return-borrow",
+    "iteration-leak",
+    "break-leak",
+    "continue-leak",
+    "partial",
+    "different",
+    "leak",
+    "double",
+    "read-after-delete",
+    "write-after-delete",
+    "borrow-after-delete",
+    "new-owner",
+    "use-after-join",
+    "local-leak"
+  ],
+  "sourceSHA256": {
+    "cost_build.py": "cd8216a91ea7adf040af8976e384b921e42b1ace298ecf68e9b6e8618144c5ef",
+    "generated.cpp": "292eb427dd49d6738d0b30a706b5453c4ce5caf42b4b13338aff7b2af59dc8af",
+    "kernels.h": "474d1614b8f3237387e20a1b53f0f0a2ffc88de4643bba77c3f9acc2781f5d54",
+    "kernels.pome": "40ee03e19e99d5049b09ab18cd0d968d59757cea6da9acd22106b25431085460",
+    "native_parity.py": "61114d618d1655bd9ccf26937aa49eb35b248bb19699b9817abb83f32bbf8f19",
+    "native_parity_code.py": "d3e4524f5608d45e5b6b8175a561a8501561c6019815358ce97f5cad88e2ea30",
+    "reference.cpp": "595466d362af98da52a2958d35a06080dd1ad4296f928b1ab10c7aebbc46bca7",
+    "runner.cpp": "d5471101a136dd968249ab56ff8eadafd6d07ec13287365bb0903932bbf1b698",
+    "scalar_lifetime_cases.py": "76d0e8c3272311042444ee30592b1cdeeeb64a008b5bde9e7d8284aa9fed89cd",
+    "verify-bootstrap.py": "89087071d8606749a22e44bd6f0d145cb633fb08dcd7d308c8e338699c964cf5",
+    "verify-scalar-lifetimes.py": "4e16c31ac83e77ff2d96a189e30fa1e19219d861221a9a30df471c1409a30dea"
+  },
+  "toolSHA256": {
+    "cxx": "31925065812631303cf9af9a30b2f56427d2102667a87a9fb4ba03a306104589",
+    "driver": "32d0e65b84cf98afc3bb6d88d78ab19d1a4310706a91766f34fe71141550485b",
+    "frontend": "2894dd706e162f77393045169466b15faf5835522d0de8870530638358ebb3ce",
+    "koichiro": "0fff062f05d274a597e9982cc8b53522d897677daa25863652996ffda110f2c4"
+  },
+  "versions": {
+    "cxx": "Ubuntu clang version 14.0.0-1ubuntu1.1",
+    "koichiro": "koichiro 0.4.4 (Ubuntu clang version 14.0.0-1ubuntu1.1)",
+    "valgrind": "valgrind-3.18.1"
+  }
+}

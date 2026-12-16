@@ -13,5 +13,15 @@ func Run(parent context.Context, args []string, input io.Reader, output, diagnos
 	if err != nil {
 		return err
 	}
-	return nativerun.Run(parent, nativerun.Options{Build: o.Native, BuildTimeout: o.BuildTimeout, RunTimeout: o.RunTimeout, Args: o.ProgramArgs}, input, output, diagnostics)
+	if err = o.Prebuild(parent, diagnostics); err != nil {
+		return err
+	}
+	ctx, cancel := context.WithTimeout(parent, o.BuildTimeout)
+	defer cancel()
+	cleanup, err := o.PrepareInputs(ctx, diagnostics)
+	if err != nil {
+		return err
+	}
+	defer cleanup()
+	return nativerun.Run(parent, nativerun.Options{Env: o.Env, Build: o.Native, BuildTimeout: o.BuildTimeout, RunTimeout: o.RunTimeout, Args: o.ProgramArgs}, input, output, diagnostics)
 }

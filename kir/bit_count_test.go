@@ -6,7 +6,7 @@ import (
 )
 
 func TestBitCountContract(t *testing.T) {
-	for _, op := range []string{"popcount", "countLeadingZeros", "countTrailingZeros"} {
+	for _, op := range []string{"popcount", "countLeadingZeros", "countTrailingZeros", "countLeadingOnes", "countTrailingOnes"} {
 		for _, typ := range []Type{TypeU8, TypeU16, TypeU32, TypeU64} {
 			e := Expression{Op: "bit-count", Operator: op, Type: TypeI64, Arguments: []Expression{{Op: "constant", Type: typ, Value: "0"}}}
 			m := testRecordModule()

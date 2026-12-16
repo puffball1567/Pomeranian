@@ -1,0 +1,41 @@
+type Cell = struct { count: int64_t; };
+type Frame = struct { cell: Cell; cells: Cell[2]; };
+
+function Make(calls: CppRef<int64_t>, x: int64_t): Frame {
+    calls++;
+    return {cell: {count: x + calls}, cells: [{count: x - calls}, {count: calls * 3}]};
+}
+
+function Flip(index: CppRef<int64_t>): int64_t {
+    index = 1 - index;
+    return index;
+}
+
+function Read(value: CppRef<const int64_t>): int64_t {
+    return value;
+}
+
+function Change(value: CppRRef<int64_t>, delta: int64_t): int64_t {
+    value += delta;
+    return value;
+}
+
+function Pair(left: CppRRef<Cell>, right: CppRRef<const Cell>): int64_t {
+    left.count += right.count;
+    return left.count * 3 + right.count;
+}
+
+function Evaluate(x: int64_t, bits: uint64_t): int64_t {
+    let calls = 0;
+    let i = (bits % 2) as int64_t;
+    const a = Read(Make(calls, x).cell.count);
+    const b = Change(Make(calls, x).cells[i].count, Flip(i));
+    const c = Pair(Make(calls, x).cells[Flip(i)], Make(calls, x).cell);
+    const d = Change(Make(calls, x).cell.count, Read(Make(calls, x).cells[1].count));
+    return calls * 1000 + a + b * 3 + c * 7 + d * 11 + i;
+}
+
+function result(): int64_t {
+    let calls = 0;
+    return Change(Make(calls, 39).cell.count, 2);
+}

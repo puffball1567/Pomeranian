@@ -84,8 +84,15 @@ func TestDynamicArrayStaging(t *testing.T) {
 		t.Fatal("snapshot/order", code)
 	}
 	e.Arguments[1] = Expression{Op: "constant", Type: TypeI64, Value: "0"}
-	if code = emitCPPDynamicArray(e, []string{"input()", "0"}); !strings.Contains(code, "const auto& kir_dynamic_arg0") {
-		t.Fatal("pure read should not copy storage", code)
+	code = emitCPPDynamicArray(e, []string{"a", "0"})
+	if !strings.HasPrefix(code, "kir_sequence_access<") || !strings.HasSuffix(code, "(a, 0, false)") ||
+		!strings.Contains(cppSequenceAccessPrelude, "kir_sequence_access(const Range& input,") {
+		t.Fatal("pure read should borrow the array through the checked accessor", code)
+	}
+	e.Arguments[0] = ownedCall("input", a.Type)
+	code = emitCPPDynamicArray(e, []string{"input()", "0"})
+	if !strings.Contains(code, "const auto& kir_dynamic_arg0 = input();") || strings.Count(code, "input()") != 1 {
+		t.Fatal("temporary input must stay live through the read", code)
 	}
 }
 

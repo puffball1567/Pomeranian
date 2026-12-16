@@ -14,6 +14,10 @@ import (
 
 // Options shares source selection and project settings across commands.
 type Options struct {
+	workflow
+	Project projectconfig.Config
+	Targets []Selection
+
 	Native       nativebuild.Options
 	BuildTimeout time.Duration
 	RunTimeout   time.Duration
@@ -100,7 +104,8 @@ func Parse(command string, args []string, diagnostics io.Writer) (Options, error
 		f.Var(&directories, "L", "native library search directory (repeatable)")
 		f.Var(&libraries, "l", "native library name (repeatable)")
 	}
-	project := f.String("project", "", "explicit version-1 project JSON; no automatic discovery")
+	o.flags(f, command)
+	project := f.String("project", "", "version-1 project JSON (defaults to ./pomec.json without a source)")
 	sources, program, err := parseList(f, args, command == "run")
 	if err != nil {
 		return o, err
@@ -121,12 +126,8 @@ func Parse(command string, args []string, diagnostics io.Writer) (Options, error
 	}
 	n.IncludeDirs, n.LibraryDirs, n.Libraries = includes, directories, libraries
 	o.ProgramArgs = program
-	if *project != "" {
-		config, err := projectconfig.Read(*project)
-		if err != nil {
-			return o, fmt.Errorf("project: %w", err)
-		}
-		applyProject(&o, config, command, selected)
+	if err := o.resolve(command, *project, sources, selected); err != nil {
+		return o, err
 	}
 	if _, err := cppdefine.Parse(n.Source.CPPDefines); err != nil {
 		return o, err
@@ -136,12 +137,6 @@ func Parse(command string, args []string, diagnostics io.Writer) (Options, error
 	}
 	if command == "package" && (n.Source.Library == "" || n.Output == "" || n.Output == "-") {
 		return o, fmt.Errorf("package requires a library name and output directory from -project or -library and -o")
-	}
-	if command == "test" {
-		o.TestSources = sources
-		if len(o.TestSources) == 0 {
-			o.TestSources = []string{n.Source.SourceFile}
-		}
 	}
 	if n.Object && (!selected["o"] || n.Output == "" || n.Output == "-") {
 		return o, fmt.Errorf("build -c requires an explicit output path with -o")

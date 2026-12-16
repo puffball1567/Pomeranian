@@ -1,6 +1,6 @@
 package main
 
-const cppEnumBitScope = " Eleven existing bit APIs accept concrete scoped native enums across all eight fixed integer representations: popcount, countLeadingZeros, countTrailingZeros, bitWidth, bitFloor, hasSingleBit, rotateLeft, rotateRight, reverseBits, reverseBytes and tryBitCeil. They operate on unsigned representation bits; value transforms and checked ceiling retain exact nominal enum types. Signed/unsigned counts normalize at the operand width, including integer extrema. Overflowing checked ceiling returns an absent typed zero; unchecked enum bitCeil and enum alignment remain rejected. Reused unsigned kernels add no enum allocation runtime."
+const cppEnumBitScope = " Thirteen bit APIs accept concrete scoped native enums across all eight fixed integer representations: popcount, countLeadingZeros, countTrailingZeros, countLeadingOnes, countTrailingOnes, bitWidth, bitFloor, hasSingleBit, rotateLeft, rotateRight, reverseBits, reverseBytes and tryBitCeil. They operate on unsigned representation bits; value transforms and checked ceiling retain exact nominal enum types. Signed/unsigned counts normalize at the operand width, including integer extrema. Overflowing checked ceiling returns an absent typed zero; unchecked enum bitCeil and enum alignment remain rejected. Reused unsigned kernels add no enum allocation runtime."
 
 func cppEnumBitEvidence() []backendEvidence {
 	return []backendEvidence{

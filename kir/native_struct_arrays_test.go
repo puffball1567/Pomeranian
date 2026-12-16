@@ -104,7 +104,7 @@ func TestNativeStructArrayLowering(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, fragment := range []string{"std::uint64_t items[3];", ".items = {", "if (slot < 3)", "kir_native_array_at_3(kir_receiver.items, kir_index0)"} {
+	for _, fragment := range []string{"std::uint64_t items[3];", ".items = {", "if (slot < 3)", "kir_native_field_at_3_items((l0), static_cast<std::uint64_t>(l1))"} {
 		if !strings.Contains(string(cpp), fragment) {
 			t.Fatalf("missing C++ output %q", fragment)
 		}

@@ -1,0 +1,1545 @@
+{
+  "koichiro": {
+    "cpp": {
+      "functions": 5,
+      "modeled": 0,
+      "verified": 0,
+      "axes": [
+        "ownership",
+        "bounds",
+        "initialisation"
+      ]
+    },
+    "runner": {
+      "functions": 5,
+      "modeled": 0,
+      "verified": 0,
+      "axes": [
+        "ownership",
+        "bounds",
+        "initialisation"
+      ]
+    },
+    "pome": {
+      "functions": 114,
+      "modeled": 14,
+      "verified": 14,
+      "axes": [
+        "ownership",
+        "bounds",
+        "initialisation"
+      ]
+    },
+    "baseline": {
+      "functions": 112,
+      "modeled": 13,
+      "verified": 11,
+      "axes": [
+        "ownership",
+        "bounds",
+        "initialisation"
+      ]
+    }
+  },
+  "compileFlags": [
+    "-std=c++20",
+    "-Wall",
+    "-Wextra",
+    "-Werror",
+    "-fno-lto",
+    "-fno-pie",
+    "-gdwarf-4"
+  ],
+  "architecture": "x86_64",
+  "sourceSHA256": {
+    "kernels.pome": "fa70529d6c2da738e8f1bf5db298748161f36cee29911bfa0854525029eea19b",
+    "kernels.hpp": "0c50294e4cdbc6ae7ead1bf33247c81e21d1d4c42cbc7f1c23db2a13308a0065",
+    "reference.cpp": "a77b9d88913ab33d339b78a67a79070a7ed3ad01feffb8533204ddca6804ab2a",
+    "runner.cpp": "1cbd78bea2de6f7171e2ddc38c7899bfdd48863de232091929b692533c2cab10",
+    "pome.cpp": "df55033dc6864f5613c36ad4dc418093a719dc0c07dda3254902a599988a374c",
+    "baseline.cpp": "59f207ed4e00aa915adf4ae9553f176584663d97c648ce583df68e89185eb7a1",
+    "measure-text-cost.py": "af7e8a6c9700604400e743e5040971986a102244273c3dc388ed14f21824dc37",
+    "text_cost.py": "607ed499b0fb0ef7bee0e18dfbdfdc63d7be997939eea8d4acef482a6963511f",
+    "cost_build.py": "cd8216a91ea7adf040af8976e384b921e42b1ace298ecf68e9b6e8618144c5ef",
+    "api_cost.py": "7f6f7bb82e3cd84072ff1d185ad43d541f916a427b80d1f8b58e845248d1a070",
+    "native_parity.py": "61114d618d1655bd9ccf26937aa49eb35b248bb19699b9817abb83f32bbf8f19",
+    "verify-bootstrap.py": "f6e4e64d30f085ac16a043b2100605d89700e665e939f7c344c94a5ce97c2ecf"
+  },
+  "toolSHA256": {
+    "koichiro": "1b3479ab3b8b4d202c4e419715898e6575cc9854b129e8a2ecb9515330a91008",
+    "cxx": "31925065812631303cf9af9a30b2f56427d2102667a87a9fb4ba03a306104589",
+    "pome": "40346a569e2fe84c94fa57ebb95b61743ccd7d118cb8b40e3da475b9fa6cf091",
+    "pomeFrontend": "04652b4f2aac923855683109e6555e8701843dbf26490b33ee428bea2110a050",
+    "baseline": "4deeb470803bcbf78bf4d0fac99c2634b6956072f3c9ee8c48012772ae579ebf",
+    "baselineFrontend": "31f122a7a0daecedaaacf88515119c41781ea896ae9828676aad2946a9245863"
+  },
+  "versions": {
+    "koichiro": "koichiro 0.4.3 (Ubuntu clang version 14.0.0-1ubuntu1.1)",
+    "cxx": "Ubuntu clang version 14.0.0-1ubuntu1.1",
+    "valgrind": "valgrind-3.18.1"
+  },
+  "profiles": {
+    "O0": [
+      "-O0"
+    ],
+    "O2": [
+      "-O2",
+      "-DNDEBUG"
+    ],
+    "asan-ubsan": [
+      "-O2",
+      "-fsanitize=address,undefined",
+      "-fno-sanitize-recover=all"
+    ],
+    "lsan": [
+      "-O2",
+      "-fsanitize=leak"
+    ]
+  },
+  "verified": {
+    "results": 56,
+    "stdoutSHA256": "a1c16fe1f5c24deae275e2f7c813652c94ebf5e9464369228d947c2f1b74dce9"
+  },
+  "memcheck": "passed",
+  "heap": {
+    "lower": {
+      "32": {
+        "cpp": {
+          "processTotals": [
+            {
+              "blocks": 6,
+              "bytes": 80995,
+              "peakLiveBytes": 80962,
+              "endLiveBytes": 0
+            },
+            {
+              "blocks": 14,
+              "bytes": 81259,
+              "peakLiveBytes": 80962,
+              "endLiveBytes": 0
+            }
+          ],
+          "perCall": {
+            "blocks": 1,
+            "bytes": 33
+          }
+        },
+        "pome": {
+          "processTotals": [
+            {
+              "blocks": 6,
+              "bytes": 80995,
+              "peakLiveBytes": 80962,
+              "endLiveBytes": 0
+            },
+            {
+              "blocks": 14,
+              "bytes": 81259,
+              "peakLiveBytes": 80962,
+              "endLiveBytes": 0
+            }
+          ],
+          "perCall": {
+            "blocks": 1,
+            "bytes": 33
+          }
+        },
+        "baseline": {
+          "processTotals": [
+            {
+              "blocks": 16,
+              "bytes": 81365,
+              "peakLiveBytes": 80990,
+              "endLiveBytes": 0
+            },
+            {
+              "blocks": 64,
+              "bytes": 83109,
+              "peakLiveBytes": 80990,
+              "endLiveBytes": 0
+            }
+          ],
+          "perCall": {
+            "blocks": 6,
+            "bytes": 218
+          }
+        }
+      },
+      "1024": {
+        "cpp": {
+          "processTotals": [
+            {
+              "blocks": 6,
+              "bytes": 83971,
+              "peakLiveBytes": 82946,
+              "endLiveBytes": 0
+            },
+            {
+              "blocks": 14,
+              "bytes": 92171,
+              "peakLiveBytes": 82946,
+              "endLiveBytes": 0
+            }
+          ],
+          "perCall": {
+            "blocks": 1,
+            "bytes": 1025
+          }
+        },
+        "pome": {
+          "processTotals": [
+            {
+              "blocks": 6,
+              "bytes": 83971,
+              "peakLiveBytes": 82946,
+              "endLiveBytes": 0
+            },
+            {
+              "blocks": 14,
+              "bytes": 92171,
+              "peakLiveBytes": 82946,
+              "endLiveBytes": 0
+            }
+          ],
+          "perCall": {
+            "blocks": 1,
+            "bytes": 1025
+          }
+        },
+        "baseline": {
+          "processTotals": [
+            {
+              "blocks": 26,
+              "bytes": 95759,
+              "peakLiveBytes": 85730,
+              "endLiveBytes": 0
+            },
+            {
+              "blocks": 114,
+              "bytes": 151111,
+              "peakLiveBytes": 85730,
+              "endLiveBytes": 0
+            }
+          ],
+          "perCall": {
+            "blocks": 11,
+            "bytes": 6919
+          }
+        }
+      },
+      "8192": {
+        "cpp": {
+          "processTotals": [
+            {
+              "blocks": 6,
+              "bytes": 105475,
+              "peakLiveBytes": 101379,
+              "endLiveBytes": 0
+            },
+            {
+              "blocks": 14,
+              "bytes": 171019,
+              "peakLiveBytes": 101379,
+              "endLiveBytes": 0
+            }
+          ],
+          "perCall": {
+            "blocks": 1,
+            "bytes": 8193
+          }
+        },
+        "pome": {
+          "processTotals": [
+            {
+              "blocks": 6,
+              "bytes": 105475,
+              "peakLiveBytes": 101379,
+              "endLiveBytes": 0
+            },
+            {
+              "blocks": 14,
+              "bytes": 171019,
+              "peakLiveBytes": 101379,
+              "endLiveBytes": 0
+            }
+          ],
+          "perCall": {
+            "blocks": 1,
+            "bytes": 8193
+          }
+        },
+        "baseline": {
+          "processTotals": [
+            {
+              "blocks": 32,
+              "bytes": 199701,
+              "peakLiveBytes": 148002,
+              "endLiveBytes": 0
+            },
+            {
+              "blocks": 144,
+              "bytes": 642149,
+              "peakLiveBytes": 148002,
+              "endLiveBytes": 0
+            }
+          ],
+          "perCall": {
+            "blocks": 14,
+            "bytes": 55306
+          }
+        }
+      }
+    },
+    "upper": {
+      "32": {
+        "cpp": {
+          "processTotals": [
+            {
+              "blocks": 6,
+              "bytes": 80995,
+              "peakLiveBytes": 80962,
+              "endLiveBytes": 0
+            },
+            {
+              "blocks": 14,
+              "bytes": 81259,
+              "peakLiveBytes": 80962,
+              "endLiveBytes": 0
+            }
+          ],
+          "perCall": {
+            "blocks": 1,
+            "bytes": 33
+          }
+        },
+        "pome": {
+          "processTotals": [
+            {
+              "blocks": 6,
+              "bytes": 80995,
+              "peakLiveBytes": 80962,
+              "endLiveBytes": 0
+            },
+            {
+              "blocks": 14,
+              "bytes": 81259,
+              "peakLiveBytes": 80962,
+              "endLiveBytes": 0
+            }
+          ],
+          "perCall": {
+            "blocks": 1,
+            "bytes": 33
+          }
+        },
+        "baseline": {
+          "processTotals": [
+            {
+              "blocks": 16,
+              "bytes": 81365,
+              "peakLiveBytes": 80990,
+              "endLiveBytes": 0
+            },
+            {
+              "blocks": 64,
+              "bytes": 83109,
+              "peakLiveBytes": 80990,
+              "endLiveBytes": 0
+            }
+          ],
+          "perCall": {
+            "blocks": 6,
+            "bytes": 218
+          }
+        }
+      },
+      "1024": {
+        "cpp": {
+          "processTotals": [
+            {
+              "blocks": 6,
+              "bytes": 83971,
+              "peakLiveBytes": 82946,
+              "endLiveBytes": 0
+            },
+            {
+              "blocks": 14,
+              "bytes": 92171,
+              "peakLiveBytes": 82946,
+              "endLiveBytes": 0
+            }
+          ],
+          "perCall": {
+            "blocks": 1,
+            "bytes": 1025
+          }
+        },
+        "pome": {
+          "processTotals": [
+            {
+              "blocks": 6,
+              "bytes": 83971,
+              "peakLiveBytes": 82946,
+              "endLiveBytes": 0
+            },
+            {
+              "blocks": 14,
+              "bytes": 92171,
+              "peakLiveBytes": 82946,
+              "endLiveBytes": 0
+            }
+          ],
+          "perCall": {
+            "blocks": 1,
+            "bytes": 1025
+          }
+        },
+        "baseline": {
+          "processTotals": [
+            {
+              "blocks": 26,
+              "bytes": 95759,
+              "peakLiveBytes": 85730,
+              "endLiveBytes": 0
+            },
+            {
+              "blocks": 114,
+              "bytes": 151111,
+              "peakLiveBytes": 85730,
+              "endLiveBytes": 0
+            }
+          ],
+          "perCall": {
+            "blocks": 11,
+            "bytes": 6919
+          }
+        }
+      },
+      "8192": {
+        "cpp": {
+          "processTotals": [
+            {
+              "blocks": 6,
+              "bytes": 105475,
+              "peakLiveBytes": 101379,
+              "endLiveBytes": 0
+            },
+            {
+              "blocks": 14,
+              "bytes": 171019,
+              "peakLiveBytes": 101379,
+              "endLiveBytes": 0
+            }
+          ],
+          "perCall": {
+            "blocks": 1,
+            "bytes": 8193
+          }
+        },
+        "pome": {
+          "processTotals": [
+            {
+              "blocks": 6,
+              "bytes": 105475,
+              "peakLiveBytes": 101379,
+              "endLiveBytes": 0
+            },
+            {
+              "blocks": 14,
+              "bytes": 171019,
+              "peakLiveBytes": 101379,
+              "endLiveBytes": 0
+            }
+          ],
+          "perCall": {
+            "blocks": 1,
+            "bytes": 8193
+          }
+        },
+        "baseline": {
+          "processTotals": [
+            {
+              "blocks": 32,
+              "bytes": 199701,
+              "peakLiveBytes": 148002,
+              "endLiveBytes": 0
+            },
+            {
+              "blocks": 144,
+              "bytes": 642149,
+              "peakLiveBytes": 148002,
+              "endLiveBytes": 0
+            }
+          ],
+          "perCall": {
+            "blocks": 14,
+            "bytes": 55306
+          }
+        }
+      }
+    },
+    "rejoin": {
+      "32": {
+        "cpp": {
+          "processTotals": [
+            {
+              "blocks": 14,
+              "bytes": 81319,
+              "peakLiveBytes": 80963,
+              "endLiveBytes": 0
+            },
+            {
+              "blocks": 54,
+              "bytes": 82879,
+              "peakLiveBytes": 80963,
+              "endLiveBytes": 0
+            }
+          ],
+          "perCall": {
+            "blocks": 5,
+            "bytes": 195
+          }
+        },
+        "pome": {
+          "processTotals": [
+            {
+              "blocks": 14,
+              "bytes": 81319,
+              "peakLiveBytes": 80963,
+              "endLiveBytes": 0
+            },
+            {
+              "blocks": 54,
+              "bytes": 82879,
+              "peakLiveBytes": 80963,
+              "endLiveBytes": 0
+            }
+          ],
+          "perCall": {
+            "blocks": 5,
+            "bytes": 195
+          }
+        },
+        "baseline": {
+          "processTotals": [
+            {
+              "blocks": 30,
+              "bytes": 81963,
+              "peakLiveBytes": 80963,
+              "endLiveBytes": 0
+            },
+            {
+              "blocks": 134,
+              "bytes": 86099,
+              "peakLiveBytes": 80963,
+              "endLiveBytes": 0
+            }
+          ],
+          "perCall": {
+            "blocks": 13,
+            "bytes": 517
+          }
+        }
+      },
+      "1024": {
+        "cpp": {
+          "processTotals": [
+            {
+              "blocks": 78,
+              "bytes": 96149,
+              "peakLiveBytes": 83980,
+              "endLiveBytes": 0
+            },
+            {
+              "blocks": 374,
+              "bytes": 153061,
+              "peakLiveBytes": 83980,
+              "endLiveBytes": 0
+            }
+          ],
+          "perCall": {
+            "blocks": 37,
+            "bytes": 7114
+          }
+        },
+        "pome": {
+          "processTotals": [
+            {
+              "blocks": 78,
+              "bytes": 96149,
+              "peakLiveBytes": 83980,
+              "endLiveBytes": 0
+            },
+            {
+              "blocks": 374,
+              "bytes": 153061,
+              "peakLiveBytes": 83980,
+              "endLiveBytes": 0
+            }
+          ],
+          "perCall": {
+            "blocks": 37,
+            "bytes": 7114
+          }
+        },
+        "baseline": {
+          "processTotals": [
+            {
+              "blocks": 320,
+              "bytes": 114991,
+              "peakLiveBytes": 89031,
+              "endLiveBytes": 0
+            },
+            {
+              "blocks": 1584,
+              "bytes": 247271,
+              "peakLiveBytes": 89031,
+              "endLiveBytes": 0
+            }
+          ],
+          "perCall": {
+            "blocks": 158,
+            "bytes": 16535
+          }
+        }
+      },
+      "8192": {
+        "cpp": {
+          "processTotals": [
+            {
+              "blocks": 476,
+              "bytes": 170955,
+              "peakLiveBytes": 126212,
+              "endLiveBytes": 0
+            },
+            {
+              "blocks": 2364,
+              "bytes": 498419,
+              "peakLiveBytes": 126212,
+              "endLiveBytes": 0
+            }
+          ],
+          "perCall": {
+            "blocks": 236,
+            "bytes": 40933
+          }
+        },
+        "pome": {
+          "processTotals": [
+            {
+              "blocks": 476,
+              "bytes": 170955,
+              "peakLiveBytes": 126212,
+              "endLiveBytes": 0
+            },
+            {
+              "blocks": 2364,
+              "bytes": 498419,
+              "peakLiveBytes": 126212,
+              "endLiveBytes": 0
+            }
+          ],
+          "perCall": {
+            "blocks": 236,
+            "bytes": 40933
+          }
+        },
+        "baseline": {
+          "processTotals": [
+            {
+              "blocks": 2300,
+              "bytes": 322133,
+              "peakLiveBytes": 165857,
+              "endLiveBytes": 0
+            },
+            {
+              "blocks": 11484,
+              "bytes": 1254309,
+              "peakLiveBytes": 165857,
+              "endLiveBytes": 0
+            }
+          ],
+          "perCall": {
+            "blocks": 1148,
+            "bytes": 116522
+          }
+        }
+      }
+    },
+    "compact": {
+      "32": {
+        "cpp": {
+          "processTotals": [
+            {
+              "blocks": 14,
+              "bytes": 81315,
+              "peakLiveBytes": 80961,
+              "endLiveBytes": 0
+            },
+            {
+              "blocks": 54,
+              "bytes": 82859,
+              "peakLiveBytes": 80961,
+              "endLiveBytes": 0
+            }
+          ],
+          "perCall": {
+            "blocks": 5,
+            "bytes": 193
+          }
+        },
+        "pome": {
+          "processTotals": [
+            {
+              "blocks": 14,
+              "bytes": 81315,
+              "peakLiveBytes": 80961,
+              "endLiveBytes": 0
+            },
+            {
+              "blocks": 54,
+              "bytes": 82859,
+              "peakLiveBytes": 80961,
+              "endLiveBytes": 0
+            }
+          ],
+          "perCall": {
+            "blocks": 5,
+            "bytes": 193
+          }
+        },
+        "baseline": {
+          "processTotals": [
+            {
+              "blocks": 34,
+              "bytes": 82151,
+              "peakLiveBytes": 80961,
+              "endLiveBytes": 0
+            },
+            {
+              "blocks": 154,
+              "bytes": 87039,
+              "peakLiveBytes": 80961,
+              "endLiveBytes": 0
+            }
+          ],
+          "perCall": {
+            "blocks": 15,
+            "bytes": 611
+          }
+        }
+      },
+      "1024": {
+        "cpp": {
+          "processTotals": [
+            {
+              "blocks": 78,
+              "bytes": 96021,
+              "peakLiveBytes": 83883,
+              "endLiveBytes": 0
+            },
+            {
+              "blocks": 374,
+              "bytes": 152421,
+              "peakLiveBytes": 83883,
+              "endLiveBytes": 0
+            }
+          ],
+          "perCall": {
+            "blocks": 37,
+            "bytes": 7050
+          }
+        },
+        "pome": {
+          "processTotals": [
+            {
+              "blocks": 78,
+              "bytes": 96021,
+              "peakLiveBytes": 83883,
+              "endLiveBytes": 0
+            },
+            {
+              "blocks": 374,
+              "bytes": 152421,
+              "peakLiveBytes": 83883,
+              "endLiveBytes": 0
+            }
+          ],
+          "perCall": {
+            "blocks": 37,
+            "bytes": 7050
+          }
+        },
+        "baseline": {
+          "processTotals": [
+            {
+              "blocks": 378,
+              "bytes": 118787,
+              "peakLiveBytes": 90895,
+              "endLiveBytes": 0
+            },
+            {
+              "blocks": 1874,
+              "bytes": 266251,
+              "peakLiveBytes": 90895,
+              "endLiveBytes": 0
+            }
+          ],
+          "perCall": {
+            "blocks": 187,
+            "bytes": 18433
+          }
+        }
+      },
+      "8192": {
+        "cpp": {
+          "processTotals": [
+            {
+              "blocks": 476,
+              "bytes": 169943,
+              "peakLiveBytes": 125200,
+              "endLiveBytes": 0
+            },
+            {
+              "blocks": 2364,
+              "bytes": 493359,
+              "peakLiveBytes": 125200,
+              "endLiveBytes": 0
+            }
+          ],
+          "perCall": {
+            "blocks": 236,
+            "bytes": 40427
+          }
+        },
+        "pome": {
+          "processTotals": [
+            {
+              "blocks": 476,
+              "bytes": 169943,
+              "peakLiveBytes": 125200,
+              "endLiveBytes": 0
+            },
+            {
+              "blocks": 2364,
+              "bytes": 493359,
+              "peakLiveBytes": 125200,
+              "endLiveBytes": 0
+            }
+          ],
+          "perCall": {
+            "blocks": 236,
+            "bytes": 40427
+          }
+        },
+        "baseline": {
+          "processTotals": [
+            {
+              "blocks": 2752,
+              "bytes": 352229,
+              "peakLiveBytes": 180647,
+              "endLiveBytes": 0
+            },
+            {
+              "blocks": 13744,
+              "bytes": 1404789,
+              "peakLiveBytes": 180647,
+              "endLiveBytes": 0
+            }
+          ],
+          "perCall": {
+            "blocks": 1374,
+            "bytes": 131570
+          }
+        }
+      }
+    }
+  },
+  "cpuModel": "AMD Ryzen 5 5600H with Radeon Graphics",
+  "timing": {
+    "cpu": 3,
+    "samples": 12,
+    "operations": {
+      "lower": {
+        "32": {
+          "calls": 65536,
+          "batchNs": {
+            "cpp": [
+              3907972,
+              2709150,
+              3122284,
+              2618282,
+              2750848,
+              2617863,
+              2431446,
+              2618911,
+              2560590,
+              2383812,
+              2607107,
+              2662982
+            ],
+            "pome": [
+              2622822,
+              3595205,
+              2813219,
+              2660189,
+              2788494,
+              2602986,
+              2488929,
+              2787726,
+              2620237,
+              2508975,
+              2931188,
+              2663193
+            ],
+            "baseline": [
+              18317777,
+              18598834,
+              18122909,
+              17617091,
+              16912634,
+              16093701,
+              16220818,
+              17341972,
+              16496148,
+              14634846,
+              16313572,
+              16009746
+            ]
+          },
+          "medianNsPerCall": {
+            "cpp": 39.95661163330078,
+            "pome": 40.61418151855469,
+            "baseline": 254.88877868652344
+          },
+          "medianPomeRatio": {
+            "cpp": 1.0196498870899133,
+            "baseline": 0.16124482953793462
+          }
+        },
+        "1024": {
+          "calls": 2048,
+          "batchNs": {
+            "cpp": [
+              1295835,
+              1312808,
+              1929959,
+              1219774,
+              1304147,
+              1294230,
+              1193023,
+              1323634,
+              1380068,
+              1414153,
+              2355665,
+              1286966
+            ],
+            "pome": [
+              1365820,
+              1324123,
+              1370430,
+              1179264,
+              1326986,
+              1227736,
+              1176610,
+              1392711,
+              1373573,
+              1222987,
+              1345705,
+              1239121
+            ],
+            "baseline": [
+              10099946,
+              9732142,
+              9633800,
+              9333676,
+              10231464,
+              13598276,
+              9559904,
+              10510495,
+              10283848,
+              10179430,
+              10157009,
+              10287200
+            ]
+          },
+          "medianNsPerCall": {
+            "cpp": 638.905029296875,
+            "pome": 647.243408203125,
+            "baseline": 4964.950927734375
+          },
+          "medianPomeRatio": {
+            "cpp": 0.9765157207112475,
+            "baseline": 0.1310934370703891
+          }
+        },
+        "8192": {
+          "calls": 256,
+          "batchNs": {
+            "cpp": [
+              1152025,
+              1217819,
+              1213419,
+              1348080,
+              1620405,
+              2293013,
+              1364214,
+              1290248,
+              1221171,
+              1233464,
+              1283124,
+              1398508
+            ],
+            "pome": [
+              1279352,
+              1995614,
+              1239192,
+              1207063,
+              1534915,
+              1824423,
+              1946372,
+              1435805,
+              2223657,
+              1245059,
+              1358906,
+              1301633
+            ],
+            "baseline": [
+              10355509,
+              10884865,
+              10906797,
+              10311507,
+              13600860,
+              12603961,
+              13834073,
+              12018590,
+              11433986,
+              11215232,
+              10959879,
+              11966346
+            ]
+          },
+          "medianNsPerCall": {
+            "cpp": 5026.1171875,
+            "pome": 5458.419921875,
+            "baseline": 44236.75390625
+          },
+          "medianPomeRatio": {
+            "cpp": 1.0401502633714177,
+            "baseline": 0.12150423772881236
+          }
+        }
+      },
+      "upper": {
+        "32": {
+          "calls": 65536,
+          "batchNs": {
+            "cpp": [
+              2771313,
+              3177601,
+              2879084,
+              2657465,
+              6186457,
+              7940127,
+              3252615,
+              2993350,
+              5271836,
+              3882478,
+              3063126,
+              4487196
+            ],
+            "pome": [
+              3068992,
+              6599800,
+              3107127,
+              2884322,
+              5755164,
+              6267059,
+              3415563,
+              3593459,
+              3214060,
+              3585427,
+              3369955,
+              3218181
+            ],
+            "baseline": [
+              17711452,
+              18060607,
+              18636689,
+              16161451,
+              59217722,
+              42631194,
+              26019104,
+              20515243,
+              20622594,
+              18506708,
+              20261355,
+              18411090
+            ]
+          },
+          "medianNsPerCall": {
+            "cpp": 49.05865478515625,
+            "pome": 51.76939392089844,
+            "baseline": 296.7685241699219
+          },
+          "medianPomeRatio": {
+            "cpp": 1.064652163143272,
+            "baseline": 0.16999912213042648
+          }
+        },
+        "1024": {
+          "calls": 2048,
+          "batchNs": {
+            "cpp": [
+              1334530,
+              1469470,
+              2699023,
+              1324472,
+              1350943,
+              2501990,
+              1258957,
+              1367148,
+              1815273,
+              1362817,
+              1440205,
+              1378183
+            ],
+            "pome": [
+              1329431,
+              1344867,
+              1703940,
+              1412616,
+              1396063,
+              1335717,
+              1396342,
+              1374551,
+              1510260,
+              1303728,
+              2326539,
+              1826868
+            ],
+            "baseline": [
+              11506695,
+              10675610,
+              10853504,
+              10561063,
+              11679981,
+              10858115,
+              9922470,
+              10359909,
+              12030184,
+              10766548,
+              11411218,
+              11181287
+            ]
+          },
+          "medianNsPerCall": {
+            "cpp": 670.246826171875,
+            "pome": 681.739501953125,
+            "baseline": 5300.688232421875
+          },
+          "medianPomeRatio": {
+            "cpp": 1.0007970506729011,
+            "baseline": 0.12932774595921748
+          }
+        },
+        "8192": {
+          "calls": 256,
+          "batchNs": {
+            "cpp": [
+              1313157,
+              1296185,
+              1464302,
+              1279142,
+              1250716,
+              1253789,
+              1197773,
+              1290248,
+              1787894,
+              1830570,
+              1336975,
+              1330688
+            ],
+            "pome": [
+              1313716,
+              1395155,
+              1315183,
+              1288152,
+              1294648,
+              1272228,
+              1232556,
+              2139215,
+              1679424,
+              1581781,
+              1336835,
+              1317906
+            ],
+            "baseline": [
+              11187434,
+              11236535,
+              11362116,
+              10778560,
+              10932150,
+              10853435,
+              11100407,
+              10782751,
+              10750693,
+              11848937,
+              11766799,
+              11621800
+            ]
+          },
+          "medianNsPerCall": {
+            "cpp": 5096.37109375,
+            "pome": 5142.751953125,
+            "baseline": 43530.939453125
+          },
+          "medianPomeRatio": {
+            "cpp": 1.0037347378546515,
+            "baseline": 0.11792678274996105
+          }
+        }
+      },
+      "rejoin": {
+        "32": {
+          "calls": 8192,
+          "batchNs": {
+            "cpp": [
+              1034615,
+              1058363,
+              991939,
+              963792,
+              993615,
+              1007864,
+              991171,
+              977691,
+              976783,
+              974479,
+              1498176,
+              1081900
+            ],
+            "pome": [
+              1092727,
+              1115566,
+              1062622,
+              1037409,
+              1078408,
+              1064229,
+              1184363,
+              1066325,
+              1097755,
+              1041320,
+              1071423,
+              1156704
+            ],
+            "baseline": [
+              3751937,
+              2642867,
+              2559612,
+              2590274,
+              2803860,
+              3225585,
+              2535516,
+              2643216,
+              2671783,
+              2593766,
+              2611926,
+              4080698
+            ]
+          },
+          "medianNsPerCall": {
+            "cpp": 121.1885986328125,
+            "pome": 131.21527099609375,
+            "baseline": 322.63690185546875
+          },
+          "medianPomeRatio": {
+            "cpp": 1.0701993656976663,
+            "baseline": 0.4024449205182692
+          }
+        },
+        "1024": {
+          "calls": 256,
+          "batchNs": {
+            "cpp": [
+              346711,
+              335326,
+              352787,
+              509799,
+              562881,
+              353974,
+              343219,
+              630700,
+              368293,
+              361239,
+              513151,
+              394276
+            ],
+            "pome": [
+              400492,
+              383309,
+              373043,
+              377024,
+              379818,
+              385125,
+              382402,
+              433249,
+              395952,
+              400631,
+              396301,
+              373950
+            ],
+            "baseline": [
+              1790757,
+              1541551,
+              1590303,
+              1513962,
+              1598056,
+              1667551,
+              1648762,
+              1726570,
+              1871987,
+              1569628,
+              1530305,
+              1560059
+            ]
+          },
+          "medianNsPerCall": {
+            "cpp": 1424.8671875,
+            "pome": 1500.84765625,
+            "baseline": 6227.263671875
+          },
+          "medianPomeRatio": {
+            "cpp": 1.0662588065327951,
+            "baseline": 0.2386887489733286
+          }
+        },
+        "8192": {
+          "calls": 32,
+          "batchNs": {
+            "cpp": [
+              558830,
+              576851,
+              619246,
+              949613,
+              618618,
+              589144,
+              586909,
+              612192,
+              600318,
+              586838,
+              577060,
+              597385
+            ],
+            "pome": [
+              574406,
+              614427,
+              1014151,
+              676240,
+              667859,
+              646696,
+              638244,
+              636289,
+              645928,
+              600458,
+              636917,
+              613938
+            ],
+            "baseline": [
+              1543995,
+              1733834,
+              1877226,
+              1841745,
+              1897830,
+              1729433,
+              1670345,
+              1731179,
+              1708969,
+              1683615,
+              1663639,
+              1650020
+            ]
+          },
+          "medianNsPerCall": {
+            "cpp": 18539.515625,
+            "pome": 19924.390625,
+            "baseline": 53725.03125
+          },
+          "medianPomeRatio": {
+            "cpp": 1.0705581353248568,
+            "baseline": 0.3720524712296991
+          }
+        }
+      },
+      "compact": {
+        "32": {
+          "calls": 8192,
+          "batchNs": {
+            "cpp": [
+              1126042,
+              1174305,
+              1052774,
+              1008493,
+              1071633,
+              1056546,
+              995921,
+              1006049,
+              1142247,
+              969659,
+              987888,
+              988447
+            ],
+            "pome": [
+              1090631,
+              1123318,
+              1077081,
+              1962437,
+              1078408,
+              1070376,
+              1061226,
+              1059480,
+              1052286,
+              1717630,
+              1042368,
+              1034126
+            ],
+            "baseline": [
+              2937893,
+              2896615,
+              2872588,
+              2925181,
+              2992442,
+              5528028,
+              3790841,
+              3534859,
+              3087711,
+              2903669,
+              2933283,
+              2950466
+            ]
+          },
+          "medianNsPerCall": {
+            "cpp": 125.80975341796875,
+            "pome": 131.07037353515625,
+            "baseline": 359.39691162109375
+          },
+          "medianPomeRatio": {
+            "cpp": 1.034650711864229,
+            "baseline": 0.35786803432158076
+          }
+        },
+        "1024": {
+          "calls": 256,
+          "batchNs": {
+            "cpp": [
+              337003,
+              329948,
+              323941,
+              323941,
+              325199,
+              344895,
+              353555,
+              545280,
+              340006,
+              347270,
+              332602,
+              325409
+            ],
+            "pome": [
+              363614,
+              369062,
+              374439,
+              345244,
+              346082,
+              346292,
+              347619,
+              343498,
+              547935,
+              359213,
+              341961,
+              356978
+            ],
+            "baseline": [
+              1893849,
+              2070207,
+              1861650,
+              2072373,
+              1844399,
+              1866050,
+              1822746,
+              1854037,
+              1940366,
+              2331987,
+              1915431,
+              1936315
+            ]
+          },
+          "medianNsPerCall": {
+            "cpp": 1307.822265625,
+            "pome": 1376.166015625,
+            "baseline": 7440.0
+          },
+          "medianPomeRatio": {
+            "cpp": 1.0649890198997682,
+            "baseline": 0.18542259108033315
+          }
+        },
+        "8192": {
+          "calls": 32,
+          "batchNs": {
+            "cpp": [
+              580273,
+              696285,
+              574127,
+              571053,
+              569587,
+              584812,
+              604020,
+              561205,
+              617012,
+              681199,
+              588864,
+              625253
+            ],
+            "pome": [
+              591308,
+              593543,
+              588933,
+              1003534,
+              574406,
+              609049,
+              672049,
+              589283,
+              572031,
+              580552,
+              565396,
+              648372
+            ],
+            "baseline": [
+              2050651,
+              3031695,
+              2113093,
+              2050651,
+              2011399,
+              2229245,
+              1940435,
+              1961389,
+              2036263,
+              2165966,
+              1958456,
+              2058893
+            ]
+          },
+          "medianNsPerCall": {
+            "cpp": 18338.6875,
+            "pome": 18446.734375,
+            "baseline": 64082.84375
+          },
+          "medianPomeRatio": {
+            "cpp": 1.022402815113171,
+            "baseline": 0.2869633604540722
+          }
+        }
+      }
+    }
+  }
+}

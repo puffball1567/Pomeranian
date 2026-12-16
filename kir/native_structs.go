@@ -161,7 +161,7 @@ func validateNativeStructExpression(e Expression) error {
 		if args[1].Type == member {
 			return nil
 		}
-	case "native-struct-array-read", "native-struct-array-write", "native-struct-array-length":
+	case "native-struct-array-read", "native-struct-array-ref", "native-struct-array-write", "native-struct-array-length":
 		return validateNativeStructArrayAccess(e)
 	}
 	return fmt.Errorf("native struct operand or result does not match the named member")

@@ -1,7 +1,6 @@
 package kir
 
 const cppIntegerNumberTheoryPrelude = `
-#include <numeric>
 template <typename T>
 static inline std::make_unsigned_t<T> kir_integer_unsigned_magnitude(T value) noexcept {
   using U = std::make_unsigned_t<T>;
@@ -13,33 +12,29 @@ static inline std::make_unsigned_t<T> kir_integer_unsigned_magnitude(T value) no
 }
 template <typename R, int Mode, typename T>
 static inline R kir_integer_number_theory(T left, T right) noexcept {
-  if constexpr (Mode == 0) {
-    return std::midpoint(left, right);
-  } else {
-    using U = std::make_unsigned_t<T>;
-    R result{};
-    const U a = kir_integer_unsigned_magnitude(left);
-    const U b = kir_integer_unsigned_magnitude(right);
-    if constexpr (Mode == 2) {
-      if (a == 0 || b == 0) { result.F0 = true; return result; }
-    }
-    U x = a, y = b;
-    while (y != 0) {
-      const U rest = static_cast<U>(x % y);
-      x = y;
-      y = rest;
-    }
-    const U maximum = static_cast<U>(std::numeric_limits<T>::max());
-    U value = x;
-    if constexpr (Mode == 2) {
-      const U quotient = static_cast<U>(a / x);
-      if (quotient > maximum / b) return result;
-      value = static_cast<U>(quotient * b);
-    }
-    if (value > maximum) return result;
-    result.F0 = true;
-    result.F1 = static_cast<T>(value);
-    return result;
+  using U = std::make_unsigned_t<T>;
+  R result{};
+  const U a = kir_integer_unsigned_magnitude(left);
+  const U b = kir_integer_unsigned_magnitude(right);
+  if constexpr (Mode == 2) {
+    if (a == 0 || b == 0) { result.F0 = true; return result; }
   }
+  U x = a, y = b;
+  while (y != 0) {
+    const U rest = static_cast<U>(x % y);
+    x = y;
+    y = rest;
+  }
+  const U maximum = static_cast<U>(std::numeric_limits<T>::max());
+  U value = x;
+  if constexpr (Mode == 2) {
+    const U quotient = static_cast<U>(a / x);
+    if (quotient > maximum / b) return result;
+    value = static_cast<U>(quotient * b);
+  }
+  if (value > maximum) return result;
+  result.F0 = true;
+  result.F1 = static_cast<T>(value);
+  return result;
 }
 `

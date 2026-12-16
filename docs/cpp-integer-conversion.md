@@ -99,3 +99,24 @@ independent generic parameters, side effects and existing floating boundaries.
 See [executed verification](koichiro-compiler-verification.md),
 [checked integer arithmetic](cpp-integer-safe.md) and
 [the source progress report](cpp-source-progress.md).
+
+## Comparing without converting
+
+`cmpEqual`, `cmpNotEqual`, `cmpLess`, `cmpLessEqual`, `cmpGreater` and
+`cmpGreaterEqual` compare mathematical values across signedness and width.
+`fitsInteger<T>(value)` checks representability without converting or clamping
+the input. Each returns `bool`. Both operands and any target must be fixed-width
+integers or integer-constrained parameters. The calls also fold in module
+constants. Ordinary comparison operators retain their existing rules.
+
+```ts
+const negativeFirst: bool = cmpLess(int32_t(-1), uint32_t(1));
+const fits: bool = fitsInteger<uint8_t>(uint16_t(256));
+
+function result(): int64_t {
+  return negativeFirst && !fits ? 42 : 0;
+}
+```
+
+Runtime comparisons evaluate each operand once, left to right, retaining both
+types for C++20 template deduction. See the [test matrix](verification/llvm-integer-parity.md).

@@ -5,6 +5,7 @@
 #include "generic_copy_values.hpp"
 #include "maps.hpp"
 #include "native_structs.hpp"
+#include "owned_arrays.hpp"
 #include "records.hpp"
 #include "scalar_types.hpp"
 #include <stdexcept>
@@ -53,7 +54,8 @@ void check_sequence_access(Expression& value) {
         fallback ? "sequence fallback access requires an index and fallback" :
         "checked sequence access requires a receiver and integer index without type arguments");
   const auto& source = value.arguments.front().type;
-  const auto element = sequence_access_element(source);
+  const auto payload = fallback ? owned_array_payload(source) : std::string{};
+  const auto element = payload.empty() ? sequence_access_element(source) : payload;
   const bool byte_only = value.kind == "sequence-read" || value.kind == "sequence-write";
   if (element.empty() || !generic_copy_value_type(element) || (byte_only && source != "string"))
     throw std::runtime_error("checked sequence access requires a string or copyable fixed/owning array");

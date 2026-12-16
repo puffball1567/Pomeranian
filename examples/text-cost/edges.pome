@@ -1,0 +1,25 @@
+import { join, split, splitN } from "std/text";
+
+function eraseByte(input: string): string {
+  return join(split(input, "\xff"));
+}
+
+function insertNul(input: string): string {
+  return input.split("\0").join("a\0b");
+}
+
+function adjacent(input: string): string {
+  const fields = split(input, "aa");
+  return join(fields, "-");
+}
+
+function result(): int64_t {
+  const input = "\xff\0\xff";
+  if (eraseByte(input) != "\0" || input != "\xff\0\xff") { return 1; }
+  if (insertNul("x\0y") != "xa\0by") { return 2; }
+  if (adjacent("aaaaa") != "--a") { return 3; }
+  if (join(split("abc", ""), ":") != "a:b:c") { return 4; }
+  if (join(splitN("a,b,c", ",", 2), "+") != "a+b,c") { return 5; }
+  if ("a--b--".split("--").join("---") != "a---b---") { return 6; }
+  return 0;
+}

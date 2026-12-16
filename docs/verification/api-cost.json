@@ -1,0 +1,723 @@
+{
+  "architecture": "x86_64",
+  "boxElision": {
+    "cpp": {
+      "controlBlocks": 4096,
+      "releaseBlocks": 0,
+      "sameBodyAsValue": true,
+      "sameEntryCost": true
+    },
+    "pome": {
+      "controlBlocks": 4096,
+      "releaseBlocks": 0,
+      "sameBodyAsValue": true,
+      "sameEntryCost": true
+    }
+  },
+  "compileFlags": [
+    "-std=c++20",
+    "-Wall",
+    "-Wextra",
+    "-Werror",
+    "-fno-lto",
+    "-fno-pie",
+    "-gdwarf-4"
+  ],
+  "cpuModel": "AMD Ryzen 5 5600H with Radeon Graphics",
+  "heap": {
+    "O0": {
+      "cpp": {
+        "boxTotal": {
+          "extraBatch": {
+            "blocks": 4096,
+            "bytes": 32768
+          },
+          "processTotals": [
+            {
+              "blocks": 8195,
+              "bytes": 146432,
+              "endLiveBytes": 0,
+              "peakLiveBytes": 80896
+            },
+            {
+              "blocks": 12291,
+              "bytes": 179200,
+              "endLiveBytes": 0,
+              "peakLiveBytes": 80896
+            }
+          ]
+        },
+        "limitValue": {
+          "extraBatch": {
+            "blocks": 0,
+            "bytes": 0
+          },
+          "processTotals": [
+            {
+              "blocks": 3,
+              "bytes": 80896,
+              "endLiveBytes": 0,
+              "peakLiveBytes": 80896
+            },
+            {
+              "blocks": 3,
+              "bytes": 80896,
+              "endLiveBytes": 0,
+              "peakLiveBytes": 80896
+            }
+          ]
+        },
+        "valueTotal": {
+          "extraBatch": {
+            "blocks": 0,
+            "bytes": 0
+          },
+          "processTotals": [
+            {
+              "blocks": 3,
+              "bytes": 80896,
+              "endLiveBytes": 0,
+              "peakLiveBytes": 80896
+            },
+            {
+              "blocks": 3,
+              "bytes": 80896,
+              "endLiveBytes": 0,
+              "peakLiveBytes": 80896
+            }
+          ]
+        },
+        "withinBounds": {
+          "extraBatch": {
+            "blocks": 0,
+            "bytes": 0
+          },
+          "processTotals": [
+            {
+              "blocks": 3,
+              "bytes": 80896,
+              "endLiveBytes": 0,
+              "peakLiveBytes": 80896
+            },
+            {
+              "blocks": 3,
+              "bytes": 80896,
+              "endLiveBytes": 0,
+              "peakLiveBytes": 80896
+            }
+          ]
+        }
+      },
+      "pome": {
+        "boxTotal": {
+          "extraBatch": {
+            "blocks": 4096,
+            "bytes": 32768
+          },
+          "processTotals": [
+            {
+              "blocks": 8195,
+              "bytes": 146432,
+              "endLiveBytes": 0,
+              "peakLiveBytes": 80896
+            },
+            {
+              "blocks": 12291,
+              "bytes": 179200,
+              "endLiveBytes": 0,
+              "peakLiveBytes": 80896
+            }
+          ]
+        },
+        "limitValue": {
+          "extraBatch": {
+            "blocks": 0,
+            "bytes": 0
+          },
+          "processTotals": [
+            {
+              "blocks": 3,
+              "bytes": 80896,
+              "endLiveBytes": 0,
+              "peakLiveBytes": 80896
+            },
+            {
+              "blocks": 3,
+              "bytes": 80896,
+              "endLiveBytes": 0,
+              "peakLiveBytes": 80896
+            }
+          ]
+        },
+        "valueTotal": {
+          "extraBatch": {
+            "blocks": 0,
+            "bytes": 0
+          },
+          "processTotals": [
+            {
+              "blocks": 3,
+              "bytes": 80896,
+              "endLiveBytes": 0,
+              "peakLiveBytes": 80896
+            },
+            {
+              "blocks": 3,
+              "bytes": 80896,
+              "endLiveBytes": 0,
+              "peakLiveBytes": 80896
+            }
+          ]
+        },
+        "withinBounds": {
+          "extraBatch": {
+            "blocks": 0,
+            "bytes": 0
+          },
+          "processTotals": [
+            {
+              "blocks": 3,
+              "bytes": 80896,
+              "endLiveBytes": 0,
+              "peakLiveBytes": 80896
+            },
+            {
+              "blocks": 3,
+              "bytes": 80896,
+              "endLiveBytes": 0,
+              "peakLiveBytes": 80896
+            }
+          ]
+        }
+      }
+    },
+    "O2": {
+      "cpp": {
+        "boxTotal": {
+          "extraBatch": {
+            "blocks": 0,
+            "bytes": 0
+          },
+          "processTotals": [
+            {
+              "blocks": 3,
+              "bytes": 80896,
+              "endLiveBytes": 0,
+              "peakLiveBytes": 80896
+            },
+            {
+              "blocks": 3,
+              "bytes": 80896,
+              "endLiveBytes": 0,
+              "peakLiveBytes": 80896
+            }
+          ]
+        },
+        "limitValue": {
+          "extraBatch": {
+            "blocks": 0,
+            "bytes": 0
+          },
+          "processTotals": [
+            {
+              "blocks": 3,
+              "bytes": 80896,
+              "endLiveBytes": 0,
+              "peakLiveBytes": 80896
+            },
+            {
+              "blocks": 3,
+              "bytes": 80896,
+              "endLiveBytes": 0,
+              "peakLiveBytes": 80896
+            }
+          ]
+        },
+        "valueTotal": {
+          "extraBatch": {
+            "blocks": 0,
+            "bytes": 0
+          },
+          "processTotals": [
+            {
+              "blocks": 3,
+              "bytes": 80896,
+              "endLiveBytes": 0,
+              "peakLiveBytes": 80896
+            },
+            {
+              "blocks": 3,
+              "bytes": 80896,
+              "endLiveBytes": 0,
+              "peakLiveBytes": 80896
+            }
+          ]
+        },
+        "withinBounds": {
+          "extraBatch": {
+            "blocks": 0,
+            "bytes": 0
+          },
+          "processTotals": [
+            {
+              "blocks": 3,
+              "bytes": 80896,
+              "endLiveBytes": 0,
+              "peakLiveBytes": 80896
+            },
+            {
+              "blocks": 3,
+              "bytes": 80896,
+              "endLiveBytes": 0,
+              "peakLiveBytes": 80896
+            }
+          ]
+        }
+      },
+      "pome": {
+        "boxTotal": {
+          "extraBatch": {
+            "blocks": 0,
+            "bytes": 0
+          },
+          "processTotals": [
+            {
+              "blocks": 3,
+              "bytes": 80896,
+              "endLiveBytes": 0,
+              "peakLiveBytes": 80896
+            },
+            {
+              "blocks": 3,
+              "bytes": 80896,
+              "endLiveBytes": 0,
+              "peakLiveBytes": 80896
+            }
+          ]
+        },
+        "limitValue": {
+          "extraBatch": {
+            "blocks": 0,
+            "bytes": 0
+          },
+          "processTotals": [
+            {
+              "blocks": 3,
+              "bytes": 80896,
+              "endLiveBytes": 0,
+              "peakLiveBytes": 80896
+            },
+            {
+              "blocks": 3,
+              "bytes": 80896,
+              "endLiveBytes": 0,
+              "peakLiveBytes": 80896
+            }
+          ]
+        },
+        "valueTotal": {
+          "extraBatch": {
+            "blocks": 0,
+            "bytes": 0
+          },
+          "processTotals": [
+            {
+              "blocks": 3,
+              "bytes": 80896,
+              "endLiveBytes": 0,
+              "peakLiveBytes": 80896
+            },
+            {
+              "blocks": 3,
+              "bytes": 80896,
+              "endLiveBytes": 0,
+              "peakLiveBytes": 80896
+            }
+          ]
+        },
+        "withinBounds": {
+          "extraBatch": {
+            "blocks": 0,
+            "bytes": 0
+          },
+          "processTotals": [
+            {
+              "blocks": 3,
+              "bytes": 80896,
+              "endLiveBytes": 0,
+              "peakLiveBytes": 80896
+            },
+            {
+              "blocks": 3,
+              "bytes": 80896,
+              "endLiveBytes": 0,
+              "peakLiveBytes": 80896
+            }
+          ]
+        }
+      }
+    }
+  },
+  "koichiro": {
+    "cpp": {
+      "axes": [
+        "ownership",
+        "bounds",
+        "initialisation"
+      ],
+      "functions": 6,
+      "modeled": 2,
+      "verified": 2
+    },
+    "pome": {
+      "axes": [
+        "ownership",
+        "bounds",
+        "initialisation"
+      ],
+      "functions": 42,
+      "modeled": 15,
+      "verified": 15
+    },
+    "runner": {
+      "axes": [
+        "ownership",
+        "bounds",
+        "initialisation"
+      ],
+      "functions": 5,
+      "modeled": 0,
+      "verified": 0
+    }
+  },
+  "machineCode": {
+    "boxTotal": {
+      "bodyBytes": {
+        "cpp": 8,
+        "pome": 8
+      },
+      "bodyEqual": true,
+      "bodySHA256": {
+        "cpp": "f58b76f067e34381adc56c2ea601d3e9f042200f1356007b3e9e48104a67827d",
+        "pome": "f58b76f067e34381adc56c2ea601d3e9f042200f1356007b3e9e48104a67827d"
+      },
+      "entryEqual": true,
+      "entryJumpBytes": {},
+      "entryMatchesReference": true
+    },
+    "limitValue": {
+      "bodyBytes": {
+        "cpp": 29,
+        "pome": 29
+      },
+      "bodyEqual": false,
+      "bodySHA256": {
+        "cpp": "160741f0e62bae09370531c5620d4541f4d2ffadbc60a0479dc1b713af355bfe",
+        "pome": "8b4f24a1b654385a85848dda6c6d4f102903fd4a0908e9e58e441a1b26f2581d"
+      },
+      "entryEqual": false,
+      "entryJumpBytes": {},
+      "entryMatchesReference": false
+    },
+    "valueTotal": {
+      "bodyBytes": {
+        "cpp": 8,
+        "pome": 8
+      },
+      "bodyEqual": true,
+      "bodySHA256": {
+        "cpp": "f58b76f067e34381adc56c2ea601d3e9f042200f1356007b3e9e48104a67827d",
+        "pome": "f58b76f067e34381adc56c2ea601d3e9f042200f1356007b3e9e48104a67827d"
+      },
+      "entryEqual": true,
+      "entryJumpBytes": {},
+      "entryMatchesReference": true
+    },
+    "withinBounds": {
+      "bodyBytes": {
+        "cpp": 29,
+        "pome": 29
+      },
+      "bodyEqual": false,
+      "bodySHA256": {
+        "cpp": "9fbc2f819327b7ef17b2b3e6e029c0fc17715066d26481aefbf25309daca34e8",
+        "pome": "ec2a56c63650b9d402a4be727ec339713c70c3e8a3a148dffa7c7485d4f19cb4"
+      },
+      "entryEqual": false,
+      "entryJumpBytes": {},
+      "entryMatchesReference": false
+    }
+  },
+  "memcheck": "passed",
+  "profiles": {
+    "O0": [
+      "-O0"
+    ],
+    "O2": [
+      "-O2",
+      "-DNDEBUG"
+    ],
+    "asan-ubsan": [
+      "-O2",
+      "-fsanitize=address,undefined",
+      "-fno-sanitize-recover=all"
+    ],
+    "lsan": [
+      "-O2",
+      "-fsanitize=leak"
+    ]
+  },
+  "sourceSHA256": {
+    "api_cost.py": "7f6f7bb82e3cd84072ff1d185ad43d541f916a427b80d1f8b58e845248d1a070",
+    "generated.cpp": "a233c2867c72581030789f6778f67a71cd13855cf72d7cac544920c90163a780",
+    "kernels.h": "1d1833908e28a6f309ee32d15901b5eed183d9c075fbec02ad73247b22e0c0a5",
+    "kernels.pome": "c428c8faa4f430a0e297a45b637481319957aa207fcf38021f64385dd9efcd8f",
+    "measure-api-cost.py": "ab634f77252e4a7daf2244589ac80d42aa7339ad7dac3f9756c4caf8e376236d",
+    "reference.cpp": "542cd50f982b36eb1e48dc9c5c0e823f9971a596faf5de1bac3d174851fa3e50",
+    "runner.cpp": "31018470bceb78b5d099c83610a9d1d8b3b2b041c60afef0a346253e291c3a03"
+  },
+  "timing": {
+    "callsPerBatch": 16777216,
+    "cpu": 3,
+    "kernels": {
+      "boxTotal": {
+        "batchNs": {
+          "cpp": [
+            28113128,
+            29139502,
+            27435003,
+            27266188,
+            27239856,
+            32045965,
+            33807806,
+            47204370,
+            46236037,
+            46968853,
+            46696666,
+            46301832,
+            46664467,
+            46444176,
+            46530854,
+            47224485,
+            46386345,
+            46429998,
+            46154109,
+            46193642
+          ],
+          "pome": [
+            27892907,
+            29286176,
+            27540050,
+            27257037,
+            27329677,
+            29508563,
+            34150117,
+            47112733,
+            46561865,
+            46415051,
+            46619557,
+            46295825,
+            46687795,
+            46564309,
+            46433071,
+            46609988,
+            46388020,
+            46423711,
+            46291006,
+            46892163
+          ]
+        },
+        "medianNsPerCall": {
+          "cpp": 2.757843405008316,
+          "pome": 2.7657470405101776
+        },
+        "medianPairedRatio": 0.9999531870386409,
+        "pairedRatioMAD": 0.0031785608338463778
+      },
+      "limitValue": {
+        "batchNs": {
+          "cpp": [
+            29489286,
+            28560206,
+            28852438,
+            28276427,
+            31320275,
+            27851908,
+            46631779,
+            35678886,
+            52917347,
+            53045583,
+            52515458,
+            52941653,
+            52786388,
+            52557226,
+            52708022,
+            52990545,
+            53335020,
+            52926846,
+            52370739,
+            52572312
+          ],
+          "pome": [
+            28922912,
+            29479647,
+            30066066,
+            28267416,
+            29606416,
+            27948225,
+            35122850,
+            39278491,
+            52839191,
+            53304568,
+            52643973,
+            52576294,
+            53375321,
+            52947520,
+            53044884,
+            52732328,
+            53526746,
+            53433502,
+            52601648,
+            52161833
+          ]
+        },
+        "medianNsPerCall": {
+          "cpp": 3.131410002708435,
+          "pome": 3.134546935558319
+        },
+        "medianPairedRatio": 1.0035264660020464,
+        "pairedRatioMAD": 0.006838369239766551
+      },
+      "valueTotal": {
+        "batchNs": {
+          "cpp": [
+            28616502,
+            29272278,
+            27232312,
+            27667168,
+            27187332,
+            27363132,
+            33355629,
+            61356238,
+            46667751,
+            46480844,
+            46943010,
+            46145379,
+            46729284,
+            46479797,
+            46739830,
+            46799478,
+            46513043,
+            46371607,
+            46163608,
+            46089712
+          ],
+          "pome": [
+            28968032,
+            29294697,
+            27392118,
+            27210102,
+            27237271,
+            27946688,
+            33072757,
+            47469152,
+            46221091,
+            46814494,
+            46668938,
+            46401222,
+            46138115,
+            46702393,
+            46387531,
+            47302922,
+            46142305,
+            46712171,
+            45931094,
+            46559491
+          ]
+        },
+        "medianNsPerCall": {
+          "cpp": 2.757764309644699,
+          "pome": 2.7526437044143677
+        },
+        "medianPairedRatio": 1.0013013631731285,
+        "pairedRatioMAD": 0.008865077849822822
+      },
+      "withinBounds": {
+        "batchNs": {
+          "cpp": [
+            34490682,
+            35651227,
+            33386012,
+            33125979,
+            33365547,
+            32907015,
+            46629196,
+            41113670,
+            67306618,
+            67700055,
+            66694775,
+            67478856,
+            67311997,
+            67742172,
+            67904911,
+            67624762,
+            66920655,
+            67320937,
+            67383378,
+            66722783
+          ],
+          "pome": [
+            34317396,
+            35602405,
+            33070661,
+            33403823,
+            33187583,
+            33158178,
+            59766913,
+            43187161,
+            67002653,
+            67448404,
+            67372343,
+            67471173,
+            67236564,
+            67102880,
+            67972731,
+            67268483,
+            66936299,
+            67777654,
+            66621228,
+            67368711
+          ]
+        },
+        "medianNsPerCall": {
+          "cpp": 3.9828848242759705,
+          "pome": 3.991691827774048
+        },
+        "medianPairedRatio": 0.9993827474633776,
+        "pairedRatioMAD": 0.0060589700658975065
+      }
+    },
+    "pairs": 20
+  },
+  "toolSHA256": {
+    "cxx": "31925065812631303cf9af9a30b2f56427d2102667a87a9fb4ba03a306104589",
+    "driver": "4deeb470803bcbf78bf4d0fac99c2634b6956072f3c9ee8c48012772ae579ebf",
+    "frontend": "31f122a7a0daecedaaacf88515119c41781ea896ae9828676aad2946a9245863",
+    "koichiro": "1b3479ab3b8b4d202c4e419715898e6575cc9854b129e8a2ecb9515330a91008"
+  },
+  "verified": {
+    "checksums": {
+      "boxTotal": 6022376378808520980,
+      "limitValue": 15417084951317086603,
+      "valueTotal": 6022376378808520980,
+      "withinBounds": 1409
+    },
+    "rows": 4096,
+    "stdoutSHA256": "2c6df733a3d416069bf904f7ea1779d6d676d05ece21da456d47d8ca532087a7"
+  },
+  "versions": {
+    "cxx": "Ubuntu clang version 14.0.0-1ubuntu1.1",
+    "koichiro": "koichiro 0.4.3 (Ubuntu clang version 14.0.0-1ubuntu1.1)",
+    "valgrind": "valgrind-3.18.1"
+  }
+}

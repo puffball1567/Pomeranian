@@ -229,7 +229,7 @@ func freestandingStatements(statements []kir.Statement, limits freestandingLimit
 			}
 		}
 		switch statement.Op {
-		case "declare", "assign", "return", "discard", "if", "while", "block", "break", "continue", "trap", "switch", "array-set", "array-update", "record-set", "value-set", "value-update":
+		case "declare", "assign", "return", "discard", "if", "while", "for", "block", "break", "continue", "trap", "switch", "array-set", "array-update", "record-set", "value-set", "value-update":
 		default:
 			return fmt.Errorf("statement operation %s is outside the freestanding core", statement.Op)
 		}
@@ -248,7 +248,7 @@ func freestandingStatements(statements []kir.Statement, limits freestandingLimit
 				return err
 			}
 		}
-		for _, nested := range [][]kir.Statement{statement.Then, statement.Else, statement.Body} {
+		for _, nested := range [][]kir.Statement{statement.Then, statement.Else, statement.Body, statement.Post} {
 			if err := freestandingStatements(nested, limits); err != nil {
 				return err
 			}

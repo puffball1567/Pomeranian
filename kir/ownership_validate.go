@@ -28,6 +28,9 @@ func validateOwnershipFlow(function Function, functions map[string]Function) err
 	}
 	for _, parameter := range function.Parameters {
 		flow.types[parameter.Name] = parameter.Type
+		if parameter.cppConstAlias() {
+			flow.readOnly[parameter.Name] = true
+		}
 		flow.modes[parameter.Name] = parameter.Ownership
 		if slices.Contains(function.KoichiroFrees, parameter.Name) {
 			// The callee owns the parameter, while the body borrows it from
@@ -99,7 +102,7 @@ func validateOwnershipStatements(function Function, statements []Statement, flow
 			}
 			flow.terminated = true
 			return nil
-		case "while":
+		case "while", "for":
 			if err := validateLoopOwnershipFlow(function, statement, flow, functions); err != nil {
 				return fmt.Errorf("%s: %w", context, err)
 			}
@@ -120,8 +123,11 @@ func validateOwnershipStatements(function Function, statements []Statement, flow
 				return nil
 			}
 		case "declare":
-			if statement.CPPAlias != "" {
-				root := statement.Value.Name
+			if statement.CPPAlias != "" && statement.CPPAlias != cppScalarNew && cppLocalTemporaryRoot(statement) == nil {
+				root, ok := cppAliasRoot(*statement.Value)
+				if !ok {
+					return fmt.Errorf("%s: native alias requires live storage", context)
+				}
 				if !statement.ReadOnly && (flow.readOnly[root] || flow.modes[root] == OwnershipBorrow || flow.modes[root] == OwnershipBorrowMut) {
 					return fmt.Errorf("%s: mutable C++ alias requires writable storage %s", context, root)
 				}
@@ -292,6 +298,11 @@ func validateOwnershipExpression(expression Expression, flow *ownershipFlow, fun
 		for index, argument := range expression.Arguments {
 			if err := validateOwnershipExpression(argument, flow, functions); err != nil {
 				return err
+			}
+			if p := callee.Parameters[index]; p.CPPAlias != "" && !p.cppConstAlias() && p.cppArgumentTemporaryRoot(&argument) == nil {
+				if root, ok := cppAliasRoot(argument); !ok || flow.readOnly[root] {
+					return fmt.Errorf("mutable native alias parameter %s requires writable storage", p.Name)
+				}
 			}
 			mode := callee.Parameters[index].Ownership
 			parameterType := substituteType(callee.Parameters[index].Type, substitutions)

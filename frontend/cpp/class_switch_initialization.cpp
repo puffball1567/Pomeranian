@@ -23,7 +23,7 @@ bool has_escape(const std::vector<Statement>& body, unsigned nested = 0) {
   for (const auto& s : body) {
     if (s.kind == "return" || s.kind == "trap" ||
         ((s.kind == "break" || s.kind == "continue") && nested == 0)) return true;
-    const auto inner = nested + (s.kind == "while" || s.kind == "switch" ? 1 : 0);
+    const auto inner = nested + (s.is_loop() || s.kind == "switch" ? 1 : 0);
     if (has_escape(s.body, inner) || has_escape(s.alternative, inner)) return true;
     for (const auto& c : s.cases) if (has_escape(c.body, inner)) return true;
   }

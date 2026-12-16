@@ -1,0 +1,33 @@
+{
+  "isolatedFunctions": {
+    "flipWide": {
+      "pomec": "accepted",
+      "pomec-before": "LEAK"
+    },
+    "flipWord": {
+      "pomec": "accepted",
+      "pomec-before": "LEAK"
+    },
+    "swapHalf": {
+      "pomec": "accepted",
+      "pomec-before": "LEAK"
+    },
+    "swapWide": {
+      "pomec": "accepted",
+      "pomec-before": "LEAK"
+    },
+    "turnMask": {
+      "pomec": "accepted",
+      "pomec-before": "LEAK"
+    },
+    "turnSample": {
+      "pomec": "accepted",
+      "pomec-before": "LEAK"
+    }
+  },
+  "tools": {
+    "pomec": "42b4ddc039f1e09bd45f891e8652afedfc0dd8f49f7d1907449768967be8170d",
+    "pomec-before": "6a2d7cf5c07d577760a768e85f17a35a91636fe085b845f94bc074b9ee27137f",
+    "pomeranian-frontend": "5c54f6bdb185d7129e0844fb63be7f20ccf3d43b95a2d4306510051ad6d2b850"
+  }
+}

@@ -5,13 +5,16 @@ import (
 )
 
 func validateExpression(function Function, expression Expression, scope map[string]Type, functions map[string]Function, intrinsics map[string]Intrinsic) error {
+	if expression.Target != "" && expression.Op != "call" && functions[expression.Target].hasCPPAliasParameters() {
+		return fmt.Errorf("native alias parameters require a direct call")
+	}
 	if expression.SnapshotArguments && !snapshotOwnerCall(expression, functions) {
 		return fmt.Errorf("argument snapshots require a stable or fresh nonconsuming owning-record receiver and independent values or fresh owners")
 	}
 	if len(expression.Fields) != 0 && expression.Op != "record-new" && expression.Op != "native-struct-new" {
 		return fmt.Errorf("expression field order requires record-new")
 	}
-	if !validValueType(expression.Type, functionTypeParameters(function)) && !(expression.Type == TypeVoid && (expression.Op == "call" || expression.Op == "indirect-call" || expression.Op == "optional-call" || expression.Op == "array-forEach" || expression.Op == "borrowed-array-forEach" || expression.Op == "dynamic-box-for-each" || expression.Op == "owned-write" || atomicVoidOperation(expression.Op) || expression.Op == "mmio-write" || expression.Op == "native-union-write" || nativeStructWrite(expression.Op))) {
+	if !validValueType(expression.Type, functionTypeParameters(function)) && !(expression.Type == TypeVoid && (expression.Op == "call" || expression.Op == "indirect-call" || expression.Op == "optional-call" || expression.Op == "array-forEach" || expression.Op == "borrowed-array-forEach" || expression.Op == "dynamic-box-for-each" || expression.Op == "dynamic-box-swap-storage" || expression.Op == "owned-write" || atomicVoidOperation(expression.Op) || expression.Op == "mmio-write" || expression.Op == "native-union-write" || nativeStructWrite(expression.Op))) {
 		return fmt.Errorf("expression type %s is unsupported", expression.Type)
 	}
 	for _, argument := range expression.Arguments {
@@ -78,6 +81,8 @@ func validateExpression(function Function, expression Expression, scope map[stri
 		return validateFunctionFloatingMath(function, expression)
 	case "float-to-integer":
 		return validateFunctionFloatingInteger(function, expression)
+	case "integer-compare", "integer-in-range":
+		return validateIntegerComparison(function, expression)
 	case "integer-convert-checked", "integer-convert-saturating":
 		return validateIntegerConversion(function, expression)
 	case "integer-midpoint", "integer-try-gcd", "integer-try-lcm":
@@ -104,7 +109,7 @@ func validateExpression(function Function, expression Expression, scope map[stri
 		return validateMapPredicate(function, expression)
 	case "dynamic-concat":
 		return validateDynamicConcatForFunction(function, expression)
-	case "dynamic-box-clone", "dynamic-box-clone-range", "dynamic-box-to-values", "dynamic-box-extract-if", "dynamic-box-remove-if", "dynamic-box-splice", "dynamic-box-extract-range", "dynamic-box-erase-range", "dynamic-box-rotate-at", "dynamic-box-fill", "dynamic-box-copy-within", "dynamic-box-reverse", "dynamic-box-equal", "dynamic-box-starts-with", "dynamic-box-ends-with", "dynamic-box-index-of", "dynamic-box-last-index-of", "dynamic-box-includes", "dynamic-box-at", "dynamic-box-find", "dynamic-box-find-last", "dynamic-box-find-or", "dynamic-box-find-last-or", "dynamic-box-for-each", "dynamic-box-map", "dynamic-box-flat-map", "dynamic-box-reduce", "dynamic-box-reduce-right", "dynamic-box-find-index", "dynamic-box-find-last-index", "dynamic-box-some", "dynamic-box-every", "dynamic-box-sort", "dynamic-box-sort-by", "dynamic-box-transform", "dynamic-box-retain", "dynamic-box-count-if", "dynamic-box-push", "dynamic-box-insert", "dynamic-box-transfer-range", "dynamic-box-read", "dynamic-box-write", "dynamic-box-replace", "dynamic-box-pop", "dynamic-box-shift", "dynamic-box-remove", "dynamic-box-swap", "dynamic-box-move", "dynamic-box-clear", "dynamic-box-truncate", "dynamic-box-transfer", "dynamic-box-transfer-all", "dynamic-box-exchange", "dynamic-box-reserve", "dynamic-box-capacity":
+	case "dynamic-box-clone", "dynamic-box-clone-range", "dynamic-box-to-values", "dynamic-box-extract-if", "dynamic-box-remove-if", "dynamic-box-splice", "dynamic-box-extract-range", "dynamic-box-erase-range", "dynamic-box-rotate-at", "dynamic-box-fill", "dynamic-box-copy-within", "dynamic-box-reverse", "dynamic-box-equal", "dynamic-box-starts-with", "dynamic-box-ends-with", "dynamic-box-index-of", "dynamic-box-last-index-of", "dynamic-box-includes", "dynamic-box-at", "dynamic-box-find", "dynamic-box-find-last", "dynamic-box-find-or", "dynamic-box-find-last-or", "dynamic-box-for-each", "dynamic-box-map", "dynamic-box-flat-map", "dynamic-box-reduce", "dynamic-box-reduce-right", "dynamic-box-find-index", "dynamic-box-find-last-index", "dynamic-box-some", "dynamic-box-every", "dynamic-box-sort", "dynamic-box-sort-by", "dynamic-box-transform", "dynamic-box-retain", "dynamic-box-count-if", "dynamic-box-push", "dynamic-box-insert", "dynamic-box-transfer-range", "dynamic-box-read", "dynamic-box-write", "dynamic-box-replace", "dynamic-box-pop", "dynamic-box-shift", "dynamic-box-remove", "dynamic-box-swap", "dynamic-box-move", "dynamic-box-clear", "dynamic-box-truncate", "dynamic-box-transfer", "dynamic-box-transfer-all", "dynamic-box-exchange", "dynamic-box-swap-storage", "dynamic-box-empty", "dynamic-box-reserve", "dynamic-box-capacity":
 		return validateOwnedArrayAccessForFunction(function, expression)
 	case "dynamic-new", "dynamic-len", "dynamic-append", "dynamic-read", "dynamic-write":
 		return validateDynamicArray(expression)
@@ -286,6 +291,11 @@ func validateExpression(function Function, expression Expression, scope map[stri
 		}
 		for index, argument := range expression.Arguments {
 			parameter := callee.Parameters[index]
+			if parameter.CPPAlias != "" && parameter.cppArgumentTemporaryRoot(&argument) == nil {
+				if _, ok := cppAliasRoot(argument); !ok || argument.Type != parameter.Type {
+					return fmt.Errorf("native alias parameter %s requires exact storage", parameter.Name)
+				}
+			}
 			if !assignable(substituteType(parameter.Type, substitutions), argument.Type) {
 				return fmt.Errorf("call target %s argument %d is incompatible", expression.Target, index)
 			}

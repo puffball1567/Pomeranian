@@ -12,7 +12,7 @@ interface Job extends Runner, Settings {
 
 type JobView = (Runner & Settings) & { label: string };
 
-function double(value: int64): int64 {
+function twice(value: int64): int64 {
     return value * 2;
 }
 
@@ -21,6 +21,6 @@ function invoke(job: JobView, value: int64): int64 {
 }
 
 function result(): int64 {
-    const job: Job = { run: double, base: 20, label: "ok" };
+    const job: Job = { run: twice, base: 20, label: "ok" };
     return invoke(job, 10);
 }

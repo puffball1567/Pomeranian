@@ -153,7 +153,7 @@ func emitGoStatements(function Function, statements []Statement, bindings map[st
 			output.WriteString(code)
 		case "break", "continue":
 			output.WriteString(padding + statement.Op + "\n")
-		case "while":
+		case "while", "for":
 			condition, err := emitGoExpression(*statement.Condition, bindings, functions)
 			if err != nil {
 				return "", err
@@ -161,6 +161,13 @@ func emitGoStatements(function Function, statements []Statement, bindings map[st
 			body, err := emitGoStatements(function, statement.Body, copyNames(bindings), copyTypes(bindingTypes), functions, localIndex, indent+1)
 			if err != nil {
 				return "", err
+			}
+			if len(statement.Post) > 0 {
+				post, err := emitGoStatements(function, statement.Post, bindings, bindingTypes, functions, localIndex, indent+1)
+				if err != nil {
+					return "", err
+				}
+				condition = "; " + condition + "; func() {\n" + post + padding + "}()"
 			}
 			output.WriteString(padding + "for " + condition + " {\n" + body + padding + "}\n")
 		case "discard":
@@ -416,10 +423,10 @@ func copyTypes(source map[string]Type) map[string]Type {
 }
 
 func cppIntegerLiteral(value string) string {
-	if value == "-9223372036854775808" {
-		return "(-9223372036854775807LL - 1LL)"
-	}
 	if parsed, err := strconv.ParseInt(value, 0, 64); err == nil {
+		if parsed == -1<<63 {
+			return "(-9223372036854775807LL - 1LL)"
+		}
 		return strconv.FormatInt(parsed, 10) + "LL"
 	}
 	parsed, _ := strconv.ParseUint(value, 0, 64)

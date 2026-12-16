@@ -1,0 +1,49 @@
+{
+  "isolatedFunctions": {
+    "assignBox": {
+      "pomec": "accepted",
+      "pomec-before": "KIR rejected operation"
+    },
+    "drainList": {
+      "pomec": "accepted",
+      "pomec-before": "KIR rejected operation"
+    },
+    "growList": {
+      "pomec": "accepted",
+      "pomec-before": "KIR rejected operation"
+    },
+    "insertItem": {
+      "pomec": "accepted",
+      "pomec-before": "KIR rejected operation"
+    },
+    "moveBox": {
+      "pomec": "accepted",
+      "pomec-before": "KIR rejected operation"
+    },
+    "moveList": {
+      "pomec": "accepted",
+      "pomec-before": "KIR rejected operation"
+    },
+    "movePage": {
+      "pomec": "accepted",
+      "pomec-before": "KIR rejected operation"
+    },
+    "reorderList": {
+      "pomec": "accepted",
+      "pomec-before": "KIR rejected operation"
+    },
+    "replaceField": {
+      "pomec": "accepted",
+      "pomec-before": "KIR rejected operation"
+    },
+    "replaceItem": {
+      "pomec": "accepted",
+      "pomec-before": "KIR rejected operation"
+    }
+  },
+  "tools": {
+    "pomec": "4fd0177fdd8154d4b56c0bc904b76e0c7d6b5c013b4eeaa8f59309ad888938fd",
+    "pomec-before": "92f1fffda4557d85218134a7665dfe4e84a884c1762e141bab424a97ff599a97",
+    "pomeranian-frontend": "4141792374021252b7a8e44b59dc1bb23119437410e3c4cd1a3b4054399068d2"
+  }
+}

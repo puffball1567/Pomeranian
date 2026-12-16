@@ -1,6 +1,8 @@
 # Project and compiler workflow
 
-Use `pomec help <command>` for flags. Run the
+See [multi-target projects](project-workflows.md) for named examples,
+native dependencies, runtime library paths, prebuild hooks, cache reuse
+and cleanup. Use `pomec help <command>` for flags. Run the
 [one-time setup](getting-started.md#build-the-compiler-bundle) to build the
 compiler bundle with its Koichiro and Clang selections.
 
@@ -19,10 +21,12 @@ an actual program and `build` to validate linking.
 42 and its build output is `build/main`. The default directory is the current
 directory. Each destination must be absent.
 
-`test` accepts one or more explicit source entries. When given only a project,
-it uses the configured entry. Each case is a Pomeranian program and a nonzero
+`test` accepts explicit source entries or discovers tests from the current
+project. By default it scans `tests/**/*.pome` and falls back to the entry
+when no tests exist. Use `pomec test --filter choices` to select matching
+cases. Each case is a Pomeranian program and a nonzero
 exit status fails the case. Program output goes to stdout. Case status and
-the summary go to stderr. Cases run in argument order and the CLI exits
+the summary go to stderr. Explicit cases run in argument order and the CLI exits
 nonzero if any fail. `-run-timeout` defaults to 30 seconds per case. Each build
 uses the same Koichiro gate as `run` and cleans up its temporary executable.
 

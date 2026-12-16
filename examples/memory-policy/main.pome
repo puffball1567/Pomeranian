@@ -1,0 +1,31 @@
+// @frees(owner)
+function release(owner: Box<int64_t>): void {
+  // The consuming parameter is destroyed when this call returns.
+}
+
+function add(counter: Box<int64_t>, delta: int64_t): void {
+  boxWrite(counter, boxRead(counter) + delta);
+}
+
+function readCounter(counter: Box<int64_t>): int64_t {
+  return boxRead(counter);
+}
+
+// The caller receives a value and never needs the counter's storage.
+function sumPair(a: int64_t, b: int64_t): int64_t {
+  // @allocator
+  let counter = box(a);
+  add(counter, b);
+  const sum = readCounter(counter);
+  release(counter);
+  return sum;
+}
+
+function result(): int64_t {
+  // @allocator
+  let owner = box(10);
+  add(owner, 9);
+  const first = readCounter(owner);
+  release(owner);
+  return first + sumPair(11, 12);
+}

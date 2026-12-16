@@ -29,9 +29,9 @@ export function twice(value: Word): Word { return value * 2; }`,
 		"app/pomec.json": `{"version":1,"entry":"main.pome"}`,
 		"app/input.pome": `export const Seed: int64 = 20;`,
 		"app/main.pome": `import { Seed as start } from "./input.pome";
-import { twice as double, Offset as bias } from "mathkit";
+import { twice as scaleByTwo, Offset as bias } from "mathkit";
 import type { Word as Result } from "mathkit";
-function result(): Result { return double(start) + bias; }`,
+function result(): Result { return scaleByTwo(start) + bias; }`,
 		"app/duplicate.pome": `import { twice as local } from "mathkit";
 import { Seed as local } from "./input.pome";
 function result(): int64 { return 0; }`,

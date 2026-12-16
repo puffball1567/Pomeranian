@@ -41,7 +41,7 @@ func statementExits(s Statement) exitMask {
 		return blockExits(s.Then) | blockExits(s.Else)
 	case "switch":
 		return switchExits(s)
-	case "while":
+	case "while", "for":
 		// Conservatively allow zero iterations. Loop-local jumps are consumed.
 		return exitNext | (blockExits(s.Body) & (exitReturn | exitThrow))
 	default:
@@ -77,7 +77,7 @@ func StatementFallsThrough(s Statement) bool {
 
 // All structural traversals include case scopes as well as if/loop bodies.
 func statementBodies(s Statement) [][]Statement {
-	bodies := [][]Statement{s.Body, s.Then, s.Else}
+	bodies := [][]Statement{s.Body, s.Then, s.Else, s.Post}
 	for _, c := range s.Cases {
 		bodies = append(bodies, c.Body)
 	}

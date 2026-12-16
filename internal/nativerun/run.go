@@ -15,6 +15,7 @@ import (
 )
 
 type Options struct {
+	Env          map[string]string
 	Build        nativebuild.Options
 	BuildTimeout time.Duration
 	RunTimeout   time.Duration
@@ -53,9 +54,10 @@ func Run(parent context.Context, o Options, input io.Reader, output, diagnostics
 		defer cancel()
 	}
 	cmd := exec.CommandContext(runCtx, o.Build.Output, o.Args...)
+	cmd.Env = childEnvironment(o.Build.RuntimeLibraryDirs, o.Env)
 	cmd.Stdin, cmd.Stdout, cmd.Stderr = input, output, diagnostics
 	cmd.WaitDelay = time.Second
-	configureProcess(cmd, input, output, diagnostics)
+	ConfigureProcess(cmd, input, output, diagnostics)
 	if err = cmd.Run(); err == nil {
 		return nil
 	}

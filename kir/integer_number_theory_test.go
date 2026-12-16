@@ -61,7 +61,7 @@ func TestIntegerNumberTheoryContracts(t *testing.T) {
 func TestIntegerNumberTheoryStaging(t *testing.T) {
 	e := Expression{Op: "integer-try-lcm", Type: integerSafeResultType(TypeI64), Arguments: []Expression{{Op: "call", Type: TypeI64}, {Op: "call", Type: TypeI64}}}
 	code := emitCPPIntegerNumberTheory(e, []string{"Left()", "Right()"})
-	if strings.Count(code, "Left()") != 1 || strings.Count(code, "Right()") != 1 || strings.Index(code, "Left()") > strings.Index(code, "Right()") || !strings.Contains(code, "const std::int64_t kir_number_left = Left();") || needsCPPSequencing(e, map[string]bool{}) || cppReadOnlyOperand(e) {
+	if strings.Count(code, "Left()") != 1 || strings.Count(code, "Right()") != 1 || strings.Index(code, "Left()") > strings.Index(code, "Right()") || !strings.Contains(code, "const std::int64_t kir_integer_left = Left();") || needsCPPSequencing(e, map[string]bool{}) || cppReadOnlyOperand(e) {
 		t.Fatal(code)
 	}
 	e.Arguments = []Expression{{Op: "variable", Type: TypeI64, Name: "a"}, {Op: "constant", Type: TypeI64, Value: "1"}}

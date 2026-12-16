@@ -47,7 +47,7 @@ func TestGenericBuiltinContextsAndTransport(t *testing.T) {
 				t.Fatal("predicate metadata admitted")
 			}
 		}
-		for _, op := range []string{"popcount", "countLeadingZeros", "countTrailingZeros"} {
+		for _, op := range []string{"popcount", "countLeadingZeros", "countTrailingZeros", "countLeadingOnes", "countTrailingOnes"} {
 			e := Expression{Op: "bit-count", Operator: op, Type: TypeI64, Arguments: []Expression{a}}
 			if err := validateFunctionBitCount(f, e); (err == nil) != (constraint == "unsignedInteger") {
 				t.Fatal("bit-count constraint", constraint, op, err)

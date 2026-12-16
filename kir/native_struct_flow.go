@@ -24,9 +24,9 @@ func validateNativeStructValues(m Module) error {
 			}
 			if nativeStructValueType(parameter.Type) {
 				if parameter.Ownership != OwnershipAuto && parameter.Ownership != OwnershipValue {
-					return fmt.Errorf("KIR function %s: native struct parameters must pass by value", f.Name)
+					return fmt.Errorf("KIR function %s: native struct parameters cannot transfer ownership", f.Name)
 				}
-				locals[parameter.Name] = false
+				locals[parameter.Name] = parameter.cppConstAlias()
 			}
 		}
 		if err := checkNativeStructBlock(f.Body, locals); err != nil {
@@ -44,7 +44,7 @@ func checkNativeStructSignature(f Function, t Type) error {
 		return fmt.Errorf("KIR function %s: native struct signatures are not supported by the C ABI", f.Name)
 	}
 	if !nativeStructValueType(t) || f.ForeignCPP != nil || len(f.TypeParameters) != 0 {
-		return fmt.Errorf("KIR function %s: native struct signatures require a direct internal by-value function", f.Name)
+		return fmt.Errorf("KIR function %s: native struct signatures require a direct internal function", f.Name)
 	}
 	return nil
 }
@@ -137,7 +137,7 @@ func checkNativeStructUse(e Expression, locals map[string]bool) error {
 				return fmt.Errorf("native struct value requires an initialized binding")
 			}
 			return nil
-		case "native-struct-new", "native-struct-read", "native-struct-array-read", "array-new", "array-index", "select", "call", "bit-cast":
+		case "native-struct-new", "native-struct-read", "native-struct-array-read", "native-struct-array-ref", "array-new", "array-index", "select", "call", "bit-cast":
 		default:
 			return fmt.Errorf("native struct value requires an initializer, binding, member or direct call")
 		}

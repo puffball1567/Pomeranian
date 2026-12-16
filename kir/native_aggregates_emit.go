@@ -28,6 +28,17 @@ func cppNativeAggregateDeclaration(t Type) (cppNativeAggregate, bool) {
 func emitCPPNativeAggregateTypes(m Module) string {
 	roots := map[Type]bool{}
 	arrayExtents := map[uint64]bool{}
+	type indexedField struct{ receiver, field string }
+	indexedFields := map[indexedField]uint64{}
+	aliasExtents := map[uint64]bool{}
+	collectAlias := func(t Type, mode string) {
+		if cArrayMode(mode) {
+			dimensions, _, _ := NativeStructArrayShape(t)
+			for _, n := range dimensions {
+				aliasExtents[n] = true
+			}
+		}
+	}
 	collect := func(t Type) {
 		if element := nativeStructArrayElement(t); element != "" {
 			t = element
@@ -40,6 +51,7 @@ func emitCPPNativeAggregateTypes(m Module) string {
 	collectDeclarations = func(body []Statement) {
 		for _, statement := range body {
 			collect(statement.Type)
+			collectAlias(statement.Type, statement.CPPAlias)
 			for _, nested := range statementBodies(statement) {
 				collectDeclarations(nested)
 			}
@@ -49,6 +61,7 @@ func emitCPPNativeAggregateTypes(m Module) string {
 		collect(f.Result)
 		for _, p := range f.Parameters {
 			collect(p.Type)
+			collectAlias(p.Type, p.CPPAlias)
 		}
 		collectDeclarations(f.Body)
 		walkStatementExpressions(f.Body, func(e Expression) {
@@ -59,7 +72,13 @@ func emitCPPNativeAggregateTypes(m Module) string {
 			if nativeStructArrayAccess(e.Op) {
 				dimensions, _, _ := NativeStructArrayShape(nativeStructMember(e.Arguments[0].Type, e.Name))
 				for i, index := range nativeStructArrayIndices(e) {
-					if index.Op != "constant" {
+					if index.Op == "constant" {
+						continue
+					}
+					if i == 0 {
+						receiver := cppNativeStructName(e.Arguments[0].Type)
+						indexedFields[indexedField{receiver, e.Name}] = dimensions[i]
+					} else {
 						arrayExtents[dimensions[i]] = true
 					}
 				}
@@ -111,7 +130,12 @@ func emitCPPNativeAggregateTypes(m Module) string {
 		code.WriteString(cppStrongestAlignmentHelper)
 	}
 	for _, length := range slices.Sorted(maps.Keys(arrayExtents)) {
-		code.WriteString(cppNativeArrayIndexHelper(length))
+		code.WriteString("// @invalidates()\n")
+		code.WriteString(cppNativeArrayIndexHelper(cppNativeArrayIndexHelperName(length), length))
+	}
+	for _, length := range slices.Sorted(maps.Keys(aliasExtents)) {
+		code.WriteString("// @invalidates()\n")
+		code.WriteString(cppNativeArrayIndexHelper("kir_array_at", length))
 	}
 	names := map[string]bool{}
 	for _, decl := range ordered {
@@ -119,6 +143,9 @@ func emitCPPNativeAggregateTypes(m Module) string {
 		for _, field := range decl.fields {
 			names[field.Name] = true
 		}
+	}
+	for key, extent := range indexedFields {
+		names[cppArrayFieldHelperName(key.field, extent)] = true
 	}
 	for _, name := range slices.Sorted(maps.Keys(names)) {
 		fmt.Fprintf(&code, "#if defined(%s)\n#error \"A macro conflicts with native aggregate name %s\"\n#endif\n", name, name)
@@ -153,6 +180,15 @@ func emitCPPNativeAggregateTypes(m Module) string {
 		code.WriteString("};\n")
 		if typeAlignment != "" {
 			fmt.Fprintf(&code, "static_assert(alignof(%s) == %s, \"alignas cannot weaken native %s alignment\");\n", decl.name, typeAlignment, decl.kind)
+		}
+	}
+	// Emit in declaration order. Overloads with the same field name and
+	// extent are distinguished by the enclosing struct type.
+	for _, decl := range ordered {
+		for _, field := range decl.fields {
+			if n, ok := indexedFields[indexedField{decl.name, field.Name}]; ok {
+				code.WriteString(cppArrayFieldHelpers(decl.name, field.Name, n))
+			}
 		}
 	}
 	return code.String()

@@ -1,0 +1,41 @@
+type Cell = struct { count: int64_t; };
+type Packet = struct { grid: int64_t[2][3]; cells: Cell[2][2]; };
+
+function Update(row: CArrayRRef<int64_t[3]>, column: uint64_t): int64_t {
+    let elem: CppRef<int64_t> = row[column];
+    elem += 7;
+    return elem;
+}
+
+function Read(row: CArrayRRef<const int64_t[3]>, column: uint64_t): int64_t {
+    return row[column];
+}
+
+function Change(slot: CppPtr<int64_t>): int64_t {
+    slot[0] += 4;
+    return slot[0];
+}
+
+function Evaluate(x: int64_t, bits: uint64_t): int64_t {
+    let packet: Packet = {grid: [[x, 1, 3], [4, x + 2, 9]], cells: [[{count: x}, {count: 5}], [{count: 8}, {count: 3}]]};
+    let i = bits & 1;
+    const j = bits % 3;
+    let row: CArrayRRef<int64_t[3]> = move(packet.grid[i]);
+    const view: CArrayRef<int64_t[3]> = packet.grid[i];
+    i = 1 - i;
+    const first = Update(move(row), j);
+    const second = Update(move(packet.grid[i]), j);
+    const seen = Read(move(view), j);
+    const p: CppPtr<Packet> = addressOf(packet);
+    let field: CppRef<int64_t> = p[0].cells[i][bits % 2].count;
+    field += 2;
+    const changed = Change(addressOf(packet.cells[i][bits % 2].count));
+    const ptr: CArrayPtr<int64_t[3]> = addressOf(packet.grid[i]);
+    return first + second * 3 + seen * 5 + changed * 7 + ptr[0][j] + packet.cells[0][1].count;
+}
+
+function result(): int64_t {
+    let packet: Packet = {grid: [[1, 2, 3], [4, 35, 6]]};
+    let i = 1;
+    return Update(move(packet.grid[i]), 1);
+}

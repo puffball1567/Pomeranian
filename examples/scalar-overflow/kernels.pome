@@ -1,0 +1,70 @@
+export c function addByte(x: uint64_t, y: uint64_t): uint64_t {
+  const a: CppPtr<int8_t> = new int8_t(x as int8_t);
+  const sum = checkedAdd(a[0], y as int8_t);
+  delete a;
+  return ((sum.value as uint8_t) as uint64_t) + (sum.overflow ? 256 : 0);
+}
+
+export c function subtractHalf(x: uint64_t, y: uint64_t): uint64_t {
+  const a: CppPtr<uint16_t> = new uint16_t(x as uint16_t);
+  const difference = checkedSub(a[0], y as uint16_t);
+  delete a;
+  return (difference.value as uint64_t) + (difference.overflow ? 65536 : 0);
+}
+
+export c function multiplyWord(x: uint64_t, y: uint64_t): uint64_t {
+  const a: CppPtr<int32_t> = new int32_t(x as int32_t);
+  const product = checkedMul(a[0], y as int32_t);
+  delete a;
+  return ((product.value as uint32_t) as uint64_t) + (product.overflow ? 4294967296 : 0);
+}
+
+export c function allocationSize(x: uint64_t, y: uint64_t): uint64_t {
+  const count: CppPtr<uint64_t> = new uint64_t(x);
+  const bytes = checkedMul(count[0], y);
+  const total = checkedAdd(bytes.value, 64);
+  delete count;
+  return bytes.overflow || total.overflow ? 0 : total.value;
+}
+
+export c function addLimit(x: uint64_t, y: uint64_t): uint64_t {
+  const a: CppPtr<uint64_t> = new uint64_t(x);
+  const result = saturatingAdd(a[0], y);
+  delete a;
+  return result;
+}
+
+export c function subtractLimit(x: uint64_t, y: uint64_t): uint64_t {
+  const a: CppPtr<uint64_t> = new uint64_t(x);
+  const result = saturatingSub(a[0], y);
+  delete a;
+  return result;
+}
+
+export c function multiplyLimit(x: uint64_t, y: uint64_t): uint64_t {
+  const a: CppPtr<uint64_t> = new uint64_t(x);
+  const result = saturatingMul(a[0], y);
+  delete a;
+  return result;
+}
+
+export c function signedAddLimit(x: uint64_t, y: uint64_t): uint64_t {
+  const a: CppPtr<int64_t> = new int64_t(x as int64_t);
+  const result = saturatingAdd(a[0], y as int64_t);
+  delete a;
+  return result as uint64_t;
+}
+
+export c function signedSubtractLimit(x: uint64_t, y: uint64_t): uint64_t {
+  const a: CppPtr<int64_t> = new int64_t(x as int64_t);
+  const result = saturatingSub(a[0], y as int64_t);
+  delete a;
+  return result as uint64_t;
+}
+
+export c function signedMultiplyLimit(x: uint64_t, y: uint64_t): uint64_t {
+  const a: CppPtr<int64_t> = new int64_t(x as int64_t);
+  const result = saturatingMul(a[0], y as int64_t);
+  delete a;
+  return result as uint64_t;
+}

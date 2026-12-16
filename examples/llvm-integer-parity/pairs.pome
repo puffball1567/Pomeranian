@@ -1,0 +1,12 @@
+// Each bit records a separate C++20 predicate. The driver instantiates every
+// ordered pair of fixed-width integer types through concrete C ABI exports.
+function predicates<A extends integer, B extends integer>(a: A, b: B): int64_t {
+  return (cmpEqual(a, b) ? 1 : 0)
+       | (cmpNotEqual(a, b) ? 2 : 0)
+       | (cmpLess(a, b) ? 4 : 0)
+       | (cmpLessEqual(a, b) ? 8 : 0)
+       | (cmpGreater(a, b) ? 16 : 0)
+       | (cmpGreaterEqual(a, b) ? 32 : 0)
+       | (fitsInteger<B>(a) ? 64 : 0)
+       | (fitsInteger<A>(b) ? 128 : 0);
+}

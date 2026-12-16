@@ -1,0 +1,116 @@
+function increment(value: CppRef<uint64_t>, delta: uint64_t): void {
+  value += delta;
+}
+
+export c function releasePair(x: uint64_t, y: uint64_t): uint64_t {
+  const first: CppPtr<uint64_t> = new uint64_t(x);
+  const second: CppPtr<uint64_t> = new uint64_t(first[0] + y);
+  let result = first[0];
+  if (x < y) {
+    delete first;
+    increment(second[0], y);
+    result ^= second[0];
+    delete second;
+  } else {
+    result ^= second[0];
+    delete second;
+    increment(first[0], y);
+    result += first[0];
+    delete first;
+  }
+  return result;
+}
+
+export c function releaseEarly(x: uint64_t, y: uint64_t): uint64_t {
+  const first: CppPtr<uint64_t> = new uint64_t(x);
+  const second: CppPtr<uint64_t> = new uint64_t(y);
+  if (first[0] == second[0]) {
+    const result = first[0] + second[0];
+    delete second;
+    delete first;
+    return result;
+  }
+  {
+    const delta: CppPtr<uint64_t> = new uint64_t(first[0] ^ second[0]);
+    delete first;
+    increment(second[0], delta[0]);
+    delete delta;
+  }
+  const result = second[0];
+  delete second;
+  return result;
+}
+
+export c function releasePartial(x: uint64_t, y: uint64_t): uint64_t {
+  const first: CppPtr<uint64_t> = new uint64_t(x);
+  const second: CppPtr<uint64_t> = new uint64_t(y);
+  if (first[0] > second[0]) {
+    second[0] += first[0];
+    delete first;
+  } else {
+    second[0] ^= first[0];
+    delete first;
+  }
+  const result = second[0];
+  delete second;
+  return result;
+}
+
+export c function loopBorrow(x: uint64_t, y: uint64_t): uint64_t {
+  const count: CppPtr<uint64_t> = new uint64_t(y & 7);
+  let value = x;
+  while (count[0] != 0) {
+    count[0] -= 1;
+    if (count[0] == 4) { continue; }
+    value ^= count[0];
+    increment(value, y);
+    if (count[0] == 2) { break; }
+  }
+  const result = value + count[0];
+  delete count;
+  return result;
+}
+
+export c function loopLocal(x: uint64_t, y: uint64_t): uint64_t {
+  const total: CppPtr<uint64_t> = new uint64_t(x);
+  const limit = y & 7;
+  for (let i: uint64_t = 0; i < limit; i++) {
+    const item: CppPtr<uint64_t> = new uint64_t(total[0] ^ i);
+    if (i == 1) {
+      delete item;
+      continue;
+    }
+    increment(total[0], item[0]);
+    delete item;
+    if (i == 4) { break; }
+  }
+  const result = total[0];
+  delete total;
+  return result;
+}
+
+export c function loopNested(x: uint64_t, y: uint64_t): uint64_t {
+  let result = x;
+  for (let i: uint64_t = 0; i < (x & 3); i++) {
+    const step: CppPtr<uint64_t> = new uint64_t(y + i);
+    for (let j: uint64_t = 0; j < (y & 3); j++) {
+      if (j == 1) { continue; }
+      step[0] += result;
+    }
+    result ^= step[0];
+    delete step;
+  }
+  return result;
+}
+
+export c function loopPost(x: uint64_t, y: uint64_t): uint64_t {
+  const cursor: CppPtr<uint64_t> = new uint64_t(0);
+  let sum = x;
+  for (; cursor[0] < (y & 7); cursor[0] += 1) {
+    if (cursor[0] == 2) { continue; }
+    sum += cursor[0];
+  }
+  const result = sum ^ cursor[0];
+  delete cursor;
+  return result;
+}

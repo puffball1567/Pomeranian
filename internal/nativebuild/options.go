@@ -3,15 +3,23 @@ package nativebuild
 
 import (
 	"fmt"
+	"go-to-nim/internal/projectcache"
 	"go-to-nim/internal/sourcecompiler"
 	"os"
 	"os/exec"
 	"path/filepath"
 	"regexp"
 	"runtime"
+	"strings"
 )
 
 type Options struct {
+	store              projectcache.Store
+	RuntimeLibraryDirs []string
+	RPath              bool
+	CPPSources         []string
+	Cache              bool
+
 	Source          sourcecompiler.Options
 	Object          bool
 	Output          string
@@ -76,6 +84,14 @@ func (o *Options) prepare(build, assembly bool) error {
 		return err
 	}
 	if link {
+		if o.RuntimeLibraryDirs, err = absoluteDirs(o.RuntimeLibraryDirs); err != nil {
+			return err
+		}
+		for _, dir := range o.RuntimeLibraryDirs {
+			if strings.ContainsAny(dir, ":$") {
+				return fmt.Errorf("invalid runtime library directory %q", dir)
+			}
+		}
 		if o.LibraryDirs, err = absoluteDirs(o.LibraryDirs); err != nil {
 			return err
 		}

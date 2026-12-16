@@ -44,13 +44,13 @@ struct Statement {
   std::string type;
   Expression value;
   std::vector<Statement> body;
-  std::vector<Statement> alternative;
+  std::vector<Statement> alternative;  // else branch, catch handler or for update
   std::vector<SwitchCase> cases;
   Expression index;
   std::string operation;
   std::vector<Expression> indices;
   std::vector<ValueStep> path = {};
-  unsigned loop_body_start = 0;
+  bool is_loop() const { return kind == "while" || kind == "for"; }
   std::string label = {};
   // An internal one-shot loop around a for decision body. Continues land here
   // so the enclosing iteration can run its update with the decision in scope.
@@ -88,6 +88,8 @@ struct Parameter {
   std::string name; std::string type; Expression default_value = {};
   // Private synchronous captures borrow retained owners through checked KIR.
   bool no_consume = false;
+  // Private alias parameters retain native storage identity during a direct call.
+  std::string cpp_alias = {};
 };
 struct ParameterOrder {
   std::string upper;
@@ -212,8 +214,7 @@ void label_loop(Statement& statement, const std::string& label);
 bool has_default_parameters(const std::vector<Parameter>& parameters);
 std::string default_adapter_name(const std::string& name, std::size_t arity);
 Statement lower_for(std::vector<Statement> initializer, Expression condition,
-                    std::vector<Statement> update, std::vector<Statement> body,
-                    std::size_t ordinal);
+                    std::vector<Statement> update, std::vector<Statement> body);
 Statement lower_for_decision(std::vector<Statement> initializer, std::vector<Statement> decision,
                              Expression condition, std::vector<Statement> update,
                              std::vector<Statement> body, std::size_t ordinal);

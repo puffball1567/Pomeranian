@@ -1,0 +1,125 @@
+{
+  "coverage": {
+    "adopted": 16,
+    "blocksAdopted": 0,
+    "boundaries": {
+      "compared": 0,
+      "noDefinitionAnalysed": 0
+    },
+    "contractPackages": [],
+    "contractedPct": 100,
+    "coveragePct": 38,
+    "flows": [
+      {
+        "blockers": [],
+        "entry": "borrow",
+        "verified": true
+      },
+      {
+        "blockers": [
+          "push_back"
+        ],
+        "entry": "copyOverlap",
+        "verified": false
+      },
+      {
+        "blockers": [
+          "push_back"
+        ],
+        "entry": "eraseSlice",
+        "verified": false
+      },
+      {
+        "blockers": [
+          "push_back"
+        ],
+        "entry": "exchangeItem",
+        "verified": false
+      },
+      {
+        "blockers": [
+          "push_back"
+        ],
+        "entry": "fillTail",
+        "verified": false
+      },
+      {
+        "blockers": [],
+        "entry": "kir_owned_scalar<T>",
+        "verified": true
+      },
+      {
+        "blockers": [],
+        "entry": "payload_equal",
+        "verified": true
+      },
+      {
+        "blockers": [],
+        "entry": "read",
+        "verified": true
+      },
+      {
+        "blockers": [
+          "push_back"
+        ],
+        "entry": "rotateReverse",
+        "verified": false
+      },
+      {
+        "blockers": [
+          "push_back"
+        ],
+        "entry": "swapEmpty",
+        "verified": false
+      },
+      {
+        "blockers": [
+          "push_back"
+        ],
+        "entry": "swapStorage",
+        "verified": false
+      },
+      {
+        "blockers": [
+          "push_back"
+        ],
+        "entry": "transferBatch",
+        "verified": false
+      },
+      {
+        "blockers": [
+          "push_back"
+        ],
+        "entry": "transferEvery",
+        "verified": false
+      },
+      {
+        "blockers": [
+          "push_back"
+        ],
+        "entry": "transferOne",
+        "verified": false
+      },
+      {
+        "blockers": [],
+        "entry": "value_equal",
+        "verified": true
+      },
+      {
+        "blockers": [],
+        "entry": "write",
+        "verified": true
+      }
+    ],
+    "green": 16,
+    "memoryFunctions": 16,
+    "red": 0,
+    "trustedFrontier": [
+      "push_back"
+    ],
+    "unsafeVouches": [],
+    "verified": 6
+  },
+  "findings": [],
+  "generatedSHA256": "7067fd9cfa4803f0f3fa5828a16caa9109cc20a0677f12d3674ab7c5350cee48"
+}

@@ -1,0 +1,26 @@
+type Item = struct { value: int64_t; flags: uint64_t; };
+type Packet = struct { item: Item; };
+
+function Change(p: CppPtr<Packet>, amount: int64_t): int64_t {
+    let item: CppRef<Item> = p[0].item;
+    const view: CppRef<int64_t> = item.value;
+    const edit: CppPtr<int64_t> = addressOf(p[0].item.value);
+    edit[0] += amount;
+    item.flags ^= 5;
+    return view;
+}
+
+function Evaluate(x: int64_t, bits: uint64_t): int64_t {
+    let packet: Packet = { item: { value: x, flags: bits } };
+    let value: CppRef<int64_t> = packet.item.value;
+    const before = value;
+    const after = Change(addressOf(packet), 2);
+    value++;
+    const flags: CppPtr<uint64_t> = addressOf(packet.item.flags);
+    return before + after * 3 + packet.item.value * 7 + ((flags[0] & 15) as int64_t);
+}
+
+function result(): int64_t {
+    let packet: Packet = { item: { value: 40 } };
+    return Change(addressOf(packet), 2);
+}

@@ -1,0 +1,426 @@
+{
+  "checkedReads": {
+    "clang++": {
+      "readDefault": {
+        "bodyBytes": {
+          "cpp": 42,
+          "pome": 42
+        },
+        "bodyEqual": true,
+        "bodySHA256": {
+          "cpp": "be59684da538890334775b71d97b1124d51c235702c21f38237ab85a106113fd",
+          "pome": "be59684da538890334775b71d97b1124d51c235702c21f38237ab85a106113fd"
+        },
+        "entryEqual": true,
+        "entryJumpBytes": {},
+        "entryMatchesReference": true
+      },
+      "relativeDefault": {
+        "bodyBytes": {
+          "cpp": 47,
+          "pome": 50
+        },
+        "bodyEqual": false,
+        "bodySHA256": {
+          "cpp": "ee6e1d034df14641533ff3063bfc33fac3806f8acef71984631dee4b64522795",
+          "pome": "7997e62e2fe4f35b463a2506edbeff7f15b520ad3fa77e47e79946f215b1eb32"
+        },
+        "entryEqual": false,
+        "entryJumpBytes": {},
+        "entryMatchesReference": false
+      }
+    },
+    "g++": {
+      "readDefault": {
+        "bodyBytes": {
+          "cpp": 49,
+          "pome": 55
+        },
+        "bodyEqual": null,
+        "bodySHA256": {
+          "cpp": null,
+          "pome": null
+        },
+        "bodyWithConstantsEqual": null,
+        "entryEqual": null,
+        "entryJumpBytes": {},
+        "entryMatchesReference": null,
+        "unlinked": {
+          "cpp": {
+            "relocations": [
+              [
+                40,
+                "R_X86_64_PC32",
+                ".text.unlikely-0x0000000000000004"
+              ]
+            ],
+            "textSHA256": "1b27dabe111920035c07a553a2f225d8cf2cb854f4d362b93a07057926b72bb8"
+          },
+          "pome": {
+            "relocations": [
+              [
+                47,
+                "R_X86_64_PC32",
+                ".text.unlikely-0x0000000000000004"
+              ]
+            ],
+            "textSHA256": "5ee161b371bdf60a4aa8d7aee33af663b376079059828492ac56e32ee9efbe83"
+          }
+        },
+        "vectorLoads": {
+          "cpp": null,
+          "pome": null
+        }
+      },
+      "relativeDefault": {
+        "bodyBytes": {
+          "cpp": 54,
+          "pome": 65
+        },
+        "bodyEqual": null,
+        "bodySHA256": {
+          "cpp": null,
+          "pome": null
+        },
+        "bodyWithConstantsEqual": null,
+        "entryEqual": null,
+        "entryJumpBytes": {},
+        "entryMatchesReference": null,
+        "unlinked": {
+          "cpp": {
+            "relocations": [
+              [
+                40,
+                "R_X86_64_PC32",
+                ".text.unlikely-0x0000000000000002"
+              ]
+            ],
+            "textSHA256": "c3cb3d28edfd29fd5ceffa325912a61da656b0c66d9bb5556fb1ea49efab5363"
+          },
+          "pome": {
+            "relocations": [
+              [
+                57,
+                "R_X86_64_PC32",
+                ".text.unlikely-0x0000000000000002"
+              ]
+            ],
+            "textSHA256": "1b189a370f2767dd50660fea92810a329f0c7b9fda79f7444161c3bd58d6b287"
+          }
+        },
+        "vectorLoads": {
+          "cpp": null,
+          "pome": null
+        }
+      }
+    }
+  },
+  "fallbackTrace": [
+    "10",
+    "-1",
+    "91",
+    "10",
+    "-1",
+    "92",
+    "150"
+  ],
+  "flags": [
+    "-std=c++20",
+    "-Wall",
+    "-Wextra",
+    "-Werror",
+    "-fno-lto",
+    "-fno-pie",
+    "-gdwarf-4",
+    "-O2",
+    "-DNDEBUG"
+  ],
+  "machineCode": {
+    "clang++": {
+      "exchangeElements": {
+        "bodyBytes": {
+          "cpp": 60,
+          "pome": 60
+        },
+        "bodyEqual": true,
+        "bodySHA256": {
+          "cpp": "ee0ab055384ed8d3ecdd7f79e504cdf6309754db5147bac9337f19d8d70aa719",
+          "pome": "ee0ab055384ed8d3ecdd7f79e504cdf6309754db5147bac9337f19d8d70aa719"
+        },
+        "entryEqual": true,
+        "entryJumpBytes": {},
+        "entryMatchesReference": true
+      },
+      "isEmpty": {
+        "bodyBytes": {
+          "cpp": 11,
+          "pome": 11
+        },
+        "bodyEqual": true,
+        "bodySHA256": {
+          "cpp": "45913a67b55ff4a2e1efdbac20b34e0f6181cc721d534ca7ba4cb56f2780e899",
+          "pome": "45913a67b55ff4a2e1efdbac20b34e0f6181cc721d534ca7ba4cb56f2780e899"
+        },
+        "entryEqual": true,
+        "entryJumpBytes": {},
+        "entryMatchesReference": true
+      },
+      "readDefault": {
+        "bodyBytes": {
+          "cpp": 35,
+          "pome": 42
+        },
+        "bodyEqual": false,
+        "bodySHA256": {
+          "cpp": "b202ba71ea8ebc07dae492389a39a0ee8dda7cdd0bb354862f144c7826a9af60",
+          "pome": "be59684da538890334775b71d97b1124d51c235702c21f38237ab85a106113fd"
+        },
+        "entryEqual": false,
+        "entryJumpBytes": {},
+        "entryMatchesReference": false
+      },
+      "relativeDefault": {
+        "bodyBytes": {
+          "cpp": 40,
+          "pome": 50
+        },
+        "bodyEqual": false,
+        "bodySHA256": {
+          "cpp": "b908674b308bae54df3c8f461b40be67e624c3b1d99c78959e19fed5924a68a4",
+          "pome": "7997e62e2fe4f35b463a2506edbeff7f15b520ad3fa77e47e79946f215b1eb32"
+        },
+        "entryEqual": false,
+        "entryJumpBytes": {},
+        "entryMatchesReference": false
+      },
+      "swapElements": {
+        "bodyBytes": {
+          "cpp": 51,
+          "pome": 51
+        },
+        "bodyEqual": true,
+        "bodySHA256": {
+          "cpp": "73529dd61e640cab24a773f731729608fee68caf51fb49dcfd65b55e849aed95",
+          "pome": "73529dd61e640cab24a773f731729608fee68caf51fb49dcfd65b55e849aed95"
+        },
+        "entryEqual": true,
+        "entryJumpBytes": {},
+        "entryMatchesReference": true
+      },
+      "swapStorage": {
+        "bodyBytes": {
+          "cpp": 29,
+          "pome": 29
+        },
+        "bodyEqual": true,
+        "bodySHA256": {
+          "cpp": "29bc30ae95dcb9357475cc075b9e226672fcb65352b32ff0ab53d5eab73f6c6c",
+          "pome": "29bc30ae95dcb9357475cc075b9e226672fcb65352b32ff0ab53d5eab73f6c6c"
+        },
+        "entryEqual": true,
+        "entryJumpBytes": {},
+        "entryMatchesReference": true
+      }
+    },
+    "g++": {
+      "exchangeElements": {
+        "bodyBytes": {
+          "cpp": 75,
+          "pome": 75
+        },
+        "bodyEqual": false,
+        "bodySHA256": {
+          "cpp": "1b1c5e8dfb3ab8120b222dd1e2a9522b1ca3792ff467632f721662beb5de0b21",
+          "pome": "5b6bba23e8b5f15b94ed9860e32bfaa6e0c29aab091258d7af58734b1252d584"
+        },
+        "entryEqual": false,
+        "entryJumpBytes": {},
+        "entryMatchesReference": false
+      },
+      "isEmpty": {
+        "bodyBytes": {
+          "cpp": 15,
+          "pome": 15
+        },
+        "bodyEqual": true,
+        "bodySHA256": {
+          "cpp": "f59e4f8c539f2afef26f7ea1576633c54658fda241b7e8d06efa70e5ec11e4ff",
+          "pome": "f59e4f8c539f2afef26f7ea1576633c54658fda241b7e8d06efa70e5ec11e4ff"
+        },
+        "entryEqual": true,
+        "entryJumpBytes": {},
+        "entryMatchesReference": true
+      },
+      "readDefault": {
+        "bodyBytes": {
+          "cpp": 39,
+          "pome": 55
+        },
+        "bodyEqual": null,
+        "bodySHA256": {
+          "cpp": "20499f700176f54fd0a8625d8890a3c8b2a241371663f7fa473916c6fece3911",
+          "pome": null
+        },
+        "bodyWithConstantsEqual": null,
+        "entryEqual": null,
+        "entryJumpBytes": {},
+        "entryMatchesReference": null,
+        "unlinked": {
+          "cpp": {
+            "relocations": [],
+            "textSHA256": "20499f700176f54fd0a8625d8890a3c8b2a241371663f7fa473916c6fece3911"
+          },
+          "pome": {
+            "relocations": [
+              [
+                47,
+                "R_X86_64_PC32",
+                ".text.unlikely-0x0000000000000004"
+              ]
+            ],
+            "textSHA256": "5ee161b371bdf60a4aa8d7aee33af663b376079059828492ac56e32ee9efbe83"
+          }
+        },
+        "vectorLoads": {
+          "cpp": null,
+          "pome": null
+        }
+      },
+      "relativeDefault": {
+        "bodyBytes": {
+          "cpp": 54,
+          "pome": 65
+        },
+        "bodyEqual": null,
+        "bodySHA256": {
+          "cpp": "6276d13c81b0e4aeeb09d739a0738be43f8297c5884a282c957c26b0816bdf9d",
+          "pome": null
+        },
+        "bodyWithConstantsEqual": null,
+        "entryEqual": null,
+        "entryJumpBytes": {},
+        "entryMatchesReference": null,
+        "unlinked": {
+          "cpp": {
+            "relocations": [],
+            "textSHA256": "6276d13c81b0e4aeeb09d739a0738be43f8297c5884a282c957c26b0816bdf9d"
+          },
+          "pome": {
+            "relocations": [
+              [
+                57,
+                "R_X86_64_PC32",
+                ".text.unlikely-0x0000000000000002"
+              ]
+            ],
+            "textSHA256": "1b189a370f2767dd50660fea92810a329f0c7b9fda79f7444161c3bd58d6b287"
+          }
+        },
+        "vectorLoads": {
+          "cpp": null,
+          "pome": null
+        }
+      },
+      "swapElements": {
+        "bodyBytes": {
+          "cpp": 66,
+          "pome": 78
+        },
+        "bodyEqual": false,
+        "bodySHA256": {
+          "cpp": "771389e94a70730f17500c40d68e5a4d9c481a327fd8587ede3f64a063693b65",
+          "pome": "6fa23c622fb94e58e52b7d86a203820c6ca0352eb34113de1272e43136b8e8f7"
+        },
+        "entryEqual": false,
+        "entryJumpBytes": {},
+        "entryMatchesReference": false
+      },
+      "swapStorage": {
+        "bodyBytes": {
+          "cpp": 49,
+          "pome": 49
+        },
+        "bodyEqual": true,
+        "bodySHA256": {
+          "cpp": "f0b60312dad2768f4b28038bdec5ea00a6638f2cc70b4de2a666f1d2e400f5b4",
+          "pome": "f0b60312dad2768f4b28038bdec5ea00a6638f2cc70b4de2a666f1d2e400f5b4"
+        },
+        "entryEqual": true,
+        "entryJumpBytes": {},
+        "entryMatchesReference": true
+      }
+    }
+  },
+  "rejections": [
+    "readonly-left",
+    "readonly-right",
+    "different-type",
+    "scalar",
+    "void",
+    "empty-arity",
+    "range-arity",
+    "transfer-source",
+    "transfer-target",
+    "exchange-source",
+    "fallback-index",
+    "fallback-type",
+    "fallback-alias"
+  ],
+  "sameCppAsBuiltin": [
+    "transfer",
+    "transferAll",
+    "transferRange",
+    "exchange"
+  ],
+  "scope": {
+    "checked": {
+      "axes": [
+        "ownership",
+        "bounds",
+        "initialisation",
+        "references"
+      ],
+      "functions": 2,
+      "modeled": 1,
+      "verified": 1
+    },
+    "cpp": {
+      "axes": [
+        "ownership",
+        "bounds",
+        "initialisation",
+        "references"
+      ],
+      "functions": 6,
+      "modeled": 0,
+      "verified": 0
+    },
+    "pome": {
+      "axes": [
+        "ownership",
+        "bounds",
+        "initialisation",
+        "references"
+      ],
+      "functions": 6,
+      "modeled": 0,
+      "verified": 0
+    }
+  },
+  "sourceSHA256": {
+    "checked-read-reference.cpp": "3e0d3a6a48b8e45131137153f536bd974312dc3b81ff2d977cbb166e22019c95",
+    "fallback.pome": "853d413b07d215e386a94e7d47dc38226cbf130b6b5d8b85e18f2d952c787dba",
+    "storage-probe.cpp": "d8b01f459a8362f74d883992f2cb0971d34de4742ce78556ea3a78b5774aaec6",
+    "storage-reference.cpp": "8e1803fef08946664cb1256b1fdf3a6047826a63a08c1e14d3f9aa82012c2dab",
+    "storage.cpp": "9249201862bf9f67bf686e0da6b64bfb58b9077f49be7ebdbf8adddccf8ada20",
+    "storage.pome": "f4ff4cf0eb6d037912aa8be0f4d09d08ed7aeb02b35720ad22b251124ae83bb8",
+    "verify-vector-storage.py": "79114be754ff875b3d512f57663f8312932187e017372c7faff333fa5591149e"
+  },
+  "toolSHA256": {
+    "clang++": "31925065812631303cf9af9a30b2f56427d2102667a87a9fb4ba03a306104589",
+    "driver": "6bdffa3a7400f1b936fe464a59ffc4df8111b481c2e939b224efd02dfec8e2f7",
+    "frontend": "d738ede06d90316aea5d3ccbbc4aa8ddf1d1b146071360d85aee7f1b304e2560",
+    "g++": "c673ac20dcb4bf52bb1a20d0226cec91b8450f652a5496ec169514509552b43b",
+    "koichiro": "0fff062f05d274a597e9982cc8b53522d897677daa25863652996ffda110f2c4"
+  }
+}

@@ -1,8 +1,9 @@
-# Explicit project files
+# Project files
 
-`pomec build`, `run`, `check`, `emit` and `package` share a versioned JSON project format. Select it
-with `-project`; filenames and directory placement do not automatically select
-settings, a target or language features. `pomec.json` is a naming convention.
+Project commands share a versioned JSON format. Without a source filename,
+they look for `pomec.json` in the current directory. Select a different file
+with `-project`. See [multi-target workflows](project-workflows.md) for
+examples, test discovery, runtime libraries, build hooks and caching.
 
 ```json
 {
@@ -26,9 +27,9 @@ pomec run -project pomec.json -- program-arguments
 The project can supply the source filename and build output. `run` ignores the
 configured persistent output and always uses a fresh temporary executable.
 `check` also ignores that output, and `emit` writes to stdout unless its own
-explicit `-o` is supplied. Native link settings are used only by build/run.
-Both commands retain the mandatory Koichiro-before-compilation gate. Projects
-provide no verification-bypass, shell-command or automatic-download field.
+explicit `-o` is supplied. Native link settings apply to build, run and test.
+Compilation requires successful Koichiro verification. External prebuild
+commands require explicit `--allow-scripts` approval for each invocation.
 
 The [committed quickstart project](../examples/projects/quickstart/pomec.json)
 can be selected from any working directory by passing its path. Its entry,
@@ -53,6 +54,14 @@ to update checker keys in an existing project and its build scripts.
 | `includeDirs` | Native include directories, shared with Koichiro and the compiler. |
 | `libraryDirs` | Native library search directories. |
 | `libraries` | Native library names, in link order. |
+| `runtimeLibraryDirs` | Search directories for the executed program. |
+| `rpath` | Embed runtime directories in linked executables. |
+| `examples` | Named executable targets. |
+| `tests` | Test discovery patterns and case options. |
+| `scripts.prebuild` | Explicitly trusted external build steps. |
+| `native.cpp.sources` | C++ bridge source patterns. |
+| `native.bindings.plan` | Reviewed catalog generation plan. |
+| `cache` | Enable verified object reuse for executable builds. |
 | `package.name` | C++ namespace and CMake package name for `pomec package`. |
 | `package.output` | New installation prefix for the package. |
 | `package.vcpkgManifest` | Optional path to the package's `vcpkg.json`. |
@@ -84,7 +93,7 @@ CLI paths resolve relative to the caller's working directory. Bare tool names
 such as `clang++` use PATH. Tool paths containing a separator, such as
 `./tools/koichiro`, resolve relative to the project file. Paths may be absolute or
 refer to parent directories; the project format is not a filesystem sandbox.
-Tools receive argument arrays rather than shell-interpolated commands.
+Compiler tools receive argument arrays. Only explicitly enabled prebuild scripts use the shell.
 
 For a native library, add the existing reviewed binding catalog and paths:
 

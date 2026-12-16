@@ -1,0 +1,58 @@
+export c function findStep(x: uint64_t, y: uint64_t): uint64_t {
+  const value: CppPtr<uint64_t> = new uint64_t(x);
+  let n = y & 7;
+  while (n != 0) {
+    value[0] += n;
+    if (n == (x & 3)) {
+      const found = value[0] ^ y;
+      delete value;
+      return found;
+    }
+    n -= 1;
+  }
+  const result = value[0];
+  delete value;
+  return result;
+}
+
+export c function nestedExit(x: uint64_t, y: uint64_t): uint64_t {
+  const total: CppPtr<uint64_t> = new uint64_t(x);
+  for (let i: uint64_t = 0; i < (y & 3); i++) {
+    const item: CppPtr<uint64_t> = new uint64_t(y + i);
+    for (let j: uint64_t = 0; j < 3; j++) {
+      if (i + j == (x & 7)) {
+        const result = total[0] ^ item[0];
+        delete item;
+        delete total;
+        return result;
+      }
+      total[0] += item[0];
+    }
+    delete item;
+  }
+  const result = total[0];
+  delete total;
+  return result;
+}
+
+export c function skipOrFinish(x: uint64_t, y: uint64_t): uint64_t {
+  const base: CppPtr<uint64_t> = new uint64_t(x);
+  const acc: CppPtr<uint64_t> = new uint64_t(y);
+  for (let i: uint64_t = 0; i < (y & 7); i++) {
+    if (i < (x & 3)) {
+      acc[0] += base[0];
+      continue;
+    } else {
+      delete base;
+    }
+    const last: CppPtr<uint64_t> = new uint64_t(i ^ acc[0]);
+    const result = last[0] + acc[0];
+    delete last;
+    delete acc;
+    return result;
+  }
+  const result = base[0] ^ acc[0];
+  delete acc;
+  delete base;
+  return result;
+}

@@ -127,8 +127,10 @@ execution-time/WCET guarantee.
 Loop-budget regression tests execute the normal production code at the exact
 cap. Excess-entry tests instead observe the injected guard's terminal action
 through test-local KIR returns, preserving its condition, position and counter
-without deliberately faulting a host process. A pre-condition-placement negative
-control detects counting the final lowered-for exit check as a body entry.
+without deliberately faulting a host process. The negative control moves the
+exit test inside the loop body to detect an extra charge on the final check.
+Native KIR `for` statements put the guard at body entry. Earlier KIR with
+a validated `loopBodyStart` marker retains its original guard placement.
 This does not change the production fail-stop policy; see the
 [verification results](koichiro-compiler-verification.md#non-faulting-loop-budget-boundary-verification).
 

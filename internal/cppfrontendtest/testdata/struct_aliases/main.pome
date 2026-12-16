@@ -1,0 +1,48 @@
+type Cell = struct { count: int64_t; };
+type Frame = struct { cell: Cell; flags: uint64_t; levels: int64_t[2]; };
+
+function Bump(count: CppRef<int64_t>, delta: int64_t): int64_t {
+    count += delta;
+    return count;
+}
+
+function Update(cell: CppRef<Cell>, observed: CppPtr<const int64_t>): int64_t {
+    cell.count += 2;
+    return observed[0];
+}
+
+function Inspect(view: CppPtr<const Frame>): int64_t {
+    return view[0].cell.count + view[0].levels[1];
+}
+
+function Adjust(dst: CppPtr<Frame>, view: CppRef<const Frame>): int64_t {
+    dst[0].flags ^= 3;
+    dst[0].levels[1] += 4;
+    dst[0].cell.count++;
+    const first = Update(dst[0].cell, addressOf(view.cell.count));
+    const second = Bump(dst[0].cell.count, Inspect(dst));
+    return first * 3 + second;
+}
+
+function Replace(dst: CppRef<Cell>, snapshot: Cell): void {
+    dst = snapshot;
+}
+
+function Evaluate(x: int64_t, bits: uint64_t): int64_t {
+    let frame: Frame = { cell: { count: x }, flags: bits, levels: [1, 2] };
+    let alias: CppRef<Frame> = frame;
+    const p: CppPtr<Frame> = addressOf(alias);
+    const view: CppRef<Frame> = frame;
+    const before = frame;
+    const updated = Adjust(p, view);
+    const live = Inspect(addressOf(view));
+    p[0].cell.count += 3;
+    const changed = alias.cell.count;
+    Replace(alias.cell, before.cell);
+    return updated + live * 5 + changed * 7 + frame.cell.count + ((frame.flags & 7) as int64_t);
+}
+
+function result(): int64_t {
+    let cell: Cell = { count: 40 };
+    return Update(cell, addressOf(cell.count));
+}

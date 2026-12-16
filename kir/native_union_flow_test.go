@@ -15,7 +15,9 @@ func TestNativeUnionActiveMember(t *testing.T) {
 	store := Expression{Op: "native-union-write", Type: TypeVoid, Name: "time", Arguments: []Expression{local, wide}}
 	read := Expression{Op: "native-union-read", Type: TypeU64, Name: "time", Arguments: []Expression{local}}
 	cond := Expression{Op: "constant", Type: TypeBool, Value: "true"}
+	guard := Expression{Op: "binary", Type: TypeBool, Operator: "<", Arguments: []Expression{read, wide}}
 	write := Statement{Op: "discard", Value: &store}
+	change := Statement{Op: "discard", Value: &Expression{Op: "native-union-write", Type: TypeVoid, Name: "code", Arguments: []Expression{local, short}}}
 	join := Statement{Op: "if", Condition: &cond, Then: []Statement{write}, Else: []Statement{write}}
 	for _, tc := range []struct {
 		name     string
@@ -25,6 +27,8 @@ func TestNativeUnionActiveMember(t *testing.T) {
 		want     string
 	}{
 		{"store establishes member", &init, []Statement{write}, false, ""},
+		{"break bypasses post", &init, []Statement{{Op: "for", Condition: &cond, Body: []Statement{write, {Op: "break"}}, Post: []Statement{change}}}, false, ""},
+		{"continue runs post", &empty, []Statement{{Op: "for", Condition: &guard, Body: []Statement{change, {Op: "continue"}}, Post: []Statement{write}}}, false, ""},
 		{"equal branch members", &init, []Statement{join}, false, ""},
 		{"old active member", &init, nil, false, "not proven active"},
 		{"default initialization has no active member", nil, nil, false, "not proven active"},

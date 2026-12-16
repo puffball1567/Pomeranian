@@ -32,14 +32,16 @@ Expression fold_floating_to_integer(const Expression& expression, const std::str
 }
 
 bool constant_integer_conversion_kind(const std::string& kind) {
-  return kind == "integer-convert-checked" || kind == "integer-convert-saturating" ||
+  return kind == "integer-in-range" || kind == "integer-convert-checked" || kind == "integer-convert-saturating" ||
       kind == "float-to-integer";
 }
 
 Expression fold_integer_conversion_constant(const Expression& expression) {
   using namespace constant_integer;
   const bool saturating = expression.kind == "integer-convert-saturating";
-  const auto target = saturating ? expression.type : record_field_type(expression.type, "value");
+  const bool range = expression.kind == "integer-in-range";
+  const auto target = range ? expression.type_arguments.at(0) :
+      saturating ? expression.type : record_field_type(expression.type, "value");
   if (expression.kind == "float-to-integer") return fold_floating_to_integer(expression, target);
 
   const auto& source = expression.arguments.front();
@@ -51,6 +53,7 @@ Expression fold_integer_conversion_constant(const Expression& expression) {
   const bool is_negative = negative(bits, source.type);
   const bool below = is_negative && magnitude(bits, source.type) > minimum;
   const bool above = !is_negative && bits > maximum;
+  if (range) return boolean_literal(!below && !above);
   const auto converted = extended(bits, source.type) & limit;
   if (saturating) return integer_literal(below ? minimum : above ? maximum : converted, target);
   return checked_integer_result(expression.type, target, !below && !above, converted);

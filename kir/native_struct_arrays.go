@@ -7,7 +7,7 @@ import (
 )
 
 func nativeStructArrayAccess(op string) bool {
-	return op == "native-struct-array-read" || op == "native-struct-array-write" || op == "native-struct-array-length"
+	return op == "native-struct-array-ref" || op == "native-struct-array-read" || op == "native-struct-array-write" || op == "native-struct-array-length"
 }
 
 func nativeStructArrayIndices(e Expression) []Expression {
@@ -159,7 +159,18 @@ func validateNativeStructArrayAccess(e Expression) error {
 	if write {
 		indexCount--
 	}
-	if e.Op == "native-struct-array-length" {
+	if e.Op == "native-struct-array-ref" {
+		if indexCount >= len(dimensions) {
+			return fmt.Errorf("C array reference requires a remaining dimension")
+		}
+		expected := member
+		for i := 0; i < indexCount; i++ {
+			_, expected, _ = arrayDescriptor(expected)
+		}
+		if e.Type != expected {
+			return fmt.Errorf("C array reference requires the exact remaining shape")
+		}
+	} else if e.Op == "native-struct-array-length" {
 		if indexCount >= len(dimensions) || e.Type != TypeI64 {
 			return fmt.Errorf("native array length requires a remaining dimension and an int64 result")
 		}
@@ -211,7 +222,7 @@ func cppNativeArrayIndexHelperName(length uint64) string {
 	return "kir_native_array_at_" + strconv.FormatUint(length, 10)
 }
 
-func cppNativeArrayIndexHelper(length uint64) string {
+func cppNativeArrayIndexHelper(name string, length uint64) string {
 	// The exact extent in both the array reference and guard lets Koichiro
 	// relate the guarded value to the declared C++ storage.
 	return fmt.Sprintf(`template <typename T>
@@ -219,5 +230,5 @@ static inline T& %s(T (&items)[%d], std::uint64_t slot) noexcept {
   if (slot < %d) { return items[slot]; }
   else { kir_trap(); }
 }
-`, cppNativeArrayIndexHelperName(length), length, length)
+`, name, length, length)
 }
