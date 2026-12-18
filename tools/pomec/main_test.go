@@ -89,3 +89,18 @@ func TestCommandHelpAndVersionAliases(t *testing.T) {
 		}
 	}
 }
+
+func TestCompilerManagementHelp(t *testing.T) {
+	for _, name := range []string{"self", "versions", "use", "install", "update", "uninstall"} {
+		t.Run(name, func(t *testing.T) {
+			var out, log bytes.Buffer
+			err := run([]string{"help", name}, nil, &out, &log)
+			if !errors.Is(err, flag.ErrHelp) || !strings.Contains(out.String(), "pomec "+name) || log.Len() != 0 {
+				t.Fatal(err, out.String(), log.String())
+			}
+			if (name == "install" || name == "update" || name == "uninstall") && strings.Contains(out.String(), "pomec self") {
+				t.Fatal("package command was redirected")
+			}
+		})
+	}
+}

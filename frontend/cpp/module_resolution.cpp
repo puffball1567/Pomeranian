@@ -1,6 +1,7 @@
 // @koichiro
 #include "module_resolution.hpp"
 #include "module_constants.hpp"
+#include "source_imports.hpp"
 #include "terminators.hpp"
 #include "class_static_constants.hpp"
 #include <map>
@@ -22,8 +23,7 @@ Declarations collect(const std::vector<Token>& tokens, std::set<std::string>& ru
     if (braces == 0 && i + 2 < tokens.size() &&
         (token.text == "function" || (token.text == "const" && tokens.at(i + 2).text == "=")))
       runtime_names.insert(tokens.at(i + 1).text);
-    if (braces == 0 && token.text == "import" && i + 2 < tokens.size() &&
-        tokens.at(i + 1).text == "cpp" && tokens.at(i + 2).text == "{") {
+    if (braces == 0 && native_import_at(tokens, i) && i + 2 < tokens.size() && tokens.at(i + 2).text == "{") {
       auto selection = i + 3;
       while (selection < tokens.size() && !tokens.at(selection).text.empty() && tokens.at(selection).text != "}") {
         auto name = tokens.at(selection++).text;

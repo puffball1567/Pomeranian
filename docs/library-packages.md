@@ -1,8 +1,8 @@
 # Building a Pomeranian library package
 
-`pomec package` builds an exported Pomeranian module as a static C++ library.
-It generates the implementation and the public C++ header from one resolved
-module. CMake configures the Clang C++20 build with Ninja. Koichiro checks the
+`pomec package` builds a static library by default. The optional
+`--c-shared` mode builds a shared library for C consumers. The implementation
+and headers come from one resolved module. CMake configures the Clang C++20 build with Ninja. Koichiro checks the
 generated translation unit using the CMake compilation database before Ninja
 builds it. The command publishes the installation prefix only after the checks,
 build and installation succeed.
@@ -17,7 +17,10 @@ pomec package -library command_api -o dist/command_api examples/compiler-command
 ```
 
 The installation contains `include/command_api.hpp`, `lib/libcommand_api.a`
-and the CMake files exporting `command_api::command_api`. A separate CMake
+and the CMake files exporting `command_api::command_api`. The example selects
+`add` with `export c`, so it also installs `include/command_api.h`.
+When using the archive from C, compile the caller as C and use the C++ driver
+for the final link. A separate CMake
 project can use the installation prefix from any directory.
 
 ```cmake
@@ -28,6 +31,44 @@ target_link_libraries(my_app PRIVATE command_api::command_api)
 Set the consumer's `CMAKE_PREFIX_PATH` to the installed prefix. The imported
 target supplies the header directory, archive, C++20 requirement and explicit
 project compile definitions. The package can be moved as a unit.
+
+## A shared library for a C11 project
+
+Select functions with [`export c`](cpp-source-cabi.md). The
+[example](../examples/c-abi-package/api.pome) includes a C++-only function
+and three C exports. Use a fresh output directory for each package.
+
+```sh
+pomec package --c-shared -library sample -o dist/sample examples/c-abi-package/api.pome
+cmake -S examples/c-abi-package -B build/c-client -G Ninja -DCMAKE_PREFIX_PATH="$PWD/dist/sample"
+cmake --build build/c-client
+./build/c-client/client
+```
+
+The [C11 client](../examples/c-abi-package/client.c) prints `C ABI OK`.
+The package provides `include/sample.h`, `lib/libsample.so` and the CMake
+target `sample::sample`. No C++ header or C++ compiler is required in this
+consumer project. The host must provide the runtime libraries used by the
+shared object, including any dynamic dependencies.
+
+To keep the setting in a project, use the following `pomec.json` beside
+`api.pome` and run `pomec package -project pomec.json`. Use
+`--c-shared=false` to override the setting for one build.
+
+```json
+{
+  "version": 1,
+  "entry": "api.pome",
+  "package": {"name": "sample", "output": "dist/sample", "cShared": true}
+}
+```
+
+At least one C export is required. The linker limits public symbols to
+the selected names. Before publishing, pomec compares the installed header
+with the generated declarations and checks the defined dynamic symbols in
+the ELF file. C++ helpers and ordinary exports stay private. These checks
+apply to this build. Keep exported names, signatures and semantics compatible
+when replacing a library used by existing clients.
 
 ## Third-party dependencies
 
@@ -58,7 +99,7 @@ Package paths in `pomec.json` are relative to the file. Use
 `-cmake-dependency PACKAGE=PACKAGE::TARGET` to add a declared target from the
 command line. Plain `libraryDirs` and `libraries` apply to executable builds.
 
-For libraries with third-party dependencies, give the consumer a matching
+For static libraries with third-party dependencies, give the consumer a matching
 vcpkg manifest and toolchain configuration. The installed package resolves
 its declared dependency targets through CMake. Use the same architecture,
 C++ standard library, dependency versions and ABI-affecting options on both
@@ -100,4 +141,4 @@ subsequent install reconciles the installation tree against those files.
 
 Use [source package commands](source-packages.md) to install Pomeranian source
 from Git, manage locked versions and import a dependency by name. The native
-package command installs a C++ library for CMake consumers.
+package command installs a library for CMake consumers.

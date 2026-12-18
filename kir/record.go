@@ -3,6 +3,7 @@ package kir
 import (
 	"encoding/json"
 	"go/token"
+	"slices"
 	"sort"
 	"strings"
 )
@@ -22,27 +23,57 @@ func RecordType(fields []RecordField) Type {
 	return Type("record:" + string(encoded))
 }
 
+// RecordInfo returns an independent field slice. Callers may change it while
+// constructing another type.
 func RecordInfo(typ Type) ([]RecordField, bool) {
-	body, ok := strings.CutPrefix(string(typ), "record:")
+	fields, ok := recordFields(typ)
+	return slices.Clone(fields), ok
+}
+
+// recordFields returns immutable metadata for use inside the compiler.
+func recordFields(typ Type) ([]RecordField, bool) {
+	shape, ok := recordShape(typ)
 	if !ok {
 		return nil, false
 	}
-	var fields []RecordField
-	if json.Unmarshal([]byte(body), &fields) != nil || RecordType(fields) != typ {
-		return nil, false
-	}
-	for i, field := range fields {
-		if !token.IsIdentifier(field.Name) || field.Name == "_" || i > 0 && fields[i-1].Name >= field.Name || !(isOwnedScalar(field.Type) || isOwnedArray(field.Type) || validArrayElementType(field.Type)) {
-			return nil, false
+	if !shape.valueFieldsChecked {
+		for _, field := range shape.fields {
+			if !(isOwnedScalar(field.Type) || isOwnedArray(field.Type) || validArrayElementType(field.Type)) {
+				return nil, false
+			}
 		}
+		parsedRecords.markValueFieldsChecked(typ)
 	}
-	return fields, true
+	return shape.fields, true
 }
 
-func isRecord(typ Type) bool { _, ok := RecordInfo(typ); return ok }
+// recordShape checks only the current record. Storage validators walk the
+// fields themselves so they retain their own nesting limits and value rules.
+func recordShape(typ Type) (recordInfoEntry, bool) {
+	body, ok := strings.CutPrefix(string(typ), "record:")
+	if !ok {
+		return recordInfoEntry{}, false
+	}
+	if shape, ok := parsedRecords.lookup(typ); ok {
+		return shape, true
+	}
+	var fields []RecordField
+	if json.Unmarshal([]byte(body), &fields) != nil || RecordType(fields) != typ {
+		return recordInfoEntry{}, false
+	}
+	for i, field := range fields {
+		if !token.IsIdentifier(field.Name) || field.Name == "_" || i > 0 && fields[i-1].Name >= field.Name {
+			return recordInfoEntry{}, false
+		}
+	}
+	parsedRecords.remember(typ, fields)
+	return recordInfoEntry{fields: fields}, true
+}
+
+func isRecord(typ Type) bool { _, ok := recordFields(typ); return ok }
 
 func RecordFieldInfo(typ Type, name string) (int, Type, bool) {
-	fields, ok := RecordInfo(typ)
+	fields, ok := recordFields(typ)
 	if ok {
 		for i, field := range fields {
 			if field.Name == name {

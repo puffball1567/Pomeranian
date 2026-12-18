@@ -2,7 +2,6 @@ package kir
 
 import (
 	"encoding/json"
-	"go/token"
 	"math"
 	"strconv"
 	"strings"
@@ -21,20 +20,8 @@ func storageArrayElement(typ Type) (Type, bool) {
 }
 
 func storageRecordFields(typ Type) ([]RecordField, bool) {
-	body, ok := strings.CutPrefix(string(typ), "record:")
-	if !ok {
-		return nil, false
-	}
-	var fields []RecordField
-	if json.Unmarshal([]byte(body), &fields) != nil || RecordType(fields) != typ {
-		return nil, false
-	}
-	for i, field := range fields {
-		if !token.IsIdentifier(field.Name) || field.Name == "_" || i > 0 && fields[i-1].Name >= field.Name {
-			return nil, false
-		}
-	}
-	return fields, true
+	shape, ok := recordShape(typ)
+	return shape.fields, ok
 }
 
 func storageFunctionShape(typ Type) ([]Type, Type, bool) {

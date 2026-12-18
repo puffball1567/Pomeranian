@@ -75,6 +75,10 @@ func helper() int {
 			m.Library, m.Entry = true, ""
 			m.Exports = []kir.Export{{Name: "answer", Symbol: "result"}}
 			m.Functions[0].ExportSymbol = "answer"
+			if mode == "cpp-only" {
+				m.Functions[0].ExportC = false
+				m.Functions[0].ExportSymbol = ""
+			}
 		}
 		json.NewEncoder(os.Stdout).Encode(m)
 		return 0
@@ -181,12 +185,29 @@ func helper() int {
 	}
 	if len(args) == 4 && args[0] == "--install" && args[2] == "--prefix" {
 		record("install")
-		for _, name := range []string{"lib/libsample.a", "include/sample.hpp", "lib/cmake/sample/sampleConfig.cmake", "lib/cmake/sample/sampleTargets.cmake"} {
+		for _, name := range []string{"lib/libsample.a", "include/sample.hpp", "include/sample.h", "lib/cmake/sample/sampleConfig.cmake", "lib/cmake/sample/sampleTargets.cmake"} {
 			path := filepath.Join(args[3], name)
 			if err := os.MkdirAll(filepath.Dir(path), 0700); err != nil {
 				panic(err)
 			}
-			if err := os.WriteFile(path, []byte("fixture"), 0600); err != nil {
+			data := []byte("fixture")
+			if strings.HasPrefix(name, "include/") {
+				if name == "include/sample.h" && mode == "missing-header" {
+					continue
+				}
+				var err error
+				data, err = os.ReadFile(filepath.Join(filepath.Dir(args[1]), filepath.Base(name)))
+				if os.IsNotExist(err) {
+					continue
+				}
+				if err != nil {
+					panic(err)
+				}
+				if mode == "changed-header" && name == "include/sample.h" {
+					data[0] ^= 1
+				}
+			}
+			if err := os.WriteFile(path, data, 0600); err != nil {
 				panic(err)
 			}
 		}

@@ -62,6 +62,9 @@ type Module struct {
 	// Memory is backend metadata, selected by the build/front end, not user
 	// memory management. The empty contract permits no concrete allocation.
 	Memory MemoryPolicy `json:"memory,omitempty"`
+	// NativeAdapters maps a logical header name to generated C++ declarations.
+	// The build driver supplies them; emission writes the text inline.
+	NativeAdapters map[string]string `json:"nativeAdapters,omitempty"`
 }
 
 // Export binds a source public name to a checked function identity. Library

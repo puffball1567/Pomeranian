@@ -48,6 +48,7 @@ to update checker keys in an existing project and its build scripts.
 | `output` | Default persistent executable for `build`; other commands ignore it. |
 | `moduleRoot` | Allowed source module root. |
 | `cppBindings` | Reviewed native import catalog. |
+| `cHeaders` | C headers for [`import c`](c-imports.md) |
 | `cppHeaders` | Headers for [automatic scalar and enum imports](cpp-header-discovery.md#automatic-scalar-imports) and [reviewed C++ selections](cpp-header-discovery.md#reviewed-project-selections). |
 | `koichiroChecks` | Additional required checks from `locks`, `taggedUnions`, and `references`. Source and CLI requirements are added to this list. |
 | `cppDefines` | C++ preprocessor definitions in `NAME` or `NAME=TOKEN` form, shared with Koichiro and the compiler. `-D` adds definitions with distinct names. |
@@ -63,6 +64,7 @@ to update checker keys in an existing project and its build scripts.
 | `native.bindings.plan` | Reviewed catalog generation plan. |
 | `cache` | Enable verified object reuse for executable builds. |
 | `package.name` | C++ namespace and CMake package name for `pomec package`. |
+| `package.cShared` | Set to `true` for a Linux shared library with only [selected C exports](library-packages.md#a-shared-library-for-a-c11-project). Defaults to `false`. |
 | `package.output` | New installation prefix for the package. |
 | `package.vcpkgManifest` | Optional path to the package's `vcpkg.json`. |
 | `package.dependencies` | CMake dependencies as `PACKAGE=PACKAGE::TARGET` strings. |

@@ -1,0 +1,23 @@
+import c {
+  Counter, hasCounter, CounterMode, CounterRange, COUNTER_LIMIT,
+  counter_create, counter_step, counter_ratio, counter_clamp,
+  counter_range, counter_digits, counter_mode_name
+} from "counter";
+
+function advance(counter: Counter, amount: int32): int32 {
+  return counter_step(counter, amount);
+}
+
+function result(): int64 {
+  let counter = counter_create(int32(40), CounterMode.COUNTER_UP);
+  if (!hasCounter(counter)) { return -1; }
+  if (advance(counter, int32(2)) != int32(42)) { return -2; }
+  const around = counter_range(counter);
+  if (around.status != int32(0) || around.value.low != int32(41) || around.value.high != int32(43)) { return -3; }
+  const limits: CounterRange = { low: int32(0), high: int32(21) };
+  if (counter_clamp(counter, limits) != int32(21)) { return -4; }
+  if (counter_ratio(counter, float32(42)) != float32(0.5)) { return -5; }
+  const name = counter_mode_name(CounterMode.COUNTER_DOWN);
+  if (!name.present || name.value != "down") { return -6; }
+  return int64(counter_digits("a1b2")) + int64(COUNTER_LIMIT()) - 960;
+}

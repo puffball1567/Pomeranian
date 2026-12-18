@@ -43,7 +43,27 @@ Pomeranian source -> C++ frontend -> KIR -> C++20 -> Koichiro -> native executab
 The frontend is implemented in C++; the KIR validator and emitter currently
 use Go. KIR is the intermediate representation, not the language name.
 
-## Try v0.3.0
+## Install pomec from this checkout
+
+On Linux x86-64 with Go, Clang, libstdc++ and libclang installed, run
+the following commands from the source root. The v0.3.1 installer fetches
+and verifies Koichiro and builds the compiler for the current user.
+
+```sh
+sh scripts/install.sh
+export PATH="$HOME/.local/bin:$PATH"
+pomec doctor
+pomec run examples/quickstart/main.pome
+pomec versions
+```
+
+Use `pomec self update --check` to look for compiler updates and
+`pomec use --offline v0.3.1` to select an installed version. See
+[compiler installation and switching](docs/compiler-installation.md)
+for remote versions, prereleases and offline setup. Preview removal with
+`pomec self uninstall --dry-run` and run `pomec self uninstall` to confirm.
+
+## Build a standalone bundle
 
 Install Go, Clang with C++20 support, and Koichiro v0.4.4. With `go`,
 `clang++` and `koichiro` on PATH, run these commands from the repository root.
@@ -62,7 +82,7 @@ For earlier releases, also check the [Koichiro migration guide](docs/koichiro-mi
 
 ```sh
 GOTOOLCHAIN=local go run -buildvcs=false \
-  -ldflags=-X=go-to-nim/internal/buildinfo.Version=0.3.0 \
+  -ldflags=-X=go-to-nim/internal/buildinfo.Version=0.3.1 \
   ./tools/pomeranian-bootstrap
 build/pomeranian/pomec doctor
 build/pomeranian/pomec run examples/quickstart/main.pome
@@ -89,9 +109,10 @@ build/pomeranian/pomec run -project examples/projects/bridge/pomec.json --exampl
 
 The [compiler command guide](docs/compiler-commands.md) also covers `check`
 without linking/execution and `emit` for atomic C++/KIR/header output.
-`pomec package` builds a checked static C++ library and installs a CMake
-target. See [library packages](docs/library-packages.md) for optional vcpkg
-dependencies.
+`pomec package` installs a checked static library with a C++ header and,
+for `export c` functions, a C header. Use `pomec package --c-shared` to
+publish a shared library with only the selected C symbols. See
+[library packages](docs/library-packages.md) for a C11 client and vcpkg dependencies.
 Use [source packages](docs/source-packages.md) to install versioned
 Pomeranian dependencies, restore their lock and import them by name.
 
@@ -112,6 +133,7 @@ The current experimental source release is **0.3.0**. See the
 - Scalar values, strings, records, classes, fixed/dynamic arrays and maps.
 - Checked concrete generics, callbacks and multiple source files.
 - Automatic owning values, inferred borrows and supported shared/weak storage.
+- [C library imports](docs/c-imports.md) with owned handles and Koichiro contracts.
 - Explicit C++ imports, selected native classes/templates, native values,
   copied reference results and selected C ABI exports.
 - Scalar atomics and fixed-address device registers. [Device registers](docs/cpp-mmio.md)

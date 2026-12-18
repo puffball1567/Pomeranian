@@ -1,0 +1,15 @@
+export c function sample_add(left: int32_t, right: int32_t): int32_t {
+  return left + right;
+}
+
+export c function sample_invert(enabled: bool): bool {
+  return !enabled;
+}
+
+export c function sample_half(value: double): double {
+  return value / 2.0;
+}
+
+export function nativeOnly(value: int32_t): int32_t {
+  return value;
+}

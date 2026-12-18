@@ -4,6 +4,7 @@ import (
 	"go-to-nim/internal/koichirochecks"
 	"go-to-nim/internal/projectconfig"
 	"go-to-nim/internal/sourcepackages"
+	"slices"
 	"time"
 )
 
@@ -27,6 +28,9 @@ func applyProject(o *Options, c projectconfig.Config, command string, selected m
 		setPath("o", &n.Output, c.Output)
 	}
 	if command == "package" && c.Package != nil {
+		if !selected["c-shared"] {
+			o.Package.CShared = c.Package.CShared
+		}
 		if !selected["library"] && c.Package.Name != nil {
 			n.Source.Library = *c.Package.Name
 		}
@@ -37,6 +41,14 @@ func applyProject(o *Options, c projectconfig.Config, command string, selected m
 	setPath("module-root", &n.Source.ModuleRoot, c.ModuleRoot)
 	setPath("cpp-bindings", &n.Source.CPPBindings, c.CPPBindings)
 	n.Source.CPPHeaders = c.CPPHeaders
+	n.Source.CHeaders = slices.Clone(c.CHeaders)
+	for i := range n.Source.CHeaders {
+		header := &n.Source.CHeaders[i]
+		header.Implementation = slices.Clone(header.Implementation)
+		for j, path := range header.Implementation {
+			header.Implementation[j] = c.FilePath(path)
+		}
+	}
 	for _, item := range []struct {
 		flag  string
 		dest  *string

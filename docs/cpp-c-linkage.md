@@ -1,5 +1,8 @@
 # Importing C implementations through the C++ backend
 
+For handles, structs, enums and floating-point values, use
+[`import c`](c-imports.md). This page describes the catalog contracts.
+
 Pomeranian declarations can use [C and C++ scalar names](native-type-names.md).
 Binding catalogs continue to use KIR type identifiers, such as `u64` for
 `uint64_t`.

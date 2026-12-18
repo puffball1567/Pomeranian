@@ -33,6 +33,9 @@ type document struct {
 type Catalog struct {
 	libraries map[string]map[string]kir.Function
 	enumTypes map[string]map[string]enumBinding
+	// types and adapters hold C imports. Adapter keys are logical headers.
+	types    map[string]map[string]kir.Type
+	adapters map[string]cAdapter
 }
 
 func Decode(input io.Reader) (*Catalog, error) {

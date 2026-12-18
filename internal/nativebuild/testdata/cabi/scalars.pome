@@ -1,0 +1,12 @@
+export c function pass_i8(x: int8_t): int8_t { return x; }
+export c function pass_u8(x: uint8_t): uint8_t { return x; }
+export c function pass_i16(x: int16_t): int16_t { return x; }
+export c function pass_u16(x: uint16_t): uint16_t { return x; }
+export c function pass_i32(x: int32_t): int32_t { return x; }
+export c function pass_u32(x: uint32_t): uint32_t { return x; }
+export c function pass_i64(x: int64_t): int64_t { return x; }
+export c function pass_u64(x: uint64_t): uint64_t { return x; }
+export c function pass_float(x: float): float { return x; }
+export c function pass_double(x: double): double { return x; }
+export c function pass_bool(x: bool): bool { return x; }
+export c function complete(): void { return; }
