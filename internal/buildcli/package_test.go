@@ -27,3 +27,30 @@ func TestPackageReadsProjectRelativePaths(t *testing.T) {
 		t.Fatalf("dependencies = %v, want %v", options.Package.Dependencies, want)
 	}
 }
+
+func TestPackageCSharedOverride(t *testing.T) {
+	project := filepath.Join(t.TempDir(), "pomec.json")
+	for _, tc := range []struct {
+		config string
+		flag   string
+		want   bool
+	}{
+		{"false", "", false},
+		{"true", "", true},
+		{"false", "--c-shared", true},
+		{"true", "--c-shared=false", false},
+	} {
+		config := `{"version":1,"entry":"api.pome","package":{"name":"sample","output":"dist","cShared":` + tc.config + `}}`
+		if err := os.WriteFile(project, []byte(config), 0600); err != nil {
+			t.Fatal(err)
+		}
+		args := []string{"-project", project}
+		if tc.flag != "" {
+			args = append(args, tc.flag)
+		}
+		options, err := Parse("package", args, io.Discard)
+		if err != nil || options.Package.CShared != tc.want {
+			t.Fatal(tc, options.Package, err)
+		}
+	}
+}

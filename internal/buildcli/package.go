@@ -9,6 +9,7 @@ import (
 
 func packageFlags(flags *flag.FlagSet, options *Options) {
 	flags.StringVar(&options.Native.Source.Library, "library", "", "C++ namespace and CMake package name")
+	flags.BoolVar(&options.Package.CShared, "c-shared", false, "build a shared library exposing only export c functions and a C header")
 	flags.StringVar(&options.Package.CMake, "cmake", "cmake", "CMake executable")
 	flags.StringVar(&options.Package.Ninja, "ninja", "ninja", "Ninja executable")
 	flags.StringVar(&options.Package.VcpkgRoot, "vcpkg-root", "", "vcpkg installation root; defaults to VCPKG_ROOT with a manifest")

@@ -144,6 +144,9 @@ func Validate(module Module) error {
 	if err := validateBoundedBoxes(module); err != nil {
 		return err
 	}
+	if err := validateNativeAdapters(module); err != nil {
+		return err
+	}
 	if err := validateNativeEnums(module); err != nil {
 		return err
 	}

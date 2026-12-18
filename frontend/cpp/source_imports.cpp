@@ -7,6 +7,34 @@
 #include <stdexcept>
 
 namespace source_frontend {
+bool native_import_at(const std::vector<Token>& tokens, std::size_t index) {
+  if (index >= tokens.size() || tokens.at(index).text != "import" || index + 1 >= tokens.size()) return false;
+  if (tokens.at(index + 1).text == "cpp") return true;
+  return tokens.at(index + 1).text == "c" && index + 2 < tokens.size() && tokens.at(index + 2).text == "{";
+}
+
+std::string native_library_key(const std::string& language, const std::string& library) {
+  return language == "c" ? "c:" + library : library;
+}
+
+std::pair<std::string, std::string> read_c_import_selection(const std::vector<Token>& tokens, std::size_t& position) {
+  const auto letter = [](char c) { return (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || c == '_'; };
+  if (position >= tokens.size() || tokens.at(position).text.empty() || !letter(tokens.at(position).text.front()))
+    throw std::runtime_error("C import requires a C identifier");
+  const auto original = tokens.at(position++).text;
+  auto alias = original;
+  const bool has_alias = position < tokens.size() && tokens.at(position).text == "as";
+  if (has_alias) {
+    if (++position >= tokens.size()) throw std::runtime_error("C import requires a local name after 'as'");
+    alias = tokens.at(position++).text;
+  }
+  if (!source_alias_identifier(alias)) {
+    if (has_alias) throw std::runtime_error("invalid local name for C import: " + alias);
+    throw std::runtime_error("C import name '" + original + "' requires a local alias");
+  }
+  return {original, alias};
+}
+
 SourceImports extract_source_imports(const std::vector<Token>& tokens, std::size_t extra_clauses, bool collect_cpp) {
   SourceImports out;
   std::vector<std::string> closing;
@@ -32,7 +60,8 @@ SourceImports extract_source_imports(const std::vector<Token>& tokens, std::size
     }
     const bool reexport = typed_clause || (token.text == "export" && i + 1 < tokens.size() &&
         (tokens.at(i + 1).text == "{" || tokens.at(i + 1).text == "*"));
-    const bool native = token.text == "import" && i + 1 < tokens.size() && tokens.at(i + 1).text == "cpp";
+    const bool native = native_import_at(tokens, i);
+    const bool c_import = native && tokens.at(i + 1).text == "c";
     if (reexport || (token.text == "import" && i + 1 < tokens.size() && (!native || collect_cpp))) {
       if (!closing.empty()) throw std::runtime_error("source imports must be top-level declarations");
       if (!boundary && !token.line_break_before) throw std::runtime_error("source import requires a declaration boundary");
@@ -67,11 +96,15 @@ SourceImports extract_source_imports(const std::vector<Token>& tokens, std::size
         } else if (named) {
           expect("{");
           do {
-            const auto original = name(!native);
-            auto local = original;
-            if (p < tokens.size() && tokens.at(p).text == "as") { ++p; local = name(reexport); }
-            if (!reexport && local == "default") throw std::runtime_error("default import requires a local alias");
-            item.names.emplace_back(original, local);
+            if (c_import) {
+              item.names.push_back(read_c_import_selection(tokens, p));
+            } else {
+              const auto original = name(!native);
+              auto local = original;
+              if (p < tokens.size() && tokens.at(p).text == "as") { ++p; local = name(reexport); }
+              if (!reexport && local == "default") throw std::runtime_error("default import requires a local alias");
+              item.names.emplace_back(original, local);
+            }
             if (item.names.size() > 256) throw std::runtime_error("source import exceeds 256 names");
             if (p >= tokens.size() || tokens.at(p).text != ",") break;
             ++p;
@@ -91,6 +124,7 @@ SourceImports extract_source_imports(const std::vector<Token>& tokens, std::size
           throw std::runtime_error("source import requires a relative file path, package name or supported standard module");
         if (item.path.find('\0') != std::string::npos || item.path.find('\\') != std::string::npos || item.path.find(':') != std::string::npos)
           throw std::runtime_error("source import path contains unsupported bytes");
+        if (native) item.path = native_library_key(tokens.at(i + 1).text, item.path);
       }
       if (p < tokens.size() && tokens.at(p).text == ";") ++p;
       else if (!implicit_terminator(tokens, p)) throw std::runtime_error("source import requires a terminator");

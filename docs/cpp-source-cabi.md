@@ -18,12 +18,19 @@ also remain available through the native namespace. Helpers and default-argument
 adapters remain private. C callers must provide all parameters; defaults apply
 only to calls in source code.
 
-With an existing Koichiro-checked frontend executable:
+Use [library packages](library-packages.md#a-shared-library-for-a-c11-project)
+to build the selected interface and install its header and library together.
 
 ```sh
-go run ./tools/kir-source -frontend ./build/kir-source -library sample api.kirsrc > api.cpp
-go run ./tools/kir-source -frontend ./build/kir-source -library sample -header api.kirsrc > api.hpp
-go run ./tools/kir-source -frontend ./build/kir-source -library sample -cabi-header api.kirsrc > api.h
+pomec package --c-shared -library sample -o dist/sample api.pome
+```
+
+To emit the individual source and headers for a custom build, run
+
+```sh
+pomec emit -library sample -o api.cpp api.pome
+pomec emit -library sample -header -o api.hpp api.pome
+pomec emit -library sample -cabi-header -o api.h api.pome
 ```
 
 The native header declares `sample::add`, `sample::positive` and
@@ -44,8 +51,8 @@ The public C symbol is the source function name; custom aliases are not provided
 Reserved names and collisions with the selected C++ namespace are rejected.
 Distinct libraries must choose distinct global C symbols.
 
-This feature provides linkage, not a general ABI layout, exception translation,
-dynamic-library packaging or cross-toolchain compatibility guarantee. Callers and
+The C interface defines scalar linkage. It does not specify general struct layouts,
+translate exceptions or guarantee compatibility across toolchains. Callers and
 implementations must target compatible platforms and ABIs. The generated C header
 uses fixed-width types; it does not carry the C++ implementation's target-profile
 assertions. Arithmetic trap behavior remains the same as ordinary source calls.

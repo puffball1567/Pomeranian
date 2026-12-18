@@ -1,6 +1,7 @@
 package nativebuild
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"fmt"
@@ -15,11 +16,12 @@ import (
 )
 
 type PackageTools struct {
+	CShared                           bool
 	CMake, Ninja, VcpkgRoot, Manifest string
 	Dependencies                      []string
 }
 
-// Package builds a static C++ library and installs a relocatable CMake target.
+// Package builds a static C++ library or a shared C interface and installs a relocatable CMake target.
 func Package(ctx context.Context, o Options, tools PackageTools, log io.Writer) error {
 	if err := ctx.Err(); err != nil {
 		return err
@@ -53,15 +55,18 @@ func Package(ctx context.Context, o Options, tools PackageTools, log io.Writer) 
 		return err
 	}
 	defer os.RemoveAll(work)
-	implementation, header, err := sourcecompiler.GenerateLibraryForNativeCheck(ctx, o.Source)
+	implementation, headers, err := sourcecompiler.GenerateLibraryForNativeCheck(ctx, o.Source)
 	if err != nil {
 		return err
+	}
+	if tools.CShared && len(headers.CSymbols) == 0 {
+		return fmt.Errorf("--c-shared requires at least one export c function")
 	}
 	unit := filepath.Join(work, "library.cpp")
 	if err = koichirogate.WriteImplementation(unit, implementation.CPP); err != nil {
 		return err
 	}
-	if err = writeCMakePackage(work, o, implementation.NativeThreads, targets, header); err != nil {
+	if err = writeCMakePackage(work, o, implementation.NativeThreads, targets, headers, tools.CShared); err != nil {
 		return err
 	}
 	original, err := bundle.Digest(unit)
@@ -102,7 +107,7 @@ func Package(ctx context.Context, o Options, tools PackageTools, log io.Writer) 
 	if err = cmakePhase(ctx, tools.CMake, log, "--install", build, "--prefix", prefix); err != nil {
 		return err
 	}
-	if err = validatePackagePrefix(prefix, o.Source.Library); err != nil {
+	if err = validatePackagePrefix(prefix, o.Source.Library, headers, tools.CShared); err != nil {
 		return err
 	}
 	if err = ctx.Err(); err != nil {
@@ -118,15 +123,31 @@ func Package(ctx context.Context, o Options, tools PackageTools, log io.Writer) 
 	return err
 }
 
-func validatePackagePrefix(prefix, name string) error {
+func validatePackagePrefix(prefix, name string, headers sourcecompiler.LibraryHeaders, shared bool) error {
 	cmake := filepath.Join("lib", "cmake", name)
-	for _, artifact := range []string{filepath.Join("lib", "lib"+name+".a"),
-		filepath.Join("include", name+".hpp"), filepath.Join(cmake, name+"Config.cmake"),
-		filepath.Join(cmake, name+"Targets.cmake")} {
+	library := "lib" + name + ".a"
+	if shared {
+		library = "lib" + name + ".so"
+	}
+	for _, artifact := range []string{filepath.Join("lib", library), filepath.Join(cmake, name+"Config.cmake"), filepath.Join(cmake, name+"Targets.cmake")} {
 		info, err := os.Lstat(filepath.Join(prefix, artifact))
 		if err != nil || !info.Mode().IsRegular() || info.Size() == 0 {
 			return fmt.Errorf("CMake package artifact missing or invalid: %s", artifact)
 		}
+	}
+	for ext, want := range packageHeaders(headers, shared) {
+		path := filepath.Join(prefix, "include", name+ext)
+		info, err := os.Lstat(path)
+		if err != nil || !info.Mode().IsRegular() || info.Size() != int64(len(want)) {
+			return fmt.Errorf("missing or invalid package header %s", name+ext)
+		}
+		got, err := os.ReadFile(path)
+		if err != nil || !bytes.Equal(got, want) {
+			return fmt.Errorf("installed header differs from generated interface: %s", name+ext)
+		}
+	}
+	if shared {
+		return checkSharedExports(filepath.Join(prefix, "lib", library), headers.CSymbols)
 	}
 	return nil
 }

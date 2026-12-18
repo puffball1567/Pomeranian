@@ -44,6 +44,9 @@ func emitOwnedCPPModule(module Module, freestanding bool) ([]byte, error) {
 		return nil, err
 	}
 	headerCode := func(header string) string {
+		if adapter, ok := module.NativeAdapters[header]; ok {
+			return "// Generated C adapter: " + header + "\n" + adapter + "\n"
+		}
 		if snapshot, ok := verifiedHeaders[header]; ok {
 			return "// Frozen Koichiro-checked header: " + header + "\n" + snapshot + "\n"
 		}
@@ -518,6 +521,10 @@ func cppFunctionHeader(function Function) (string, error) {
 			output.WriteString(", ")
 		}
 		typ := cppParameterType(parameter)
+		if f := function.ForeignCPP; f != nil && f.ObjectOperation == CFunctionOperation &&
+			index < len(f.ParameterPassing) && f.ParameterPassing[index] == CBufferParameter {
+			typ = "const " + typ + "&"
+		}
 		if native, ok := cppNativeArgumentParameterType(function, index); ok {
 			typ = native
 		}

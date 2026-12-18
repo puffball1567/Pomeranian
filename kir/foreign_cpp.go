@@ -157,6 +157,9 @@ func cppForeignBody(function Function) string {
 	if function.ForeignCPP.ResultPassing == "enum-member" {
 		return "  static_assert(std::is_same_v<decltype(" + function.ForeignCPP.Symbol + "), " + cppType(function.Result) + ">);\n  return " + function.ForeignCPP.Symbol + ";\n"
 	}
+	if function.ForeignCPP.ObjectOperation == CFunctionOperation {
+		return cppCFunctionBody(function)
+	}
 	if function.ForeignCPP.ObjectOperation != "" {
 		return cppNativeObjectBody(function)
 	}

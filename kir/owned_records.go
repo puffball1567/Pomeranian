@@ -1,19 +1,13 @@
 package kir
 
-import (
-	"encoding/json"
-	"strings"
-)
-
 // Owned records initially support direct scalar owners alongside ordinary
 // copyable fields. Nested owning aggregates and named-record partial moves need their own
 // lifetime model and are deliberately not valid value-storage elements.
 func isOwnedRecord(typ Type) bool {
-	body, ok := strings.CutPrefix(string(typ), "record:")
-	var fields []RecordField
-	// Classification is shallow; RecordInfo separately validates canonical
-	// storage. Re-entering it here would repeatedly validate nested fields.
-	if !ok || json.Unmarshal([]byte(body), &fields) != nil {
+	// Classify the current record from its cached shape. Field validation
+	// and the ownership rules for nested aggregates remain separate.
+	fields, ok := storageRecordFields(typ)
+	if !ok {
 		return false
 	}
 	for _, field := range fields {

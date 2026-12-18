@@ -10,6 +10,8 @@ import (
 )
 
 type DiscoveryOptions struct {
+	// Koichiro reads ownership contracts for C imports.
+	Koichiro    string
 	Clang       string
 	IncludeDirs []string
 	Target      string

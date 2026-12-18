@@ -1,0 +1,22 @@
+{
+  "version": 1,
+  "entry": "main.pome",
+  "includeDirs": ["."],
+  "libraries": ["fixture"],
+  "libraryDirs": ["."],
+  "cHeaders": [{
+    "name": "projections",
+    "header": "api.h",
+    "contracts": "api.contracts.h",
+    "trustReason": "The functions read only the specified number of elements and call the callbacks synchronously without storing them or their context.",
+    "functions": [
+      {
+        "name": "sum_buffers",
+        "buffers": [{"pointer": "left", "count": "left_count"}, {"pointer": "right", "count": "right_count", "extent": 2}]
+      },
+      {"name": "pair_sum", "buffers": [{"pointer": "values", "extent": 2}]},
+      {"name": "apply_transform", "callbacks": [{"pointer": "transform", "lifetime": "call"}]},
+      {"name": "apply_context", "callbacks": [{"pointer": "transform", "context": "context", "lifetime": "call"}]}
+    ]
+  }]
+}

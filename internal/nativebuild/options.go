@@ -103,7 +103,7 @@ func (o *Options) prepare(build, assembly bool) error {
 	}
 	o.Source.Koichiro = o.Koichiro
 	o.Source.CPPClang = o.CXX
-	if len(o.Source.CPPHeaders) != 0 {
+	if len(o.Source.CPPHeaders) != 0 || len(o.Source.CHeaders) != 0 {
 		o.Source.KoichiroIncludeDirs = o.IncludeDirs
 	}
 	return o.Source.Validate()

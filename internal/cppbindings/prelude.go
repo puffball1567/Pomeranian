@@ -37,7 +37,12 @@ func (c *Catalog) Prelude() ([]byte, error) {
 			if len(contract) > 65536 {
 				return nil, fmt.Errorf("C++ binding contract exceeds frontend string limit")
 			}
-			fmt.Fprintf(&out, "declare cpp %s %s %s function %s(", sourceQuote(lib), sourceQuote(name), sourceQuote(string(contract)), name)
+			placeholder := name
+			if strings.HasPrefix(lib, cLibraryPrefix) {
+				// The import supplies the local name. The C spelling is the quoted binding key.
+				placeholder = "pomec_c_import"
+			}
+			fmt.Fprintf(&out, "declare cpp %s %s %s function %s(", sourceQuote(lib), sourceQuote(name), sourceQuote(string(contract)), placeholder)
 			for i, p := range f.Parameters {
 				typ, err := sourceType(p.Type)
 				if err != nil {
@@ -72,12 +77,37 @@ func (c *Catalog) Prelude() ([]byte, error) {
 			out.WriteString("};\n")
 		}
 	}
+	for _, lib := range slices.Sorted(maps.Keys(c.types)) {
+		for _, name := range slices.Sorted(maps.Keys(c.types[lib])) {
+			typ, err := sourceType(c.types[lib][name])
+			if err != nil {
+				return nil, err
+			}
+			fmt.Fprintf(&out, "declare cpp %s %s type %s;\n", sourceQuote(lib), sourceQuote(name), typ)
+		}
+	}
 	if out.Len() > 8*1024*1024 {
 		return nil, fmt.Errorf("C++ binding prelude exceeds 8 MiB")
 	}
 	return []byte(out.String()), nil
 }
 func sourceType(typ kir.Type) (string, error) {
+	if element, ok := kir.DynamicArrayInfo(typ); ok {
+		inner, err := sourceType(element)
+		return "Array<" + inner + ">", err
+	}
+	if params, result, ok := kir.FunctionInfo(typ); ok {
+		parts := make([]string, len(params))
+		for i, param := range params {
+			inner, err := sourceType(param)
+			if err != nil {
+				return "", err
+			}
+			parts[i] = fmt.Sprintf("arg%d:%s", i, inner)
+		}
+		inner, err := sourceType(result)
+		return "(" + strings.Join(parts, ",") + ")=>" + inner, err
+	}
 	if header, symbol, underlying, ok := kir.NativeEnumInfo(typ); ok {
 		inner, err := sourceType(underlying)
 		return "CppEnum<" + sourceQuote(header) + "," + sourceQuote(symbol) + "," + inner + ">", err

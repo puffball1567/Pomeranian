@@ -16,6 +16,13 @@ func (c *Catalog) Headers() []string {
 			seen[binding.header] = true
 		}
 	}
+	// Generated adapters exist only inside emitted C++. Report their C inputs.
+	for generated, adapter := range c.adapters {
+		delete(seen, generated)
+		for _, source := range adapter.sources {
+			seen[source] = true
+		}
+	}
 	var result []string
 	for header := range seen {
 		result = append(result, header)
