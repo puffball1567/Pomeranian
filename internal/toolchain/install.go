@@ -5,8 +5,9 @@ import (
 	"context"
 	"crypto/sha256"
 	"fmt"
-	"go-to-nim/internal/bundle"
-	"go-to-nim/internal/projectconfig"
+	"github.com/puffball1567/pomeranian/internal/buildinfo"
+	"github.com/puffball1567/pomeranian/internal/bundle"
+	"github.com/puffball1567/pomeranian/internal/projectconfig"
 	"io"
 	"os"
 	"os/exec"
@@ -15,10 +16,11 @@ import (
 )
 
 type manager struct {
-	bin, root string
-	fetch     fetchFunc
-	log       io.Writer
-	in        io.Reader
+	bin, root     string
+	moduleVersion string
+	fetch         fetchFunc
+	log           io.Writer
+	in            io.Reader
 }
 
 func newManager(log io.Writer) (manager, error) {
@@ -34,7 +36,7 @@ func newManager(log io.Writer) (manager, error) {
 		return manager{}, fmt.Errorf("POMEC_BIN must be absolute")
 	}
 	bin = filepath.Clean(bin)
-	return manager{bin: bin, root: filepath.Join(bin, "pomec-releases"), fetch: download, log: log}, nil
+	return manager{bin: bin, root: filepath.Join(bin, "pomec-releases"), moduleVersion: buildinfo.ModuleVersion(), fetch: download, log: log}, nil
 }
 
 // Keep the selector callable even when the selected compiler predates it.

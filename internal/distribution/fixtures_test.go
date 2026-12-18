@@ -2,7 +2,7 @@ package distribution
 
 import (
 	"encoding/json"
-	"go-to-nim/internal/bundle"
+	"github.com/puffball1567/pomeranian/internal/bundle"
 	"os"
 	"path/filepath"
 	"strings"

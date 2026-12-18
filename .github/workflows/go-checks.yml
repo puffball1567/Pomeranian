@@ -31,7 +31,7 @@ jobs:
           ./testsupport/koichirotest
           ./internal/buildcli ./internal/nativebuild
           ./internal/runcli ./internal/nativerun
-          ./internal/projectconfig ./internal/projectcache
+          ./internal/projectconfig ./internal/projectcache ./internal/toolchain
           ./internal/sourcepackages ./internal/sourcepackagecli
           ./internal/checkcli ./internal/emitcli ./internal/sourceartifact
           ./internal/doctorcli ./internal/initcli ./internal/testcli ./internal/depscli
@@ -45,7 +45,7 @@ jobs:
           ./testsupport/koichirotest
           ./internal/buildcli ./internal/nativebuild
           ./internal/runcli ./internal/nativerun
-          ./internal/projectconfig ./internal/projectcache
+          ./internal/projectconfig ./internal/projectcache ./internal/toolchain
           ./internal/sourcepackages ./internal/sourcepackagecli
           ./internal/checkcli ./internal/emitcli ./internal/sourceartifact
           ./internal/doctorcli ./internal/initcli ./internal/testcli ./internal/depscli

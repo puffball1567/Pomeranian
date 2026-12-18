@@ -12,7 +12,7 @@ import (
 	"strconv"
 	"strings"
 
-	"go-to-nim/internal/ownership"
+	"github.com/puffball1567/pomeranian/internal/ownership"
 )
 
 type emitter struct {

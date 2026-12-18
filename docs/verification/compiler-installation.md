@@ -1,10 +1,33 @@
 # Compiler installation verification
 
+## Go module installation
+
+On 2026-12-18, a local Go module proxy on Linux x86-64 served a candidate
+tag under `github.com/puffball1567/pomeranian`. With Go 1.26.10, `go install`
+with the candidate tag and `go run` with `@latest` both ran `pomec` from
+outside the source tree and reported the candidate version.
+
+The installer regression tests cover selecting the Go launcher's release,
+an explicit release override, legacy module paths in older releases and
+rejection of modified release sources before building.
+
+The native build used the official Koichiro v0.4.4 binary from commit
+`c7d83e383290f446916c45ff8b383e33d7d84fb3`, SHA-256
+`8c1d0f093bb8d1ebe862e4565b459d8e862d09a659ebdcdd7daf22aaa45aa6d2`.
+The positive control passed, and 252 frontend translation units passed
+the gate with zero Red findings before C++ compilation started.
+The Go launcher installed this candidate from the local checkout into a
+temporary managed directory. The selected compiler reported the candidate
+version, passed `pomec doctor` with Clang 14.0.0, and printed `42` from the
+quickstart. The temporary launcher, managed bundle and caches were removed.
+
+## v0.3.1 installation
+
 2026-12-17 · Linux x86-64 · Go 1.26.10 · Clang 14.0.0 ·
 [Installation guide](../compiler-installation.md) ·
 [Native smoke report](compiler-installation-smoke.json)
 
-## Checked build
+### Checked build
 
 The [official Koichiro 0.4.4 release](https://github.com/puffball1567/koichiro/releases/tag/v0.4.4)
 resolves to commit `c7d83e383290f446916c45ff8b383e33d7d84fb3`. The installer
@@ -29,7 +52,7 @@ file-wide ownership, bounds and initialization checks before compilation.
 Koichiro reported 105 memory functions, 26 verified and zero Red. These
 counts leave some paths unverified.
 
-## Results
+### Results
 
 - A clean per-user installation in a directory with spaces passed
   `pomec doctor`. Repeating the installer selected the existing build.

@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.3.2
+
+- Install the `pomec` launcher through Go using the published module path
+  `github.com/puffball1567/pomeranian`. The launcher installs the matching
+  checked compiler release by default. See [compiler installation](docs/compiler-installation.md).
+
 ## 0.3.1
 
 - Reuse parsed KIR record types and skip unnecessary type substitutions.

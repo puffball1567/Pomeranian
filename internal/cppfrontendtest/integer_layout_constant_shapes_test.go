@@ -5,8 +5,8 @@ import (
 	"strings"
 	"testing"
 
-	"go-to-nim/internal/sourcecompiler"
-	"go-to-nim/kir"
+	"github.com/puffball1567/pomeranian/internal/sourcecompiler"
+	"github.com/puffball1567/pomeranian/kir"
 )
 
 func TestCPPFrontendIntegerLayoutConstantExtent(t *testing.T) {

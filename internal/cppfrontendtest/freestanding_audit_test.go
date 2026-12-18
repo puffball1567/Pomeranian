@@ -2,7 +2,7 @@ package cppfrontendtest
 
 import (
 	"encoding/json"
-	"go-to-nim/internal/freestandingaudit"
+	"github.com/puffball1567/pomeranian/internal/freestandingaudit"
 	"os"
 	"os/exec"
 	"path/filepath"

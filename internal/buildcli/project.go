@@ -1,9 +1,9 @@
 package buildcli
 
 import (
-	"go-to-nim/internal/koichirochecks"
-	"go-to-nim/internal/projectconfig"
-	"go-to-nim/internal/sourcepackages"
+	"github.com/puffball1567/pomeranian/internal/koichirochecks"
+	"github.com/puffball1567/pomeranian/internal/projectconfig"
+	"github.com/puffball1567/pomeranian/internal/sourcepackages"
 	"slices"
 	"time"
 )

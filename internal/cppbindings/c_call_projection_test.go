@@ -2,7 +2,7 @@ package cppbindings
 
 import (
 	"context"
-	"go-to-nim/kir"
+	"github.com/puffball1567/pomeranian/kir"
 	"os"
 	"path/filepath"
 	"strings"

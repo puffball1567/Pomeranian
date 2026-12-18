@@ -188,12 +188,12 @@ func TestASTStatementCoverageIgnoresToolchainBlockWeights(t *testing.T) {
 
 func TestProductionImplementationBlocksExcludeToolsAndTestdata(t *testing.T) {
 	blocks := map[string]profileBlock{
-		"compiler":  {File: "go-to-nim/internal/compiler/audit.go"},
+		"compiler":  {File: "github.com/puffball1567/pomeranian/internal/compiler/audit.go"},
 		"ownership": {File: "internal/ownership/manifest.go"},
-		"kir":       {File: "go-to-nim/kir/ir.go"},
-		"fixture":   {File: "go-to-nim/internal/compiler/testdata/fixture.go"},
-		"tool":      {File: "go-to-nim/tools/coverage-report/main.go"},
-		"test":      {File: "go-to-nim/internal/compiler/compiler_test.go"},
+		"kir":       {File: "github.com/puffball1567/pomeranian/kir/ir.go"},
+		"fixture":   {File: "github.com/puffball1567/pomeranian/internal/compiler/testdata/fixture.go"},
+		"tool":      {File: "github.com/puffball1567/pomeranian/tools/coverage-report/main.go"},
+		"test":      {File: "github.com/puffball1567/pomeranian/internal/compiler/compiler_test.go"},
 	}
 	filtered := productionImplementationBlocks(blocks)
 	if len(filtered) != 3 || filtered["compiler"].File == "" || filtered["ownership"].File == "" || filtered["kir"].File == "" {

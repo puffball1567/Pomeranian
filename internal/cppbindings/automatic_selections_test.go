@@ -9,7 +9,7 @@ import (
 	"strings"
 	"testing"
 
-	"go-to-nim/kir"
+	"github.com/puffball1567/pomeranian/kir"
 )
 
 func TestReviewedHeaderSelections(t *testing.T) {

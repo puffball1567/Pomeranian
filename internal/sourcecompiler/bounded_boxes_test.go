@@ -3,7 +3,7 @@ package sourcecompiler
 import (
 	"context"
 	"encoding/json"
-	"go-to-nim/kir"
+	"github.com/puffball1567/pomeranian/kir"
 	"os"
 	"path/filepath"
 	"strings"

@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"go-to-nim/internal/sourcecompiler"
+	"github.com/puffball1567/pomeranian/internal/sourcecompiler"
 )
 
 func arraySpliceOracle[T any](source []T, start, removed int, insert ...T) []T {

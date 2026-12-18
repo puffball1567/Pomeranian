@@ -3,9 +3,9 @@ package bootstrap
 import (
 	"encoding/json"
 	"fmt"
-	"go-to-nim/internal/buildinfo"
-	"go-to-nim/internal/bundle"
-	"go-to-nim/internal/projectconfig"
+	"github.com/puffball1567/pomeranian/internal/buildinfo"
+	"github.com/puffball1567/pomeranian/internal/bundle"
+	"github.com/puffball1567/pomeranian/internal/projectconfig"
 	"os"
 	"path/filepath"
 	"runtime"

@@ -3,8 +3,8 @@ package cppfrontendtest
 import (
 	"context"
 	"fmt"
-	"go-to-nim/internal/sourcecompiler"
-	"go-to-nim/kir"
+	"github.com/puffball1567/pomeranian/internal/sourcecompiler"
+	"github.com/puffball1567/pomeranian/kir"
 	"math/rand"
 	"strings"
 	"testing"

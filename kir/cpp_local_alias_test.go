@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"go-to-nim/internal/koichirochecks"
+	"github.com/puffball1567/pomeranian/internal/koichirochecks"
 )
 
 func localAliasModule(kind string) Module {

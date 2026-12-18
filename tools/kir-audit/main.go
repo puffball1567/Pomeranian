@@ -5,7 +5,7 @@ import (
 	"encoding/json"
 	"flag"
 	"fmt"
-	"go-to-nim/internal/freestandingaudit"
+	"github.com/puffball1567/pomeranian/internal/freestandingaudit"
 	"io"
 	"os"
 )

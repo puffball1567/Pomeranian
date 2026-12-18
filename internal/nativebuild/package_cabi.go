@@ -3,7 +3,7 @@ package nativebuild
 import (
 	"debug/elf"
 	"fmt"
-	"go-to-nim/internal/sourcecompiler"
+	"github.com/puffball1567/pomeranian/internal/sourcecompiler"
 	"os"
 	"path/filepath"
 	"slices"

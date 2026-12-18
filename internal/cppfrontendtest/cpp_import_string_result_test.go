@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	"go-to-nim/internal/sourcecompiler"
+	"github.com/puffball1567/pomeranian/internal/sourcecompiler"
 )
 
 // TestMain checks the implementation before any compiler invocation here.

@@ -15,8 +15,8 @@ import (
 	"strconv"
 	"strings"
 
-	"go-to-nim/internal/ownership"
-	kinir "go-to-nim/kir"
+	"github.com/puffball1567/pomeranian/internal/ownership"
+	kinir "github.com/puffball1567/pomeranian/kir"
 )
 
 // Backend selects a Nim backend or a freestanding IR-driven native path.

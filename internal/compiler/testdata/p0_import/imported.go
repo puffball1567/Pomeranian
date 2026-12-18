@@ -1,8 +1,8 @@
 package imported
 
-import value "go-to-nim/internal/compiler/testdata/p0_import/value"
-import left "go-to-nim/internal/compiler/testdata/p0_import/collision/left"
-import right "go-to-nim/internal/compiler/testdata/p0_import/collision/right"
+import value "github.com/puffball1567/pomeranian/internal/compiler/testdata/p0_import/value"
+import left "github.com/puffball1567/pomeranian/internal/compiler/testdata/p0_import/collision/left"
+import right "github.com/puffball1567/pomeranian/internal/compiler/testdata/p0_import/collision/right"
 
 func Result() int32 {
 	var pair value.Pair

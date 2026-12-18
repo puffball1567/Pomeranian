@@ -5,7 +5,7 @@ import (
 	"go/token"
 
 	"github.com/puffball1567/kinmokusei/internal/ast"
-	"go-to-nim/kir"
+	"github.com/puffball1567/pomeranian/kir"
 )
 
 type enumValue struct {

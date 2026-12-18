@@ -16,8 +16,8 @@ import (
 	"strconv"
 	"strings"
 
-	"go-to-nim/internal/ownership"
-	kinir "go-to-nim/kir"
+	"github.com/puffball1567/pomeranian/internal/ownership"
+	kinir "github.com/puffball1567/pomeranian/kir"
 )
 
 // Diagnostic is a source error produced before Nim code generation.

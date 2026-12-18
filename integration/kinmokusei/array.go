@@ -4,7 +4,7 @@ import (
 	"fmt"
 
 	"github.com/puffball1567/kinmokusei/internal/ast"
-	"go-to-nim/kir"
+	"github.com/puffball1567/pomeranian/kir"
 )
 
 func (a *adapter) arrayLiteral(node *ast.ArrayLiteralExpr) (kir.Expression, error) {

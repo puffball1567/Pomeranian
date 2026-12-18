@@ -6,7 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"go-to-nim/internal/koichirogate"
+	"github.com/puffball1567/pomeranian/internal/koichirogate"
 	"io"
 	"os"
 	"os/exec"

@@ -4,8 +4,8 @@ package testcli
 import (
 	"context"
 	"fmt"
-	"go-to-nim/internal/buildcli"
-	"go-to-nim/internal/nativerun"
+	"github.com/puffball1567/pomeranian/internal/buildcli"
+	"github.com/puffball1567/pomeranian/internal/nativerun"
 	"io"
 )
 

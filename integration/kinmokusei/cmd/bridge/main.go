@@ -6,7 +6,7 @@ import (
 	"os"
 
 	bridge "github.com/puffball1567/kinmokusei/kirbridge"
-	"go-to-nim/kir"
+	"github.com/puffball1567/pomeranian/kir"
 )
 
 func main() {

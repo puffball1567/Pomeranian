@@ -3,9 +3,9 @@ package cppfrontendtest
 import (
 	"bytes"
 	"context"
-	"go-to-nim/internal/bindingcli"
-	"go-to-nim/internal/sourcecompiler"
-	"go-to-nim/kir"
+	"github.com/puffball1567/pomeranian/internal/bindingcli"
+	"github.com/puffball1567/pomeranian/internal/sourcecompiler"
+	"github.com/puffball1567/pomeranian/kir"
 	"os"
 	"path/filepath"
 	"strings"

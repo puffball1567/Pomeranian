@@ -7,7 +7,7 @@ import (
 	"go/token"
 	"go/types"
 
-	"go-to-nim/internal/ownership"
+	"github.com/puffball1567/pomeranian/internal/ownership"
 )
 
 // auditFreestandingCore is intentionally narrower than P0. It accepts only

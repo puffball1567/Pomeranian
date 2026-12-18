@@ -1,7 +1,7 @@
 # Kinmokusei intermediate representation (KIR)
 
 KIR is the versioned, backend-neutral boundary between checked source semantics
-and generated Go or C++. Its Go package is `go-to-nim/kir`; the directory name
+and generated Go or C++. Its Go package is `github.com/puffball1567/pomeranian/kir`; the directory name
 is intentionally the short, product-neutral `kir` so backend code does not
 depend on a future command or repository name.
 

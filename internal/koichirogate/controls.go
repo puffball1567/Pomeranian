@@ -1,6 +1,6 @@
 package koichirogate
 
-import "go-to-nim/internal/koichirochecks"
+import "github.com/puffball1567/pomeranian/internal/koichirochecks"
 
 const primaryControl = `// @koichiro
 #include <cstdlib>

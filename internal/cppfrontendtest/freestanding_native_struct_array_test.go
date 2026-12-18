@@ -12,8 +12,8 @@ import (
 	"testing"
 	"time"
 
-	"go-to-nim/internal/koichirogate"
-	"go-to-nim/internal/sourcecompiler"
+	"github.com/puffball1567/pomeranian/internal/koichirogate"
+	"github.com/puffball1567/pomeranian/internal/sourcecompiler"
 )
 
 func TestCPPFrontendFreestandingNativeStructArrays(t *testing.T) {

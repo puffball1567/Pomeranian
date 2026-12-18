@@ -2,8 +2,8 @@ package sourcecompiler
 
 import (
 	"fmt"
-	"go-to-nim/internal/mmiogate"
-	"go-to-nim/kir"
+	"github.com/puffball1567/pomeranian/internal/mmiogate"
+	"github.com/puffball1567/pomeranian/kir"
 	"io"
 	"os"
 )

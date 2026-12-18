@@ -10,8 +10,8 @@ import (
 	"testing"
 	"time"
 
-	"go-to-nim/internal/cppbindings"
-	"go-to-nim/internal/sourcecompiler"
+	"github.com/puffball1567/pomeranian/internal/cppbindings"
+	"github.com/puffball1567/pomeranian/internal/sourcecompiler"
 )
 
 func TestCPPFrontendUsingOverloads(t *testing.T) {

@@ -1,6 +1,6 @@
 package kir
 
-import "go-to-nim/internal/koichirochecks"
+import "github.com/puffball1567/pomeranian/internal/koichirochecks"
 
 const cppPrelude = `// Code generated from KIR. DO NOT EDIT.
 #include <bit>

@@ -3,7 +3,7 @@ package buildcli
 import (
 	"context"
 	"flag"
-	"go-to-nim/internal/nativebuild"
+	"github.com/puffball1567/pomeranian/internal/nativebuild"
 	"io"
 )
 

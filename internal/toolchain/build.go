@@ -3,18 +3,25 @@ package toolchain
 import (
 	"context"
 	"fmt"
-	"go-to-nim/internal/bundle"
+	"github.com/puffball1567/pomeranian/internal/bundle"
 	"io"
 	"os"
 	"os/exec"
 	"path/filepath"
+	"strings"
 )
 
-func run(ctx context.Context, dir string, log io.Writer, name string, args ...string) error {
+func buildCommand(ctx context.Context, dir string, log io.Writer, name string, args ...string) *exec.Cmd {
 	cmd := exec.CommandContext(ctx, name, args...)
 	cmd.Dir = dir
-	cmd.Stdout, cmd.Stderr = log, log
+	cmd.Stderr = log
 	cmd.Env = append(os.Environ(), "GOWORK=off", "GOFLAGS=", "GOTOOLCHAIN=local", "GIT_TERMINAL_PROMPT=0")
+	return cmd
+}
+
+func run(ctx context.Context, dir string, log io.Writer, name string, args ...string) error {
+	cmd := buildCommand(ctx, dir, log, name, args...)
+	cmd.Stdout = log
 	if err := cmd.Run(); err != nil {
 		return fmt.Errorf("%s: %w", name, err)
 	}
@@ -53,11 +60,18 @@ func (m manager) build(ctx context.Context, stage, source, v string, jobs int) e
 			return err
 		}
 	}
+	// Older releases use a different module path. Read the selected source's
+	// path so Go stamps the version in that release's buildinfo package.
+	module, err := buildCommand(ctx, source, m.log, "go", "list", "-m", "-f={{.Path}}").Output()
+	if err != nil {
+		return fmt.Errorf("read source module path: %w", err)
+	}
+	modulePath := strings.TrimSpace(string(module))
 	checker, err := m.checker(ctx)
 	if err != nil {
 		return err
 	}
-	args := []string{"run", "-buildvcs=false", "-ldflags=-X=go-to-nim/internal/buildinfo.Version=" + v, "./tools/pomeranian-bootstrap", "-koichiro", checker, "-out", stage}
+	args := []string{"run", "-buildvcs=false", "-ldflags=-X=" + modulePath + "/internal/buildinfo.Version=" + v, "./tools/pomeranian-bootstrap", "-koichiro", checker, "-out", stage}
 	args = append(args, "-jobs", fmt.Sprint(jobs))
 	fmt.Fprintf(m.log, "Building pomec v%s from source. Koichiro checks the frontend first. This can take several minutes.\n", v)
 	if err := run(ctx, source, m.log, "go", args...); err != nil {

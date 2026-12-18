@@ -5,10 +5,10 @@ import (
 	"context"
 	"flag"
 	"fmt"
-	"go-to-nim/internal/buildinfo"
-	"go-to-nim/internal/koichirogate"
-	"go-to-nim/internal/projectconfig"
-	"go-to-nim/internal/sourcecompiler"
+	"github.com/puffball1567/pomeranian/internal/buildinfo"
+	"github.com/puffball1567/pomeranian/internal/koichirogate"
+	"github.com/puffball1567/pomeranian/internal/projectconfig"
+	"github.com/puffball1567/pomeranian/internal/sourcecompiler"
 	"io"
 	"os"
 	"time"
@@ -41,7 +41,7 @@ func Run(name string, args []string, stdin io.Reader, stdout, stderr io.Writer) 
 		if flags.NArg() != 0 || flags.NFlag() != 1 {
 			return fmt.Errorf("-version must be used alone")
 		}
-		_, err := fmt.Fprintln(stdout, name+" "+buildinfo.Version)
+		_, err := fmt.Fprintln(stdout, name+" "+buildinfo.DisplayVersion())
 		return err
 	}
 	if o.Frontend == "" {

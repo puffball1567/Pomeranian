@@ -8,7 +8,7 @@ import (
 	"io"
 	"strings"
 
-	"go-to-nim/kir"
+	"github.com/puffball1567/pomeranian/kir"
 )
 
 const discoveredUsingEnumOverload = "PomeranianUsingEnumOverload"

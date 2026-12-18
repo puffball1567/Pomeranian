@@ -83,7 +83,7 @@ func executeMode(ctx context.Context, frontend, root, backend, entry string, tes
 		return err
 	}
 	project := filepath.Clean(filepath.Join(root, "../.."))
-	for path, module := range map[string]string{frontend: "github.com/puffball1567/kinmokusei", root: "github.com/puffball1567/kinmokusei/kirbridge", project: "go-to-nim"} {
+	for path, module := range map[string]string{frontend: "github.com/puffball1567/kinmokusei", root: "github.com/puffball1567/kinmokusei/kirbridge", project: "github.com/puffball1567/pomeranian"} {
 		data, readErr := os.ReadFile(filepath.Join(path, "go.mod"))
 		if readErr != nil {
 			return readErr
@@ -104,9 +104,9 @@ func executeMode(ctx context.Context, frontend, root, backend, entry string, tes
 	}
 	defer func() { err = errors.Join(err, os.RemoveAll(temp)) }()
 	modfile := filepath.Join(temp, "bridge.mod")
-	module := "module github.com/puffball1567/kinmokusei/kirbridge\n\ngo 1.23\n\nrequire (\n github.com/puffball1567/kinmokusei v0.0.0\n go-to-nim v0.0.0\n)\n"
+	module := "module github.com/puffball1567/kinmokusei/kirbridge\n\ngo 1.23\n\nrequire (\n github.com/puffball1567/kinmokusei v0.0.0\n github.com/puffball1567/pomeranian v0.0.0\n)\n"
 	module += "replace github.com/puffball1567/kinmokusei => " + strconv.Quote(filepath.ToSlash(frontend)) + "\n"
-	module += "replace go-to-nim => " + strconv.Quote(filepath.ToSlash(project)) + "\n"
+	module += "replace github.com/puffball1567/pomeranian => " + strconv.Quote(filepath.ToSlash(project)) + "\n"
 	if err = os.WriteFile(modfile, []byte(module), 0600); err != nil {
 		return err
 	}

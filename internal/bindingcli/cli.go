@@ -5,9 +5,9 @@ import (
 	"context"
 	"flag"
 	"fmt"
-	"go-to-nim/internal/buildinfo"
-	"go-to-nim/internal/cppbindings"
-	"go-to-nim/internal/projectconfig"
+	"github.com/puffball1567/pomeranian/internal/buildinfo"
+	"github.com/puffball1567/pomeranian/internal/cppbindings"
+	"github.com/puffball1567/pomeranian/internal/projectconfig"
 	"io"
 	"os"
 )
@@ -45,7 +45,7 @@ func RunNamed(ctx context.Context, name string, args []string, stdout, stderr io
 		if f.NArg() != 0 || f.NFlag() != 1 {
 			return fmt.Errorf("-version must be used alone")
 		}
-		_, err := fmt.Fprintln(stdout, name+" "+buildinfo.Version)
+		_, err := fmt.Fprintln(stdout, name+" "+buildinfo.DisplayVersion())
 		return err
 	}
 	if *plan == "" || f.NArg() != 0 {

@@ -4,20 +4,20 @@ import (
 	"context"
 	"flag"
 	"fmt"
-	"go-to-nim/internal/bindingcli"
-	"go-to-nim/internal/buildcli"
-	"go-to-nim/internal/buildinfo"
-	"go-to-nim/internal/checkcli"
-	"go-to-nim/internal/depscli"
-	"go-to-nim/internal/doctorcli"
-	"go-to-nim/internal/emitcli"
-	"go-to-nim/internal/fmtcli"
-	"go-to-nim/internal/initcli"
-	"go-to-nim/internal/runcli"
-	"go-to-nim/internal/sourcecli"
-	"go-to-nim/internal/sourcepackagecli"
-	"go-to-nim/internal/testcli"
-	"go-to-nim/internal/toolchain"
+	"github.com/puffball1567/pomeranian/internal/bindingcli"
+	"github.com/puffball1567/pomeranian/internal/buildcli"
+	"github.com/puffball1567/pomeranian/internal/buildinfo"
+	"github.com/puffball1567/pomeranian/internal/checkcli"
+	"github.com/puffball1567/pomeranian/internal/depscli"
+	"github.com/puffball1567/pomeranian/internal/doctorcli"
+	"github.com/puffball1567/pomeranian/internal/emitcli"
+	"github.com/puffball1567/pomeranian/internal/fmtcli"
+	"github.com/puffball1567/pomeranian/internal/initcli"
+	"github.com/puffball1567/pomeranian/internal/runcli"
+	"github.com/puffball1567/pomeranian/internal/sourcecli"
+	"github.com/puffball1567/pomeranian/internal/sourcepackagecli"
+	"github.com/puffball1567/pomeranian/internal/testcli"
+	"github.com/puffball1567/pomeranian/internal/toolchain"
 	"io"
 )
 
@@ -58,7 +58,7 @@ func runContext(ctx context.Context, args []string, stdin io.Reader, stdout, std
 		if len(args) != 1 {
 			return fmt.Errorf("version accepts no arguments")
 		}
-		_, err := fmt.Fprintln(stdout, buildinfo.CompilerCommand+" "+buildinfo.Version)
+		_, err := fmt.Fprintln(stdout, buildinfo.CompilerCommand+" "+buildinfo.DisplayVersion())
 		return err
 	case "help":
 		if len(args) == 1 {

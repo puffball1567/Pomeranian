@@ -3,7 +3,7 @@ package cppbindings
 import (
 	"encoding/json"
 	"fmt"
-	"go-to-nim/kir"
+	"github.com/puffball1567/pomeranian/kir"
 	"maps"
 	"slices"
 	"sort"

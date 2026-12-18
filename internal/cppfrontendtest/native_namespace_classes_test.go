@@ -11,8 +11,8 @@ import (
 	"testing"
 	"time"
 
-	"go-to-nim/internal/bindingcli"
-	"go-to-nim/internal/sourcecompiler"
+	"github.com/puffball1567/pomeranian/internal/bindingcli"
+	"github.com/puffball1567/pomeranian/internal/sourcecompiler"
 )
 
 func TestCPPFrontendNativeNamespaceAliasClasses(t *testing.T) {

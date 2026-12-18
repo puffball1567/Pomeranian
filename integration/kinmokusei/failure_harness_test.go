@@ -11,8 +11,8 @@ import (
 	"testing"
 	"time"
 
-	"go-to-nim/kir"
-	"go-to-nim/testsupport/nativefailstoptest"
+	"github.com/puffball1567/pomeranian/kir"
+	"github.com/puffball1567/pomeranian/testsupport/nativefailstoptest"
 )
 
 func checkSourceFailures(t *testing.T, fixture, oracleFile string, expectedGo []string) {

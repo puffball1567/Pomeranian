@@ -3,7 +3,7 @@ package cppbindings
 import (
 	"bytes"
 	"encoding/json"
-	"go-to-nim/kir"
+	"github.com/puffball1567/pomeranian/kir"
 	"strings"
 	"testing"
 )

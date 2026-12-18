@@ -5,7 +5,7 @@ import (
 	"context"
 	"flag"
 	"fmt"
-	"go-to-nim/internal/distribution"
+	"github.com/puffball1567/pomeranian/internal/distribution"
 	"io"
 	"os"
 	"time"

@@ -2,7 +2,7 @@ package sourcecompiler
 
 import (
 	"fmt"
-	"go-to-nim/kir"
+	"github.com/puffball1567/pomeranian/kir"
 )
 
 func freestandingAggregateAudit(module kir.Module, enabled bool) string {

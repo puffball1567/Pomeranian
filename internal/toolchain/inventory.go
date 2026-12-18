@@ -3,7 +3,7 @@ package toolchain
 import (
 	"encoding/json"
 	"fmt"
-	"go-to-nim/internal/bundle"
+	"github.com/puffball1567/pomeranian/internal/bundle"
 	"os"
 	"path/filepath"
 	"slices"

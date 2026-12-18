@@ -8,7 +8,7 @@ import (
 	"slices"
 	"testing"
 
-	"go-to-nim/kir"
+	"github.com/puffball1567/pomeranian/kir"
 )
 
 func TestAutomaticEnumSharedHeaders(t *testing.T) {

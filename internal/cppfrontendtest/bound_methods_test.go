@@ -1,7 +1,7 @@
 package cppfrontendtest
 
 import (
-	"go-to-nim/kir"
+	"github.com/puffball1567/pomeranian/kir"
 	"strconv"
 	"strings"
 	"testing"
