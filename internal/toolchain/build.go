@@ -41,7 +41,7 @@ func (m manager) build(ctx context.Context, stage, source, v string, jobs int) e
 	}
 	var remote *bundle.Manifest
 	if source == "" {
-		fmt.Fprintf(m.log, "Checking the v%s release manifest...\n", v)
+		fmt.Fprintf(m.log, "[source] Checking the v%s release manifest\n", v)
 		manifest, err := m.manifest(ctx, v)
 		if err != nil {
 			return err
@@ -53,14 +53,15 @@ func (m manager) build(ctx context.Context, stage, source, v string, jobs int) e
 		}
 		defer os.RemoveAll(work)
 		source = filepath.Join(work, "source")
-		fmt.Fprintf(m.log, "Fetching the v%s source tag...\n", v)
+		fmt.Fprintf(m.log, "[source] Fetching the v%s source tag\n", v)
 		if err := run(ctx, work, m.log, "git", "clone", "--quiet", "--depth=1", "--branch", "v"+v, "https://github.com/"+repo+".git", source); err != nil {
 			return err
 		}
-		fmt.Fprintln(m.log, "Verifying the source inventory...")
+		fmt.Fprintln(m.log, "[source] Verifying the source inventory")
 		if err := manifest.VerifySources(source); err != nil {
 			return err
 		}
+		fmt.Fprintln(m.log, "[source] Verified release sources DONE")
 	}
 	// Older releases use a different module path. Read the selected source's
 	// path so Go stamps the version in that release's buildinfo package.
@@ -75,7 +76,7 @@ func (m manager) build(ctx context.Context, stage, source, v string, jobs int) e
 	}
 	args := []string{"run", "-buildvcs=false", "-ldflags=-X=" + modulePath + "/internal/buildinfo.Version=" + v, "./tools/pomeranian-bootstrap", "-koichiro", checker, "-out", stage}
 	args = append(args, "-jobs", fmt.Sprint(jobs))
-	fmt.Fprintf(m.log, "Building pomec v%s from source. Koichiro checks the frontend first. This can take several minutes.\n", v)
+	fmt.Fprintf(m.log, "[build] Starting the v%s source bootstrap\n", v)
 	if err := run(ctx, source, m.log, "go", args...); err != nil {
 		return err
 	}

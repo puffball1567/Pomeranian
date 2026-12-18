@@ -3,7 +3,6 @@ package bootstrap
 import (
 	"context"
 	"fmt"
-	"io"
 	"os/exec"
 	"path/filepath"
 	"sync"
@@ -11,7 +10,7 @@ import (
 
 // compileObjects receives only sources that passed the complete frontend gate.
 // Workers write separate scratch objects. Link order follows source order.
-func compileObjects(ctx context.Context, o Options, root, scratch string, sources, flags []string, log io.Writer) ([]string, error) {
+func compileObjects(ctx context.Context, o Options, root, scratch string, sources, flags []string, progress buildProgress) ([]string, error) {
 	ctx, cancel := context.WithCancelCause(ctx)
 	defer cancel(nil)
 	objects := make([]string, len(sources))
@@ -39,13 +38,12 @@ func compileObjects(ctx context.Context, o Options, root, scratch string, source
 				data, err := cmd.CombinedOutput()
 				output.Lock()
 				if len(data) > 0 {
-					_, _ = log.Write(data)
+					progress.clear()
+					_, _ = progress.log.Write(data)
 				}
 				if err == nil {
 					compiled++
-					if compiled%25 == 0 || compiled == len(sources) {
-						fmt.Fprintf(log, "Compiled C++ frontend: %d/%d translation units\n", compiled, len(sources))
-					}
+					progress.compiled(compiled, len(sources))
 				}
 				output.Unlock()
 				if err != nil {

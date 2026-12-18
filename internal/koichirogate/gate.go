@@ -27,6 +27,7 @@ type Options struct {
 	ReallocCount      int
 	UnsafeReviewCount int
 	ReviewLog         io.Writer
+	Progress          func(string)
 	MoveContracts     int
 	OwnsContracts     int
 	OverlayContracts  int
@@ -131,6 +132,9 @@ func Verify(ctx context.Context, o Options) (string, error) {
 	if err := os.WriteFile(path, source, 0600); err != nil {
 		return "", err
 	}
+	if o.Progress != nil {
+		o.Progress("Validating static controls")
+	}
 	control, err := check(ctx, o, []string{path})
 	var exit *exec.ExitError
 	if !errors.As(err, &exit) || exit.ExitCode() != 1 {
@@ -154,8 +158,14 @@ func Verify(ctx context.Context, o Options) (string, error) {
 	if err != nil {
 		return "", err
 	}
+	if o.Progress != nil {
+		o.Progress(fmt.Sprintf("Analyzing %d translation units", len(o.Files)))
+	}
 	result, err := check(ctx, o, o.Files)
 	if err == nil {
+		if o.Progress != nil {
+			o.Progress("Validating the analysis report")
+		}
 		var remaining []Finding
 		remaining, err = lockFindings(o.Files, o.LockOrders, o.LockRequirements, result.Findings)
 		if err == nil {
