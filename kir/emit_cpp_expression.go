@@ -346,16 +346,24 @@ func emitCPPExpressionOperation(expression Expression, bindings map[string]strin
 			substitutions[callee.TypeParameters[index].Name] = typ
 		}
 		for index := range arguments {
-			arguments[index] = cppCoerce(substituteType(callee.Parameters[index].Type, substitutions), expression.Arguments[index].Type, arguments[index])
-			if callee.Parameters[index].cppPointerAlias() {
+			parameter := callee.Parameters[index]
+			target := substituteType(parameter.Type, substitutions)
+			operand := expression.Arguments[index]
+			arguments[index] = cppCoerce(target, operand.Type, arguments[index])
+			if parameter.cppPointerAlias() {
 				arguments[index] = "&(" + arguments[index] + ")"
-			} else if p := callee.Parameters[index]; p.cppRValueAlias() {
+			} else if parameter.cppRValueAlias() {
 				// A named T&& parameter is itself an lvalue inside the callee.
 				// Apply the category conversion only at the actual call.
-				arguments[index] = "static_cast<" + cppAliasParameterType(p) + ">(" + arguments[index] + ")"
+				arguments[index] = "static_cast<" + cppAliasParameterType(parameter) + ">(" + arguments[index] + ")"
+			} else if parameter.CPPAlias == "" && (parameter.Ownership == "" || parameter.Ownership == OwnershipValue) &&
+				isDynamicArray(target) && !isMoveOnly(target) && operand.Op == "variable" {
+				// Spell out the independent parameter copy so Koichiro sees
+				// the value passed to the callee, even after a self-edit move.
+				arguments[index] = cppType(target) + "(" + arguments[index] + ")"
 			}
-			if callee.Parameters[index].Ownership == OwnershipConsume && isOwnershipBearing(substituteType(callee.Parameters[index].Type, substitutions)) &&
-				(expression.Arguments[index].Op == "variable" || expression.Arguments[index].Op == "record-field" && isOwnedScalar(expression.Arguments[index].Type)) {
+			if parameter.Ownership == OwnershipConsume && isOwnershipBearing(target) &&
+				(operand.Op == "variable" || operand.Op == "record-field" && isOwnedScalar(operand.Type)) {
 				arguments[index] = "std::move(" + arguments[index] + ")"
 			}
 		}

@@ -40,8 +40,16 @@ may be discarded while retaining argument effects and automatic cleanup.
 Read inputs may be borrowed internally for the duration of the operation when
 they are stable value paths and later operands cannot invalidate them. Calls,
 checked projections and unknown effects retain snapshots. No reference into
-array storage is exposed. Writes always use an independent snapshot; changing
-another copy later cannot affect an earlier result.
+array storage is exposed. A separately retained write result is an independent
+snapshot, so later updates to another copy cannot affect it.
+
+For an owning `Array<T>` local with scalar elements, a standalone assignment
+of the form `values = arrayWrite(values, index, replacement).value` updates the
+existing C++ vector directly when `index` and `replacement` are independent
+values. Literals and local scalar variables satisfy this condition. This form
+checks the index, leaves the array unchanged on a miss, and avoids copying or
+reallocating the vector. Separate results and effectful expressions retain the
+usual snapshot behavior.
 
 Elements may be supported scalars, strings, fixed arrays, owning arrays,
 copyable records or nullable capture-free function values. Records can own

@@ -27,26 +27,33 @@ func cppCheckedAssignmentBindings(s Statement, f Function, bindings map[string]s
 // into it is safe when the rest of the expression cannot observe the old
 // binding or call code with unknown effects.
 func cppSelfEditBindings(s Statement, edit Expression, f Function, bindings map[string]string) map[string]string {
-	if len(edit.Arguments) == 0 {
+	if !cppCanReuseEditReceiver(s, edit, f) {
 		return bindings
-	}
-	first := edit.Arguments[0]
-	if first.Op != "variable" || first.Name != s.Name || first.Type != s.Value.Type {
-		return bindings
-	}
-	for _, p := range f.Parameters {
-		if p.Name == s.Name && p.Ownership != OwnershipValue {
-			return bindings
-		}
-	}
-	for _, a := range edit.Arguments[1:] {
-		if !cppReadOnlyOperand(a) || cppReadsEditReceiver(a, s.Name) {
-			return bindings
-		}
 	}
 	out := copyNames(bindings)
 	out[s.Name] = "std::move(" + bindings[s.Name] + ")"
 	return out
+}
+
+func cppCanReuseEditReceiver(s Statement, edit Expression, f Function) bool {
+	if len(edit.Arguments) == 0 {
+		return false
+	}
+	first := edit.Arguments[0]
+	if first.Op != "variable" || first.Name != s.Name || first.Type != s.Value.Type {
+		return false
+	}
+	for _, p := range f.Parameters {
+		if p.Name == s.Name && p.Ownership != OwnershipValue {
+			return false
+		}
+	}
+	for _, a := range edit.Arguments[1:] {
+		if !cppReadOnlyOperand(a) || cppReadsEditReceiver(a, s.Name) {
+			return false
+		}
+	}
+	return true
 }
 
 func cppReadsEditReceiver(e Expression, name string) bool {

@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.3.4
+
+- Preserve checked by-value calls when passing a reassigned `Array<T>`.
+- Update scalar `Array<T>` storage directly for eligible self-assignments
+  through `arrayWrite(...).value`.
+- Diagnose discarded `Map.set` and `Map.delete` method results.
+- Include the source file, line and column in module-constant diagnostics.
+- Link to the existing `parseInteger<T>(text, base)` API from the README.
+
 ## 0.3.3
 
 - Show live installation progress in terminals, including named phases

@@ -274,6 +274,14 @@ func emitCPPStatementBlock(function Function, statements []Statement, bindings m
 			}
 			output.WriteByte('\n')
 		case "assign":
+			update, err := emitCPPDynamicWriteAssignment(statement, function, bindings, reads, functions, foreignEffects, padding)
+			if err != nil {
+				return "", err
+			}
+			if update != "" {
+				output.WriteString(update)
+				continue
+			}
 			assignment, err := emitCPPAssignment(statement, function, bindings, bindingTypes, reads, functions, foreignEffects)
 			if err != nil {
 				return "", err

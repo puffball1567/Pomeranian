@@ -1297,6 +1297,7 @@ bool check_statements(std::vector<Statement>& body, Scope scope,
     else if (s.kind == "assign" && scope.count(s.name)) expected = scope.at(s.name).type;
     if (s.kind == "assign" && !s.operation.empty() && scope.count(s.name) && class_type_name(scope.at(s.name).type))
       throw std::runtime_error("class compound/increment operators require separate declarations and are not supported yet");
+    const bool discarded_method = s.kind == "discard" && s.value.kind == "member-call";
     if (s.kind == "return" && (result.join_flat_map_chunks || result.infer_flat_map_element)) {
       const FlatMapExpressionContext context{result.flat_map_element, result.flat_map_owning_fallback,
           result.infer_flat_map_element};
@@ -1332,6 +1333,9 @@ bool check_statements(std::vector<Statement>& body, Scope scope,
       continue;
     }
     if (s.kind == "discard") {
+      if (discarded_method && (s.value.kind == "map-set" || s.value.kind == "map-delete"))
+        throw std::runtime_error(std::string(s.value.kind == "map-set" ? "Map.set" : "Map.delete") +
+                                 " returns an updated map. Assign or return the result.");
       if (!call_expression(s.value)) throw std::runtime_error("call statement requires a function call");
       continue;
     }
