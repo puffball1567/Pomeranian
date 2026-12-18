@@ -27,6 +27,7 @@ type Options struct {
 // Build keeps all generated files in staging until verification and every build
 // succeeds. It never downloads tools or overwrites an existing output bundle.
 func Build(ctx context.Context, o Options, log io.Writer) error {
+	progress := newBuildProgress(log)
 	if o.Jobs < 0 {
 		return fmt.Errorf("negative frontend job count")
 	}
@@ -101,7 +102,20 @@ func Build(ctx context.Context, o Options, log io.Writer) error {
 	}
 	defer os.RemoveAll(scratch)
 	gateCtx, cancel := context.WithTimeout(ctx, 10*time.Minute)
-	summary, err := koichirogate.Verify(gateCtx, koichirogate.Options{Tool: o.Koichiro, Files: sources, WorkDir: scratch, ClangFlags: []string{"-std=c++20", "-I" + filepath.Join(root, "frontend", "cpp")}})
+	var finish func(error)
+	summary, err := koichirogate.Verify(gateCtx, koichirogate.Options{
+		Tool: o.Koichiro, Files: sources, WorkDir: scratch,
+		ClangFlags: []string{"-std=c++20", "-I" + filepath.Join(root, "frontend", "cpp")},
+		Progress: func(phase string) {
+			if finish != nil {
+				finish(nil)
+			}
+			finish = progress.activity("Koichiro", phase)
+		},
+	})
+	if finish != nil {
+		finish(err)
+	}
 	cancel()
 	if err != nil {
 		return err
@@ -129,25 +143,36 @@ func Build(ctx context.Context, o Options, log io.Writer) error {
 	}); err != nil {
 		return err
 	}
-	fmt.Fprintln(log, "Building checked C++ frontend...")
 	flags := []string{"-std=c++20", "-Wall", "-Wextra", "-Werror", "-O1", "-gdwarf-4"}
 	inputs := sources
-	if o.Jobs > 1 {
-		inputs, err = compileObjects(ctx, o, root, scratch, sources, flags, log)
+	if o.Jobs > 0 {
+		progress.line("C++", fmt.Sprintf("Compiling %d frontend translation units", len(sources)))
+		inputs, err = compileObjects(ctx, o, root, scratch, sources, flags, progress)
 		if err != nil {
+			progress.line("C++", "Compilation FAILED")
 			return err
 		}
 	}
+	phase := "Linking frontend"
+	if o.Jobs == 0 {
+		phase = fmt.Sprintf("Compiling and linking C++ frontend (%d translation units)", len(sources))
+	}
+	progress.line("C++", phase)
 	args := append(append([]string{}, flags...), inputs...)
 	args = append(args, "-o", filepath.Join(stage, "pomeranian-frontend"))
-	if err = run(o.CXX, args...); err != nil {
+	err = run(o.CXX, args...)
+	if err != nil {
+		progress.line("C++", phase+" FAILED")
 		return err
 	}
+	progress.line("C++", phase+" DONE")
 	for _, name := range []string{buildinfo.CompilerCommand, "pomeranian-bindings"} {
-		fmt.Fprintln(log, "Building", name+"...")
+		progress.line("Go", "Building "+name)
 		if err = run(o.Go, "build", "-buildvcs=false", "-trimpath", "-ldflags=-X="+buildinfo.ModulePath+"/internal/buildinfo.Version="+buildinfo.Version, "-o", filepath.Join(stage, name), "./tools/"+name); err != nil {
+			progress.line("Go", "Building "+name+" FAILED")
 			return err
 		}
+		progress.line("Go", "Building "+name+" DONE")
 	}
 	after, err := bundle.SourceDigests(root)
 	if err != nil {

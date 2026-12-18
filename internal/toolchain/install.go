@@ -172,12 +172,14 @@ func (m manager) prepare(ctx context.Context, work, v string, o options) error {
 	if err := os.WriteFile(filepath.Join(dir, "receipt"), data, 0600); err != nil {
 		return err
 	}
+	fmt.Fprintf(m.log, "[install] Verifying the v%s compiler bundle\n", v)
 	if err := verify(dir, v); err != nil {
 		return err
 	}
 	if err := probe(ctx, dir, v); err != nil {
 		return err
 	}
+	fmt.Fprintf(m.log, "[install] Verified the v%s compiler bundle DONE\n", v)
 	if err := recordInstall(dir, v); err != nil {
 		return err
 	}

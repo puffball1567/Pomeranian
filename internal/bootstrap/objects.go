@@ -3,7 +3,6 @@ package bootstrap
 import (
 	"context"
 	"fmt"
-	"io"
 	"os/exec"
 	"path/filepath"
 	"sync"
@@ -11,7 +10,7 @@ import (
 
 // compileObjects receives only sources that passed the complete frontend gate.
 // Workers write separate scratch objects. Link order follows source order.
-func compileObjects(ctx context.Context, o Options, root, scratch string, sources, flags []string, log io.Writer) ([]string, error) {
+func compileObjects(ctx context.Context, o Options, root, scratch string, sources, flags []string, progress buildProgress) ([]string, error) {
 	ctx, cancel := context.WithCancelCause(ctx)
 	defer cancel(nil)
 	objects := make([]string, len(sources))
@@ -24,6 +23,7 @@ func compileObjects(ctx context.Context, o Options, root, scratch string, source
 
 	var workers sync.WaitGroup
 	var output sync.Mutex
+	compiled := 0
 	for range min(o.Jobs, len(sources)) {
 		workers.Add(1)
 		go func() {
@@ -36,11 +36,16 @@ func compileObjects(ctx context.Context, o Options, root, scratch string, source
 				cmd := exec.CommandContext(ctx, o.CXX, args...)
 				cmd.Dir = root
 				data, err := cmd.CombinedOutput()
+				output.Lock()
 				if len(data) > 0 {
-					output.Lock()
-					_, _ = log.Write(data)
-					output.Unlock()
+					progress.clear()
+					_, _ = progress.log.Write(data)
 				}
+				if err == nil {
+					compiled++
+					progress.compiled(compiled, len(sources))
+				}
+				output.Unlock()
 				if err != nil {
 					cancel(fmt.Errorf("compile %s: %w", filepath.Base(sources[i]), err))
 					return

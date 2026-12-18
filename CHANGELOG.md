@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.3.3
+
+- Show live installation progress in terminals, including named phases
+  and completed C++ compilation counts. Keep progress snapshots in regular logs.
+- Select the source installer version from the checkout tag or Go module.
+- Add focused Go tests for the toolchain probe, test runner, dependency
+  reporting, formatter, binding CLI and bootstrap CLI.
+
 ## 0.3.2
 
 - Install the `pomec` launcher through Go using the published module path

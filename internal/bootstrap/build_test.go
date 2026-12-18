@@ -315,11 +315,19 @@ func TestBuildFailureAndSourceChangesLeaveNoBundle(t *testing.T) {
 }
 
 func TestParallelFrontendBuild(t *testing.T) {
-	for _, mode := range []string{"parallel-success", "parallel-fail", "finding"} {
-		t.Run(mode, func(t *testing.T) {
+	for _, tc := range []struct {
+		name, mode string
+		jobs       int
+	}{
+		{"single worker", "parallel-success", 1},
+		{"multiple workers", "parallel-success", 2},
+		{"compiler failure", "parallel-fail", 2},
+		{"checker finding", "finding", 2},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
 			o, log := fixture(t)
-			o.Jobs = 2
-			t.Setenv("POMERANIAN_BOOTSTRAP_CASE", mode)
+			o.Jobs = tc.jobs
+			t.Setenv("POMERANIAN_BOOTSTRAP_CASE", tc.mode)
 			scratch := t.TempDir()
 			t.Setenv("TMPDIR", scratch)
 			for _, file := range []string{"extra.cpp", "other file.cpp"} {
@@ -336,9 +344,24 @@ func TestParallelFrontendBuild(t *testing.T) {
 			if files, e := os.ReadDir(scratch); e != nil || len(files) != 0 {
 				t.Fatal("scratch files left behind", files, e)
 			}
-			if mode == "parallel-success" {
+			if tc.mode == "parallel-success" {
 				if err != nil || string(calls) != "control\ncheck\nobject\nobject\nobject\nlink\ngo\ngo\n" {
 					t.Fatal(err, string(calls), out.String())
+				}
+				position := -1
+				for _, step := range []string{
+					"[Koichiro] Validating static controls DONE",
+					"[Koichiro] Analyzing 3 translation units DONE",
+					"[Koichiro] Validating the analysis report DONE",
+					"koichiro positive control passed",
+					"[C++] 3/3 translation units compiled DONE",
+					"[C++] Linking frontend DONE",
+				} {
+					next := strings.Index(out.String(), step)
+					if next <= position {
+						t.Fatalf("missing or out-of-order progress %q in %q", step, out.String())
+					}
+					position = next
 				}
 				return
 			}
@@ -348,10 +371,10 @@ func TestParallelFrontendBuild(t *testing.T) {
 			if _, e := os.Stat(o.Output); !os.IsNotExist(e) {
 				t.Fatal("incomplete bundle published")
 			}
-			if mode == "finding" && string(calls) != "control\ncheck\n" {
+			if tc.mode == "finding" && string(calls) != "control\ncheck\n" {
 				t.Fatal("compiler ran after failed check", string(calls))
 			}
-			if mode == "parallel-fail" && (!strings.Contains(err.Error(), "main.cpp") ||
+			if tc.mode == "parallel-fail" && (!strings.Contains(err.Error(), "main.cpp") ||
 				!strings.Contains(out.String(), "object compilation failed") ||
 				bytes.Contains(calls, []byte("link")) || bytes.Contains(calls, []byte("go"))) {
 				t.Fatal(err, string(calls), out.String())

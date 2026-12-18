@@ -35,14 +35,14 @@ which defaults to `~/.local/bin`. If they coincide, use the `go run` command
 above for a first installation. The downloaded Go launcher is a separate
 file from the managed installation.
 
-Replace `@latest` with `@v0.3.2` to pin the first Go-installable release. With a
+Replace `@latest` with a published tag to pin the Go launcher. With a
 numeric release tag, `self install` uses that same release by default and
 verifies its published manifest before building. Use `--version` to choose
 another compiler version or `--prerelease` to search eligible releases.
 
 ## Install from a checkout
 
-From a trusted source tree, run the following commands.
+From a trusted Git checkout at a release tag, run the following commands.
 
 ```sh
 sh scripts/install.sh
@@ -58,6 +58,10 @@ The script leaves shell profiles and system directories unchanged. To
 choose a different installation directory, use an absolute path, for
 example `POMEC_BIN="$HOME/tools/bin" sh scripts/install.sh`.
 
+The script reads the checkout's exact release tag. For a source archive or an
+untagged checkout, pass `--version` with the intended release number explicitly.
+When read from standard input, the script installs through Go using `@latest`.
+
 The installer downloads the pinned Koichiro 0.4.4 Linux archive and checks
 its SHA-256 and the extracted executable's SHA-256 before use. The official
 checker needs glibc 2.35 or newer and a compatible libclang installation.
@@ -68,6 +72,11 @@ for as long as the installed compiler uses it.
 The first build checks the frontend with Koichiro before compiling C++.
 It uses up to four parallel compiler jobs by default. Use
 `sh scripts/install.sh --jobs 2` on memory-constrained hosts.
+
+Installation shows named phases and updates the active terminal
+line as C++ translation units finish. Koichiro runs as a single analysis and
+reports phase transitions when its static controls and report checks complete.
+Redirected output keeps plain phase and compilation milestone lines.
 
 ## Manage the compiler
 
