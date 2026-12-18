@@ -69,9 +69,10 @@ The first build checks the frontend with Koichiro before compiling C++.
 It uses up to four parallel compiler jobs by default. Use
 `sh scripts/install.sh --jobs 2` on memory-constrained hosts.
 
-From v0.3.3, installation reports the current phase and elapsed time
-during Koichiro analysis, serial C++ compilation and linking. Parallel
-C++ compilation reports the number of completed translation units.
+From v0.3.3, installation shows named phases and updates the active terminal
+line as C++ translation units finish. Koichiro runs as a single analysis and
+reports phase transitions when its static controls and report checks complete.
+Redirected output keeps plain phase and compilation milestone lines.
 
 ## Manage the compiler
 

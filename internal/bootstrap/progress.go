@@ -3,42 +3,80 @@ package bootstrap
 import (
 	"fmt"
 	"io"
-	"sync"
+	"os"
 	"time"
 )
 
-type buildLog struct {
-	mu     sync.Mutex
-	output io.Writer
+type buildProgress struct {
+	log  io.Writer
+	live bool
 }
 
-func (log *buildLog) Write(data []byte) (int, error) {
-	log.mu.Lock()
-	defer log.mu.Unlock()
-	return log.output.Write(data)
+func newBuildProgress(log io.Writer) buildProgress {
+	p := buildProgress{log: log}
+	term := os.Getenv("TERM")
+	if file, ok := log.(*os.File); ok && term != "" && term != "dumb" {
+		info, err := file.Stat()
+		p.live = err == nil && info.Mode()&os.ModeCharDevice != 0
+	}
+	return p
 }
 
-// reportActivity reports elapsed time for operations that expose no progress.
-// The caller stops it before writing the operation's result to log.
-func reportActivity(log io.Writer, message string, interval time.Duration) func() {
-	fmt.Fprintln(log, message+"...")
-	start := time.Now()
+func (p buildProgress) clear() {
+	if p.live {
+		fmt.Fprint(p.log, "\r\x1b[2K")
+	}
+}
+
+func (p buildProgress) line(stage, message string) {
+	p.clear()
+	fmt.Fprintf(p.log, "[%s] %s\n", stage, message)
+}
+
+func (p buildProgress) activity(stage, message string) func(error) {
+	finish := func(err error) {
+		state := "DONE"
+		if err != nil {
+			state = "FAILED"
+		}
+		p.line(stage, message+" "+state)
+	}
+	if !p.live {
+		p.line(stage, message)
+		return finish
+	}
+
+	// Koichiro returns one report for the whole analysis. Animate its
+	// current phase while waiting for that report.
 	stop, done := make(chan struct{}), make(chan struct{})
 	go func() {
 		defer close(done)
-		ticker := time.NewTicker(interval)
+		ticker := time.NewTicker(150 * time.Millisecond)
 		defer ticker.Stop()
-		for {
+		const frames = "|/-\\"
+		for frame := 0; ; frame = (frame + 1) % len(frames) {
+			fmt.Fprintf(p.log, "\r\x1b[2K[%s] %c %s", stage, frames[frame], message)
 			select {
 			case <-stop:
 				return
-			case now := <-ticker.C:
-				fmt.Fprintf(log, "%s (%s elapsed)\n", message, now.Sub(start).Round(time.Second))
+			case <-ticker.C:
 			}
 		}
 	}()
-	return func() {
+	return func(err error) {
 		close(stop)
 		<-done
+		finish(err)
+	}
+}
+
+func (p buildProgress) compiled(count, total int) {
+	message := fmt.Sprintf("%d/%d translation units compiled", count, total)
+	if count == total {
+		p.line("C++", message+" DONE")
+	} else if p.live {
+		fmt.Fprintf(p.log, "\r\x1b[2K[C++] %s", message)
+	} else if count%25 == 0 {
+		p.line("C++", message)
 	}
 }

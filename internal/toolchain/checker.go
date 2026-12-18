@@ -53,7 +53,7 @@ func (m manager) officialChecker(ctx context.Context) (string, error) {
 	dest := filepath.Join(m.root, checkerName)
 	path := filepath.Join(dest, "koichiro")
 	if _, err := os.Lstat(dest); os.IsNotExist(err) {
-		fmt.Fprintln(m.log, "Downloading and verifying Koichiro 0.4.4...")
+		fmt.Fprintln(m.log, "[Koichiro] Downloading and verifying 0.4.4")
 		data, err := checkedDownload(ctx, m.fetch, checkerURL, archiveSHA, 8<<20)
 		if err != nil {
 			return "", err
@@ -78,6 +78,7 @@ func (m manager) officialChecker(ctx context.Context) (string, error) {
 	if hash, err := bundle.Digest(path); err != nil || hash != checkerSHA {
 		return "", fmt.Errorf("invalid installed Koichiro at %s", path)
 	}
+	fmt.Fprintln(m.log, "[Koichiro] Verified 0.4.4 executable DONE")
 	return path, nil
 }
 

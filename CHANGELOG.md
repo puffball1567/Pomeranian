@@ -2,8 +2,8 @@
 
 ## 0.3.3
 
-- Show installation phases, elapsed time during Koichiro analysis and
-  completed C++ compilation counts when building with multiple jobs.
+- Show live installation progress in terminals, including named phases
+  and completed C++ compilation counts. Keep progress snapshots in regular logs.
 - Add focused Go tests for the toolchain probe, test runner, dependency
   reporting, formatter, binding CLI and bootstrap CLI.
 
