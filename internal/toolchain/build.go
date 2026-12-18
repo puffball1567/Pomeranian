@@ -53,9 +53,11 @@ func (m manager) build(ctx context.Context, stage, source, v string, jobs int) e
 		}
 		defer os.RemoveAll(work)
 		source = filepath.Join(work, "source")
+		fmt.Fprintf(m.log, "Fetching the v%s source tag...\n", v)
 		if err := run(ctx, work, m.log, "git", "clone", "--quiet", "--depth=1", "--branch", "v"+v, "https://github.com/"+repo+".git", source); err != nil {
 			return err
 		}
+		fmt.Fprintln(m.log, "Verifying the source inventory...")
 		if err := manifest.VerifySources(source); err != nil {
 			return err
 		}

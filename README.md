@@ -46,19 +46,25 @@ use Go. KIR is the intermediate representation, not the language name.
 ## Install pomec
 
 On Linux x86-64 with Go, Git, Clang, libstdc++ and libclang installed,
-the Go installer fetches the published sources and sets up the checked
-compiler and Koichiro for the current user.
+install the `pomec` launcher through Go, then use it to fetch the published
+sources and set up the checked compiler and Koichiro for the current user.
 
 ```sh
-go run github.com/puffball1567/pomeranian/tools/pomec@latest self install
+go install github.com/puffball1567/pomeranian/tools/pomec@latest
+go_bin=$(go env GOBIN)
+if [ -z "$go_bin" ]; then
+  go_path=$(go env GOPATH)
+  go_bin="${go_path%%:*}/bin"
+fi
+"$go_bin/pomec" self install
 export PATH="$HOME/.local/bin:$PATH"
 pomec doctor
 ```
 
 Go-based installation requires a release that declares the GitHub Go module
 path. For v0.3.1, use `scripts/install.sh` from that release's checkout.
-You can also install the Go launcher with `go install` and run its setup
-separately. See [compiler installation and switching](docs/compiler-installation.md).
+For one-command setup with `go run`, or if Go and Pomeranian use the same
+binary directory, see [compiler installation and switching](docs/compiler-installation.md).
 
 To install from a trusted source checkout, run these commands from its root.
 

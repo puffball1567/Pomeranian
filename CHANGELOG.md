@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.3.3
+
+- Show installation phases, elapsed time during Koichiro analysis and
+  completed C++ compilation counts when building with multiple jobs.
+- Add focused Go tests for the toolchain probe, test runner, dependency
+  reporting, formatter, binding CLI and bootstrap CLI.
+
 ## 0.3.2
 
 - Install the `pomec` launcher through Go using the published module path

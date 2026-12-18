@@ -69,6 +69,10 @@ The first build checks the frontend with Koichiro before compiling C++.
 It uses up to four parallel compiler jobs by default. Use
 `sh scripts/install.sh --jobs 2` on memory-constrained hosts.
 
+From v0.3.3, installation reports the current phase, elapsed time during
+Koichiro's analysis, and the number of translation units compiled when
+using multiple jobs.
+
 ## Manage the compiler
 
 | Command | Effect |

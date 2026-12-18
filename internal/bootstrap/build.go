@@ -101,7 +101,9 @@ func Build(ctx context.Context, o Options, log io.Writer) error {
 	}
 	defer os.RemoveAll(scratch)
 	gateCtx, cancel := context.WithTimeout(ctx, 10*time.Minute)
+	stopProgress := reportActivity(log, fmt.Sprintf("Koichiro checking %d frontend translation units", len(sources)), 15*time.Second)
 	summary, err := koichirogate.Verify(gateCtx, koichirogate.Options{Tool: o.Koichiro, Files: sources, WorkDir: scratch, ClangFlags: []string{"-std=c++20", "-I" + filepath.Join(root, "frontend", "cpp")}})
+	stopProgress()
 	cancel()
 	if err != nil {
 		return err
@@ -129,7 +131,7 @@ func Build(ctx context.Context, o Options, log io.Writer) error {
 	}); err != nil {
 		return err
 	}
-	fmt.Fprintln(log, "Building checked C++ frontend...")
+	fmt.Fprintf(log, "Building checked C++ frontend (%d translation units)...\n", len(sources))
 	flags := []string{"-std=c++20", "-Wall", "-Wextra", "-Werror", "-O1", "-gdwarf-4"}
 	inputs := sources
 	if o.Jobs > 1 {
@@ -137,6 +139,7 @@ func Build(ctx context.Context, o Options, log io.Writer) error {
 		if err != nil {
 			return err
 		}
+		fmt.Fprintln(log, "Linking C++ frontend...")
 	}
 	args := append(append([]string{}, flags...), inputs...)
 	args = append(args, "-o", filepath.Join(stage, "pomeranian-frontend"))

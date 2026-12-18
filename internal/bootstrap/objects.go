@@ -24,6 +24,7 @@ func compileObjects(ctx context.Context, o Options, root, scratch string, source
 
 	var workers sync.WaitGroup
 	var output sync.Mutex
+	compiled := 0
 	for range min(o.Jobs, len(sources)) {
 		workers.Add(1)
 		go func() {
@@ -36,11 +37,17 @@ func compileObjects(ctx context.Context, o Options, root, scratch string, source
 				cmd := exec.CommandContext(ctx, o.CXX, args...)
 				cmd.Dir = root
 				data, err := cmd.CombinedOutput()
+				output.Lock()
 				if len(data) > 0 {
-					output.Lock()
 					_, _ = log.Write(data)
-					output.Unlock()
 				}
+				if err == nil {
+					compiled++
+					if compiled%25 == 0 || compiled == len(sources) {
+						fmt.Fprintf(log, "Compiled C++ frontend: %d/%d translation units\n", compiled, len(sources))
+					}
+				}
+				output.Unlock()
 				if err != nil {
 					cancel(fmt.Errorf("compile %s: %w", filepath.Base(sources[i]), err))
 					return
