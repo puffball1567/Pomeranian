@@ -1,5 +1,29 @@
 # Changelog
 
+## 0.3.1
+
+- Reuse parsed KIR record types and skip unnecessary type substitutions.
+  The [SDL verification run](docs/verification/sdl-kir-performance.md)
+  completed in 33.4 seconds after the previous compiler exceeded its
+  240-second deadline.
+- Call C libraries with [`import c`](docs/c-imports.md). Ownership comes from
+  Koichiro annotations in the C header or an overlay. Handles are released
+  automatically, and `pomec` can require Koichiro to verify the C sources.
+- Pass fixed arrays and `Array<T>` to reviewed read-only C buffer interfaces.
+  Call-scoped C callbacks accept scalar Pomeranian functions, with optional
+  adapter-managed `user_data`.
+- Package [C ABI exports](docs/cpp-source-cabi.md) with a generated C header.
+  Use `pomec package --c-shared` to expose just those functions from a Linux
+  shared library. Static packages keep their C++ interface.
+- Preview and remove the managed compiler with `pomec self uninstall`.
+  Use `--version` to remove one inactive release.
+
+- [Install and switch pomec](docs/compiler-installation.md) with a per-user
+  launcher, a pinned Koichiro download and versioned compiler bundles.
+  Use `pomec self update` for compiler updates and `pomec use --offline`
+  to switch between installed versions. Project package commands keep
+  their existing behavior.
+
 ## 0.3.0
 
 - Build the compiler frontend in parallel with the bootstrap option

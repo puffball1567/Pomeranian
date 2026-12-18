@@ -1,0 +1,6 @@
+cmake_minimum_required(VERSION 3.16)
+project(sample_client LANGUAGES C)
+find_package(sample CONFIG REQUIRED)
+add_executable(client client.c)
+set_target_properties(client PROPERTIES C_STANDARD 11 C_STANDARD_REQUIRED ON C_EXTENSIONS OFF)
+target_link_libraries(client PRIVATE sample::sample)

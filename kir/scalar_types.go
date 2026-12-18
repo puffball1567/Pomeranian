@@ -307,6 +307,9 @@ func parameterTypeName(typ Type) (string, bool) {
 }
 
 func substituteType(typ Type, substitutions map[string]Type) Type {
+	if len(substitutions) == 0 || !strings.Contains(string(typ), "parameter:") {
+		return typ
+	}
 	if key, value, ok := MapInfo(typ); ok {
 		return MapType(substituteType(key, substitutions), substituteType(value, substitutions))
 	}
@@ -316,15 +319,20 @@ func substituteType(typ Type, substitutions map[string]Type) Type {
 		}
 		return FunctionType(params, substituteType(result, substitutions))
 	}
-	if fields, ok := RecordInfo(typ); ok {
-		changed := false
-		for i := range fields {
-			replacement := substituteType(fields[i].Type, substitutions)
-			changed = changed || replacement != fields[i].Type
-			fields[i].Type = replacement
+	if fields, ok := recordFields(typ); ok {
+		var replaced []RecordField
+		for i, field := range fields {
+			replacement := substituteType(field.Type, substitutions)
+			if replacement == field.Type {
+				continue
+			}
+			if replaced == nil {
+				replaced = append([]RecordField(nil), fields...)
+			}
+			replaced[i].Type = replacement
 		}
-		if changed {
-			return RecordType(fields)
+		if replaced != nil {
+			return RecordType(replaced)
 		}
 		return typ
 	}

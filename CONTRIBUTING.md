@@ -43,6 +43,7 @@ Identify separately licensed material and preserve its notices.
 - `internal/projectconfig`: project discovery, versioned settings and validation;
   `internal/buildcli/project.go` resolves project settings into native options.
 - `internal/projectcache`: local checked objects, input fingerprints and cleanup.
+- `internal/toolchain`: checked compiler installation, release lookup and version selection.
 - `internal/sourcepackages`, `internal/sourcepackagecli`: Git source packages,
   version selection, lock files, installed snapshots and dependency commands.
 - `internal/checkcli`, `internal/nativebuild/check.go`: shared checked generation
@@ -61,7 +62,7 @@ go test -buildvcs=false -count=1 -timeout=20m ./internal/bootstrap ./internal/bu
   ./internal/distribution ./internal/koichirogate \
   ./internal/buildcli ./internal/nativebuild \
   ./internal/runcli ./internal/nativerun \
-  ./internal/projectconfig ./internal/projectcache \
+  ./internal/projectconfig ./internal/projectcache ./internal/toolchain \
   ./internal/sourcepackages ./internal/sourcepackagecli \
   ./internal/checkcli ./internal/emitcli ./internal/sourceartifact \
   ./internal/sourcecompiler ./internal/sourcecli ./internal/bindingcli \

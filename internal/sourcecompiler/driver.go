@@ -30,6 +30,7 @@ type Options struct {
 	DataModel                     string
 	CPPBindings                   string
 	CPPHeaders                    []cppbindings.AutomaticHeader
+	CHeaders                      []cppbindings.CHeader
 	CPPClang                      string
 	CPPDefines                    []string
 	Koichiro                      string
@@ -56,6 +57,9 @@ func (o Options) Validate() error {
 	}
 	if o.ModuleRoot != "" && o.SourceFile == "" {
 		return fmt.Errorf("-module-root requires a source filename")
+	}
+	if len(o.CHeaders) != 0 && o.SourceFile == "" {
+		return fmt.Errorf("C imports require a source filename")
 	}
 	if len(o.CPPHeaders) != 0 && o.SourceFile == "" {
 		return fmt.Errorf("automatic C++ imports require a source filename")
@@ -85,7 +89,7 @@ func (o Options) Validate() error {
 	if o.Executable && (o.Library != "" || o.Emit != "cpp") {
 		return fmt.Errorf("-executable requires -emit cpp without -library")
 	}
-	if o.Freestanding && (o.Library != "" || o.Executable || o.CPPBindings != "" || len(o.CPPHeaders) != 0) {
+	if o.Freestanding && (o.Library != "" || o.Executable || o.CPPBindings != "" || len(o.CPPHeaders) != 0 || len(o.CHeaders) != 0) {
 		return fmt.Errorf("-freestanding requires a standalone core without -library, -executable or -cpp-bindings")
 	}
 	if (o.MMIOMap != "" || o.MMIOAssumption != "") && (!o.Freestanding || strings.TrimSpace(o.MMIOAssumption) == "" || o.MMIOMap == "") {
@@ -185,23 +189,41 @@ func GenerateForNativeCheck(ctx context.Context, o Options) (Implementation, err
 	return nativeImplementation(o, module)
 }
 
-// GenerateLibraryForNativeCheck emits both artifacts from one resolved module.
+// LibraryHeaders holds the native interface and any explicitly selected C exports.
+type LibraryHeaders struct {
+	CPP, C   []byte
+	CSymbols []string
+}
+
+// GenerateLibraryForNativeCheck derives all interfaces from one resolved module.
 // The caller must verify the implementation before building or publishing it.
-func GenerateLibraryForNativeCheck(ctx context.Context, o Options) (Implementation, []byte, error) {
+func GenerateLibraryForNativeCheck(ctx context.Context, o Options) (Implementation, LibraryHeaders, error) {
 	if o.Library == "" || o.Emit != "cpp" || o.Header || o.CABIHeader {
-		return Implementation{}, nil, fmt.Errorf("packaging requires C++ library implementation output")
+		return Implementation{}, LibraryHeaders{}, fmt.Errorf("packaging requires C++ library implementation output")
 	}
 	module, err := loadModule(ctx, o, nil)
 	if err != nil {
-		return Implementation{}, nil, err
+		return Implementation{}, LibraryHeaders{}, err
 	}
 	implementation, err := nativeImplementation(o, module)
 	if err != nil {
-		return Implementation{}, nil, err
+		return Implementation{}, LibraryHeaders{}, err
 	}
 	o.Header = true
-	header, err := Emit(o, module)
-	return implementation, header, err
+	var headers LibraryHeaders
+	headers.CPP, err = Emit(o, module)
+	if err != nil {
+		return Implementation{}, LibraryHeaders{}, err
+	}
+	for _, fn := range module.Functions {
+		if fn.ExportC {
+			headers.CSymbols = append(headers.CSymbols, fn.ExportSymbol)
+		}
+	}
+	if len(headers.CSymbols) > 0 {
+		headers.C, err = kir.EmitCABIHeader(module)
+	}
+	return implementation, headers, err
 }
 
 func nativeImplementation(o Options, module kir.Module) (Implementation, error) {
@@ -258,6 +280,10 @@ func loadModule(ctx context.Context, o Options, input io.Reader) (kir.Module, er
 	if err := json.Unmarshal(data, &module); err != nil {
 		return kir.Module{}, fmt.Errorf("invalid frontend KIR: %w", err)
 	}
+	if len(module.NativeAdapters) != 0 {
+		return kir.Module{}, fmt.Errorf("frontend KIR cannot supply native adapters")
+	}
+	module.NativeAdapters = catalog.Adapters()
 	module, err = withBoxSlots(module, o.BoxSlots)
 	if err != nil {
 		return kir.Module{}, err

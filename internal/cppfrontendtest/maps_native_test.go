@@ -18,6 +18,11 @@ func checkMapNativeModes(t *testing.T, cpp []byte, input, want string, modes []s
 
 func checkNativeModes(t *testing.T, cpp []byte, input, want string, wantStderr *string, modes []string, extraFlags ...string) {
 	t.Helper()
+	checkNativeModesWithObjects(t, cpp, input, want, wantStderr, modes, nil, extraFlags...)
+}
+
+func checkNativeModesWithObjects(t *testing.T, cpp []byte, input, want string, wantStderr *string, modes, objects []string, extraFlags ...string) {
+	t.Helper()
 	dir := t.TempDir()
 	path := filepath.Join(dir, "map.cpp")
 	if err := os.WriteFile(path, append([]byte("// @koichiro\n"), cpp...), 0600); err != nil {
@@ -62,7 +67,9 @@ func checkNativeModes(t *testing.T, cpp []byte, input, want string, wantStderr *
 			}
 			binary := filepath.Join(dir, "map-"+mode)
 			ctx, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
-			out, err := exec.CommandContext(ctx, compiler, append(flags, path, "-o", binary)...).CombinedOutput()
+			args := append(flags, path)
+			args = append(args, objects...)
+			out, err := exec.CommandContext(ctx, compiler, append(args, "-o", binary)...).CombinedOutput()
 			compileDeadline := ctx.Err()
 			cancel()
 			if err != nil {

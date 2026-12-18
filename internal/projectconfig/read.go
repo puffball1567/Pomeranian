@@ -20,13 +20,15 @@ var fieldNames = map[string]bool{
 	"version": true, "target": true, "entry": true, "output": true,
 	"moduleRoot": true, "cppBindings": true, "cppDefines": true, "koichiroChecks": true, "includeDirs": true,
 	"cppHeaders": true, "header": true, "namespace": true, "trustReason": true,
+	"cHeaders": true, "contracts": true, "implementation": true, "functions": true, "outputs": true,
+	"buffers": true, "pointer": true, "count": true, "extent": true, "callbacks": true, "context": true, "lifetime": true,
 	"selections": true, "symbol": true, "kind": true, "effects": true, "noEscape": true,
 	"resultPassing": true, "resultLifetime": true, "signature": true, "result": true,
 	"parameters": true, "parameterPassing": true, "receiver": true, "receiverQualifier": true,
 	"libraryDirs": true, "libraries": true, "optimization": true,
 	"boxSlots": true, "buildTimeout": true, "runTimeout": true, "sourceRegistry": true,
 	"tools": true, "frontend": true, "koichiro": true, "cxx": true,
-	"package": true, "name": true, "vcpkgManifest": true, "dependencies": true,
+	"package": true, "cShared": true, "name": true, "vcpkgManifest": true, "dependencies": true,
 }
 
 func Read(path string) (Config, error) {

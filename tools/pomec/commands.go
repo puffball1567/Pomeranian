@@ -17,6 +17,7 @@ import (
 	"go-to-nim/internal/sourcecli"
 	"go-to-nim/internal/sourcepackagecli"
 	"go-to-nim/internal/testcli"
+	"go-to-nim/internal/toolchain"
 	"io"
 )
 
@@ -25,6 +26,8 @@ func runContext(ctx context.Context, args []string, stdin io.Reader, stdout, std
 		return sourcecli.Run(buildinfo.CompilerCommand, args, stdin, stdout, stderr)
 	}
 	switch args[0] {
+	case "self", "use", "versions":
+		return toolchain.Run(ctx, args, stdin, stdout, stderr)
 	case "clean":
 		return buildcli.Clean(args[1:], stderr)
 	case "build":
@@ -69,7 +72,7 @@ func runContext(ctx context.Context, args []string, stdin io.Reader, stdout, std
 			return err
 		}
 		switch args[1] {
-		case "clean", "build", "run", "check", "emit", "package", "install", "update", "uninstall", "search", "doctor", "init", "test", "fmt", "bindings", "deps":
+		case "self", "use", "versions", "clean", "build", "run", "check", "emit", "package", "install", "update", "uninstall", "search", "doctor", "init", "test", "fmt", "bindings", "deps":
 			return runContext(ctx, []string{args[1], "-h"}, stdin, stdout, stdout)
 		default:
 			return fmt.Errorf("unknown help command %q", args[1])
@@ -91,7 +94,7 @@ func help(output io.Writer) error {
   pomec run [options] source.pome [-- …]  Build, execute and remove temporary files
   pomec check [options] source.pome       Check types, Koichiro and native syntax
   pomec emit [options] source.pome        Emit C++, KIR or host assembly
-  pomec package -library name -o dir source.pome
+  pomec package [--c-shared] -library name -o dir source.pome
                                            Build and install a checked CMake package
   pomec search [query …]                  Search package catalogs and public repositories
   pomec install [name[@version] …]       Install or restore source packages
@@ -106,6 +109,11 @@ func help(output io.Writer) error {
   pomec fmt [-check|-w] source.pome      Format source whitespace
   pomec bindings -plan selections.json     Generate a selected C++ binding catalog
   pomec deps [options] source.pome        Report source and catalog dependencies
+  pomec self install [--version vX.Y.Z]   Install a compiler bundle
+  pomec self update [--check]              Update the compiler or check for updates
+  pomec self uninstall [--dry-run]         Remove the managed compiler installation
+  pomec versions [--remote]                List local or published versions
+  pomec use [--offline] vX.Y.Z             Switch compiler versions
   pomec version                            Print the compiler version
   pomec help [command]                     Show help without running tools
 

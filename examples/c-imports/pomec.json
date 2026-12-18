@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "entry": "main.pome",
+  "includeDirs": ["native"],
+  "libraryDirs": ["build"],
+  "libraries": ["counter"],
+  "cHeaders": [{
+    "name": "counter",
+    "header": "counter.h",
+    "implementation": ["native/counter.c"],
+    "functions": [{"name": "counter_range", "outputs": ["output"]}]
+  }]
+}

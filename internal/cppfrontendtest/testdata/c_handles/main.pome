@@ -1,0 +1,55 @@
+import c {
+  Node, hasNode, Box as CBox, NodeStatus, NODE_NONE, NODE_FAILED,
+  node_create as create, node_open, node_close, node_value, node_set, node_absorb,
+  node_measure, node_pair, node_one, node_shift, node_live, node_length, node_label, node_flip,
+  type as echoType
+} from "nodes";
+
+function make(value: int32): Node { return create(value); }
+
+function scoped(): int32 {
+  const first = make(int32(1));
+  const second = node_open(int32(2));
+  return node_live() + node_value(first) + node_value(second);
+}
+
+function early(stop: boolean): int32 {
+  const node = make(int32(5));
+  if (stop) { return node_value(node); }
+  node_close(node);
+  return node_live();
+}
+
+function replaced(): int32 {
+  let node = make(int32(1));
+  node = make(int32(8));
+  const next = node_value(node) + int32(1);
+  node_set(node, next);
+  return node_value(node) * int32(10) + node_live();
+}
+
+function result(): int64 {
+  if (scoped() != int32(5) || node_live() != int32(0)) { return 1; }
+  if (early(true) != int32(5) || early(false) != int32(0) || node_live() != int32(0)) { return 2; }
+  if (replaced() != int32(91) || node_live() != int32(0)) { return 3; }
+  const missing = make(int32(-1));
+  if (hasNode(missing)) { return 4; }
+  let into = make(int32(30));
+  const from = make(int32(12));
+  if (node_absorb(into, from) != int32(42) || node_live() != int32(1)) { return 5; }
+  const measured: CBox = node_measure(into);
+  if (measured.origin.x != float32(42) || measured.origin.y != float32(0.25) || measured.flag != uint8(255) || !measured.on || measured.wide != -9000000000) { return 6; }
+  const shifted = node_shift(measured, float32(0.5));
+  if (shifted.origin.x != float32(42.5) || shifted.on || measured.origin.x != float32(42)) { return 7; }
+  const pair = node_pair(into);
+  if (pair.first != int32(42) || pair.second != uint64(18446744073709551615)) { return 8; }
+  if (node_one(into) != int32(43)) { return 9; }
+  if (node_length("four") != uint64(4) || !node_flip(false)) { return 10; }
+  const label = node_label(true);
+  const none = node_label(false);
+  if (!label.present || label.value != "node" || none.present || none.value != "") { return 11; }
+  const status: NodeStatus = NODE_FAILED();
+  if (status != int32(-3) || NODE_NONE() != uint32(4294967295)) { return 12; }
+  const owned: Box<int32> = box(echoType(int32(42)));
+  return int64(boxRead(owned));
+}

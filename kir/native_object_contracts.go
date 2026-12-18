@@ -7,6 +7,9 @@ import (
 
 func validateNativeObjectBinding(function Function) error {
 	f := function.ForeignCPP
+	if f.ObjectOperation == CFunctionOperation {
+		return validateCFunction(function)
+	}
 	if err := validateNativeScalarConversion(function); err != nil {
 		return err
 	}

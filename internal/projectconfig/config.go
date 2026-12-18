@@ -18,6 +18,7 @@ type Tools struct {
 }
 
 type Package struct {
+	CShared       bool     `json:"cShared,omitempty"`
 	Name          *string  `json:"name,omitempty"`
 	Output        *string  `json:"output,omitempty"`
 	VcpkgManifest *string  `json:"vcpkgManifest,omitempty"`
@@ -39,6 +40,7 @@ type Config struct {
 	ModuleRoot         *string                       `json:"moduleRoot,omitempty"`
 	CPPBindings        *string                       `json:"cppBindings,omitempty"`
 	CPPHeaders         []cppbindings.AutomaticHeader `json:"cppHeaders,omitempty"`
+	CHeaders           []cppbindings.CHeader         `json:"cHeaders,omitempty"`
 	CPPDefines         []string                      `json:"cppDefines,omitempty"`
 	KoichiroChecks     []string                      `json:"koichiroChecks,omitempty"`
 	IncludeDirs        []string                      `json:"includeDirs,omitempty"`
@@ -68,6 +70,9 @@ func (c Config) validate() error {
 		return err
 	}
 	if err := cppbindings.ValidateAutomaticHeaders(c.CPPHeaders); err != nil {
+		return err
+	}
+	if err := cppbindings.ValidateCHeaders(c.CHeaders); err != nil {
 		return err
 	}
 	for _, value := range []*string{c.Entry, c.Output, c.ModuleRoot, c.CPPBindings, c.SourceRegistry, c.Tools.Frontend, c.Tools.Koichiro, c.Tools.CXX} {

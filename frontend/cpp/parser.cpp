@@ -91,15 +91,24 @@ class Parser {
   }
   void cpp_import(std::vector<Function>& functions, bool require_koichiro,
                   const CPPImportAnnotations& annotations) {
-    expect("cpp"); expect("{");
+    const std::string language = take("c") ? "c" : "cpp";
+    if (language == "cpp") expect("cpp");
+    expect("{");
     std::vector<std::pair<std::string,std::string>> selections;
     do {
-      const auto name = identifier(true);
-      const auto alias = take("as") ? identifier(true) : name;
       if (selections.size() == 256) fail("C++ import exceeds 256 names");
-      selections.emplace_back(name, alias);
+      if (language == "c") {
+        selections.push_back(read_c_import_selection(tokens, position));
+      } else {
+        const auto name = identifier(true);
+        const auto alias = take("as") ? identifier(true) : name;
+        selections.emplace_back(name, alias);
+      }
     } while (take(",") && peek() != "}");
-    expect("}"); expect("from"); const auto library = quoted_text(); terminator();
+    expect("}"); expect("from");
+    const auto library = native_library_key(language, quoted_text()); terminator();
+    if (language == "c" && (require_koichiro || annotations.any()))
+      fail("C imports take their contracts from cHeaders, not source annotations");
     if ((!annotations.list.first.empty() || !annotations.drains.empty()) &&
         (annotations.list.first.empty() || annotations.drains.empty() || selections.size() != 1))
       fail("@list and @drains require one annotated C++ import together");
@@ -1850,6 +1859,8 @@ public:
           if (!inserted && existing->second != members) fail("inconsistent C++ enum members for the same type");
         }
         result.types.emplace(std::pair{library, name}, std::move(type));
+      } else if (take("type")) {
+        result.types.emplace(std::pair{library, name}, scalar_type());
       } else {
         Function fn;
         fn.foreign_library = library; fn.foreign_name = name; fn.foreign_cpp = quoted_text();
@@ -1882,7 +1893,7 @@ public:
       if (annotations.move) fail("@move requires a single named Box declaration or simple assignment");
       if (annotations.maintains) fail("@maintains requires a simple assignment");
       if (take("import")) {
-        if (peek() != "cpp") fail("source imports require --source-file");
+        if (peek() != "cpp" && !native_import_at(tokens, position - 1)) fail("source imports require --source-file");
         if (!annotations.review.empty()) fail("@llm requires a named source function");
         if (annotations.box_raii) fail("@raii applies to a named source function or block");
         if (!annotations.borrows.empty()) fail("@borrows applies to a source function parameter");

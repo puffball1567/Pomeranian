@@ -1,5 +1,6 @@
 # Project and compiler workflow
 
+Use [compiler management](compiler-installation.md) to install, update or switch pomec.
 See [multi-target projects](project-workflows.md) for named examples,
 native dependencies, runtime library paths, prebuild hooks, cache reuse
 and cleanup. Use `pomec help <command>` for flags. Run the

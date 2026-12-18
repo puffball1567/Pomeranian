@@ -1,0 +1,15 @@
+import c { sum_buffers, pair_sum, apply_transform, apply_context } from "projections";
+
+function twice(value: int32_t): int32_t { return value * int32_t(2); }
+function plusOne(value: int32_t): int32_t { return value + int32_t(1); }
+
+function result(): int64_t {
+  const left: Array<uint8_t> = [uint8_t(1), uint8_t(2)];
+  const right: uint16_t[2] = [uint16_t(3), uint16_t(4)];
+  const empty: Array<uint8_t> = [];
+  if (sum_buffers(left, uint32_t(10), right) != uint64_t(20)) { return 1; }
+  if (sum_buffers(empty, uint32_t(0), right) != uint64_t(7)) { return 2; }
+  if (pair_sum(right) != uint32_t(7)) { return 3; }
+  if (apply_transform(int32_t(21), twice) != int32_t(42)) { return 4; }
+  return int64_t(apply_context(int32_t(41), plusOne));
+}

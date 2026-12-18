@@ -11,7 +11,7 @@ import (
 
 func loadBindings(ctx context.Context, o Options) (*cppbindings.Catalog, error) {
 	explicit, err := readBindings(o.CPPBindings)
-	if err != nil || len(o.CPPHeaders) == 0 {
+	if err != nil || len(o.CPPHeaders) == 0 && len(o.CHeaders) == 0 {
 		return explicit, err
 	}
 	data, err := runFrontend(ctx, o, nil, nil, []string{"--cpp-imports"})
@@ -22,10 +22,18 @@ func loadBindings(ctx context.Context, o Options) (*cppbindings.Catalog, error) 
 	if err != nil {
 		return nil, err
 	}
-	return cppbindings.WithAutomatic(ctx, explicit, o.CPPHeaders, requests, cppbindings.DiscoveryOptions{
+	options := cppbindings.DiscoveryOptions{
 		Clang: o.CPPClang, IncludeDirs: o.KoichiroIncludeDirs, Target: o.KoichiroTarget,
-		Sysroot: o.KoichiroSysroot, Defines: o.CPPDefines,
-	})
+		Sysroot: o.KoichiroSysroot, Defines: o.CPPDefines, Koichiro: o.Koichiro,
+	}
+	catalog := explicit
+	if len(o.CPPHeaders) != 0 {
+		catalog, err = cppbindings.WithAutomatic(ctx, explicit, o.CPPHeaders, requests, options)
+		if err != nil {
+			return nil, err
+		}
+	}
+	return cppbindings.WithC(ctx, catalog, o.CHeaders, requests, options)
 }
 
 func decodeCPPImports(data []byte) ([]cppbindings.ImportRequest, error) {
@@ -50,6 +58,15 @@ func (o Options) AutomaticHeaderInputs() []string {
 		for _, header := range o.CPPHeaders {
 			result = append(result, filepath.Join(dir, filepath.FromSlash(header.Header)))
 		}
+		for _, header := range o.CHeaders {
+			result = append(result, filepath.Join(dir, filepath.FromSlash(header.Header)))
+			if header.Contracts != "" {
+				result = append(result, filepath.Join(dir, filepath.FromSlash(header.Contracts)))
+			}
+		}
+	}
+	for _, header := range o.CHeaders {
+		result = append(result, header.Implementation...)
 	}
 	return result
 }

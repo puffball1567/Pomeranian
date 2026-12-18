@@ -23,6 +23,12 @@ The compiler continues to stop on Red findings.
 [Go installation instructions](https://go.dev/doc/install) cover installing
 the Go toolchain used for this build.
 
+## Per-user installation
+
+Run `sh scripts/install.sh` from this checkout for a managed compiler.
+The installer can fetch Koichiro and retain multiple compiler versions.
+See [install and switch pomec](compiler-installation.md).
+
 ## Build the compiler bundle
 
 Follow the [v0.3.0 upgrade instructions](release-v0.3.md#upgrading-from-v020)
@@ -30,11 +36,11 @@ to build a fresh bundle and regenerate saved KIR. Projects older than
 v0.1.2 also need the [Koichiro migration guide](koichiro-migration.md).
 
 With `go`, `clang++` and `koichiro` on PATH, run the following from the
-root of the v0.3.0 source checkout. Omit `-ldflags` for a development build.
+root of this source checkout. Omit `-ldflags` for a development build.
 
 ```sh
 GOTOOLCHAIN=local go run -buildvcs=false \
-  -ldflags=-X=go-to-nim/internal/buildinfo.Version=0.3.0 \
+  -ldflags=-X=go-to-nim/internal/buildinfo.Version=0.3.1 \
   ./tools/pomeranian-bootstrap
 build/pomeranian/pomec doctor
 ```
