@@ -11,16 +11,11 @@ public:
   const std::size_t offset;
   SourceError(const std::string& message, std::size_t position)
       : std::runtime_error(message + " at byte " + std::to_string(position)), offset(position) {}
-};
 
-template <typename Parse>
-auto with_source_location(const std::string& path, std::string_view source, Parse parse) {
-  try {
-    return parse();
-  } catch (const SourceError& error) {
+  std::runtime_error located(const std::string& path, std::string_view source) const {
     std::size_t line = 1, column = 1;
     bool previous_cr = false;
-    for (unsigned char byte : source.substr(0, error.offset)) {
+    for (unsigned char byte : source.substr(0, offset)) {
       if (byte == '\r' || byte == '\n') {
         if (byte != '\n' || !previous_cr) ++line;
         column = 1;
@@ -29,8 +24,8 @@ auto with_source_location(const std::string& path, std::string_view source, Pars
       }
       previous_cr = byte == '\r';
     }
-    throw std::runtime_error(path + ":" + std::to_string(line) + ":" +
-                             std::to_string(column) + ": " + error.what());
+    return std::runtime_error(path + ":" + std::to_string(line) + ":" +
+                              std::to_string(column) + ": " + what());
   }
-}
+};
 }
