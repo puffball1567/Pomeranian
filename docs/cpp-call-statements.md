@@ -31,6 +31,8 @@ rules still apply. Each argument is evaluated once under the operation's normal
 ordering rules. Temporaries use the normal generated C++ value lifetimes.
 
 [Value-method calls](cpp-value-methods.md) can also discard their results.
+`Map.set` and `Map.delete` require the updated map to be used. Assign it back
+to the binding, for example `counts = counts.set("visits", 1)`, or return it.
 Supported literal receivers include integers, booleans, byte strings and
 nonempty fixed arrays; `[1, 2].total();` is a call statement when a matching
 method exists. A bracketed destructuring assignment still requires `=` after

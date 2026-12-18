@@ -1,5 +1,6 @@
 // @koichiro
 #include "syntax.hpp"
+#include "source_diagnostics.hpp"
 #include "local_aliases.hpp"
 #include "native_enums.hpp"
 #include "generic_reference_syntax.hpp"
@@ -321,7 +322,7 @@ class Parser {
     return true;
   }
   [[noreturn]] void fail(const std::string& message) const {
-    throw std::runtime_error(message + " at byte " + std::to_string(tokens.at(position).offset));
+    throw SourceError(message, tokens.at(position).offset);
   }
   void expect(const std::string& text) { if (!take(text)) fail("expected '" + text + "'"); }
   void terminator() {
@@ -1949,7 +1950,11 @@ public:
         functions.push_back(std::move(fn));
         continue;
       }
-      if (arrow) expect("=");
+      if (arrow) {
+        expect("=");
+        if (peek() != "(" && peek() != "<")
+          fail("module constants require an explicit type and a compile-time initializer without runtime function calls");
+      }
       generic_parameters(fn);
       if (!fn.type_parameters.empty() && (c_export || (class_member && !supports_static_method_generics(fn) && !supports_instance_method_generics(fn)) || constructor || custom_constructor))
         fail("generic declarations require source functions or module arrows without C ABI or unsupported member exports");

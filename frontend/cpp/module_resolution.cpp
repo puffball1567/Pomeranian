@@ -1,6 +1,7 @@
 // @koichiro
 #include "module_resolution.hpp"
 #include "module_constants.hpp"
+#include "source_diagnostics.hpp"
 #include "source_imports.hpp"
 #include "terminators.hpp"
 #include "class_static_constants.hpp"
@@ -142,6 +143,11 @@ AliasModule resolve_module_declarations(const std::vector<Token>& tokens, unsign
         if (state[dependency] == 2) throw std::runtime_error("resolved module dependency unavailable: " + request.name);
         state[dependency] = 1;
         work.push_back(dependency);
+      } catch (const SourceError&) {
+        throw;
+      } catch (const std::runtime_error& error) {
+        if (key.first) throw SourceError(error.what(), declarations.at(key).front().offset);
+        throw;
       }
     }
   }

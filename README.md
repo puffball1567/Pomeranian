@@ -147,6 +147,8 @@ The current experimental source release is **0.3.0**. See the
 
 - Typed functions, defaults, recursion, branches, loops and switches.
 - Scalar values, strings, records, classes, fixed/dynamic arrays and maps.
+- [Checked integer parsing](docs/cpp-strings.md#integer-conversion-and-radix)
+  with `parseInteger<T>(text, base)` for user input and text formats.
 - Checked concrete generics, callbacks and multiple source files.
 - Automatic owning values, inferred borrows and supported shared/weak storage.
 - [C library imports](docs/c-imports.md) with owned handles and Koichiro contracts.
