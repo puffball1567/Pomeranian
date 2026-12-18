@@ -27,6 +27,7 @@ type Options struct {
 // Build keeps all generated files in staging until verification and every build
 // succeeds. It never downloads tools or overwrites an existing output bundle.
 func Build(ctx context.Context, o Options, log io.Writer) error {
+	log = &buildLog{output: log}
 	if o.Jobs < 0 {
 		return fmt.Errorf("negative frontend job count")
 	}
@@ -101,7 +102,9 @@ func Build(ctx context.Context, o Options, log io.Writer) error {
 	}
 	defer os.RemoveAll(scratch)
 	gateCtx, cancel := context.WithTimeout(ctx, 10*time.Minute)
+	stopProgress := reportActivity(log, fmt.Sprintf("Koichiro checking %d frontend translation units", len(sources)), 15*time.Second)
 	summary, err := koichirogate.Verify(gateCtx, koichirogate.Options{Tool: o.Koichiro, Files: sources, WorkDir: scratch, ClangFlags: []string{"-std=c++20", "-I" + filepath.Join(root, "frontend", "cpp")}})
+	stopProgress()
 	cancel()
 	if err != nil {
 		return err
@@ -129,18 +132,25 @@ func Build(ctx context.Context, o Options, log io.Writer) error {
 	}); err != nil {
 		return err
 	}
-	fmt.Fprintln(log, "Building checked C++ frontend...")
 	flags := []string{"-std=c++20", "-Wall", "-Wextra", "-Werror", "-O1", "-gdwarf-4"}
 	inputs := sources
 	if o.Jobs > 1 {
+		fmt.Fprintf(log, "Building checked C++ frontend (%d translation units)...\n", len(sources))
 		inputs, err = compileObjects(ctx, o, root, scratch, sources, flags, log)
 		if err != nil {
 			return err
 		}
 	}
+	phase := "Linking C++ frontend"
+	if o.Jobs <= 1 {
+		phase = fmt.Sprintf("Compiling and linking C++ frontend (%d translation units)", len(sources))
+	}
+	stopProgress = reportActivity(log, phase, 15*time.Second)
 	args := append(append([]string{}, flags...), inputs...)
 	args = append(args, "-o", filepath.Join(stage, "pomeranian-frontend"))
-	if err = run(o.CXX, args...); err != nil {
+	err = run(o.CXX, args...)
+	stopProgress()
+	if err != nil {
 		return err
 	}
 	for _, name := range []string{buildinfo.CompilerCommand, "pomeranian-bindings"} {

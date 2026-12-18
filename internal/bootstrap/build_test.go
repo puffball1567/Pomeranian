@@ -340,6 +340,19 @@ func TestParallelFrontendBuild(t *testing.T) {
 				if err != nil || string(calls) != "control\ncheck\nobject\nobject\nobject\nlink\ngo\ngo\n" {
 					t.Fatal(err, string(calls), out.String())
 				}
+				position := -1
+				for _, step := range []string{
+					"Koichiro checking 3 frontend translation units",
+					"koichiro positive control passed",
+					"Compiled C++ frontend: 3/3 translation units",
+					"Linking C++ frontend",
+				} {
+					next := strings.Index(out.String(), step)
+					if next <= position {
+						t.Fatalf("missing or out-of-order progress %q in %q", step, out.String())
+					}
+					position = next
+				}
 				return
 			}
 			if err == nil {
