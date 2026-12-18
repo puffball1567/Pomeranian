@@ -4,6 +4,7 @@
 
 - Show live installation progress in terminals, including named phases
   and completed C++ compilation counts. Keep progress snapshots in regular logs.
+- Select the source installer version from the checkout tag or Go module.
 - Add focused Go tests for the toolchain probe, test runner, dependency
   reporting, formatter, binding CLI and bootstrap CLI.
 

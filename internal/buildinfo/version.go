@@ -10,7 +10,7 @@ import (
 const CompilerCommand = "pomec"
 
 const ModulePath = "github.com/puffball1567/pomeranian"
-const developmentVersion = "0.3.3-dev"
+const developmentVersion = "0.0.0-dev"
 
 // Version stays a development version until a release is explicitly prepared.
 // Release builds can set it with -ldflags=-X=github.com/puffball1567/pomeranian/internal/buildinfo.Version=… .

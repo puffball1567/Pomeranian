@@ -66,7 +66,8 @@ path. For v0.3.1, use `scripts/install.sh` from that release's checkout.
 For one-command setup with `go run`, or if Go and Pomeranian use the same
 binary directory, see [compiler installation and switching](docs/compiler-installation.md).
 
-To install from a trusted source checkout, run these commands from its root.
+To install from a trusted Git checkout at a release tag, run these commands
+from its root.
 
 ```sh
 sh scripts/install.sh

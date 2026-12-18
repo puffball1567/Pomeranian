@@ -25,8 +25,8 @@ the Go toolchain used for this build.
 
 ## Per-user installation
 
-Use the Go installer from a supported release or run `sh scripts/install.sh`
-from this checkout for a managed compiler.
+Use the Go installer or run `sh scripts/install.sh` from a checkout at a
+release tag for a managed compiler.
 The installer can fetch Koichiro and retain multiple compiler versions.
 See [install and switch pomec](compiler-installation.md).
 
