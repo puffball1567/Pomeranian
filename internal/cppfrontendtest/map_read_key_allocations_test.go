@@ -27,7 +27,7 @@ function Work(n:uint32):int64{
 function result():int64{return Work(4096);}
 `
 
-type mapKeyHeapUsage struct{ allocations, bytes uint64 }
+type nativeHeapUsage struct{ allocations, bytes uint64 }
 
 func testMapReadKeyAllocations(t *testing.T) {
 	m := floatingClassificationModule(t, mapReadKeyAllocationSource)
@@ -53,11 +53,11 @@ func testMapReadKeyAllocations(t *testing.T) {
 			want++
 		}
 	}
-	var results [2]mapKeyHeapUsage
+	var results [2]nativeHeapUsage
 	for i, source := range []string{baseline, string(cpp)} {
 		name := []string{"legacy", "borrowed"}[i]
 		t.Run(name, func(t *testing.T) {
-			results[i] = runMapReadKeyAllocationProbe(t, source, fmt.Sprintln(want))
+			results[i] = runNativeAllocationProbe(t, source, fmt.Sprintln(want))
 		})
 	}
 	if results[1].allocations > results[0].allocations || results[1].bytes > results[0].bytes {
@@ -66,7 +66,7 @@ func testMapReadKeyAllocations(t *testing.T) {
 	t.Logf("4096 updates plus lookup/membership pairs: legacy staging %d allocations/%d bytes; borrowed keys %d allocations/%d bytes; saved %d allocations/%d bytes, equal handwritten-Go result %d; both full Valgrind runs clean", results[0].allocations, results[0].bytes, results[1].allocations, results[1].bytes, results[0].allocations-results[1].allocations, results[0].bytes-results[1].bytes, want)
 }
 
-func runMapReadKeyAllocationProbe(t *testing.T, source, want string) mapKeyHeapUsage {
+func runNativeAllocationProbe(t *testing.T, source, want string) nativeHeapUsage {
 	t.Helper()
 	dir := t.TempDir()
 	path, binary, log := filepath.Join(dir, "program.cpp"), filepath.Join(dir, "program"), filepath.Join(dir, "valgrind.log")
@@ -100,5 +100,5 @@ func runMapReadKeyAllocationProbe(t *testing.T, source, want string) mapKeyHeapU
 		}
 		return n
 	}
-	return mapKeyHeapUsage{parse(match[1]), parse(match[3])}
+	return nativeHeapUsage{parse(match[1]), parse(match[3])}
 }

@@ -1,5 +1,6 @@
 // @koichiro
 #include "syntax.hpp"
+#include "source_diagnostics.hpp"
 #include "operators.hpp"
 #include "integer_literals.hpp"
 #include "floating_point.hpp"
@@ -88,7 +89,7 @@ std::vector<Token> lex(const std::string& source) {
     }
     if (source.compare(pos, 2, "/*") == 0) {
       const auto end = source.find("*/", pos + 2);
-      if (end == std::string::npos) throw std::runtime_error("unterminated comment at byte " + std::to_string(pos));
+      if (end == std::string::npos) throw SourceError("unterminated comment", pos);
       const auto newline = source.find_first_of("\r\n", pos + 2);
       line_break = line_break || (newline != std::string::npos && newline < end);
       pos = end + 2;
@@ -111,7 +112,7 @@ std::vector<Token> lex(const std::string& source) {
       try {
         emit(Token{numeric_literal_token(source, pos), start});
       } catch (const std::runtime_error& error) {
-        throw std::runtime_error(std::string(error.what()) + " at byte " + std::to_string(start));
+        throw SourceError(error.what(), start);
       }
       continue;
     }
@@ -119,7 +120,7 @@ std::vector<Token> lex(const std::string& source) {
     if (letter(c)) {
       while (pos < source.size() && (letter(source.at(pos)) || digit(source.at(pos)))) ++pos;
     } else if (std::string("@.[]():{},;+-*=<>!/%&|^~?").find(c) == std::string::npos) {
-      throw std::runtime_error("unsupported character at byte " + std::to_string(start));
+      throw SourceError("unsupported character", start);
     }
     emit(Token{source.substr(start, pos - start), start});
   }

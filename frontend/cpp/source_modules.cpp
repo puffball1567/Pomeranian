@@ -1,5 +1,6 @@
 // @koichiro
 #include "source_modules.hpp"
+#include "source_diagnostics.hpp"
 #include "source_imports.hpp"
 #include "source_default_exports.hpp"
 #include "source_namespace_exports.hpp"
@@ -179,7 +180,11 @@ class Loader {
     identities.emplace(identity, index);
     modules.push_back(Module{}); modules.at(index).path = path; modules.at(index).state = 1;
     stack.push_back(index);
-    const auto default_export = extract_source_default_export(lex(read(path)));
+    const auto source = read(path);
+    const auto source_name = path.string();
+    const auto default_export = with_source_location(source_name, source, [&] {
+      return extract_source_default_export(lex(source));
+    });
     const auto extracted = extract_source_imports(default_export.tokens, default_export.local.empty() ? 0 : 1, scan_native);
     if (scan_native) {
       for (const auto& request : extracted.cpp_imports)
@@ -204,8 +209,10 @@ class Loader {
     for (const auto& selection : extracted.local_exports) local_export_names.insert(selection.first);
     for (const auto& selection : extracted.local_type_exports) local_export_names.insert(selection.first);
     const auto native_struct_scope = index == 0 ? "" : "m" + std::to_string(index) + "/";
-    auto parsed = parse_source(extracted.tokens, pointer_bits, data_model, bindings, names,
-        imported.constants, local_export_names, imported.types, imported.namespaces, native_struct_scope);
+    auto parsed = with_source_location(source_name, source, [&] {
+      return parse_source(extracted.tokens, pointer_bits, data_model, bindings, names,
+          imported.constants, local_export_names, imported.types, imported.namespaces, native_struct_scope);
+    });
     imported.type_origins.merge(parsed.cpp_type_origins);
     const auto declaration_count = parsed.functions.size() + parsed.declared_types.size();
     if (declaration_count > 4096 - functions) throw std::runtime_error("source graph exceeds 4096 declarations");

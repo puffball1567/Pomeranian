@@ -37,6 +37,8 @@ void dependencies(const Expression& expression, const checking::Signatures& sign
       (constant_floating_builtin(expression.text) || constant_builtin_name(expression.text) || constant_string_builtin(expression.text) || constant_aggregate_builtin(expression.text) || checked_arithmetic_name(expression.text) || constant_byte_builtin(expression.text) ||
        constant_integer_operation_builtin(expression.text) || !integer_alignment_operation(expression.text).empty()) &&
       !signatures.count(expression.text);
+  if (!builtin && expression.kind == "call")
+    throw std::runtime_error("module constant initializer cannot call a runtime function: " + expression.text);
   if (!builtin && !tuple_method && expression.kind != "literal" && expression.kind != "floating-literal" && expression.kind != "bit-cast" && expression.kind != "boolean" && expression.kind != "enum-member" &&
       expression.kind != "unary" && expression.kind != "binary" &&
       expression.kind != "convert" && expression.kind != "select" &&
