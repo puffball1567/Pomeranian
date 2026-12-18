@@ -1,8 +1,8 @@
 package emitcli
 
 import (
-	"go-to-nim/internal/cppbindings"
-	"go-to-nim/internal/nativebuild"
+	"github.com/puffball1567/pomeranian/internal/cppbindings"
+	"github.com/puffball1567/pomeranian/internal/nativebuild"
 	"os"
 	"path/filepath"
 )

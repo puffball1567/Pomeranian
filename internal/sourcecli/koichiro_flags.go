@@ -2,8 +2,8 @@ package sourcecli
 
 import (
 	"flag"
-	"go-to-nim/internal/koichirochecks"
-	"go-to-nim/internal/sourcecompiler"
+	"github.com/puffball1567/pomeranian/internal/koichirochecks"
+	"github.com/puffball1567/pomeranian/internal/sourcecompiler"
 	"strings"
 )
 

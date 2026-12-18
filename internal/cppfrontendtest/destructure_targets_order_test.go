@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"go-to-nim/kir"
+	"github.com/puffball1567/pomeranian/kir"
 )
 
 const destructureTargetsOrderSource = `import cpp {Reset,Calls,Add} from "demo";

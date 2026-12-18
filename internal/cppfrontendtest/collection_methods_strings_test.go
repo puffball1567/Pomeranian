@@ -2,7 +2,7 @@ package cppfrontendtest
 
 import (
 	"fmt"
-	"go-to-nim/internal/sourcecompiler"
+	"github.com/puffball1567/pomeranian/internal/sourcecompiler"
 	"strings"
 	"testing"
 )

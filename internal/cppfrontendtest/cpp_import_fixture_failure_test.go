@@ -7,7 +7,7 @@ import (
 	"strconv"
 	"testing"
 
-	"go-to-nim/testsupport/nativefailstoptest"
+	"github.com/puffball1567/pomeranian/testsupport/nativefailstoptest"
 )
 
 func TestCPPFrontendCPPImportFixtureFailuresExitNormally(t *testing.T) {

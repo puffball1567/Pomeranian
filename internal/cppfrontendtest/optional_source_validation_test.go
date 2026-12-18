@@ -1,7 +1,7 @@
 package cppfrontendtest
 
 import (
-	"go-to-nim/internal/sourcecompiler"
+	"github.com/puffball1567/pomeranian/internal/sourcecompiler"
 	"strconv"
 	"strings"
 	"testing"

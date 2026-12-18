@@ -2,7 +2,7 @@ package sourcecli
 
 import (
 	"flag"
-	"go-to-nim/internal/sourcecompiler"
+	"github.com/puffball1567/pomeranian/internal/sourcecompiler"
 )
 
 // FormatFlags shares emission profiles with the explicit emit command.

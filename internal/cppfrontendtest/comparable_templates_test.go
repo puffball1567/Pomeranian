@@ -8,8 +8,8 @@ import (
 	"strings"
 	"testing"
 
-	"go-to-nim/internal/sourcecompiler"
-	"go-to-nim/kir"
+	"github.com/puffball1567/pomeranian/internal/sourcecompiler"
+	"github.com/puffball1567/pomeranian/kir"
 )
 
 // These probes ask whether the generated template participates in overload

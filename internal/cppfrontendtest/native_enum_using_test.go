@@ -9,7 +9,7 @@ import (
 	"testing"
 	"time"
 
-	"go-to-nim/internal/sourcecompiler"
+	"github.com/puffball1567/pomeranian/internal/sourcecompiler"
 )
 
 func TestCPPFrontendNativeEnumUsing(t *testing.T) {

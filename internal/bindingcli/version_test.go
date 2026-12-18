@@ -3,7 +3,7 @@ package bindingcli
 import (
 	"bytes"
 	"context"
-	"go-to-nim/internal/buildinfo"
+	"github.com/puffball1567/pomeranian/internal/buildinfo"
 	"testing"
 )
 

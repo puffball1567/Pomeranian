@@ -2,8 +2,8 @@ package cppfrontendtest
 
 import (
 	"context"
-	"go-to-nim/internal/cppbindings"
-	"go-to-nim/kir"
+	"github.com/puffball1567/pomeranian/internal/cppbindings"
+	"github.com/puffball1567/pomeranian/kir"
 	"os"
 	"os/exec"
 	"path/filepath"

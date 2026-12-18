@@ -3,8 +3,8 @@ package nativebuild
 import (
 	"context"
 	"fmt"
-	"go-to-nim/internal/freestandingaudit"
-	"go-to-nim/internal/projectcache"
+	"github.com/puffball1567/pomeranian/internal/freestandingaudit"
+	"github.com/puffball1567/pomeranian/internal/projectcache"
 	"io"
 	"os"
 	"path/filepath"

@@ -3,7 +3,7 @@ package koichirogate
 
 import (
 	"fmt"
-	"go-to-nim/internal/koichirochecks"
+	"github.com/puffball1567/pomeranian/internal/koichirochecks"
 	"path/filepath"
 	"strings"
 )

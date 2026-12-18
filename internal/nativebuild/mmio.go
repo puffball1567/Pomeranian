@@ -3,8 +3,8 @@ package nativebuild
 import (
 	"context"
 	"fmt"
-	"go-to-nim/internal/bundle"
-	"go-to-nim/internal/mmiogate"
+	"github.com/puffball1567/pomeranian/internal/bundle"
+	"github.com/puffball1567/pomeranian/internal/mmiogate"
 	"io"
 	"os"
 	"os/exec"

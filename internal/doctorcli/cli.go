@@ -5,8 +5,8 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"go-to-nim/internal/buildcli"
-	"go-to-nim/internal/buildinfo"
+	"github.com/puffball1567/pomeranian/internal/buildcli"
+	"github.com/puffball1567/pomeranian/internal/buildinfo"
 	"io"
 	"os"
 	"os/exec"
@@ -21,7 +21,7 @@ func Run(parent context.Context, args []string, output, diagnostics io.Writer) e
 	if err != nil {
 		return err
 	}
-	if _, err = fmt.Fprintf(output, "pomec %s (%s/%s)\n", buildinfo.Version, runtime.GOOS, runtime.GOARCH); err != nil {
+	if _, err = fmt.Fprintf(output, "pomec %s (%s/%s)\n", buildinfo.DisplayVersion(), runtime.GOOS, runtime.GOARCH); err != nil {
 		return err
 	}
 	ctx, cancel := context.WithTimeout(parent, o.BuildTimeout)

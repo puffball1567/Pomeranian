@@ -12,7 +12,7 @@ import (
 	"testing"
 	"time"
 
-	"go-to-nim/kir"
+	"github.com/puffball1567/pomeranian/kir"
 )
 
 // Both drivers call the public boundary, not generated private function names.

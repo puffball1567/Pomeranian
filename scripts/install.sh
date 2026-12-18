@@ -2,7 +2,7 @@
 # Install from the checkout containing this script, or fetch the pinned tag
 # when the installer is read from standard input.
 set -eu
-version=0.3.1
+version=0.3.2
 for tool in go clang++; do
     command -v "$tool" >/dev/null || { echo "Missing required tool: $tool" >&2; exit 1; }
 done

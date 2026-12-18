@@ -10,8 +10,8 @@ import (
 	"testing"
 	"time"
 
-	"go-to-nim/internal/sourcecompiler"
-	"go-to-nim/internal/sourcepackages"
+	"github.com/puffball1567/pomeranian/internal/sourcecompiler"
+	"github.com/puffball1567/pomeranian/internal/sourcepackages"
 )
 
 func TestCPPFrontendInstalledPackageImportAliases(t *testing.T) {

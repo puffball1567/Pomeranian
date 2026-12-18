@@ -2,7 +2,7 @@ package sourcecli
 
 import (
 	"bytes"
-	"go-to-nim/internal/buildinfo"
+	"github.com/puffball1567/pomeranian/internal/buildinfo"
 	"os"
 	"path/filepath"
 	"runtime"

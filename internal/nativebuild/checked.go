@@ -3,9 +3,9 @@ package nativebuild
 import (
 	"context"
 	"fmt"
-	"go-to-nim/internal/bundle"
-	"go-to-nim/internal/koichirogate"
-	"go-to-nim/internal/sourcecompiler"
+	"github.com/puffball1567/pomeranian/internal/bundle"
+	"github.com/puffball1567/pomeranian/internal/koichirogate"
+	"github.com/puffball1567/pomeranian/internal/sourcecompiler"
 	"io"
 	"path/filepath"
 )

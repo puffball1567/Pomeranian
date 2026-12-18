@@ -2,7 +2,7 @@ package kir
 
 import (
 	"context"
-	"go-to-nim/internal/koichirochecks"
+	"github.com/puffball1567/pomeranian/internal/koichirochecks"
 	"os"
 	"path/filepath"
 	"testing"

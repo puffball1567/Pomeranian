@@ -3,7 +3,7 @@ package sourcecompiler
 import (
 	"testing"
 
-	"go-to-nim/kir"
+	"github.com/puffball1567/pomeranian/kir"
 )
 
 func TestFreestandingArraySearchLimits(t *testing.T) {

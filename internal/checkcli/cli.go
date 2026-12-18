@@ -4,8 +4,8 @@ package checkcli
 import (
 	"context"
 	"fmt"
-	"go-to-nim/internal/buildcli"
-	"go-to-nim/internal/nativebuild"
+	"github.com/puffball1567/pomeranian/internal/buildcli"
+	"github.com/puffball1567/pomeranian/internal/nativebuild"
 	"io"
 )
 

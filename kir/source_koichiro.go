@@ -1,6 +1,6 @@
 package kir
 
-import "go-to-nim/internal/koichirochecks"
+import "github.com/puffball1567/pomeranian/internal/koichirochecks"
 
 // NeedsSourceKoichiro reports an explicit obligation on the generated C++ unit.
 func (m Module) NeedsSourceKoichiro() bool {

@@ -4,7 +4,7 @@ import (
 	"bytes"
 	"context"
 	"fmt"
-	"go-to-nim/internal/cppbindings"
+	"github.com/puffball1567/pomeranian/internal/cppbindings"
 	"path/filepath"
 	"unicode/utf8"
 )

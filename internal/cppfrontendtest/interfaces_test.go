@@ -3,7 +3,7 @@ package cppfrontendtest
 import (
 	"encoding/json"
 	"fmt"
-	"go-to-nim/kir"
+	"github.com/puffball1567/pomeranian/kir"
 	"math/rand"
 	"strings"
 	"testing"

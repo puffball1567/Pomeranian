@@ -3,9 +3,9 @@ package cppfrontendtest
 import (
 	"context"
 	"fmt"
-	"go-to-nim/internal/freestandingaudit"
-	"go-to-nim/internal/sourcecompiler"
-	"go-to-nim/kir"
+	"github.com/puffball1567/pomeranian/internal/freestandingaudit"
+	"github.com/puffball1567/pomeranian/internal/sourcecompiler"
+	"github.com/puffball1567/pomeranian/kir"
 	"os"
 	"os/exec"
 	"path/filepath"

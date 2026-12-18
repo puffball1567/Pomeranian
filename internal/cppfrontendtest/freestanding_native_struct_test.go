@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	"go-to-nim/internal/sourcecompiler"
+	"github.com/puffball1567/pomeranian/internal/sourcecompiler"
 )
 
 func TestCPPFrontendFreestandingNativeStructValues(t *testing.T) {

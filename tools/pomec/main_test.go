@@ -6,8 +6,8 @@ import (
 	"errors"
 	"flag"
 	"fmt"
-	"go-to-nim/internal/buildinfo"
-	"go-to-nim/internal/nativerun"
+	"github.com/puffball1567/pomeranian/internal/buildinfo"
+	"github.com/puffball1567/pomeranian/internal/nativerun"
 	"strings"
 	"testing"
 )

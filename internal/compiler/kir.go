@@ -3,7 +3,7 @@ package compiler
 import (
 	"fmt"
 
-	kinir "go-to-nim/kir"
+	kinir "github.com/puffball1567/pomeranian/kir"
 )
 
 // lowerKIR is the first frontend adapter into Kinmokusei's product-neutral

@@ -5,8 +5,8 @@ import (
 	"context"
 	"flag"
 	"fmt"
-	"go-to-nim/internal/sourcecompiler"
-	"go-to-nim/internal/sourcefmt"
+	"github.com/puffball1567/pomeranian/internal/sourcecompiler"
+	"github.com/puffball1567/pomeranian/internal/sourcefmt"
 	"io"
 )
 

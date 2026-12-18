@@ -5,7 +5,7 @@ import (
 	"go/types"
 	"sort"
 
-	"go-to-nim/internal/ownership"
+	"github.com/puffball1567/pomeranian/internal/ownership"
 )
 
 // ABIWorkBound records the abstract work from a public C entry symbol through

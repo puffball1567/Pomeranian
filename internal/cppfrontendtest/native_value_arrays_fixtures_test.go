@@ -3,7 +3,7 @@ package cppfrontendtest
 import (
 	"bytes"
 	"context"
-	"go-to-nim/internal/cppbindings"
+	"github.com/puffball1567/pomeranian/internal/cppbindings"
 	"os"
 	"path/filepath"
 	"testing"

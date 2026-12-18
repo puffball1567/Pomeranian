@@ -1,6 +1,6 @@
 package sourcecompiler
 
-import "go-to-nim/kir"
+import "github.com/puffball1567/pomeranian/kir"
 
 func freestandingNativeStructUnits(typ kir.Type, limits freestandingLimits, budget uint64) (uint64, bool) {
 	if budget == 0 {

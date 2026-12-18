@@ -5,7 +5,7 @@ import (
 	"fmt"
 
 	"github.com/puffball1567/kinmokusei/internal/ast"
-	"go-to-nim/kir"
+	"github.com/puffball1567/pomeranian/kir"
 )
 
 // These are compiler expansion guards, not generated-program memory/work bounds.

@@ -4,7 +4,7 @@ import (
 	"strings"
 	"testing"
 
-	"go-to-nim/internal/koichirochecks"
+	"github.com/puffball1567/pomeranian/internal/koichirochecks"
 )
 
 func aliasParameterModule(mode string) Module {

@@ -4,7 +4,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"go-to-nim/internal/koichirochecks"
+	"github.com/puffball1567/pomeranian/internal/koichirochecks"
 )
 
 func TestLockOrdersRequireExactAdvisories(t *testing.T) {

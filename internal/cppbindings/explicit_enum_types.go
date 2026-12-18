@@ -1,6 +1,6 @@
 package cppbindings
 
-import "go-to-nim/kir"
+import "github.com/puffball1567/pomeranian/kir"
 
 func explicitEnumTypes(c *Catalog) map[kir.Type]bool {
 	if c == nil {

@@ -2,7 +2,7 @@ package cppfrontendtest
 
 import (
 	"fmt"
-	"go-to-nim/testsupport/koichirotest"
+	"github.com/puffball1567/pomeranian/testsupport/koichirotest"
 	"os"
 	"sync"
 	"testing"

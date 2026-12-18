@@ -1,8 +1,8 @@
 package kir
 
 import (
-	"go-to-nim/internal/cppdefine"
-	"go-to-nim/internal/koichirochecks"
+	"github.com/puffball1567/pomeranian/internal/cppdefine"
+	"github.com/puffball1567/pomeranian/internal/koichirochecks"
 	"strings"
 	"testing"
 )

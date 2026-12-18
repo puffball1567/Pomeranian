@@ -1,6 +1,6 @@
 package cppbindings
 
-import "go-to-nim/kir"
+import "github.com/puffball1567/pomeranian/kir"
 
 type observedEnumType struct {
 	key   enumTypeKey

@@ -1,6 +1,6 @@
 package integerenum
 
-import status "go-to-nim/internal/compiler/testdata/p1_integer_enum/status"
+import status "github.com/puffball1567/pomeranian/internal/compiler/testdata/p1_integer_enum/status"
 
 type Status int16
 

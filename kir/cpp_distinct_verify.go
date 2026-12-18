@@ -3,7 +3,7 @@ package kir
 import (
 	"encoding/json"
 	"fmt"
-	"go-to-nim/internal/koichirogate"
+	"github.com/puffball1567/pomeranian/internal/koichirogate"
 	"path/filepath"
 	"strings"
 )

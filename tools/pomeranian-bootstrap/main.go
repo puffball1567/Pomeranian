@@ -5,7 +5,7 @@ import (
 	"context"
 	"flag"
 	"fmt"
-	"go-to-nim/internal/bootstrap"
+	"github.com/puffball1567/pomeranian/internal/bootstrap"
 	"os"
 	"time"
 )

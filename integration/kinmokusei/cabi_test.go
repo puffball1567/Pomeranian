@@ -2,7 +2,7 @@ package kirbridge
 
 import (
 	"github.com/puffball1567/kinmokusei/internal/compiler"
-	"go-to-nim/kir"
+	"github.com/puffball1567/pomeranian/kir"
 	"strings"
 	"testing"
 )

@@ -1,13 +1,48 @@
 # Install and switch pomec
 
-The v0.3.1 installer builds the compiler from source on Linux x86-64.
+The installer builds the compiler from source on Linux x86-64.
 Install Go 1.23 or newer, Clang with C++20 and libstdc++, and libclang.
 The verified host uses Go 1.26.10 and LLVM 14. Git is required to fetch
 additional compiler releases. See [system requirements](getting-started.md#requirements).
 
-## First installation
+## Install using Go
 
-From a trusted v0.3.1 source tree, run the following commands.
+Use a release published with the `github.com/puffball1567/pomeranian`
+module path. For v0.3.1, install from a source checkout below.
+
+```sh
+go run github.com/puffball1567/pomeranian/tools/pomec@latest self install
+export PATH="$HOME/.local/bin:$PATH"
+pomec doctor
+```
+
+To install the Go launcher as a separate step, use `go install`.
+
+```sh
+go install github.com/puffball1567/pomeranian/tools/pomec@latest
+go_bin=$(go env GOBIN)
+if [ -z "$go_bin" ]; then
+  go_path=$(go env GOPATH)
+  go_bin="${go_path%%:*}/bin"
+fi
+"$go_bin/pomec" self install
+export PATH="$HOME/.local/bin:$PATH"
+pomec doctor
+```
+
+Keep Go's binary directory distinct from the managed install directory,
+which defaults to `~/.local/bin`. If they coincide, use the `go run` command
+above for a first installation. The downloaded Go launcher is a separate
+file from the managed installation.
+
+Replace `@latest` with `@v0.3.2` to pin the first Go-installable release. With a
+numeric release tag, `self install` uses that same release by default and
+verifies its published manifest before building. Use `--version` to choose
+another compiler version or `--prerelease` to search eligible releases.
+
+## Install from a checkout
+
+From a trusted source tree, run the following commands.
 
 ```sh
 sh scripts/install.sh

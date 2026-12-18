@@ -7,7 +7,7 @@ import (
 	"slices"
 	"time"
 
-	"go-to-nim/kir"
+	"github.com/puffball1567/pomeranian/kir"
 )
 
 func (x discoveryIndex) automaticEnumNames(bindings discoveredBindings) map[kir.Type]string {

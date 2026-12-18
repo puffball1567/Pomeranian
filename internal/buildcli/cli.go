@@ -4,8 +4,8 @@ package buildcli
 import (
 	"context"
 	"fmt"
-	"go-to-nim/internal/nativebuild"
-	"go-to-nim/internal/projectcache"
+	"github.com/puffball1567/pomeranian/internal/nativebuild"
+	"github.com/puffball1567/pomeranian/internal/projectcache"
 	"io"
 )
 
