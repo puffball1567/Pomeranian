@@ -11,7 +11,7 @@ import (
 	"strings"
 	"testing"
 
-	kinir "go-to-nim/kir"
+	kinir "github.com/puffball1567/pomeranian/kir"
 )
 
 func TestKIRBranchReturnSourceDifferential(t *testing.T) {

@@ -3,9 +3,9 @@ package projectconfig
 
 import (
 	"fmt"
-	"go-to-nim/internal/cppbindings"
-	"go-to-nim/internal/cppdefine"
-	"go-to-nim/internal/koichirochecks"
+	"github.com/puffball1567/pomeranian/internal/cppbindings"
+	"github.com/puffball1567/pomeranian/internal/cppdefine"
+	"github.com/puffball1567/pomeranian/internal/koichirochecks"
 	"path/filepath"
 	"strings"
 	"time"

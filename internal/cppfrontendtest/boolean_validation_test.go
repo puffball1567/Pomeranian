@@ -3,7 +3,7 @@ package cppfrontendtest
 import (
 	"context"
 	"errors"
-	"go-to-nim/internal/sourcecompiler"
+	"github.com/puffball1567/pomeranian/internal/sourcecompiler"
 	"os"
 	"os/exec"
 	"path/filepath"

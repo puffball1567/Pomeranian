@@ -1,7 +1,7 @@
 package koichirogate
 
 import (
-	"go-to-nim/internal/koichirochecks"
+	"github.com/puffball1567/pomeranian/internal/koichirochecks"
 	"strings"
 	"testing"
 )

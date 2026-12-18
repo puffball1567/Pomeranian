@@ -3,7 +3,7 @@ package buildcli
 import (
 	"flag"
 	"fmt"
-	"go-to-nim/internal/projectconfig"
+	"github.com/puffball1567/pomeranian/internal/projectconfig"
 
 	"path/filepath"
 

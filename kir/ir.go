@@ -8,7 +8,7 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"fmt"
-	"go-to-nim/internal/koichirochecks"
+	"github.com/puffball1567/pomeranian/internal/koichirochecks"
 	"io"
 )
 

@@ -4,7 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
-	"go-to-nim/testsupport/koichirotest"
+	"github.com/puffball1567/pomeranian/testsupport/koichirotest"
 	"os"
 	"os/exec"
 	"testing"

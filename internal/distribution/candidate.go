@@ -7,7 +7,7 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"fmt"
-	"go-to-nim/internal/bundle"
+	"github.com/puffball1567/pomeranian/internal/bundle"
 	"io"
 	"os"
 	"path/filepath"

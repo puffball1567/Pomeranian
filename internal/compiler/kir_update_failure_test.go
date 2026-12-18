@@ -10,8 +10,8 @@ import (
 	"strings"
 	"testing"
 
-	kinir "go-to-nim/kir"
-	"go-to-nim/testsupport/nativefailstoptest"
+	kinir "github.com/puffball1567/pomeranian/kir"
+	"github.com/puffball1567/pomeranian/testsupport/nativefailstoptest"
 )
 
 func TestKIRScalarUpdateFailuresMatch(t *testing.T) {

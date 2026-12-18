@@ -43,11 +43,24 @@ Pomeranian source -> C++ frontend -> KIR -> C++20 -> Koichiro -> native executab
 The frontend is implemented in C++; the KIR validator and emitter currently
 use Go. KIR is the intermediate representation, not the language name.
 
-## Install pomec from this checkout
+## Install pomec
 
-On Linux x86-64 with Go, Clang, libstdc++ and libclang installed, run
-the following commands from the source root. The v0.3.1 installer fetches
-and verifies Koichiro and builds the compiler for the current user.
+On Linux x86-64 with Go, Git, Clang, libstdc++ and libclang installed,
+the Go installer fetches the published sources and sets up the checked
+compiler and Koichiro for the current user.
+
+```sh
+go run github.com/puffball1567/pomeranian/tools/pomec@latest self install
+export PATH="$HOME/.local/bin:$PATH"
+pomec doctor
+```
+
+Go-based installation requires a release that declares the GitHub Go module
+path. For v0.3.1, use `scripts/install.sh` from that release's checkout.
+You can also install the Go launcher with `go install` and run its setup
+separately. See [compiler installation and switching](docs/compiler-installation.md).
+
+To install from a trusted source checkout, run these commands from its root.
 
 ```sh
 sh scripts/install.sh
@@ -58,9 +71,7 @@ pomec versions
 ```
 
 Use `pomec self update --check` to look for compiler updates and
-`pomec use --offline v0.3.1` to select an installed version. See
-[compiler installation and switching](docs/compiler-installation.md)
-for remote versions, prereleases and offline setup. Preview removal with
+`pomec use --offline v0.3.1` to select an installed version. Preview removal with
 `pomec self uninstall --dry-run` and run `pomec self uninstall` to confirm.
 
 ## Build a standalone bundle
@@ -81,9 +92,7 @@ shows how to keep the selected version independent of a development checkout.
 For earlier releases, also check the [Koichiro migration guide](docs/koichiro-migration.md).
 
 ```sh
-GOTOOLCHAIN=local go run -buildvcs=false \
-  -ldflags=-X=go-to-nim/internal/buildinfo.Version=0.3.1 \
-  ./tools/pomeranian-bootstrap
+GOTOOLCHAIN=local go run -buildvcs=false ./tools/pomeranian-bootstrap
 build/pomeranian/pomec doctor
 build/pomeranian/pomec run examples/quickstart/main.pome
 ```

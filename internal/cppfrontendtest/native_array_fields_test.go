@@ -11,8 +11,8 @@ import (
 	"testing"
 	"time"
 
-	"go-to-nim/internal/koichirogate"
-	"go-to-nim/kir"
+	"github.com/puffball1567/pomeranian/internal/koichirogate"
+	"github.com/puffball1567/pomeranian/kir"
 )
 
 func TestCPPFrontendNativeArrayFields(t *testing.T) {

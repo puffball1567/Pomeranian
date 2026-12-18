@@ -3,7 +3,7 @@ package main
 
 import (
 	"fmt"
-	"go-to-nim/internal/sourcecli"
+	"github.com/puffball1567/pomeranian/internal/sourcecli"
 	"io"
 	"os"
 )

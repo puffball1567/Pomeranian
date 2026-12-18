@@ -4,9 +4,9 @@ package bootstrap
 import (
 	"context"
 	"fmt"
-	"go-to-nim/internal/buildinfo"
-	"go-to-nim/internal/bundle"
-	"go-to-nim/internal/koichirogate"
+	"github.com/puffball1567/pomeranian/internal/buildinfo"
+	"github.com/puffball1567/pomeranian/internal/bundle"
+	"github.com/puffball1567/pomeranian/internal/koichirogate"
 	"io"
 	"os"
 	"os/exec"
@@ -145,7 +145,7 @@ func Build(ctx context.Context, o Options, log io.Writer) error {
 	}
 	for _, name := range []string{buildinfo.CompilerCommand, "pomeranian-bindings"} {
 		fmt.Fprintln(log, "Building", name+"...")
-		if err = run(o.Go, "build", "-buildvcs=false", "-trimpath", "-ldflags=-X=go-to-nim/internal/buildinfo.Version="+buildinfo.Version, "-o", filepath.Join(stage, name), "./tools/"+name); err != nil {
+		if err = run(o.Go, "build", "-buildvcs=false", "-trimpath", "-ldflags=-X="+buildinfo.ModulePath+"/internal/buildinfo.Version="+buildinfo.Version, "-o", filepath.Join(stage, name), "./tools/"+name); err != nil {
 			return err
 		}
 	}

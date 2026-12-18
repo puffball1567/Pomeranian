@@ -4,7 +4,7 @@ import (
 	"fmt"
 
 	"github.com/puffball1567/kinmokusei/internal/ast"
-	"go-to-nim/kir"
+	"github.com/puffball1567/pomeranian/kir"
 )
 
 // Integer range snapshots its bound and keeps an independent native counter.

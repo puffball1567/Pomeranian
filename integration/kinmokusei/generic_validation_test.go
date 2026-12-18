@@ -10,7 +10,7 @@ import (
 	"testing"
 
 	"github.com/puffball1567/kinmokusei/internal/compiler"
-	"go-to-nim/kir"
+	"github.com/puffball1567/pomeranian/kir"
 )
 
 func TestBridgeGenericBoundaries(t *testing.T) {

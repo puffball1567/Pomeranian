@@ -1,7 +1,7 @@
 package cppfrontendtest
 
 import (
-	"go-to-nim/testsupport/nativefailstoptest"
+	"github.com/puffball1567/pomeranian/testsupport/nativefailstoptest"
 	"os"
 	"os/exec"
 	"path/filepath"

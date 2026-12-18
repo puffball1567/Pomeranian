@@ -3,9 +3,9 @@ package cppfrontendtest
 import (
 	"context"
 	"fmt"
-	"go-to-nim/internal/sourcecompiler"
-	"go-to-nim/kir"
-	"go-to-nim/testsupport/nativefailstoptest"
+	"github.com/puffball1567/pomeranian/internal/sourcecompiler"
+	"github.com/puffball1567/pomeranian/kir"
+	"github.com/puffball1567/pomeranian/testsupport/nativefailstoptest"
 	"os"
 	"os/exec"
 	"path/filepath"

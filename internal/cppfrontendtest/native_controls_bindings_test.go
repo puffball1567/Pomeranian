@@ -3,8 +3,8 @@ package cppfrontendtest
 import (
 	"bytes"
 	"encoding/json"
-	"go-to-nim/internal/cppbindings"
-	"go-to-nim/kir"
+	"github.com/puffball1567/pomeranian/internal/cppbindings"
+	"github.com/puffball1567/pomeranian/kir"
 	"os"
 	"path/filepath"
 	"testing"

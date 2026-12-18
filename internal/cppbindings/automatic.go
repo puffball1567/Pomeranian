@@ -4,8 +4,8 @@ import (
 	"bytes"
 	"context"
 	"fmt"
-	"go-to-nim/internal/cppdefine"
-	"go-to-nim/kir"
+	"github.com/puffball1567/pomeranian/internal/cppdefine"
+	"github.com/puffball1567/pomeranian/kir"
 	"strings"
 )
 

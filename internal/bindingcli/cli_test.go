@@ -6,7 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"flag"
-	"go-to-nim/internal/cppbindings"
+	"github.com/puffball1567/pomeranian/internal/cppbindings"
 	"os"
 	"os/exec"
 	"path/filepath"

@@ -4,7 +4,7 @@ import (
 	"fmt"
 
 	"github.com/puffball1567/kinmokusei/internal/ast"
-	"go-to-nim/kir"
+	"github.com/puffball1567/pomeranian/kir"
 )
 
 // A direct value-receiver call becomes a private helper with an explicit first

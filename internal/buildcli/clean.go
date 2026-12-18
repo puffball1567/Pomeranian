@@ -3,8 +3,8 @@ package buildcli
 import (
 	"flag"
 	"fmt"
-	"go-to-nim/internal/projectcache"
-	"go-to-nim/internal/projectconfig"
+	"github.com/puffball1567/pomeranian/internal/projectcache"
+	"github.com/puffball1567/pomeranian/internal/projectconfig"
 	"io"
 )
 

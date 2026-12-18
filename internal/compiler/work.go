@@ -11,7 +11,7 @@ import (
 	"sort"
 	"unicode/utf8"
 
-	"go-to-nim/internal/ownership"
+	"github.com/puffball1567/pomeranian/internal/ownership"
 )
 
 // FunctionWorkBound records both the work performed directly by one translated

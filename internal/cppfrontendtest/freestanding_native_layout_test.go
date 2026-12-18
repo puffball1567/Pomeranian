@@ -11,9 +11,9 @@ import (
 	"testing"
 	"time"
 
-	"go-to-nim/internal/freestandingaudit"
-	"go-to-nim/internal/nativebuild"
-	"go-to-nim/internal/sourcecompiler"
+	"github.com/puffball1567/pomeranian/internal/freestandingaudit"
+	"github.com/puffball1567/pomeranian/internal/nativebuild"
+	"github.com/puffball1567/pomeranian/internal/sourcecompiler"
 )
 
 func TestCPPFrontendFreestandingNativeLayout(t *testing.T) {

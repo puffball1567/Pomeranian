@@ -1,6 +1,6 @@
 package kirbridge
 
-import "go-to-nim/kir"
+import "github.com/puffball1567/pomeranian/kir"
 
 // Constant len/cap and array-range normalization may remove the last source
 // use of a local. Retain its initializer and writes, but mark its value used

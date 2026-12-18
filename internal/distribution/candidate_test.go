@@ -6,7 +6,7 @@ import (
 	"compress/gzip"
 	"context"
 	"encoding/json"
-	"go-to-nim/internal/bundle"
+	"github.com/puffball1567/pomeranian/internal/bundle"
 	"io"
 	"os"
 	"path/filepath"

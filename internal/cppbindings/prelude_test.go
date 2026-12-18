@@ -2,7 +2,7 @@ package cppbindings
 
 import (
 	"bytes"
-	"go-to-nim/kir"
+	"github.com/puffball1567/pomeranian/kir"
 	"strings"
 	"testing"
 )

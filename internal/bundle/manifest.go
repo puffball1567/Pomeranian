@@ -5,7 +5,7 @@ import (
 	"bytes"
 	"encoding/json"
 	"fmt"
-	"go-to-nim/internal/buildinfo"
+	"github.com/puffball1567/pomeranian/internal/buildinfo"
 	"io"
 	"os"
 	"path/filepath"

@@ -3,7 +3,7 @@ package mmiogate
 import (
 	"testing"
 
-	"go-to-nim/kir"
+	"github.com/puffball1567/pomeranian/kir"
 )
 
 func TestMMIOEvidenceRequiresAnExactAccess(t *testing.T) {

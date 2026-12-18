@@ -2,7 +2,7 @@ package koichirogate
 
 import (
 	"fmt"
-	"go-to-nim/internal/cppdefine"
+	"github.com/puffball1567/pomeranian/internal/cppdefine"
 	"os"
 	"path/filepath"
 	"slices"

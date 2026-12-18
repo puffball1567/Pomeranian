@@ -11,7 +11,7 @@ import (
 	"strings"
 	"testing"
 
-	"go-to-nim/testsupport/nativefailstoptest"
+	"github.com/puffball1567/pomeranian/testsupport/nativefailstoptest"
 )
 
 func TestP0DifferentialExecution(t *testing.T) {

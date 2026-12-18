@@ -1,6 +1,6 @@
 package cppfrontendtest
 
-import "go-to-nim/kir"
+import "github.com/puffball1567/pomeranian/kir"
 
 func inoutStringBindings() []outBinding {
 	var bindings []outBinding

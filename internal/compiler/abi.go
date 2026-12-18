@@ -9,7 +9,7 @@ import (
 	"sort"
 	"strings"
 
-	"go-to-nim/internal/ownership"
+	"github.com/puffball1567/pomeranian/internal/ownership"
 )
 
 type abiManifest struct {

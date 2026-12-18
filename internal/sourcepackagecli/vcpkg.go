@@ -4,7 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"go-to-nim/internal/projectconfig"
+	"github.com/puffball1567/pomeranian/internal/projectconfig"
 	"io"
 	"io/fs"
 	"os"

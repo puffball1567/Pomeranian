@@ -3,7 +3,7 @@ package cppfrontendtest
 import (
 	"context"
 	"fmt"
-	"go-to-nim/kir"
+	"github.com/puffball1567/pomeranian/kir"
 	"os"
 	"os/exec"
 	"path/filepath"

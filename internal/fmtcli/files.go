@@ -3,7 +3,7 @@ package fmtcli
 import (
 	"context"
 	"fmt"
-	"go-to-nim/internal/sourcecompiler"
+	"github.com/puffball1567/pomeranian/internal/sourcecompiler"
 	"io"
 	"os"
 	"path/filepath"

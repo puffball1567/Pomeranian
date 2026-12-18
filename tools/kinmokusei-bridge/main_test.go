@@ -54,7 +54,7 @@ func TestLauncherCleansOnCancellation(t *testing.T) {
 	project := filepath.Join(dir, "backend")
 	bridge := filepath.Join(project, "integration", "kinmokusei")
 	temp := filepath.Join(dir, "scratch")
-	for path, module := range map[string]string{frontend: "github.com/puffball1567/kinmokusei", project: "go-to-nim", bridge: "github.com/puffball1567/kinmokusei/kirbridge"} {
+	for path, module := range map[string]string{frontend: "github.com/puffball1567/kinmokusei", project: "github.com/puffball1567/pomeranian", bridge: "github.com/puffball1567/kinmokusei/kirbridge"} {
 		if err := os.MkdirAll(path, 0700); err != nil {
 			t.Fatal(err)
 		}

@@ -5,7 +5,7 @@ import (
 	"crypto/sha256"
 	"encoding/json"
 	"fmt"
-	"go-to-nim/internal/bundle"
+	"github.com/puffball1567/pomeranian/internal/bundle"
 	"io"
 	"net/http"
 	"slices"

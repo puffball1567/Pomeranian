@@ -6,7 +6,7 @@ import (
 	"errors"
 	"flag"
 	"fmt"
-	"go-to-nim/internal/nativerun"
+	"github.com/puffball1567/pomeranian/internal/nativerun"
 	"io"
 	"os"
 	"os/signal"

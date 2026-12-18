@@ -2,7 +2,7 @@ package buildcli
 
 import (
 	"fmt"
-	"go-to-nim/internal/projectconfig"
+	"github.com/puffball1567/pomeranian/internal/projectconfig"
 	"os"
 	"path/filepath"
 	"runtime"

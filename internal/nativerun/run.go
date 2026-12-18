@@ -5,7 +5,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"go-to-nim/internal/nativebuild"
+	"github.com/puffball1567/pomeranian/internal/nativebuild"
 	"io"
 	"os"
 	"os/exec"

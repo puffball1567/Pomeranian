@@ -2,8 +2,8 @@ package cppfrontendtest
 
 import (
 	"bytes"
-	"go-to-nim/internal/sourcecli"
-	"go-to-nim/internal/sourcecompiler"
+	"github.com/puffball1567/pomeranian/internal/sourcecli"
+	"github.com/puffball1567/pomeranian/internal/sourcecompiler"
 	"strings"
 	"testing"
 )

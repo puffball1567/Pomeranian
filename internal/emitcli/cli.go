@@ -4,11 +4,11 @@ package emitcli
 import (
 	"context"
 	"fmt"
-	"go-to-nim/internal/buildcli"
-	"go-to-nim/internal/koichirogate"
-	"go-to-nim/internal/nativebuild"
-	"go-to-nim/internal/sourceartifact"
-	"go-to-nim/internal/sourcecompiler"
+	"github.com/puffball1567/pomeranian/internal/buildcli"
+	"github.com/puffball1567/pomeranian/internal/koichirogate"
+	"github.com/puffball1567/pomeranian/internal/nativebuild"
+	"github.com/puffball1567/pomeranian/internal/sourceartifact"
+	"github.com/puffball1567/pomeranian/internal/sourcecompiler"
 	"io"
 )
 

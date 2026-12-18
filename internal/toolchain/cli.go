@@ -4,7 +4,7 @@ import (
 	"context"
 	"flag"
 	"fmt"
-	"go-to-nim/internal/bundle"
+	"github.com/puffball1567/pomeranian/internal/bundle"
 	"io"
 	"runtime"
 	"strings"
@@ -20,8 +20,9 @@ const usage = `Usage:
 
 Install and select a compiler in ~/.local/bin (or absolute POMEC_BIN).
 Source builds accept --jobs N. New installs and updates select stable releases
-unless --prerelease or an exact version is requested. Only use trusted local
-bundles and checkouts. Project packages use pomec install and pomec update.
+unless --prerelease or an exact version is requested. A versioned Go launcher
+defaults to its own release on self install. Only use trusted local bundles
+and checkouts. Project packages use pomec install and pomec update.
 `
 
 type options struct {
@@ -129,6 +130,11 @@ func (m manager) run(ctx context.Context, args []string, out io.Writer) error {
 	}
 	if action == "update" && current == "" {
 		return fmt.Errorf("no active compiler, run pomec self install first")
+	}
+	if action == "install" && o.requested == "" && !o.preview {
+		if v, err := version(m.moduleVersion); err == nil && m.moduleVersion == "v"+v {
+			o.requested = m.moduleVersion
+		}
 	}
 	exact := o.requested != ""
 	if !exact {

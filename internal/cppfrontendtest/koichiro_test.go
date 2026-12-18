@@ -2,7 +2,7 @@ package cppfrontendtest
 
 import (
 	"context"
-	"go-to-nim/internal/koichirogate"
+	"github.com/puffball1567/pomeranian/internal/koichirogate"
 	"os"
 	"path/filepath"
 	"testing"

@@ -2,8 +2,8 @@ package nativerun
 
 import (
 	"encoding/json"
-	"go-to-nim/internal/koichirogate"
-	"go-to-nim/kir"
+	"github.com/puffball1567/pomeranian/internal/koichirogate"
+	"github.com/puffball1567/pomeranian/kir"
 	"io"
 	"os"
 	"os/exec"

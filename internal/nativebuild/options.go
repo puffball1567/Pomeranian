@@ -3,8 +3,8 @@ package nativebuild
 
 import (
 	"fmt"
-	"go-to-nim/internal/projectcache"
-	"go-to-nim/internal/sourcecompiler"
+	"github.com/puffball1567/pomeranian/internal/projectcache"
+	"github.com/puffball1567/pomeranian/internal/sourcecompiler"
 	"os"
 	"os/exec"
 	"path/filepath"

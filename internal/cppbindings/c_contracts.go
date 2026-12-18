@@ -5,7 +5,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
-	"go-to-nim/internal/cppdefine"
+	"github.com/puffball1567/pomeranian/internal/cppdefine"
 	"os"
 	"os/exec"
 	"path/filepath"

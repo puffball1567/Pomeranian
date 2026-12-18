@@ -1,8 +1,8 @@
 package sourcecompiler
 
 import (
-	"go-to-nim/internal/koichirochecks"
-	"go-to-nim/kir"
+	"github.com/puffball1567/pomeranian/internal/koichirochecks"
+	"github.com/puffball1567/pomeranian/kir"
 	"strings"
 	"testing"
 )

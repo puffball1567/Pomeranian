@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"go-to-nim/internal/sourcecompiler"
+	"github.com/puffball1567/pomeranian/internal/sourcecompiler"
 )
 
 const destructureTargetsSource = `

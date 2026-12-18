@@ -2,9 +2,9 @@ package cppfrontendtest
 
 import (
 	"context"
-	"go-to-nim/internal/buildcli"
-	"go-to-nim/internal/nativebuild"
-	"go-to-nim/internal/sourcecompiler"
+	"github.com/puffball1567/pomeranian/internal/buildcli"
+	"github.com/puffball1567/pomeranian/internal/nativebuild"
+	"github.com/puffball1567/pomeranian/internal/sourcecompiler"
 	"os"
 	"os/exec"
 	"path/filepath"

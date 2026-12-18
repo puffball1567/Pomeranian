@@ -6,7 +6,7 @@ import (
 	"errors"
 	"flag"
 	"fmt"
-	"go-to-nim/internal/bindingcli"
+	"github.com/puffball1567/pomeranian/internal/bindingcli"
 	"os"
 )
 
