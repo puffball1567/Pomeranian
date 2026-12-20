@@ -13,7 +13,7 @@ func genericDefaultsFrontendRejections() []string {
 		`GDCopy<uint8>(256)`, `GDCopy<int64>(1,true)`, `GDEmpty<int64>(flags)`,
 		`GDSigned(uint8(1))`, `GDUnsigned(int8(1))`, `GDSum(true)`,
 		`GDCollect(1,...[])`, `GDCollect(1,true)`, `GDCount<int64>(1,true)`,
-		`GDValue<int64,boolean>(1)`, `GDMulti<int64>(true,1)`,
+		`GDValue<int64,boolean>(1)`, `GDMulti<int64>(true,false)`,
 		`const context:Array<string> = GDEmpty()`,
 	} {
 		sources = append(sources, genericDefaultsHelpers+`function result():int64{const flags:Array<boolean> = [true];`+expression+`;return 0;}`)
@@ -52,6 +52,7 @@ func testGenericDefaultsRejections(t *testing.T) {
 		}
 	}
 	for _, source := range []string{
+		genericDefaultsHelpers + `function result():int64{return len(GDMulti<int64>(true,1));}`,
 		genericDefaultsHelpers + `function result():int64{return GDValue(1);}`,
 		`function Only<T,U>(head:T,more:Array<U> = []):T{return head;}function result():int64{return Only<int64,boolean>(1);}`,
 		genericDefaultsHelpers + `function result():int64{const xs:Array<int64> = [1,2];const saved=GDValue(xs);return arrayRead(saved,0).value;}`,

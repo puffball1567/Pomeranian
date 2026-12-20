@@ -19,7 +19,7 @@ func TestCPPFrontendConstantBytesRejections(t *testing.T) {
 		`const A:string=stringFromBytes([uint8(1)]);function stringFromBytes(x:[1]uint8):string{return "a";}`,
 		`const A:string=stringFromBytes(B);const B:[1]uint8=stringToBytes<1>(A);`,
 		`const A:[1]uint8=false?stringToBytes<1>(MISSING):[1];`,
-		`const A:uint64=bitCast<uint64>(int64(-1));`,
+		`const A:uint64=bitCast<uint64>(int32(-1));`,
 		`function F():uint8{return 1;}function Bad():void{repeat(1,fromBytesLE<uint8>([true?uint8(1):F()]));}`,
 		`function F():string{return "a";}function Bad():void{repeat(1,len(stringToBytes<1>(true?"a":F())));}`,
 	} {
@@ -29,6 +29,7 @@ func TestCPPFrontendConstantBytesRejections(t *testing.T) {
 		}
 	}
 	for _, source := range []string{
+		`const A:uint64_t=bitCast<uint64_t>(int64_t(-1));`,
 		`const A:[1]uint8=false?stringToBytes<1>("ab"):[1];`,
 		`const A:[0]uint8=stringToBytes<0>("");const S:string=stringFromBytes(A);`,
 		`type Bytes=[SIZE]uint8;const A:Bytes=stringToBytes<SIZE>(TEXT);const SIZE:int64=len(TEXT);const TEXT:string="abc";`,

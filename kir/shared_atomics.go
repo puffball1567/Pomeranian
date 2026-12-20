@@ -47,6 +47,8 @@ func validateAtomicHandle(e Expression) error {
 
 func sharedAtomicResult(op string, payload Type) Type {
 	switch {
+	case op == "atomic-is-lock-free":
+		return RecordType([]RecordField{{"ok", TypeBool}, {"value", TypeBool}})
 	case op == "atomic-store" || op == "atomic-wait" || atomicNotification(op):
 		return TypeBool
 	case atomicCompareExchange(op):
@@ -82,6 +84,8 @@ func emitCPPSharedAtomic(e Expression, args []string, element Type, order string
 	code.WriteString("if (!" + args[0] + ") return {}; ")
 	call := args[0] + "->" + atomicMethod(e.Op)
 	switch {
+	case e.Op == "atomic-is-lock-free":
+		code.WriteString("return {true, kir_atomic_is_lock_free(*" + args[0] + ")}; ")
 	case atomicCompareExchange(e.Op):
 		code.WriteString("const bool kir_atomic_exchanged = " + call + "(kir_atomic_expected, kir_atomic_value, " + order +
 			", std::memory_order_" + e.Value + "); return {kir_atomic_exchanged, kir_atomic_expected, true}; ")

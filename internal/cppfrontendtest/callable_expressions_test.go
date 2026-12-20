@@ -76,7 +76,7 @@ func TestCPPFrontendCallableExpressionRejections(t *testing.T) {
 		`let a=[F];a[0]();`, `let a=[F];a[true](1);`, `let a=[F];a[1](1);`,
 		`const a=[F];a[0]=F;`, `let a=[F];a[0]=V;`, `let a=[F];a[0]+=F;`,
 		`let a=[F];let same=a==a;`, `let a=[[F]];let same=a!=a;`,
-		`let f=true?F:V;`, `let a=[F];a[0]&&=F;`, `let f=(x:int64)=>x;`,
+		`let f=true?F:V;`, `let a=[F];a[0]&&=F;`, `let f=(x:int64)=>x;f(true);`,
 	} {
 		out, diagnostic, err := invoke(t, frontend, prefix+`function result():int64{`+body+`return 0;}`)
 		if err == nil || len(out) != 0 || diagnostic == "" {

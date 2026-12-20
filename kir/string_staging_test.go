@@ -70,7 +70,12 @@ func TestCPPIndirectCallMovesOnlyStagedValues(t *testing.T) {
 		args = append(args, Expression{Op: "variable", Type: typ})
 	}
 	code := emitIndirectCall(Expression{Op: "indirect-call", Type: TypeI64, Arguments: args}, []string{"callback", "text", "rows", "record", "number"}, true)
-	for _, want := range []string{"auto kir_actual0 = text;", "auto kir_actual1 = rows;", "auto kir_actual2 = record;", "kir_callee(std::move(kir_actual0), std::move(kir_actual1), std::move(kir_actual2), kir_actual3)"} {
+	for _, want := range []string{
+		"auto kir_actual0 = std::string(text);",
+		"auto kir_actual1 = " + cppType(params[1]) + "(rows);",
+		"auto kir_actual2 = " + cppType(params[2]) + "(record);",
+		"kir_callee(std::move(kir_actual0), std::move(kir_actual1), std::move(kir_actual2), kir_actual3)",
+	} {
 		if !strings.Contains(code, want) {
 			t.Fatalf("missing %s: %s", want, code)
 		}

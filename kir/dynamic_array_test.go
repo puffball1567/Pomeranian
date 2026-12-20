@@ -96,6 +96,28 @@ func TestDynamicArrayStaging(t *testing.T) {
 	}
 }
 
+func TestDynamicArrayCheckedSnapshotAccess(t *testing.T) {
+	for _, element := range []Type{TypeBool, TypeU32, TypeString} {
+		array := DynamicArrayType(element)
+		for _, op := range []string{"dynamic-read", "dynamic-write"} {
+			e := Expression{Op: op, Type: dynamicArrayResult(element),
+				Arguments: []Expression{ownedCall("input", array), ownedCall("index", TypeI64)}}
+			args := []string{"input()", "index()"}
+			if op == "dynamic-write" {
+				e.Type = dynamicArrayResult(array)
+				e.Arguments = append(e.Arguments, ownedCall("replacement", element))
+				args = append(args, "replacement()")
+			}
+			code := emitCPPDynamicArray(e, args)
+			guard := strings.Index(code, "kir_dynamic_in_range(kir_dynamic_arg0, kir_dynamic_arg1)")
+			access := strings.Index(code, "kir_dynamic_arg0.at(static_cast<std::size_t>(kir_dynamic_arg1))")
+			if guard < 0 || access <= guard || strings.Count(code, "index()") != 1 {
+				t.Fatalf("%s of %s lost checked access: %s", op, element, code)
+			}
+		}
+	}
+}
+
 func TestDynamicArrayConcatValidation(t *testing.T) {
 	typ := DynamicArrayType(TypeI64)
 	a := Expression{Op: "variable", Type: typ, Name: "a"}

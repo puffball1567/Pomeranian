@@ -1,0 +1,34 @@
+function width(n: int64_t): int64_t { return n + 100000; }
+function width(n: int32_t): int64_t { return int64_t(n) + 1; }
+function exact(n: int32_t): int64_t { return 500; }
+function exact(n: uint8_t): int64_t { return int64_t(n); }
+function realSize(n: int32_t): int64_t { return 700; }
+function realSize(n: double): int64_t { return n == 1.5 ? 9 : 0; }
+function combine(a: int32_t, b: int32_t): int64_t { return int64_t(a) + int64_t(b); }
+function combine(a: int64_t, b: int32_t): int64_t { return 600; }
+function bonus(this: int64_t, n: int32_t): int64_t { return this + int64_t(n); }
+function bonus(this: int64_t, n: double): int64_t { return 800; }
+function narrow(n: uint8_t): int64_t { return int64_t(n); }
+function narrow(n: string): int64_t { return 900; }
+
+class Score {
+  value: int64_t;
+  constructor(n: int64_t) { this.value = n; }
+  constructor(text: string) { this.value = len(text); }
+  add(n: int64_t): int64_t { return this.value + n; }
+  add(text: string): int64_t { return this.value + len(text); }
+}
+
+function result(): int64_t {
+  const small: int16_t = -3;
+  const large: uint16_t = 65535;
+  const base: int64_t = 10;
+  if (width(small) != -2 || width(large) != 65536) { return -1; }
+  if (width(true) != 2 || width(false) != 1) { return -2; }
+  if (width(int64_t(7)) != 100007 || exact(uint8_t(6)) != 6) { return -3; }
+  if (realSize(float(1.5)) != 9 || combine(int8_t(1), small) != -2) { return -4; }
+  if (narrow(uint16_t(258)) != 2) { return -5; }
+  const score = new Score(true);
+  if (score.add(true) != 2 || score.add(false) != 1) { return -6; }
+  return base.bonus(uint8_t(32));
+}

@@ -10,8 +10,8 @@ func dynamicAlgorithmRejections() []string {
 	for _, body := range []string{
 		`map(xs,(v:uint8):uint8=>v);`,
 		`map(xs,(v:int64):void=>{});`,
-		`map(xs,(v:int64):[1]Array<int64>=>[[v]]);`,
-		`map(xs,(v:int64):Array<int64>=>[v]);`,
+		`map(xs,(v:int64):Array<int64>[1]=>[[true]]);`,
+		`map(xs,(v:int64):Array<int64>=>[true]);`,
 		`every(xs,(v:int64):int64=>v);`,
 		`some(xs,(v:int64,i:uint32):boolean=>true);`,
 		`findIndex(xs,(v:int64,i:int64,x:int64):boolean=>true);`,

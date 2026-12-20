@@ -3,14 +3,19 @@ package bootstrap
 import (
 	"context"
 	"fmt"
+	"io"
 	"os/exec"
 	"path/filepath"
 	"sync"
 )
 
-// compileObjects receives only sources that passed the complete frontend gate.
+// CompileVerifiedObjects receives only sources that passed the complete frontend gate.
 // Workers write separate scratch objects. Link order follows source order.
-func compileObjects(ctx context.Context, o Options, root, scratch string, sources, flags []string, progress buildProgress) ([]string, error) {
+func CompileVerifiedObjects(ctx context.Context, o Options, root, scratch string, sources, flags []string, log io.Writer) ([]string, error) {
+	if o.Jobs < 1 {
+		return nil, fmt.Errorf("object compilation requires at least one worker")
+	}
+	progress := newBuildProgress(log)
 	ctx, cancel := context.WithCancelCause(ctx)
 	defer cancel(nil)
 	objects := make([]string, len(sources))

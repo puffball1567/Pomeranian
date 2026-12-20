@@ -1,0 +1,42 @@
+const MaxByte: uint16_t = 255;
+
+function fromByte(n: uint8_t): int64_t {
+  switch (n) {
+    case -1: return 99;
+    case 256: return 98;
+    case MaxByte: return 2;
+    case false: return 1;
+    default: return 0;
+  }
+}
+
+function result(): int64_t {
+  let sum = fromByte(uint8_t(0)) + fromByte(uint8_t(255));
+  let signedByte: int8_t = -1;
+  switch (signedByte) {
+    case 255: return -1;
+    case int16_t(-1): sum += 4; break;
+  }
+  let word: uint16_t = 65535;
+  switch (word) {
+    case -1: return -2;
+    case uint32_t(65535): sum += 8; break;
+  }
+  let delta: int16_t = -32768;
+  switch (delta) {
+    case -32768: sum += 16; break;
+  }
+  const enabled = true;
+  switch (enabled) {
+    case 1: sum += 32; break;
+    case 2: return -3;
+  }
+  let n: uint32_t = 4294967295;
+  switch (n) {
+    case uint64_t(4294967295): sum += 64; break;
+  }
+  switch (1) {
+    case true: sum += 128; break;
+  }
+  return sum;
+}

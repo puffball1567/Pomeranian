@@ -29,7 +29,7 @@ func complexValueRejections() []struct{ source, diagnostic string } {
 		{`let a=box(complex128(1,2));return 0;`, "Box"},
 		{`let a:complex128=1;return 0;`, "initializer type mismatch"},
 		{`switch(complex128(1,2)){default:return 0;}`, "complex switch"},
-		{`let a=min(complex128(1,2),complex128(2,3));return 0;`, "integer"},
+		{`let a=min(complex128(1,2),complex128(2,3));return 0;`, "min/max requires numeric arguments"},
 	} {
 		cases = append(cases, struct{ source, diagnostic string }{`function result():int64{` + item.body + `}`, item.diagnostic})
 	}

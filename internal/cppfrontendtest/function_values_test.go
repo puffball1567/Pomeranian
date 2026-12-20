@@ -16,7 +16,8 @@ function UseVoid(f:(v:int64)=>void,x:int64):void{f(x);}
 function Evaluate(x:int64):int64{
  let selected=Choose(x<0);const original=selected;selected=Inc;
  const forwarded=Forward(original);UseVoid(Ignore,x);
- return Apply(selected,x)+forwarded(x)+Default(x)+Default(x,Twice);
+ let identity=(v:int64)=>v;
+ return Apply(selected,identity(x))+forwarded(x)+Default(x)+Default(x,Twice);
 }function result():int64{return Evaluate(5);}`
 
 func TestCPPFrontendFunctionValuesDifferential(t *testing.T) {
@@ -69,7 +70,7 @@ func TestCPPFrontendFunctionValueRejections(t *testing.T) {
 		`let f:(v:int8)=>int8=F;`, `let f=Missing;`, `let f=result;`,
 		`let f=F;const a=[f,V];`, `let f=F;let same=f==f;`,
 		`let f=true?F:V;`, `let f=D;f();`, `f(1);let f=F;`,
-		`let F=1;F(1);`, `let f=V;let x=f();`, `let f=(x:int64)=>x;`,
+		`let F=1;F(1);`, `let f=V;let x=f();`, `let f=(x:int64)=>x;f(false);`,
 		`let f=F;switch(f){default:break;}`,
 	} {
 		out, diagnostic, err := invoke(t, frontend, prefix+`function result():int64{`+body+`return 0;}`)

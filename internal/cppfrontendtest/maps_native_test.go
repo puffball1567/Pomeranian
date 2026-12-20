@@ -43,7 +43,7 @@ func checkNativeModesWithObjects(t *testing.T, cpp []byte, input, want string, w
 				launcher = requireTaskTSan(t)
 			}
 			flags := []string{"-std=c++20", "-Wall", "-Wextra", "-Werror", "-O2", "-gdwarf-4", "-fno-pie", "-no-pie"}
-			flags = append(flags, extraFlags...)
+			flags = appendNativeTestFlags(flags, mode, extraFlags)
 			switch mode {
 			case "O0":
 				flags = append(flags, "-O0", "-fsanitize=undefined", "-fno-sanitize-recover=all")
@@ -66,7 +66,9 @@ func checkNativeModesWithObjects(t *testing.T, cpp []byte, input, want string, w
 				t.Fatal("unknown native mode")
 			}
 			binary := filepath.Join(dir, "map-"+mode)
-			ctx, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
+			// Optimizing the full nested-storage matrix under UBSan can take
+			// several minutes. Keep the program's runtime budget separate.
+			ctx, cancel := context.WithTimeout(context.Background(), 10*time.Minute)
 			args := append(flags, path)
 			args = append(args, objects...)
 			out, err := exec.CommandContext(ctx, compiler, append(args, "-o", binary)...).CombinedOutput()
@@ -75,13 +77,19 @@ func checkNativeModesWithObjects(t *testing.T, cpp []byte, input, want string, w
 			if err != nil {
 				t.Fatalf("compile: %v (deadline: %v) %s", err, compileDeadline, out)
 			}
-			ctx, cancel = context.WithTimeout(context.Background(), time.Minute)
+			valgrind := mode == "valgrind" || mode == "valgrind-O0"
+			runBudget := time.Minute
+			if valgrind {
+				// Memcheck instruments every access, including large output matrices.
+				runBudget = 5 * time.Minute
+			}
+			ctx, cancel = context.WithTimeout(context.Background(), runBudget)
 			defer cancel()
 			cmd := exec.CommandContext(ctx, binary)
 			if mode == "tsan" {
 				cmd = exec.CommandContext(ctx, launcher[0], append(launcher[1:], binary)...)
 			}
-			if mode == "valgrind" || mode == "valgrind-O0" {
+			if valgrind {
 				cmd = exec.CommandContext(ctx, "valgrind", "--quiet", "--error-exitcode=99", "--leak-check=full", "--show-leak-kinds=all", "--errors-for-leak-kinds=all", binary)
 			}
 			cmd.Env = append(os.Environ(), "ASAN_OPTIONS=detect_leaks=0:halt_on_error=1", "UBSAN_OPTIONS=halt_on_error=1", "LSAN_OPTIONS=exitcode=23", "TSAN_OPTIONS=halt_on_error=1:exitcode=66")
@@ -89,13 +97,20 @@ func checkNativeModesWithObjects(t *testing.T, cpp []byte, input, want string, w
 			if wantStderr != nil {
 				var stdout, stderr bytes.Buffer
 				cmd.Stdout, cmd.Stderr = &stdout, &stderr
-				if err := cmd.Run(); err != nil || stdout.String() != want || stderr.String() != *wantStderr {
+				err := cmd.Run()
+				if ctx.Err() != nil {
+					t.Fatalf("%s runtime exceeded %s: %v", mode, runBudget, ctx.Err())
+				}
+				if err != nil || stdout.String() != want || stderr.String() != *wantStderr {
 					t.Fatalf("runtime: %v\nstdout: got %q want %q\nstderr: got %q want %q",
 						err, stdout.String(), want, stderr.String(), *wantStderr)
 				}
 				return
 			}
 			out, err = cmd.CombinedOutput()
+			if ctx.Err() != nil {
+				t.Fatalf("%s runtime exceeded %s: %v", mode, runBudget, ctx.Err())
+			}
 			if err != nil || string(out) != want {
 				got, expected := strings.Split(string(out), "\n"), strings.Split(want, "\n")
 				for i := range expected {

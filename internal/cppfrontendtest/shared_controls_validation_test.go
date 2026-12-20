@@ -12,7 +12,7 @@ var sharedControlRejections = []struct {
 	source, diagnostic string
 	frontend           bool
 }{
-	{`function result():int64{while(false){sharedBox("bad");}return 0;}`, "fixed-width integer or boolean", true},
+	{`function result():int64{while(false){sharedBox("bad");}return 0;}`, "SharedBox/WeakBox requires a concrete fixed-width integer, boolean, floating", true},
 	{`function result():int64{for(let i=0;i<1;i++){weakBox(sharedBox(1));}return 0;}`, "SharedBox variable", true},
 	{`function result():int64{let p=sharedBox(1);switch(0){default:weakRead(p);}return 0;}`, "matching handle type", true},
 	{`function result():int64{do{const r={owner:sharedBox(1)};}while(false);return 0;}`, "shared/weak aggregate storage", true},

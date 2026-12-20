@@ -5,7 +5,7 @@ import (
 )
 
 func validateExpression(function Function, expression Expression, scope map[string]Type, functions map[string]Function, intrinsics map[string]Intrinsic) error {
-	if expression.Target != "" && expression.Op != "call" && functions[expression.Target].hasCPPAliasParameters() {
+	if expression.Target != "" && expression.Op != "call" && functions[expression.Target].hasStorageParameters() {
 		return fmt.Errorf("native alias parameters require a direct call")
 	}
 	if expression.SnapshotArguments && !snapshotOwnerCall(expression, functions) {
@@ -291,6 +291,9 @@ func validateExpression(function Function, expression Expression, scope map[stri
 		}
 		for index, argument := range expression.Arguments {
 			parameter := callee.Parameters[index]
+			if callee.writableCBuffer(index) && (argument.Op != "variable" || argument.Type != parameter.Type) {
+				return fmt.Errorf("writable C buffer requires an array variable of the exact type")
+			}
 			if parameter.CPPAlias != "" && parameter.cppArgumentTemporaryRoot(&argument) == nil {
 				if _, ok := cppAliasRoot(argument); !ok || argument.Type != parameter.Type {
 					return fmt.Errorf("native alias parameter %s requires exact storage", parameter.Name)

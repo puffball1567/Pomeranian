@@ -18,7 +18,7 @@ func TestCPPFrontendFunctionOverloadsRejections(t *testing.T) {
 		{"ambiguous defaults", `function F(x:int64=1):int64{return x;}function F(x:boolean=true):int64{return 2;}function Use():int64{return F();}`, "ambiguous function overload call"},
 		{"ambiguous prefix", `function F(x:int64,y:int64=1):int64{return x;}function F(x:int64):int64{return x;}function Use():int64{return F(2);}`, "ambiguous function overload call"},
 		{"no result ranking", `function F(x:int64=1):int64{return x;}function F(x:boolean=true):boolean{return x;}function Use():int64{return F();}`, "ambiguous function overload call"},
-		{"no matching types", `function F(x:int32):int64{return int64(x);}function F(x:boolean):int64{return 2;}function Use():int64{return F(2);}`, "no matching function overload argument types"},
+		{"ambiguous numeric conversions", `function F(x:int32):int64{return int64(x);}function F(x:boolean):int64{return 2;}function Use():int64{return F(2);}`, "ambiguous function overload call"},
 		{"bad arity", `function F(x:int64):int64{return x;}function F(x:boolean):int64{return 2;}function Use():int64{return F(2,3);}`, "argument count mismatch"},
 		{"no value context", `function F(x:int64):int64{return x;}function F(x:boolean):int64{return 2;}function Use():int64{const f=F;return 0;}`, "requires a function type context"},
 		{"wrong value context", `function F(x:int64):int64{return x;}function F(x:boolean):int64{return 2;}function Use():int64{const f:(x:string)=>int64=F;return 0;}`, "context selects no overload"},

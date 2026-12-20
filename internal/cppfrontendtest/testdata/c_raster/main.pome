@@ -1,0 +1,53 @@
+import c {
+  cbss_context_create as createContext, hasCbssContext,
+  cbss_raster_surface_create as createRaster, hasCbssRasterSurface,
+  cbss_raster_surface_update_region as update, cbss_raster_surface_publish as publish,
+  cbss_context_register_render_surface as registerSurface,
+  cbss_context_unregister_render_surface as unregisterSurface, nextSurfaceEvent,
+  cbss_context_add_render_surface as addSurface, CBSS_NODE_NONE,
+  cbss_style_create as createStyle, hasCbssStyle, cbss_style_set_length as setLength,
+  cbss_node_apply_style as applyStyle, cbss_render_surface_canvas_draw_raster_surface as draw,
+  cbss_render_surface_canvas_commit as commitCanvas, cbss_context_compute as compute,
+  cbss_context_paint_command_count as commandCount, cbss_context_paint_command as command
+} from "cbss";
+
+function result(): int64_t {
+  const rgba: uint8_t[4] = [uint8_t(0), uint8_t(0), uint8_t(0), uint8_t(255)];
+  let raster = createRaster(uint32_t(32), uint32_t(32), {present: false, value: rgba});
+  if (!hasCbssRasterSurface(raster)) { return -1; }
+  const region = {x: uint32_t(0), y: uint32_t(0), width: uint32_t(1), height: uint32_t(1)};
+  const pixels: Array<uint8_t> = [uint8_t(255), uint8_t(0), uint8_t(0), uint8_t(255)];
+  const shortRow: Array<uint8_t> = [uint8_t(1)];
+  if (update(raster, region, shortRow, uint32_t(0)) != int32_t(1)) { return -2; }
+  if (update(raster, region, pixels, uint32_t(4)) != int32_t(0)) { return -3; }
+  const revision = publish(raster);
+  if (revision.status != int32_t(0)) { return -4; }
+
+  let ui = createContext();
+  let style = createStyle();
+  if (!hasCbssContext(ui) || !hasCbssStyle(style)) { return -5; }
+  const registration = registerSurface(ui, "canvas");
+  if (registration.status != int32_t(0)) { return -6; }
+  const id = registration.value;
+  const node = addSurface(ui, CBSS_NODE_NONE(), id, "surface");
+  if (node == CBSS_NODE_NONE()) { return -7; }
+  if (setLength(style, "width", uint32_t(0), float(32)) != int32_t(0)) { return -8; }
+  if (setLength(style, "height", uint32_t(0), float(32)) != int32_t(0)) { return -9; }
+  if (applyStyle(ui, node, style, uint32_t(0), int32_t(0)) != int32_t(0)) { return -10; }
+  const bounds = {x: float(0), y: float(0), w: float(32), h: float(32)};
+  if (draw(ui, id, raster, bounds, float(1)) != int32_t(0)) { return -11; }
+  const committed = commitCanvas(ui, id);
+  if (committed.status != int32_t(0)) { return -12; }
+  if (compute(ui, float(32), float(32)) != int32_t(0)) { return -13; }
+  const event = nextSurfaceEvent(ui, id);
+  if (!event.present || event.overflow || event.value.surface != id) { return -14; }
+  const count = commandCount(ui);
+  let draws: int64_t = 0;
+  for (let i = uint32_t(0); i < count; i++) {
+    const item = command(ui, i);
+    if (item.status != int32_t(0)) { return -15; }
+    if (item.value.kind == uint32_t(13)) { draws++; }
+  }
+  if (unregisterSurface(ui, id) != int32_t(0)) { return -16; }
+  return draws;
+}

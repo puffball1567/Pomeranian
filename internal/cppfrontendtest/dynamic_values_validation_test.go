@@ -18,7 +18,7 @@ func dynamicValuesRejections() []string {
 		`function result():int64{return toSorted().length;}`,
 		`function result():int64{const a:Array<int64> = [];return toSorted(a,0).length;}`,
 		`function result():int64{const a:Array<int64> = [];return toSorted(a,true).length;}`,
-		`function result():int64{const a:Array<Box<int64>> = [];return (true?a:a).length;}`,
+		`function result():int64{const a:Array<Box<int64>> = [];const b:Array<Box<uint64>> = [];return (true?a:b).length;}`,
 	}
 }
 
@@ -38,8 +38,8 @@ func testDynamicValuesRejections(t *testing.T) {
 	}
 	const ownerFunctions = `function Input(owner:Box<int64>):Array<int64>{return [boxRead(owner)];}function Drop(owner:Box<int64>):int64{let moved=owner;return boxRead(moved);}`
 	for _, body := range []string{
-		`let owner=box(1);const xs:Array<int64> = [];return (true?Input(owner):xs).length;`,
-		`let owner=box(1);const xs:Array<int64> = [];return (boxRead(owner)==1?xs:xs).length;`,
+		`let owner=box(1);const xs:Array<int64> = [];const n=Drop(owner);return n+(true?Input(owner):xs).length;`,
+		`let owner=box(1);const xs:Array<int64> = [];const n=Drop(owner);return n+(boxRead(owner)==1?xs:xs).length;`,
 		`let owner=box(1);return toSorted(Input(owner)).length+Drop(owner);`,
 		`let owner=box(1);const n=Drop(owner);return n+toSorted(Input(owner)).length;`,
 	} {

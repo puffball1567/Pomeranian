@@ -13,16 +13,17 @@ import (
 
 const usage = `Usage:
   pomec self install [--version vX.Y.Z | --from BUNDLE | --source DIR --version vX.Y.Z]
-  pomec self update [--check] [--version vX.Y.Z] [--prerelease]
+  pomec self update [--check] [--version vX.Y.Z]
   pomec self uninstall [--version vX.Y.Z] [--dry-run] [--yes]
   pomec use [--offline] vX.Y.Z
   pomec versions [list] [--remote]
 
 Install and select a compiler in ~/.local/bin (or absolute POMEC_BIN).
-Source builds accept --jobs N. New installs and updates select stable releases
-unless --prerelease or an exact version is requested. A versioned Go launcher
-defaults to its own release on self install. Only use trusted local bundles
-and checkouts. Project packages use pomec install and pomec update.
+Use pomec versions --remote to find a release and pomec use X.Y.Z to select it
+by number, including releases marked as prereleases. Use also accepts vX.Y.Z.
+Automatic updates select stable releases. A versioned Go launcher defaults to
+its own release on self install. Source builds accept --jobs N. Only use trusted
+local bundles and checkouts. Project packages use pomec install and pomec update.
 `
 
 type options struct {
@@ -143,7 +144,7 @@ func (m manager) run(ctx context.Context, args []string, out io.Writer) error {
 			return err
 		}
 		if len(entries) == 0 {
-			return fmt.Errorf("no eligible release, see pomec versions --remote or specify --prerelease")
+			return fmt.Errorf("no eligible release for automatic selection. List releases with pomec versions --remote and select one with pomec use X.Y.Z")
 		}
 		o.requested = entries[0].Tag
 	}

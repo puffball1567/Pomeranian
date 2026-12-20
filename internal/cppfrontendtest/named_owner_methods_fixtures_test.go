@@ -40,6 +40,7 @@ function Make(n:int64):Cell{return new Cell(box(n));}`
 
 func namedOwnerMethodsShapes() []string {
 	return []string{
+		namedOwnerMethodCell + `function result():int64{let p=Make(19);let other=box(0);return p.Mutate(other,p.Read()+2)+boxRead(other);}`,
 		namedOwnerMethodCell + `function result():int64{let p=Make(40);let other=box(0);p.Mutate(other,p.Read()+2);return boxRead(other);}`,
 		namedOwnerMethodCell + `function result():int64{let p=Make(40);const other=box(0);return p.Adopt(other,p.Read()+2);}`,
 		namedOwnerMethodCell + `function result():int64{let p=Make(20);const other=box(22);return p.Borrow(other,p.Read());}`,
@@ -73,7 +74,7 @@ func namedOwnerMethodsBadSources() []string {
 		`class Cell{owner:Box<int64>;Pair(a:Box<int64>,b:Box<int64>):void{boxWrite(a,boxRead(b));}}function result():int64{const p=new Cell(box(0));let other=box(42);p.Pair(other,other);return 0;}`,
 		`class Cell{owner:Box<int64>;Pair(a:Box<int64>,b:Box<int64>):void{const left=a;const right=b;}}function result():int64{const p=new Cell(box(0));const other=box(42);p.Pair(other,other);return 0;}`,
 		`class Cell{owner:Box<int64>;Other(v:Cell):void{boxWrite(this.owner,boxRead(v.owner));}}function result():int64{let p=new Cell(box(42));p.Other(p);return 0;}`,
-		namedOwnerMethodCell + `function result():int64{let p=Make(40);let other=box(0);return p.Mutate(other,p.Read()+2)+boxRead(other);}`,
+		namedOwnerMethodCell + `function result():int64{let p=Make(40);let other=box(0);const view=boxRef(other);return p.Mutate(other,p.Read()+2)+boxRead(other);}`,
 		namedOwnerMethodCell + `function Borrowed(p:Cell,v:Box<int64>):int64{return p.Adopt(v,boxRead(v));}function result():int64{let p=Make(0);const other=box(42);const kept=Borrowed(p,other);return boxRead(other)+kept;}`,
 		namedOwnerMethodCell + `function result():int64{let p=Make(0);let other={owner:box(42)};return p.Adopt(other.owner,p.Read());}`,
 		namedOwnerMethodCell + `function result():int64{const other=box(42);return (new Cell(other)).Borrow(other,0);}`,

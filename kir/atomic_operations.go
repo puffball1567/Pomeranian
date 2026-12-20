@@ -6,6 +6,8 @@ func atomicMethod(op string) string {
 	switch op {
 	case "atomic-load":
 		return "load"
+	case "atomic-is-lock-free":
+		return "is_lock_free"
 	case "atomic-store":
 		return "store"
 	case "atomic-exchange":
@@ -101,7 +103,7 @@ func validateAtomicOperation(e Expression) error {
 	compare, fence := atomicCompareExchange(e.Op), atomicFenceFunction(e.Op) != ""
 	count := 2
 	switch {
-	case e.Op == "atomic-load" || atomicNotification(e.Op):
+	case e.Op == "atomic-load" || e.Op == "atomic-is-lock-free" || atomicNotification(e.Op):
 		count = 1
 	case compare:
 		count = 3
@@ -117,6 +119,12 @@ func validateAtomicOperation(e Expression) error {
 		}
 	} else if err := validateAtomicStorage(e); err != nil {
 		return err
+	}
+	if e.Op == "atomic-is-lock-free" {
+		if e.Operator != "" {
+			return fmt.Errorf("atomic lock-free query takes no memory order")
+		}
+		return nil
 	}
 	if atomicNotification(e.Op) && e.Operator == "" {
 		return nil
@@ -162,6 +170,9 @@ func validateAtomicStorage(e Expression) error {
 		}
 	}
 	result := payload
+	if e.Op == "atomic-is-lock-free" {
+		result = TypeBool
+	}
 	if e.Op == "atomic-store" {
 		result = TypeVoid
 	}
@@ -232,6 +243,9 @@ func emitCPPAtomic(e Expression, args []string) string {
 	if element, ok := sharedAtomicElement(e.Arguments[0].Type); ok {
 		return emitCPPSharedAtomic(e, args, element, order)
 	}
+	if e.Op == "atomic-is-lock-free" {
+		return "kir_atomic_is_lock_free(kir_atomic_reference(" + args[0] + "))"
+	}
 	call := "kir_atomic_reference(" + args[0] + ")." + atomicMethod(e.Op)
 	if e.Op == "atomic-load" {
 		return call + "(" + order + ")"
@@ -259,5 +273,9 @@ const cppAtomicPrelude = `
 template<class T> static inline std::atomic_ref<T> kir_atomic_reference(T& storage) noexcept {
   static_assert(alignof(T) >= std::atomic_ref<T>::required_alignment);
   return std::atomic_ref<T>{storage};
+}
+template<class A> static inline bool kir_atomic_is_lock_free(const A& object) noexcept {
+  if constexpr (A::is_always_lock_free) return true;
+  else return object.is_lock_free();
 }
 `

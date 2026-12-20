@@ -10,6 +10,19 @@ import (
 	"time"
 )
 
+// Clang's standalone LSan runtime does not provide the UBSan float-cast
+// handler. Keep float-cast instrumentation in the other matrix entries,
+// including the dedicated UBSan builds, and preserve all non-sanitizer flags.
+func appendNativeTestFlags(flags []string, mode string, extra []string) []string {
+	for _, flag := range extra {
+		if mode == "lsan" && flag == "-fsanitize=float-cast-overflow" {
+			continue
+		}
+		flags = append(flags, flag)
+	}
+	return flags
+}
+
 // A runtime control must succeed before workload exits can provide leak
 // evidence. Keep unsupported-runtime handling separate from compiler failures.
 func requireLSanRuntime(t *testing.T) {

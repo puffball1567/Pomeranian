@@ -20,7 +20,7 @@ var constructorContinuationRejections = []string{
 	`if(n<0){this.x=n;this.y=n;return 1;}else{this.x=n;this.y=n;}`,
 	`if(n<0){this.x=n;this.y=n;break;}else{this.x=n;this.y=n;}`,
 	`if(n>=0){this.x=n;this.y=n;}else{this.x=n;this.y=n;continue;}`,
-	`if(n){this.x=n;this.y=n;}else{this.x=n;this.y=n;return;}`,
+	`if([n]){this.x=n;this.y=n;}else{this.x=n;this.y=n;return;}`,
 	`if(n<0){this.x=n;this.y=n;return;this.x=3;}else{this.x=n;this.y=n;}`,
 	`if(n<0){this.x=n;this.y=n;return;}else{this.x=n;this.missing=n;this.y=n;}`,
 	`if(n<0){this.x=n;return;}else{this.x=n;this.y=n;}`,

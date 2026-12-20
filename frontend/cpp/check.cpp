@@ -73,6 +73,7 @@
 #include "source_module_visibility.hpp"
 #include "source_stdlib.hpp"
 #include "module_constants.hpp"
+#include "switch_promotion.hpp"
 #include "constant_bounds.hpp"
 #include "template_literals.hpp"
 #include "layout_queries.hpp"
@@ -455,7 +456,7 @@ void check_expression(Expression& expr, const Scope& parameters,
         bool rest = false;
         for (const auto& target : candidates) rest = rest || signatures.at(target).rest_parameter;
         expr.text = rest ? select_rest_overload(expr, candidates, signatures, check_argument) :
-            select_exact_overload(expr, candidates, 0, signatures, check_argument, "function overload");
+            select_fixed_overload(expr, candidates, 0, signatures, check_argument, "function overload");
         check_expression(expr, parameters, signatures, expected); return;
       }
       reject_overloaded_value_method_use(expr.text, signatures);
@@ -1392,6 +1393,7 @@ bool check_statements(std::vector<Statement>& body, Scope scope,
       if (complex_type(s.value.type)) throw std::runtime_error("complex switch subjects are not supported");
       if (floating_type(s.value.type)) throw std::runtime_error("floating switch subjects are not supported");
       if (!array_element(s.value.type).empty() || is_function_type(s.value.type) || record_type_name(s.value.type)) throw std::runtime_error("switch requires a scalar subject");
+      s.value = promote_switch_subject(std::move(s.value));
       bool has_default = false;
       std::set<std::string> constants;
       for (std::size_t i = 0; i < s.cases.size(); ++i) {
@@ -1401,6 +1403,7 @@ bool check_statements(std::vector<Statement>& body, Scope scope,
           has_default = true;
         } else {
           check_expression(c.value, scope, signatures, s.value.type);
+          c.value = convert_switch_case(std::move(c.value), s.value.type);
           if (c.value.type != s.value.type) throw std::runtime_error("switch case type mismatch");
           if (c.value.kind == "literal" || c.value.kind == "boolean" || c.value.kind == "string-literal") {
             const auto key = c.value.text == "-0" ? "0" : c.value.text;

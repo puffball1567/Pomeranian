@@ -44,8 +44,9 @@ struct, a string result and a macro constant.
 | `implementation` | C sources that Koichiro must verify. Paths are relative to the project file. |
 | `trustReason` | Review note. Required for buffer and callback projections and when `implementation` is absent. |
 | `functions[].outputs` | Parameters through which the call writes one value. |
-| `functions[].buffers` | Read-only scalar buffers and their element counts or fixed extents. |
-| `functions[].callbacks` | Call-scoped scalar callbacks and their optional context parameters. |
+| `functions[].buffers` | Scalar buffers with counts or fixed extents. Set `writable` to lend mutable storage. |
+| `functions[].callbacks` | Call-scoped scalar callbacks or a retained event queue. |
+| `functions[].parent` | Borrowed C parameter whose handle must outlive the returned child. |
 
 C and C++ libraries have separate names. `import cpp` cannot select a library
 from `cHeaders`.
@@ -158,7 +159,14 @@ function result(): int64_t {
   Set `extent` for a fixed-length array. A fixed nonzero extent can omit
   `count` when the C signature has no count parameter. The element must
   have a matching contiguous integer or floating-point representation.
-- The callback takes and returns scalar values and can return `void`.
+- Set `nullable: true` with a fixed `extent` from 1 through 4095 when the
+  C function accepts a null pointer. The Pomeranian argument is
+  `{ present: boolean, value: T[N] }`. A present value lends its array.
+  An absent value passes null and, when configured, a count of zero.
+- Use `countUnit: "bytes"` when the native length is in bytes. The adapter
+  derives it from the array size and element width, and checks the arithmetic
+  and the native count type before converting it. The default unit is elements.
+- A call-scoped callback takes and returns scalar values and can return `void`.
   When `context` is declared, its C type is `void *` and the callback
   signature has a trailing `void *`. The generated C trampoline uses
   that argument to call the Pomeranian function and returns its result.
@@ -166,9 +174,170 @@ function result(): int64_t {
   compatible plain function pointer.
 - These projections require a `trustReason` for the reviewed buffer and
   callback behavior. Koichiro must see a borrowing contract for the C
-  buffer and for a callback's context pointer. A synchronous adapter assumes
+  buffer and for a call-scoped callback's context pointer. A synchronous adapter assumes
   the callee will finish any callback invocations before returning and will
   release its references to the temporary state.
+
+For example, register an optional four-byte input with
+`{"pointer": "initial_rgba", "extent": 4, "nullable": true}`. Pass
+`{ present: true, value: rgba }` to supply a `uint8_t[4]` buffer. To request
+the C library's default, pass `{ present: false, value: rgba }`.
+
+### Writable buffers
+
+For a C declaration such as
+`int32_t fill_bytes(uint8_t count, uint8_t *dst, uint8_t value)`, declare
+`@borrows(dst)` in the header or its contract file. Add the following entry
+to the header's `functions` list in `pomec.json`.
+
+```json
+{
+  "name": "fill_bytes",
+  "buffers": [
+    {"pointer": "dst", "count": "count", "writable": true, "invalidResult": -9}
+  ]
+}
+```
+
+```ts
+import c { fill_bytes } from "projections";
+
+function result(): int64_t {
+  let dst: Array<uint8_t> = [uint8_t(0), uint8_t(0)];
+  const written = fill_bytes(dst, uint8_t(9));
+  if (written != int32_t(2)) { return -1; }
+  return int64_t(arrayRead(dst, 0).value);
+}
+```
+
+The call lends the original storage without resizing it. Here C receives
+the count 2 and the caller reads back 9. An empty dynamic array passes
+null and zero. For a fixed array such as `uint16_t[2]`, set `extent` to 2.
+With `countUnit` set to `bytes`, that array supplies four bytes.
+
+Use one mutable array variable of the exact element type. Constants,
+temporaries and conflicting reads of the destination in the same call
+are rejected. A writable projection requires a count and an integer result.
+If the count cannot be represented, the adapter returns `invalidResult`
+without calling C. For a strided buffer, specify this status inside `layout`.
+Choose a status the application can distinguish from successful results.
+
+The count is the available capacity. C must honor that bound and discard
+the pointer before returning. Document both obligations in `trustReason`.
+The adapter does not interpret a successful status as a length or roll
+back changes if the C function returns an error.
+
+### Strided buffers
+
+A byte-counted buffer can carry a `layout` contract for rectangular reads or writes.
+For an RGBA input such as `cbss_raster_surface_update_region`, configure its
+buffer projection as follows.
+
+```json
+{
+  "pointer": "bytes",
+  "count": "byte_length",
+  "countUnit": "bytes",
+  "layout": {
+    "width": "region.width",
+    "height": "region.height",
+    "stride": "source_stride",
+    "bytesPerUnit": 4,
+    "zeroStrideIsPacked": true,
+    "invalidResult": 1
+  }
+}
+```
+
+The caller supplies the region, the array and the stride. Width, height and
+stride can name scalar C integer parameters or fields in by-value records.
+Stride is measured in bytes. Set `zeroStrideIsPacked` when the C API treats
+zero as tightly packed; the adapter passes the original stride to C. The
+adapter requires positive width and height and storage covering every row
+through the last row's data. Padding after the last row is optional.
+
+If the buffer is too short, the stride is invalid, or the count cannot be
+represented, the adapter returns `invalidResult` before calling C. The status
+must fit the scalar C integer result type. A layout applies to a non-nullable
+buffer on a call without output projections or ownership transfer. The native
+library remains responsible for destination bounds and other API constraints.
+
+## Retained callbacks
+
+When the native API can deliver events after registration returns, use
+`lifetime: "retained"` with a queue. For example, this entry in
+`cHeaders[].functions` describes the [event fixture](../internal/cppfrontendtest/testdata/c_retained).
+
+```json
+{
+  "name": "subscribe",
+  "outputs": ["id"],
+  "callbacks": [{
+    "pointer": "callback", "context": "data", "lifetime": "retained",
+    "queue": {
+      "owner": "source", "unregister": "unsubscribe", "poll": "nextEvent",
+      "fields": ["serial", "kind"], "capacity": 32, "returnValue": 7
+    }
+  }]
+}
+```
+
+```ts
+import c { open_source, hasSource, subscribe, nextEvent, publish, unsubscribe } from "events";
+
+function result(): int64_t {
+  let source = open_source();
+  if (!hasSource(source)) { return -5; }
+  const reg = subscribe(source, "updates");
+  if (reg.status != int32_t(0)) { return -1; }
+  if (publish(source, int32_t(42)) != uint32_t(7)) { return -2; }
+  const event = nextEvent(source, reg.value);
+  if (unsubscribe(source, reg.value) != int32_t(0)) { return -3; }
+  if (!event.present || event.overflow) { return -4; }
+  return int64_t(event.value.kind);
+}
+```
+
+Registration accepts an owner, an optional borrowed `const char *` name,
+a callback, a `void *` context and an integer output token pointer. Removal
+accepts the same owner and token. Both return the same integer status type,
+with zero indicating success. Mark the owner, name and output pointer as
+borrowed. The callback and context are retained by C, so a call-only
+borrow or ownership transfer contract on either conflicts with this mode.
+
+The generated `uint32_t callback(Owner *, const Event *, void *)` copies
+1–32 selected top-level scalar fields into a FIFO of 1–4096 entries per
+registration and returns the configured value. A full queue drops new events.
+Polling returns the oldest snapshot, or `present: false` for an empty or
+unknown token. It reports and clears the overflow flag. No event pointer
+survives delivery. Each owner type supports one registration family.
+
+Record the following assumptions in `trustReason`. Delivery and polling must
+be serialized on one thread. Active tokens must be unique per owner. Failed
+registration must retain nothing. Successful removal and owner destruction
+must stop delivery before returning. The queue remains valid during those
+calls, including any final callback. Failed removal leaves the queue intact.
+Koichiro cannot establish these properties from a header alone.
+
+## Dependent handles
+
+For an allocator such as `View *open_view(Source *source)`, add
+`{"name":"open_view","parent":"source"}` to `functions` and mark the
+parent parameter as borrowed. Declare the child directly from a named parent.
+
+```ts
+let source = open_source();
+const view = open_view(source);
+const value = read_view(view);
+close_view(view);
+close_source(source);
+```
+
+The compiler rejects moving, reassigning or releasing a parent with live
+children. A child cannot be returned or moved into another variable. An
+unconditional release ends the dependency in the current block. Otherwise,
+local owners are destroyed in reverse declaration order. Closing a child
+only in a nested branch does not discharge the outer block's obligation.
 
 ## What is checked
 
@@ -193,74 +362,16 @@ for the tested alias and ownership cases.
 ## Limits
 
 - Linux x86-64 with an LP64 data model.
-- The projections currently cover read-only buffers of supported scalar
-  elements and call-scoped callbacks with scalar parameters. Retained
-  callbacks, writable buffers and callbacks with record or pointer payloads
-  need additional contracts.
+- A writable buffer cannot be optional or combined with another buffer,
+  a callback, an output projection or an ownership transfer in the same call.
+- Concurrent event delivery, retained user functions and copying pointer
+  fields out of events are unsupported.
 - No variadic functions, unions, bit-fields, array fields or nested type
   declarations inside a struct.
 - No borrowed handle results, and one release function for each handle type.
-- A handle that must outlive another handle is not expressed. Keep the parent
-  in an enclosing scope when the C library requires it.
 
-## Required extensions
-
-An editor that shows its canvas through the CBSS C ABI needs the following
-additions. Each one keeps the rule that an undeclared pointer stops the import.
-
-### Byte counts and stride
-
-```c
-CbssStatus cbss_raster_surface_update_region(
-    CbssRasterSurface *surface, CbssRasterRegion region,
-    const uint8_t *bytes, uint64_t byte_length, uint32_t source_stride);
-```
-
-For `uint8_t` the derived element count is also the byte length. Validate
-the region's stride and dimensions against that length under the native
-API's contract.
-
-### Optional and fixed-length pointers
-
-```c
-CbssStatus cbss_raster_surface_create(
-    uint32_t width, uint32_t height, const uint8_t *initial_rgba,
-    CbssRasterSurface **output);
-```
-
-`initial_rgba` is null or points to exactly four bytes, and no parameter carries
-that length. Support a declared fixed length and an optional value that becomes
-a null pointer when absent.
-
-### Retained callbacks
-
-```c
-typedef uint32_t (*CbssRenderSurfaceCallback)(
-    CbssContext *context, const CbssRenderSurfaceEvent *event, void *user_data);
-```
-
-`cbss_context_register_render_surface` returns `CBSS_INVALID_ARGUMENT` for a null
-callback, so a canvas cannot be registered without one.
-
-- Start with a generated callback that copies each event into an owned queue.
-  Pomeranian reads the queue after the C call returns.
-- Keep the queue alive until the callback is unregistered or its context is
-  released. The owner relationship must be enforced by the compiler.
-- Let the declaration choose the value returned to C.
-- Never let the borrowed `context` and `event` pointers escape the callback.
-
-### Dependent handles
-
-Express that one handle must be released before another, such as a registration
-before its context. Reject a program that releases the parent first.
-
-### Acceptance check
-
-Import the raster surface and render surface functions from `cbss.h`. Create a
-32 × 32 surface, update a region from an array, publish it, draw it into a
-registered canvas and read the resulting paint commands. Verify that a short
-buffer, a released parent and a missing contract are rejected. Repeat with
-ASan and Valgrind using a C fixture that counts live objects and callbacks.
+See the [verification report](verification/c-import-projections.md) for
+handwritten C comparisons, lifetime rejections and the CBSS raster example.
 
 For C++ declarations, see [header discovery](cpp-header-discovery.md). Integer
 and buffer calls through a handwritten catalog remain available with

@@ -15,7 +15,11 @@ func GenerateDiscoveredCatalog(ast io.Reader, p DiscoveryPlan) ([]byte, error) {
 	if err := validateDiscoveryPlan(p); err != nil {
 		return nil, err
 	}
-	result, err := discoverBindings(ast, p, false, false)
+	index, err := readDiscoveryAST(ast)
+	if err != nil {
+		return nil, err
+	}
+	result, err := discoverBindings(index, p, false, false)
 	if err != nil {
 		return nil, err
 	}
@@ -30,12 +34,8 @@ type discoveredBindings struct {
 
 // Live discovery verifies provisional computed exception specifications with
 // Clang before exposing a binding.
-func discoverBindings(ast io.Reader, p DiscoveryPlan, verifyComputedNoexcept, automatic bool) (discoveredBindings, error) {
+func discoverBindings(x discoveryIndex, p DiscoveryPlan, verifyComputedNoexcept, automatic bool) (discoveredBindings, error) {
 	var result discoveredBindings
-	x, err := readDiscoveryAST(ast)
-	if err != nil {
-		return result, err
-	}
 	x.verifyComputedNoexcept = verifyComputedNoexcept
 	types, err := x.scalarTypes()
 	if err != nil {

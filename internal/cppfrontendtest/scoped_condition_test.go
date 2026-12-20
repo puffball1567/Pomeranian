@@ -20,7 +20,7 @@ function Evaluate(x:int64):int64{
   if(const n=i;n==1){continue;}else{total+=n;}
   switch(const mode=i;mode){case 2:break;default:total++;}
  }
- let value=x;if(const value=3;true){total+=value;}total+=value;
+ let value=x;if(const value=3;value){total+=value;}total+=value;
  if(const n:uint8=255;n+1==0){total+=7;}
  return total+Choose(x);
 }function result():int64{return Evaluate(5);}`
@@ -81,7 +81,7 @@ func TestCPPFrontendScopedConditionDifferential(t *testing.T) {
 func TestCPPFrontendScopedConditionRejections(t *testing.T) {
 	frontend := buildFrontend(t)
 	for _, body := range []string{
-		`if(let x=1;x){}`, `if(let x=1 true){}`, `if(const x=1;){}`,
+		`if(let x=[1];x){}`, `if(let x=1 true){}`, `if(const x=1;){}`,
 		`if(let x=1;true){}let y=x;`, `switch(let x=1;x){default:break;}let y=x;`,
 		`if(const x=1;true){x=2;}`, `switch(const x=1;x){default:x=2;}`,
 		`if(let x=x;true){}`, `if(let x=1,x=2;true){}`, `let x=1;if(let x=x;true){}`,

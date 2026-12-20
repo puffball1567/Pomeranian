@@ -1,8 +1,8 @@
 # Function overloads across source modules
 
 An ordinary named overload group can be published as one source name. Importing
-it retains its original candidates and uses the existing exact-type/arity
-selection rules, including contextual typed function references.
+it retains its original candidates, including their parameter types and
+default arguments.
 
 ```ts
 // measures.kirsrc
@@ -31,10 +31,40 @@ ordinary canonical shapes.
 
 ## Selection, defaults and function references
 
-Calls use exact checked argument types and accepted arity. Defaults participate
-in candidate viability; they do not provide a tie-breaker. Result context does
-not rank call candidates. Existing agreed formal types can supply context for
-empty arrays or null callbacks; unsupported ambiguous contexts reject.
+Calls first check arity, including default arguments. Neither the result
+type nor the number of omitted defaults breaks a tie. When the remaining
+parameters agree on a type, it supplies context for expressions such as
+empty arrays and null callbacks.
+
+### Numeric arguments
+
+For a fixed-parameter overload group, each supplied argument ranks an
+exact type match first, a promotion second and an ordinary arithmetic
+conversion third. A candidate wins only if it is at least as good for
+every argument and better for at least one against each alternative.
+
+```ts
+function width(value: int64_t): int64_t { return 64; }
+function width(value: int32_t): int64_t { return 32; }
+
+function result(): int64_t {
+  const n: int16_t = 7;
+  return width(n); // 32
+}
+```
+
+The supported targets promote `bool` and signed or unsigned 8-bit and
+16-bit integers to `int32_t`, and `float` to `double`. For example,
+`width(uint32_t(7))` is ambiguous because both candidates require an
+ordinary conversion. Select a width explicitly in that case. Standalone
+integer literals with no agreed parameter context retain the source
+language's `int64_t` default. Use a typed argument when comparing against
+a C++ program.
+
+Only the selected call receives conversions. A winning floating-to-integer
+conversion requires an explicit checked conversion with `tryInteger`.
+Alias parameters still require their exact storage type. Methods select
+the receiver type before ranking explicit arguments.
 
 Defaults retain defining-module constants/functions and imports. Same-spelled
 names in the importing file do not replace them. Only the selected function's
@@ -77,8 +107,7 @@ Duplicate canonical parameter signatures reject, including aliases, return-only
 differences and default-only differences. Fixed/rest modes distinguish source
 signatures even when their lowered Array parameter vectors match. Rest candidates
 cannot become function values; fixed candidates retain contextual selection.
-This adds no implicit conversion
-ranking, result-directed call selection or general C++ overload discovery.
+User-defined conversions and general C++ overload discovery remain unsupported.
 Existing source graph/declaration and value limits apply.
 
 `TestCPPFrontendModuleOverloads` compares complete results with handwritten Go

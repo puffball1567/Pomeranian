@@ -86,7 +86,7 @@ func TestCPPFrontendConditionActionsRejections(t *testing.T) {
 	for _, body := range []string{
 		`if(x=1;true){}`, `const x=1;if(x=2;true){}`, `let x=0;if(x=1;){}`,
 		`let x=0;if(x=true;true){}`, `let x=0;if(x=1,x){}`,
-		`let x=0;if(x=1;1){}`, `let x=0;if(x=1,;true){}`,
+		`let x=0;if(x=1;[1]){}`, `let x=0;if(x=1,;true){}`,
 		`let x=0;let row=[0];if([x,row[1]]=[1,2];true){}`,
 		`let x=0;switch(x=1;[x]){default:break;}`,
 		`if(;true){}`, `let x=0;if(x=1,let y=2;true){}`,

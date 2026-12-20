@@ -26,7 +26,7 @@ func interfaceRejections() []struct{ source, diagnostic string } {
 		{`interface I{next:I;}function result():int64{return 0;}`, "cyclic module type/value dependency"},
 		{`interface I{run(x:Box<int64>):int64;}function result():int64{return 0;}`, "Box function values"},
 		{`interface I{run(x:SharedBox<int64>):int64;}function result():int64{return 0;}`, "shared/weak function values"},
-		{`interface I{}class C implements I{}function result():int64{return 0;}`, "class inheritance"},
+		{`interface I{}class C implements I{}function result():int64{return 0;}`, "expected '{' in class declaration"},
 		{`function result():int64{let interface=1;return 0;}`, "reserved identifier"},
 	}
 	for _, body := range []string{

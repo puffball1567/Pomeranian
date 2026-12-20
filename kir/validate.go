@@ -159,6 +159,7 @@ func Validate(module Module) error {
 	}
 	functions := make(map[string]Function, len(module.Functions))
 	hasParameterOrders := false
+	hasHandleParents := false
 	names := make(map[string]bool, len(module.Functions))
 	exportSymbols := make(map[string]string)
 	for index, function := range module.Functions {
@@ -305,6 +306,9 @@ func Validate(module Module) error {
 		names[function.Name] = true
 		functions[function.Symbol] = function
 		hasParameterOrders = hasParameterOrders || len(function.ParameterOrders) != 0
+		if function.ForeignCPP != nil && function.ForeignCPP.CParentParameter != 0 {
+			hasHandleParents = true
+		}
 	}
 	for symbol, owner := range exportSymbols {
 		if internal, exists := functions[symbol]; exists && internal.Name != owner {
@@ -441,6 +445,11 @@ func Validate(module Module) error {
 		}
 		if err := validateOwnershipFlow(function, functions); err != nil {
 			return err
+		}
+		if hasHandleParents {
+			if err := checkCHandleScopes(function.Body, functions, nil); err != nil {
+				return fmt.Errorf("KIR function %s: %w", function.Name, err)
+			}
 		}
 	}
 	if err := validateNativeStructValues(module); err != nil {

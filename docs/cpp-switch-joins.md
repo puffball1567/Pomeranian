@@ -1,5 +1,29 @@
 # Ownership in switch dispatch and case bodies
 
+## Integral promotion
+
+On the supported data models, a boolean or an 8-bit or 16-bit integer
+subject is promoted to a signed 32-bit integer. Wider fixed-width subjects
+retain their type. Integer and boolean case constants must fit the resulting
+type. Duplicate checks use the converted value, so `true` and `1` cannot
+both appear as labels in the same integral switch.
+
+```ts
+function classify(code: uint8_t): int64_t {
+  switch (code) {
+    case 256: return -1;
+    case uint16_t(255): return 1;
+    default: return 0;
+  }
+}
+```
+
+The first case is legal and never matches. It cannot wrap to zero.
+This changes the earlier behavior that rejected constants outside the
+original byte range. The conversion applies to the switch comparison,
+leaving the stored value unchanged. Scoped enums retain their type identity.
+See the [native comparison](verification/scalar-parity.md).
+
 Switch bodies can transfer scalar Box, flat owning-record and bounded owners,
 then reinitialize their bindings before later use. A subject expression can
 also consume an owner. Reached case labels can transfer an owner into a call.

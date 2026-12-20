@@ -131,7 +131,8 @@ std::string expression_json(const Expression& expr, const std::map<std::string,s
   else if (expr.kind == "mmio-read" || expr.kind == "mmio-write") out += quote(expr.kind);
   else if (expr.kind.rfind("union-", 0) == 0) out += quote(expr.kind);
   else if (expr.kind == "atomic-new" || expr.kind == "atomic-nil" || expr.kind == "atomic-has" ||
-           expr.kind == "atomic-notify-one" || expr.kind == "atomic-notify-all") out += quote(expr.kind);
+           expr.kind == "atomic-notify-one" || expr.kind == "atomic-notify-all" ||
+           expr.kind == "atomic-is-lock-free") out += quote(expr.kind);
   else if (expr.kind.starts_with("atomic-compare-exchange")) {
     out += quote(expr.kind) + ",\"operator\":" + quote(expr.text) + ",\"value\":" + quote(expr.fields.at(0));
   }
@@ -193,7 +194,7 @@ std::string statements_json(const std::vector<Statement>& body, const std::map<s
         out += ",\"cppAlias\":" + quote(s.cpp_alias);
         if (s.cpp_alias.ends_with("pointer") ? s.const_pointee : s.kind == "const")
           out += ",\"readOnly\":true";
-      } else if (s.kind == "const" && (s.type.starts_with("array:") || native_struct_type(s.type) || native_union_type(s.type) || !shared_atomic_element(s.type).empty() || !task_element(s.type).empty() || shared_reference_type(s.type) || !bounded_box_element(s.type).empty() || native_object_type(s.type) || !owned_value_element(s.type).empty() || !owned_array_payload(s.type).empty() || owned_record_type(s.type) || !reference_element(s.type).empty()))
+      } else if (s.kind == "const" && (s.type.starts_with("array:") || s.type.starts_with("dynamic:") || native_struct_type(s.type) || native_union_type(s.type) || !shared_atomic_element(s.type).empty() || !task_element(s.type).empty() || shared_reference_type(s.type) || !bounded_box_element(s.type).empty() || native_object_type(s.type) || !owned_value_element(s.type).empty() || !owned_array_payload(s.type).empty() || owned_record_type(s.type) || !reference_element(s.type).empty()))
         out += ",\"readOnly\":true";
       if (s.kind == "array-set" || s.kind == "array-update") {
         if (s.indices.empty()) out += ",\"index\":" + expression_json(s.index, symbols);

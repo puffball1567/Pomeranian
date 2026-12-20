@@ -20,10 +20,11 @@ func TestBuildsPublishedSourcesOnly(t *testing.T) {
 		changed                       bool
 		args                          []string
 	}{
-		{name: "update legacy module", module: "go-to-nim", args: []string{"self", "update"}},
-		{name: "install launcher release", module: buildinfo.ModulePath, launcherVersion: "v0.3.2", args: []string{"self", "install"}},
-		{name: "install explicit release", module: buildinfo.ModulePath, launcherVersion: "v0.3.3", args: []string{"self", "install", "--version", "v0.3.2"}},
-		{name: "reject changed sources", module: buildinfo.ModulePath, launcherVersion: "v0.3.2", changed: true, args: []string{"self", "install"}},
+		{name: "update legacy module", module: "go-to-nim", args: []string{"self", "update", "--jobs", "3"}},
+		{name: "install launcher release", module: buildinfo.ModulePath, launcherVersion: "v0.3.2", args: []string{"self", "install", "--jobs", "3"}},
+		{name: "install explicit release", module: buildinfo.ModulePath, launcherVersion: "v0.3.3", args: []string{"self", "install", "--jobs", "3", "--version", "v0.3.2"}},
+		{name: "switch to an explicit prerelease", module: buildinfo.ModulePath, launcherVersion: "v0.3.3", args: []string{"use", "--jobs", "3", "0.3.2"}},
+		{name: "reject changed sources", module: buildinfo.ModulePath, launcherVersion: "v0.3.2", changed: true, args: []string{"self", "install", "--jobs", "3"}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			m := newTestManager(t)
@@ -63,7 +64,7 @@ func TestBuildsPublishedSourcesOnly(t *testing.T) {
 				switch url {
 				case api + "?per_page=100&page=1":
 					if r.Preview {
-						t.Fatal("exact install must skip release discovery")
+						t.Fatal("exact selection must skip release discovery")
 					}
 					return json.Marshal([]release{r})
 				case api + "/tags/v0.3.2":
@@ -108,7 +109,7 @@ cp -R "$SAMPLE_BUNDLE" "$8"
 			t.Setenv("SAMPLE_MODULE", tc.module)
 			log := filepath.Join(bin, "build")
 			t.Setenv("BUILD_LOG", log)
-			err = m.run(context.Background(), append(tc.args, "--jobs", "3"), io.Discard)
+			err = m.run(context.Background(), tc.args, io.Discard)
 			if tc.changed {
 				if err == nil || !strings.Contains(err.Error(), "inventory") {
 					t.Fatal(err)

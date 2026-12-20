@@ -472,7 +472,7 @@ func cppFunctionHeader(function Function) (string, error) {
 	for index, parameter := range function.Parameters {
 		// A mutable borrow can update the payload but cannot take ownership.
 		borrowedBox := isOwnedScalar(parameter.Type) && (parameter.Ownership == OwnershipBorrow || parameter.Ownership == OwnershipBorrowMut)
-		if borrowedBox || synchronizedCapability(parameter.Type) || isSharedHandle(parameter.Type) || isTask(parameter.Type) {
+		if borrowedBox || function.borrowsStringView(index) || synchronizedCapability(parameter.Type) || isSharedHandle(parameter.Type) || isTask(parameter.Type) {
 			fmt.Fprintf(&output, "// @borrows(p%d)\n", index)
 		}
 	}
@@ -521,7 +521,9 @@ func cppFunctionHeader(function Function) (string, error) {
 			output.WriteString(", ")
 		}
 		typ := cppParameterType(parameter)
-		if f := function.ForeignCPP; f != nil && f.ObjectOperation == CFunctionOperation &&
+		if function.writableCBuffer(index) {
+			typ += "&"
+		} else if f := function.ForeignCPP; f != nil && f.ObjectOperation == CFunctionOperation &&
 			index < len(f.ParameterPassing) && f.ParameterPassing[index] == CBufferParameter {
 			typ = "const " + typ + "&"
 		}

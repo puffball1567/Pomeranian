@@ -39,6 +39,20 @@ func TestCAdapterProjectionSignature(t *testing.T) {
 	if err := validateCFunction(f); err == nil {
 		t.Fatal("vector<bool> does not provide contiguous bool storage")
 	}
+	f.Parameters[0].Type = pointerOptionType(DynamicArrayType(TypeU8))
+	if err := validateCFunction(f); err == nil {
+		t.Fatal("nullable buffer requires a fixed extent")
+	}
+	f.Parameters[0].Type = pointerOptionType(ArrayType(2, TypeU8))
+	if err := validateCFunction(f); err != nil {
+		t.Fatal(err)
+	}
+	body = cppCFunctionBody(f)
+	for _, expected := range []string{"(p0.F0 ? p0.F1.data() : nullptr)", "(p0.F0 ? p0.F1.size() : std::size_t{0})"} {
+		if !strings.Contains(body, expected) {
+			t.Fatalf("nullable buffer is missing %q in %s", expected, body)
+		}
+	}
 	f.Parameters[0].Type = ArrayType(2, TypeU8)
 	f.Parameters[1].Type = FunctionType([]Type{TypeString}, TypeI32)
 	if err := validateCFunction(f); err == nil {

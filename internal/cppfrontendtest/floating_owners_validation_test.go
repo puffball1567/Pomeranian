@@ -25,8 +25,8 @@ var floatingOwnerRejections = []struct {
 	{`function result():int64{const p=box(1.5);boxWrite(p,2.5);return 0;}`, "read-only local", false},
 	{`function result():int64{const values=[box(1.5)];return 0;}`, "array requires", true},
 	{`function result():int64{const p=sharedBox(1.5);const record={p:p};return 0;}`, "shared/weak aggregate storage", true},
-	{`function result():int64{const p=box(complex64(1,2));return 0;}`, "fixed-width integer or boolean", true},
-	{`function result():int64{let p:Box<Array<string>>;return 0;}`, "fixed-width integer or boolean", true},
+	{`function result():int64{const p=box(complex64(1,2));return 0;}`, "Box requires a concrete fixed-width integer, boolean, floating, string", true},
+	{`function result():int64{let p:Box<Array<string>>;return 0;}`, "Box requires a concrete fixed-width integer, boolean, floating, string", true},
 	{`function result():int64{const p=new Channel<complex64>(1);return 0;}`, "Channel requires", true},
 }
 

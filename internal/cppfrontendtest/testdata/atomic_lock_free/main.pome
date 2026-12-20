@@ -1,0 +1,88 @@
+function result(): int64_t {
+  const empty: Atomic<uint32_t> = null;
+  const absent = atomicIsLockFree(empty);
+  if (absent.ok || absent.value) { return -1; }
+  let mask: int64_t = 0;
+  {
+    let scalar: boolean = true;
+    let shared = new Atomic<boolean>(scalar);
+    const alias = shared;
+    shared = null;
+    const query = atomicIsLockFree(alias);
+    if (!query.ok || atomicLoad(alias).value != scalar) { return -2; }
+    mask = mask * 4 + (atomicIsLockFree(scalar) ? 2 : 0) + (query.value ? 1 : 0);
+  }
+  {
+    let scalar: int8_t = 17;
+    let shared = new Atomic<int8_t>(scalar);
+    const alias = shared;
+    shared = null;
+    const query = atomicIsLockFree(alias);
+    if (!query.ok || atomicLoad(alias).value != scalar) { return -2; }
+    mask = mask * 4 + (atomicIsLockFree(scalar) ? 2 : 0) + (query.value ? 1 : 0);
+  }
+  {
+    let scalar: uint8_t = 17;
+    let shared = new Atomic<uint8_t>(scalar);
+    const alias = shared;
+    shared = null;
+    const query = atomicIsLockFree(alias);
+    if (!query.ok || atomicLoad(alias).value != scalar) { return -2; }
+    mask = mask * 4 + (atomicIsLockFree(scalar) ? 2 : 0) + (query.value ? 1 : 0);
+  }
+  {
+    let scalar: int16_t = 17;
+    let shared = new Atomic<int16_t>(scalar);
+    const alias = shared;
+    shared = null;
+    const query = atomicIsLockFree(alias);
+    if (!query.ok || atomicLoad(alias).value != scalar) { return -2; }
+    mask = mask * 4 + (atomicIsLockFree(scalar) ? 2 : 0) + (query.value ? 1 : 0);
+  }
+  {
+    let scalar: uint16_t = 17;
+    let shared = new Atomic<uint16_t>(scalar);
+    const alias = shared;
+    shared = null;
+    const query = atomicIsLockFree(alias);
+    if (!query.ok || atomicLoad(alias).value != scalar) { return -2; }
+    mask = mask * 4 + (atomicIsLockFree(scalar) ? 2 : 0) + (query.value ? 1 : 0);
+  }
+  {
+    let scalar: int32_t = 17;
+    let shared = new Atomic<int32_t>(scalar);
+    const alias = shared;
+    shared = null;
+    const query = atomicIsLockFree(alias);
+    if (!query.ok || atomicLoad(alias).value != scalar) { return -2; }
+    mask = mask * 4 + (atomicIsLockFree(scalar) ? 2 : 0) + (query.value ? 1 : 0);
+  }
+  {
+    let scalar: uint32_t = 17;
+    let shared = new Atomic<uint32_t>(scalar);
+    const alias = shared;
+    shared = null;
+    const query = atomicIsLockFree(alias);
+    if (!query.ok || atomicLoad(alias).value != scalar) { return -2; }
+    mask = mask * 4 + (atomicIsLockFree(scalar) ? 2 : 0) + (query.value ? 1 : 0);
+  }
+  {
+    let scalar: int64_t = 17;
+    let shared = new Atomic<int64_t>(scalar);
+    const alias = shared;
+    shared = null;
+    const query = atomicIsLockFree(alias);
+    if (!query.ok || atomicLoad(alias).value != scalar) { return -2; }
+    mask = mask * 4 + (atomicIsLockFree(scalar) ? 2 : 0) + (query.value ? 1 : 0);
+  }
+  {
+    let scalar: uint64_t = 17;
+    let shared = new Atomic<uint64_t>(scalar);
+    const alias = shared;
+    shared = null;
+    const query = atomicIsLockFree(alias);
+    if (!query.ok || atomicLoad(alias).value != scalar) { return -2; }
+    mask = mask * 4 + (atomicIsLockFree(scalar) ? 2 : 0) + (query.value ? 1 : 0);
+  }
+  return mask;
+}

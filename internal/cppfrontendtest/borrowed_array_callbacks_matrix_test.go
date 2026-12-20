@@ -101,7 +101,7 @@ func TestCPPFrontendBorrowedArrayCallbacks(t *testing.T) {
 	var h, input, want strings.Builder
 	h.WriteString(`#include <iostream>
 #include <bit>
-static void Text(const std::string& s){constexpr char digits[]="0123456789abcdef";std::cout<<'h';for(unsigned char c:s)std::cout<<digits[c>>4]<<digits[c&15];}
+` + nativeHexTextCPP + `
 int main(){std::uint64_t seed;while(std::cin>>seed){`)
 	for _, f := range collectionFixtures() {
 		fmt.Fprintf(&h, `for(auto v:%s(seed)){`, symbols["ArrayValues_"+f.name])

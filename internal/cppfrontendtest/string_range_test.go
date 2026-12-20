@@ -17,6 +17,8 @@ function Evaluate(x:int64):int64{
  for(const part of [original,"",text]){for(const value of part){total+=int64(value);}}
  for(const [i,v] of "".entries()){trap();}
  for(const v of ""){trap();}
+ const entries=original.entries();
+ if(len(entries)!=len(original)){return -1;}
  return total+First(original)+First("");
 }function result():int64{return Evaluate(5);}`
 
@@ -53,7 +55,7 @@ func TestCPPFrontendStringRangeRejections(t *testing.T) {
 		`for(const v of "a"){v++;}`, `for(const [i,v] of "a".entries()){i++;}`,
 		`for(const [i,v] of "a".entries()){v++;}`, `for(const v of "a"){}return int64(v);`,
 		`for(const [i,v] of "a"){}`, `for(const [i,v] of "a".entries(1)){}`,
-		`for(const [i,{v}] of "a".entries()){}`, `const e="a".entries();`,
+		`for(const [i,{v}] of "a".entries()){}`, `const e="a".entries(1);`,
 	} {
 		out, d, e := invoke(t, buildFrontend(t), `function result():int64{`+body+`return 0;}`)
 		if e == nil || len(out) != 0 || d == "" {

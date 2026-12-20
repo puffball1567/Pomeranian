@@ -16,6 +16,7 @@ import (
 // C++ forms may declare templates, which are invalid inside such a block.
 const cAdapterPrelude = `#include <cstddef>
 #include <cstdint>
+#include <limits>
 #include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -42,6 +43,7 @@ type cGenerator struct {
 	namespace string
 	header    string
 	handles   map[cType]cHandle
+	queues    []*cRetainedQueue
 	enums     map[string]kir.Type
 	enumText  map[string]string
 	calls     strings.Builder
@@ -64,6 +66,9 @@ func discoverC(ctx context.Context, config CHeader, names []string, options Disc
 		handles: map[cType]cHandle{}, enums: map[string]kir.Type{}, enumText: map[string]string{}}
 	g.result = cLibrary{header: g.header, functions: map[string]kir.Function{}, enums: map[string]enumBinding{}, types: map[string]kir.Type{}}
 	if err := g.registerHandles(); err != nil {
+		return cLibrary{}, err
+	}
+	if err := g.registerQueues(); err != nil {
 		return cLibrary{}, err
 	}
 	var constants []string
@@ -134,6 +139,11 @@ func (g *cGenerator) function(name string) (cNode, error) {
 
 // declaration adds one type or function. It reports false for other names.
 func (g *cGenerator) declaration(name string) (bool, error) {
+	for _, queue := range g.queues {
+		if queue.emitOperation(g, name) {
+			return true, nil
+		}
+	}
 	if len(g.index.functions[name]) != 0 {
 		return true, g.call(name)
 	}
@@ -340,7 +350,11 @@ func (g *cGenerator) call(name string) error {
 	}
 	var types []kir.Type
 	params := cParameters(declaration)
-	projections, secondary, err := g.cProjections(name, review, params)
+	checkedBuffer := slices.ContainsFunc(review.Buffers, func(b CBuffer) bool { return b.Layout != nil || b.Writable })
+	if checkedBuffer && (released || allocates || len(review.Outputs) != 0) {
+		return fmt.Errorf("checked buffer requires a call without allocation, release or output projections")
+	}
+	projections, secondary, err := g.cProjections(name, review, params, resultType)
 	if err != nil {
 		return err
 	}
@@ -348,7 +362,9 @@ func (g *cGenerator) call(name string) error {
 	var prefixes strings.Builder
 	arguments := make([]string, len(params))
 	var outputs []cOutput
+	var bufferGuards []cBufferGuard
 	var owner kir.Type
+	parent := 0
 	used := map[string]bool{}
 	for i, parameter := range params {
 		fail := func(err error) error {
@@ -373,6 +389,10 @@ func (g *cGenerator) call(name string) error {
 			}
 			for _, line := range projection.before {
 				before = append(before, replace.Replace(line))
+			}
+			if guard := projection.guard; guard.layout != nil {
+				guard.bytes = replace.Replace(guard.bytes)
+				bufferGuards = append(bufferGuards, guard)
 			}
 			arguments[i] = replace.Replace(projection.argument)
 			if projection.pairedAt >= 0 {
@@ -431,14 +451,26 @@ func (g *cGenerator) call(name string) error {
 			continue
 		}
 		if isHandle {
+			if review.Parent != "" && parameter.Name == review.Parent {
+				if !allocates || effect != "borrow" {
+					return fail(fmt.Errorf("parent requires a borrowed handle in an @allocator call"))
+				}
+				parent = len(types) + 1
+			}
 			types = append(types, object)
 			switch {
 			case effect == "consume":
+				if !released && g.queueFor(handle) != nil {
+					return fail(fmt.Errorf("a callback owner can only be consumed by its release function"))
+				}
+				if checkedBuffer {
+					return fail(fmt.Errorf("checked buffer cannot be used when the call consumes a handle"))
+				}
 				if typ.constant {
 					return fail(fmt.Errorf("a const handle cannot be consumed"))
 				}
 				modes, signature = append(modes, "value"), append(signature, handle.Type+" "+p)
-				arguments[i] = p + ".release()"
+				arguments[i] = p + ".take_handle()"
 			case typ.constant:
 				modes, signature = append(modes, "const-ref"), append(signature, "const "+handle.Type+"& "+p)
 				arguments[i] = p + ".get()"
@@ -484,6 +516,13 @@ func (g *cGenerator) call(name string) error {
 		if !used[parameter] {
 			return fmt.Errorf("cHeaders names parameter %q, which the declaration does not have", parameter)
 		}
+	}
+	for _, guard := range bufferGuards {
+		checks, err := g.cLayoutChecks(guard, params, arguments, projections, secondary)
+		if err != nil {
+			return err
+		}
+		before = append(before, checks...)
 	}
 	invocation := fmt.Sprintf("::%s(%s)", name, strings.Join(arguments, ", "))
 	isVoid := resultType.stars == 0 && resultType.base == "void"
@@ -580,6 +619,9 @@ func (g *cGenerator) call(name string) error {
 			after = []string{"return " + g.fromC(result, outputs[0].local) + ";"}
 		}
 	}
+	if review.Parent != "" && parent == 0 {
+		return fmt.Errorf("parent %q must name a borrowed C handle", review.Parent)
+	}
 	g.calls.WriteString(prefixes.String())
 	fmt.Fprintf(&g.calls, "inline %s call_%s(%s) noexcept {\n", native, name, strings.Join(signature, ", "))
 	for _, line := range slices.Concat(before, []string{statement}, after) {
@@ -587,6 +629,8 @@ func (g *cGenerator) call(name string) error {
 	}
 	g.calls.WriteString("}\n")
 	g.add(name, "call_"+name, types, modes, result)
+	g.result.functions[name].ForeignCPP.CParentParameter = parent
+	g.result.functions[name].ForeignCPP.CHandleRelease = released
 	return nil
 }
 
@@ -681,6 +725,9 @@ func (g *cGenerator) constants(ctx context.Context, names []string, options Disc
 func (g *cGenerator) text() string {
 	var out strings.Builder
 	out.WriteString(cAdapterPrelude)
+	if len(g.queues) != 0 {
+		out.WriteString("#include <array>\n#include <list>\n")
+	}
 	fmt.Fprintf(&out, "extern \"C\" {\n%s}\n", cInclude(g.config))
 	out.WriteString("static_assert(sizeof(long) == 8 && sizeof(void*) == 8, \"C imports require an LP64 target\");\n")
 	fmt.Fprintf(&out, "namespace %s {\n", g.namespace)
@@ -688,7 +735,12 @@ func (g *cGenerator) text() string {
 		out.WriteString(g.enumText[base])
 	}
 	for _, typ := range slices.SortedFunc(maps.Keys(g.handles), func(a, b cType) int { return strings.Compare(a.base, b.base) }) {
-		out.WriteString(cOwner(g.handles[typ], g.spelling(typ)))
+		handle := g.handles[typ]
+		queue := g.queueFor(handle)
+		if queue != nil {
+			out.WriteString(queue.definition(g))
+		}
+		out.WriteString(cOwner(handle, g.spelling(typ), queue))
 	}
 	out.WriteString(g.calls.String())
 	out.WriteString("}\n")
@@ -697,19 +749,25 @@ func (g *cGenerator) text() string {
 
 // cOwner is move-only. A null pointer is representable because C constructors
 // commonly report failure that way; using one stops before entering C.
-func cOwner(handle cHandle, spelling string) string {
-	return strings.NewReplacer("$T", handle.Type, "$C", spelling, "$R", handle.Release).Replace(`// @raii
+func cOwner(handle cHandle, spelling string, queue *cRetainedQueue) string {
+	var member, move, assign string
+	if queue != nil {
+		member = "  std::list<" + queue.state + "> subscriptions;\n"
+		move = "subscriptions(std::move(other.subscriptions)), "
+		assign = "      subscriptions = std::move(other.subscriptions);\n"
+	}
+	return strings.NewReplacer("$T", handle.Type, "$C", spelling, "$R", handle.Release, "$member", member, "$move", move, "$assign", assign).Replace(`// @raii
 class $T final {
 public:
   using pointer = $C*;
   explicit $T(pointer value) noexcept : value_(value) {}
   $T(const $T&) = delete;
   $T& operator=(const $T&) = delete;
-  $T($T&& other) noexcept : value_(std::exchange(other.value_, nullptr)) {}
+  $T($T&& other) noexcept : $movevalue_(std::exchange(other.value_, nullptr)) {}
   $T& operator=($T&& other) noexcept {
     if (this != &other) {
       reset();
-      value_ = std::exchange(other.value_, nullptr);
+$assign      value_ = std::exchange(other.value_, nullptr);
     }
     return *this;
   }
@@ -719,11 +777,11 @@ public:
     if (value_ == nullptr) kir_trap();
     return value_;
   }
-  pointer release() noexcept {
+  pointer take_handle() noexcept {
     if (value_ == nullptr) kir_trap();
     return std::exchange(value_, nullptr);
   }
-private:
+$memberprivate:
   void reset() noexcept {
     if (value_ != nullptr) static_cast<void>(::$R(std::exchange(value_, nullptr)));
   }

@@ -12,7 +12,12 @@ import (
 	"path/filepath"
 	"slices"
 	"strings"
+	"time"
 )
+
+// FrontendTimeout covers a single report for the complete frontend inventory.
+// Individual generated programs retain their own shorter verification budgets.
+const FrontendTimeout = 30 * time.Minute
 
 type Options struct {
 	Tool              string

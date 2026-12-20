@@ -1,0 +1,33 @@
+{
+  "version": 1,
+  "entry": "main.pome",
+  "includeDirs": ["."],
+  "libraries": ["cbss"],
+  "libraryDirs": ["."],
+  "runtimeLibraryDirs": ["."],
+  "cHeaders": [{
+    "name": "cbss",
+    "header": "cbss.h",
+    "contracts": "cbss.contracts.h",
+    "trustReason": "The host calls the UI on one thread. Render events are borrowed during delivery. Removal and context destruction end delivery. RGBA regions use byte strides and four-byte pixels.",
+    "functions": [
+      {"name": "cbss_raster_surface_create", "buffers": [
+        {"pointer": "initial_rgba", "extent": 4, "nullable": true}
+      ]},
+      {"name": "cbss_raster_surface_update_region", "buffers": [{
+        "pointer": "bytes", "count": "byte_length", "countUnit": "bytes",
+        "layout": {"width": "region.width", "height": "region.height", "stride": "source_stride",
+                   "bytesPerUnit": 4, "zeroStrideIsPacked": true, "invalidResult": 1}
+      }]},
+      {"name": "cbss_raster_surface_publish", "outputs": ["output_revision"]},
+      {"name": "cbss_context_register_render_surface", "outputs": ["output_surface"], "callbacks": [{
+        "pointer": "callback", "context": "user_data", "lifetime": "retained",
+        "queue": {"owner": "context", "unregister": "cbss_context_unregister_render_surface",
+                  "poll": "nextSurfaceEvent", "fields": ["kind", "surface", "node"],
+                  "capacity": 32, "returnValue": 0}
+      }]},
+      {"name": "cbss_render_surface_canvas_commit", "outputs": ["output_revision"]},
+      {"name": "cbss_context_paint_command", "outputs": ["output"]}
+    ]
+  }]
+}

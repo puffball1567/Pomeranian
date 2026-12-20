@@ -15,7 +15,7 @@ func cppFunctionContractProof(function Function, functions map[string]Function) 
 			checked = checked || callee.hasParameterInvariants()
 			proof.equalityGuards = proof.equalityGuards || hasEqualParameters(callee)
 		}
-		if e.Op != "atomic-load" && atomicMethod(e.Op) != "" && len(e.Arguments) != 0 && e.Arguments[0].Op == "variable" && isRuntimeInteger(e.Arguments[0].Type) {
+		if e.Op != "atomic-load" && e.Op != "atomic-is-lock-free" && atomicMethod(e.Op) != "" && len(e.Arguments) != 0 && e.Arguments[0].Op == "variable" && isRuntimeInteger(e.Arguments[0].Type) {
 			atomicWrites = append(atomicWrites, e.Arguments[0].Name)
 		}
 		if atomicCompareExchangeRef(e.Op) && len(e.Arguments) == 3 && isRuntimeInteger(e.Arguments[1].Type) {

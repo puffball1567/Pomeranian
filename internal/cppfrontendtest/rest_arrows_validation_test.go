@@ -8,6 +8,9 @@ import (
 	"testing"
 )
 
+// Generic resource arguments are type-correct before KIR ownership validation.
+const restArrowOwnedArgument = `const F=<T>(...xs:Array<T>):Array<T>=>xs;function result():int64{let owner=box(1);return len(F(owner));}`
+
 func restArrowBadSources() []string {
 	sources := []string{
 		`const F=(...xs:Array<int64>,n:int64):int64=>n;`,
@@ -30,7 +33,6 @@ func restArrowBadSources() []string {
 		`const F=<T>(...xs:Array<T>):Array<T>=>xs;function result():int64{let f=F<int64>;return 0;}`,
 		`const F=<T>(...xs:Array<T>):Array<T>=>xs;function result():int64{const f=F<uint8>;return len(f(256));}`,
 		`const F=<T>(...xs:Array<T>):Array<T>=>xs;function result():int64{const f=F<int64>;return len(f(true));}`,
-		`const F=<T>(...xs:Array<T>):Array<T>=>xs;function result():int64{let owner=box(1);return len(F(owner));}`,
 		`const F=(...xs:Array<int64>):int64=>len(xs);function F(x:int64):int64{return x;}function result():int64{return 0;}`,
 	}
 	sources = append(sources, `const F=(...xs:Array<int64>):int64=>len(xs);function result():int64{return F(`+strings.TrimSuffix(strings.Repeat("1,", 65), ",")+`);}`)
@@ -42,7 +44,7 @@ func restArrowBadSources() []string {
 	return sources
 }
 func TestCPPFrontendRestArrowsRejections(t *testing.T) {
-	for i, s := range restArrowBadSources() {
+	for i, s := range append(restArrowBadSources(), restArrowOwnedArgument) {
 		b, err := generateCPPImport(t, s, sourcecompiler.Options{Emit: "cpp"})
 		if err == nil || len(b) != 0 {
 			t.Fatal("invalid rest arrow emitted C++", i, err)
@@ -52,12 +54,14 @@ func TestCPPFrontendRestArrowsRejections(t *testing.T) {
 func TestCPPFrontendRestArrowsCompilerMemory(t *testing.T) {
 	d := writeSourceModules(t, restArrowFiles())
 	cases := []standardTextCompilerInput{{filepath.Join(d, "main.kirsrc"), false}}
+	owned := writeSourceModules(t, map[string]string{"main.kirsrc": restArrowOwnedArgument})
+	cases = append(cases, standardTextCompilerInput{filepath.Join(owned, "main.kirsrc"), false})
 	for _, s := range restArrowBadSources() {
 		d := writeSourceModules(t, map[string]string{"main.kirsrc": s})
 		cases = append(cases, standardTextCompilerInput{filepath.Join(d, "main.kirsrc"), true})
 	}
 	checkFrontendModuleMemoryCases(t, cases)
-	t.Logf("%d source graphs: one valid four-module graph and %d invalid declarations/calls", len(cases), len(cases)-1)
+	t.Logf("%d source graphs: one four-module graph, one KIR rejection and %d frontend rejections", len(cases), len(cases)-2)
 }
 func TestCPPFrontendRestArrowsBoundaries(t *testing.T) {
 	const s = `const Gather=<T>(...xs:Array<T>):Array<T>=>xs;function result():int64{return len(Gather<int64>());}`

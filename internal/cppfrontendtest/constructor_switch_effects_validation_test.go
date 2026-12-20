@@ -37,7 +37,7 @@ func constructorSwitchEffectRejections() []string {
 		`if(n>0){switch(n){case 1:break absent;}this.x=42;this.y=0;}else{this.x=42;this.y=0;}`,
 		`if(n>0){while(n>0){switch(n){case 1:continue absent;default:break;}break;}this.x=42;this.y=0;}else{this.x=42;this.y=0;}`,
 		`if(n>0){let total=40;switch(n){case 1:total+=2;break;case 1:total++;}this.x=total;this.y=0;}else{this.x=42;this.y=0;}`,
-		`if(n>0){switch(n){case true:break;}this.x=42;this.y=0;}else{this.x=42;this.y=0;}`,
+		`if(n>0){switch(n){case "bad":break;}this.x=42;this.y=0;}else{this.x=42;this.y=0;}`,
 		`if(n>0){switch(n){case 1:defer Finish(n);break;}this.x=42;this.y=0;}else{this.x=42;this.y=0;}`,
 		`if(n>0){let total=40;switch(n){case 1:total=value;const value=42;}this.x=total;this.y=0;}else{this.x=42;this.y=0;}`,
 		`if(n>0){switch(n){case 1:Inspect(this);break;}this.x=42;this.y=0;}else{this.x=42;this.y=0;}`,

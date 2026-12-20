@@ -12,12 +12,12 @@ func valueCollectionsFrontendRejections() []string {
 		`mapEntries();`, `mapFromEntries();`, `mapEntries(table,0);`, `mapFromEntries(entries,0);`, `mapEntries<int64>(table);`, `mapFromEntries<int64>(entries);`,
 		`mapEntries(entries);`, `mapFromEntries(table);`, `mapFromEntries([1]);`, `mapFromEntries([{key:1}]);`, `mapFromEntries([{key:1,value:2,extra:3}]);`,
 		`const invalid:Array<{key:float64,value:int64}> = [{key:1.0,value:2}];mapFromEntries(invalid);`,
-		`const invalid:Array<{key:int64,value:[2]int64}> = [{key:1,value:[2,3]}];mapFromEntries(invalid);`,
+		`const rows:Array<{key:int64_t,value:int64_t[2]}> = [{key:1,value:[2,3]}];const wrong:Map<int64_t,int64_t> = mapFromEntries(rows);`,
 		`const wrong:Map<string,int64> = mapFromEntries(entries);`, `const wrong:Array<{key:string,value:int64}> = mapEntries(table);`,
 	} {
 		sources = append(sources, `function result():int64{const table=new Map<int64,int64>();const entries:Array<{key:int64,value:int64}> = [{key:1,value:2}];`+body+`return 0;}`)
 	}
-	for _, typ := range []string{`{owner:Box<int64>}`, `{items:Array<int64>}`, `{table:Map<int64,int64>}`, `{callback:()=>int64}`, `[0]Array<int64>`, `[2]Box<int64>`} {
+	for _, typ := range []string{`{owner:Box<int64>}`, `{items:Array<Ref<int64_t>>}`, `{table:Map<int64_t,SharedBox<int64_t>>}`, `{callback:(v:Box<int64_t>)=>int64_t}`, `Ref<int64_t>[0]`, `[2]Box<int64>`} {
 		sources = append(sources, `function result():int64{const xs:Array<`+typ+`> = [];return xs.length;}`)
 	}
 	sources = append(sources, `function F<T>(xs:Array<{value:T}>):int64{return xs.length;}function result():int64{return 0;}`,

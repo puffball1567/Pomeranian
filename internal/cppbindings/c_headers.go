@@ -31,24 +31,53 @@ type CHeader struct {
 // CFunction records the source-level projection of a C signature.
 type CFunction struct {
 	Name      string      `json:"name"`
+	Parent    string      `json:"parent,omitempty"`
 	Outputs   []string    `json:"outputs,omitempty"`
 	Buffers   []CBuffer   `json:"buffers,omitempty"`
 	Callbacks []CCallback `json:"callbacks,omitempty"`
 }
 
-// CBuffer lends an array to a const pointer. Count is in elements. Extent,
-// when present, selects a fixed array and can describe an uncounted pointer.
+// CBuffer lends an array for one call, read-only by default. Count defaults
+// to elements. Extent selects a fixed array. Nullable accepts a presence flag
+// for fixed inputs. Writable requires a count and a failure status, supplied
+// by the layout when one is present.
 type CBuffer struct {
-	Pointer string  `json:"pointer"`
-	Count   string  `json:"count,omitempty"`
-	Extent  *uint64 `json:"extent,omitempty"`
+	Pointer       string         `json:"pointer"`
+	Count         string         `json:"count,omitempty"`
+	CountUnit     string         `json:"countUnit,omitempty"`
+	Extent        *uint64        `json:"extent,omitempty"`
+	Nullable      bool           `json:"nullable,omitempty"`
+	Writable      bool           `json:"writable,omitempty"`
+	InvalidResult *int64         `json:"invalidResult,omitempty"`
+	Layout        *CBufferLayout `json:"layout,omitempty"`
 }
 
-// CCallback projects a function pointer and its optional call-scoped context.
+// CBufferLayout checks a rectangular access before invoking C. Width, height and
+// stride refer to integer inputs or fields of by-value C records.
+type CBufferLayout struct {
+	Width              string `json:"width"`
+	Height             string `json:"height"`
+	Stride             string `json:"stride"`
+	BytesPerUnit       uint32 `json:"bytesPerUnit"`
+	ZeroStrideIsPacked bool   `json:"zeroStrideIsPacked,omitempty"`
+	InvalidResult      *int64 `json:"invalidResult"`
+}
+
+// CCallback describes a synchronous call or an owner-bound event queue.
 type CCallback struct {
-	Pointer  string `json:"pointer"`
-	Context  string `json:"context,omitempty"`
-	Lifetime string `json:"lifetime"`
+	Pointer  string       `json:"pointer"`
+	Context  string       `json:"context,omitempty"`
+	Lifetime string       `json:"lifetime"`
+	Queue    *CEventQueue `json:"queue,omitempty"`
+}
+
+type CEventQueue struct {
+	Owner       string   `json:"owner"`
+	Unregister  string   `json:"unregister"`
+	Poll        string   `json:"poll"`
+	Fields      []string `json:"fields"`
+	Capacity    uint32   `json:"capacity"`
+	ReturnValue *uint32  `json:"returnValue"`
 }
 
 func ValidateCHeaders(headers []CHeader) error {
@@ -81,11 +110,14 @@ func ValidateCHeaders(headers []CHeader) error {
 		names := map[string]bool{}
 		for _, function := range h.Functions {
 			if !cppdefine.IsIdentifier(function.Name) || names[function.Name] ||
-				len(function.Outputs)+len(function.Buffers)+len(function.Callbacks) == 0 {
+				len(function.Outputs)+len(function.Buffers)+len(function.Callbacks) == 0 && function.Parent == "" {
 				return fail("invalid, duplicate or empty function entry %q", function.Name)
 			}
 			names[function.Name] = true
 			seen := map[string]bool{}
+			if function.Parent != "" && !claimCProjection(seen, function.Parent) {
+				return fail("%s needs a valid parent parameter", function.Name)
+			}
 			for _, name := range function.Outputs {
 				if !cppdefine.IsIdentifier(name) || seen[name] {
 					return fail("%s has an invalid or duplicate output %q", function.Name, name)
@@ -93,14 +125,49 @@ func ValidateCHeaders(headers []CHeader) error {
 				seen[name] = true
 			}
 			for _, buffer := range function.Buffers {
+				if buffer.Writable {
+					if buffer.Count == "" || buffer.Nullable || len(function.Buffers) != 1 || len(function.Callbacks) != 0 {
+						return fail("%s needs one non-nullable counted writable buffer without callbacks", function.Name)
+					}
+					if buffer.Layout == nil && buffer.InvalidResult == nil {
+						return fail("%s writable buffer needs an explicit invalidResult", function.Name)
+					}
+				}
+				if buffer.InvalidResult != nil && (!buffer.Writable || buffer.Layout != nil) {
+					return fail("%s buffer invalidResult requires writable without layout", function.Name)
+				}
+				switch buffer.CountUnit {
+				case "":
+				case "elements", "bytes":
+					if buffer.Count == "" {
+						return fail("%s specifies countUnit without a count parameter", function.Name)
+					}
+				default:
+					return fail("%s buffer countUnit must be elements or bytes", function.Name)
+				}
+				if layout := buffer.Layout; layout != nil {
+					if err := validateCBufferLayout(buffer, layout); err != nil {
+						return fail("%s buffer %s: %v", function.Name, buffer.Pointer, err)
+					}
+				}
+				if buffer.Nullable && (buffer.Extent == nil || *buffer.Extent == 0 || *buffer.Extent > 4095) {
+					return fail("%s needs a positive fixed extent of at most 4095 for a nullable buffer", function.Name)
+				}
 				if buffer.Count == "" && (buffer.Extent == nil || *buffer.Extent == 0) ||
 					!claimCProjection(seen, buffer.Pointer, buffer.Count) {
 					return fail("%s has an invalid or overlapping buffer projection", function.Name)
 				}
 			}
 			for _, callback := range function.Callbacks {
-				if callback.Lifetime != "call" || !claimCProjection(seen, callback.Pointer, callback.Context) {
-					return fail("%s has an invalid or overlapping callback projection (requires lifetime: call)", function.Name)
+				if !claimCProjection(seen, callback.Pointer, callback.Context) {
+					return fail("%s has an invalid or overlapping callback projection", function.Name)
+				}
+				if callback.Lifetime == "retained" && callback.Queue != nil {
+					if err := validateEventQueue(function, callback, seen); err != nil {
+						return fail("%s: %v", function.Name, err)
+					}
+				} else if callback.Lifetime != "call" || callback.Queue != nil {
+					return fail("%s requires lifetime: call or a retained queue contract", function.Name)
 				}
 			}
 			if len(function.Buffers)+len(function.Callbacks) != 0 && strings.TrimSpace(h.TrustReason) == "" {

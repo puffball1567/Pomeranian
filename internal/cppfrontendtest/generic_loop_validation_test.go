@@ -20,10 +20,13 @@ func genericLoopFrontendRejections() []string {
 }
 
 func TestCPPFrontendGenericLoopRejections(t *testing.T) {
+	if out, err := generateCPPImport(t, `function result():int64{let owner=box(1);let n=0;while(n<1){boxWrite(owner,2);n++;}return boxRead(owner);}`, sourcecompiler.Options{Emit: "cpp"}); err != nil || len(out) == 0 {
+		t.Fatal("unaliased loop update", err)
+	}
 	sources := genericLoopFrontendRejections()
 	sources = append(sources,
 		`function copy<T>(xs:Array<T>):Array<T>{let out:Array<T> = [];for(const value of xs){out=append(out,value);}return out;}function result():int64{return 0;}`,
-		`function result():int64{let owner=box(1);let n=0;while(n<1){boxWrite(owner,2);n++;}return boxRead(owner);}`,
+		`function result():int64{let owner=box(1);const view=boxRef(owner);let n=0;while(n<1){boxWrite(owner,2);n++;}return refRead(view).value;}`,
 		`function result():int64{let owner=box(1);let view=boxRef(owner);let n=0;while(n<1){const copy=view;n++;}return 0;}`,
 	)
 	for i, source := range sources {

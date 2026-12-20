@@ -12,7 +12,9 @@ import (
 
 // Filter before dumping JSON so unrelated standard-library definitions do not
 // consume the AST budget. All queries share one deadline and byte budget.
-func queryDiscoveryDeclarations(ctx context.Context, p DiscoveryPlan, o DiscoveryOptions, args []string, cancel context.CancelFunc) ([]byte, error) {
+// Return the final index directly. Serializing the decoded nodes would expand
+// absent fields and count those synthetic bytes against the input limit.
+func queryDiscoveryDeclarations(ctx context.Context, p DiscoveryPlan, o DiscoveryOptions, args []string, cancel context.CancelFunc) (discoveryIndex, error) {
 	root := discoveryNode{Kind: "TranslationUnitDecl"}
 	remaining := MaxDiscoveryASTBytes
 	query := func(filter string) ([]discoveryNode, error) {
@@ -20,7 +22,7 @@ func queryDiscoveryDeclarations(ctx context.Context, p DiscoveryPlan, o Discover
 	}
 	probes, err := query(discoveryProbe)
 	if err != nil {
-		return nil, err
+		return discoveryIndex{}, err
 	}
 	for _, n := range probes {
 		if n.Kind == "NamespaceDecl" && n.Name == discoveryProbe {
@@ -36,11 +38,11 @@ func queryDiscoveryDeclarations(ctx context.Context, p DiscoveryPlan, o Discover
 		seen[top] = true
 		nodes, err := query(top)
 		if err != nil {
-			return nil, err
+			return discoveryIndex{}, err
 		}
 		selected, err := discoveryTopLevel(nodes, top)
 		if err != nil {
-			return nil, err
+			return discoveryIndex{}, err
 		}
 		global := false
 		for _, n := range selected {
@@ -49,7 +51,7 @@ func queryDiscoveryDeclarations(ctx context.Context, p DiscoveryPlan, o Discover
 		if global {
 			c, err := queryDiscoveryCLinkage(ctx, p, o, args, top)
 			if err != nil {
-				return nil, err
+				return discoveryIndex{}, err
 			}
 			if c {
 				for i := range selected {
@@ -65,50 +67,50 @@ func queryDiscoveryDeclarations(ctx context.Context, p DiscoveryPlan, o Discover
 	for round := 0; round < 4; round++ {
 		x, err := indexDiscoveryRoot(root)
 		if err != nil {
-			return nil, err
+			return discoveryIndex{}, err
 		}
 		var exposedTypes []string
 		if round == 0 {
 			resolvedOwners, err := queryNamespaceClassOwners(ctx, cancel, p, o, args, x, &root, seen, &remaining)
 			if err != nil {
-				return nil, err
+				return discoveryIndex{}, err
 			}
 			if resolvedOwners {
 				x, err = indexDiscoveryRoot(root)
 				if err != nil {
-					return nil, err
+					return discoveryIndex{}, err
 				}
 			}
 			functions, typeNames, err := queryNamespaceUsingDeclarations(ctx, cancel, p, o, args, x, &remaining)
 			if err != nil {
-				return nil, err
+				return discoveryIndex{}, err
 			}
 			exposedTypes = typeNames
 			if len(functions) != 0 {
 				root.Inner = append(root.Inner, functions...)
 				x, err = indexDiscoveryRoot(root)
 				if err != nil {
-					return nil, err
+					return discoveryIndex{}, err
 				}
 			}
 		}
 		resolved, err := queryDiscoveryEnumAliases(ctx, cancel, p, o, args, x, exposedTypes, probedEnums, &remaining)
 		if err != nil {
-			return nil, err
+			return discoveryIndex{}, err
 		}
 		if len(resolved) != 0 {
 			root.Inner = append(root.Inner, resolved...)
 			x, err = indexDiscoveryRoot(root)
 			if err != nil {
-				return nil, err
+				return discoveryIndex{}, err
 			}
 		}
 		aliases := x.missingDiscoveryAliases(p, seen)
 		if len(aliases) == 0 {
-			break
+			return x, nil
 		}
 		if len(seen)+len(aliases) > 2*MaxFunctions+1 {
-			return nil, fmt.Errorf("discovery alias query inventory exceeds limits")
+			return discoveryIndex{}, fmt.Errorf("discovery alias query inventory exceeds limits")
 		}
 		for _, name := range aliases {
 			seen[name] = true
@@ -121,16 +123,16 @@ func queryDiscoveryDeclarations(ctx context.Context, p DiscoveryPlan, o Discover
 			seen[top] = true
 			nodes, err := query(top)
 			if err != nil {
-				return nil, err
+				return discoveryIndex{}, err
 			}
 			selected, err := discoveryTopLevel(nodes, top)
 			if err != nil {
-				return nil, err
+				return discoveryIndex{}, err
 			}
 			root.Inner = append(root.Inner, selected...)
 		}
 	}
-	return json.Marshal(root)
+	return indexDiscoveryRoot(root)
 }
 
 func filteredDiscoveryAST(ctx context.Context, cancel context.CancelFunc, clang string, args []string, header, filter string, remaining *int) ([]discoveryNode, error) {

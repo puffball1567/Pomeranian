@@ -34,7 +34,7 @@ func floatingPointRejections() []string {
 	} {
 		sources = append(sources, `function result():int64{`+body+`}`)
 	}
-	sources = append(sources, `const X:float64=1.0;function result():int64{return 0;}`,
+	sources = append(sources, `const X:float64=1e309;function result():int64{return 0;}`,
 		`function F(x:float32):float32{return x;}function result():int64{F(float64(1.0));return 0;}`)
 	return sources
 }
@@ -51,7 +51,7 @@ func TestCPPFrontendFloatingPointRejections(t *testing.T) {
 }
 
 func TestCPPFrontendFloatingPointCompilerMemory(t *testing.T) {
-	cases := []compilerMemoryCase{{floatingPointSource, false}, {`function result():float64{return -0.0;}`, false}, {`function result():float32{return 1.401298464324817e-45;}`, false}}
+	cases := []compilerMemoryCase{{floatingPointSource, false}, {`const X:float64=1.0;function result():int64{return 0;}`, false}, {`function result():float64{return -0.0;}`, false}, {`function result():float32{return 1.401298464324817e-45;}`, false}}
 	for _, source := range floatingPointRejections() {
 		cases = append(cases, compilerMemoryCase{source, true})
 	}

@@ -37,8 +37,8 @@ file from the managed installation.
 
 Replace `@latest` with a published tag to pin the Go launcher. With a
 numeric release tag, `self install` uses that same release by default and
-verifies its published manifest before building. Use `--version` to choose
-another compiler version or `--prerelease` to search eligible releases.
+verifies its published manifest before building. Use `self install --version X.Y.Z`
+to select a different compiler during setup.
 
 ## Install from a checkout
 
@@ -80,6 +80,11 @@ Redirected output keeps plain phase and compilation milestone lines.
 
 ## Manage the compiler
 
+Run `pomec versions --remote`, then pass a version from the list to
+`pomec use X.Y.Z`. Versions with a leading `v` work too. Exact selection
+accepts published versions marked as prereleases by GitHub. The manager
+builds the requested version if needed and retains previously installed versions.
+
 | Command | Effect |
 | --- | --- |
 | `pomec version` | Print the active compiler version. |
@@ -87,21 +92,18 @@ Redirected output keeps plain phase and compilation milestone lines.
 | `pomec versions --remote` | List eligible GitHub releases, including labeled prereleases. |
 | `pomec self update --check` | Check for a newer stable compiler without changing the selection. |
 | `pomec self update` | Install and select a newer stable version, keeping previous versions. |
-| `pomec self update --prerelease` | Include numeric releases marked as prereleases on GitHub. |
-| `pomec self install --version v0.3.0` | Install and select an exact release, including an explicitly selected prerelease. |
-| `pomec use 0.3.1` | Switch to a retained release or build it if missing. |
-| `pomec use --offline v0.3.1` | Require a locally retained version. No network or build. |
+| `pomec self install --version X.Y.Z` | Install and select an exact release during setup. |
+| `pomec use X.Y.Z` | Switch to a retained release or build it if missing. |
+| `pomec use --offline X.Y.Z` | Require a locally retained version. No network or build. |
 
 Use `pomec install` and `pomec update` for [project packages](source-packages.md).
 Compiler selection applies to all shells and projects using the same
 launcher. It does not change project files. Restart long-running compiler
 clients after a switch.
 
-The remote list accepts numeric tags from v0.3.0 onward with a published
-`build-manifest.json` and SHA-256 digest. Automatic updates skip drafts and
-prereleases by default. If all available releases are prereleases, use
-`--prerelease` or choose a specific version. Updates never select an older
-version automatically. Use `pomec use` for a downgrade.
+The remote list accepts published numeric tags from v0.3.0 onward with a
+`build-manifest.json` and SHA-256 digest. Use `pomec use` to choose a specific
+version, including older releases. Automatic updates look for newer stable releases.
 
 ## Existing bundles and offline switching
 

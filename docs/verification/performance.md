@@ -5,6 +5,29 @@ means equal time. Lower ratios indicate a shorter measured time for the
 generated program. Each workload has its own inputs and reference. Averages
 across these workloads would have no useful interpretation.
 
+## 2026-12-20 runtime probe
+
+The [runtime probe](../../internal/cppfrontendtest/runtime_probe_test.go) and
+[handwritten C++](../../internal/cppfrontendtest/testdata/runtime_probe_native.cpp)
+produced matching checksums on Linux x86-64 with Clang 14, C++20 and `-O2`.
+Each column reports the median of seven timed runs in milliseconds, followed
+by the range. The probe rotates the launch order after one warm-up per variant.
+Other regression tests ran concurrently. Use these samples to identify work
+for isolated measurements.
+
+| Input | Iterations | Generated | Handwritten | Checksum |
+| --- | ---: | ---: | ---: | ---: |
+| Integer | 30,000,000 | 71.715 (67.277–73.426) | 79.009 (74.616–85.157) | 4278023174912881216 |
+| 32-byte string | 300,000 | 48.740 (47.182–55.779) | 30.853 (28.516–33.305) | 11633803188256940926 |
+| 4,096-byte string | 100,000 | 956.465 (890.035–1066.633) | 387.552 (350.287–503.169) | 9401757778779165935 |
+
+The text workloads compare equivalent results with different storage costs.
+The generated constructor takes a string by value on each iteration, and
+the field update builds a concatenated string. The reference constructor
+borrows a constant string and updates the copied field with `+=`. The probe
+does not isolate the cost of each difference. Both C++ sources passed
+Koichiro before compilation.
+
 ## 2026-12-15 at a glance
 
 These are elapsed time ratios against handwritten C++ on Linux x86-64

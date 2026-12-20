@@ -8,7 +8,7 @@
     "name": "projections",
     "header": "api.h",
     "contracts": "api.contracts.h",
-    "trustReason": "The functions read only the specified number of elements and call the callbacks synchronously without storing them or their context.",
+    "trustReason": "The functions read and write only within the configured counts and row layout, accept null for empty or absent buffers, and retain neither buffers nor callbacks or their context.",
     "functions": [
       {
         "name": "sum_buffers",
@@ -16,7 +16,22 @@
       },
       {"name": "pair_sum", "buffers": [{"pointer": "values", "extent": 2}]},
       {"name": "apply_transform", "callbacks": [{"pointer": "transform", "lifetime": "call"}]},
-      {"name": "apply_context", "callbacks": [{"pointer": "transform", "context": "context", "lifetime": "call"}]}
+      {"name": "apply_context", "callbacks": [{"pointer": "transform", "context": "context", "lifetime": "call"}]},
+      {"name": "optional_pair_sum", "buffers": [{"pointer": "values", "extent": 2, "nullable": true}]},
+      {"name": "optional_counted_pair", "buffers": [{"pointer": "values", "count": "count", "extent": 2, "nullable": true}]},
+      {"name": "visit_rows", "buffers": [{
+        "pointer": "bytes", "count": "byte_count", "countUnit": "bytes",
+        "layout": {"width": "region.width", "height": "region.height", "stride": "stride",
+          "bytesPerUnit": 2, "zeroStrideIsPacked": true, "invalidResult": -7}
+      }]},
+      {"name": "word_bytes", "buffers": [{"pointer": "values", "count": "byte_count", "countUnit": "bytes", "extent": 2}]},
+      {"name": "fill_bytes", "buffers": [{"pointer": "dst", "count": "count", "writable": true, "invalidResult": -9}]},
+      {"name": "update_words", "buffers": [{"pointer": "dst", "count": "byte_count", "countUnit": "bytes", "extent": 2, "writable": true, "invalidResult": -9}]},
+      {"name": "fill_rows", "buffers": [{
+        "pointer": "dst", "count": "count", "countUnit": "bytes", "writable": true, "extent": 5,
+        "layout": {"width": "width", "height": "height", "stride": "stride",
+          "bytesPerUnit": 1, "zeroStrideIsPacked": true, "invalidResult": -10}
+      }]}
     ]
   }]
 }

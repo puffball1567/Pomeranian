@@ -11,11 +11,29 @@ import (
 const CFunctionOperation = "c-function"
 
 const (
-	CBufferParameter   = "c-buffer"
-	CCallbackParameter = "c-callback"
+	CBufferParameter         = "c-buffer"
+	CWritableBufferParameter = "c-writable-buffer"
+	CCallbackParameter       = "c-callback"
 )
 
+func (f Function) writableCBuffer(i int) bool {
+	native := f.ForeignCPP
+	return native != nil && native.ObjectOperation == CFunctionOperation &&
+		i < len(native.ParameterPassing) && native.ParameterPassing[i] == CWritableBufferParameter
+}
+
+// A call that lends storage cannot be converted to a value-only function
+// pointer or staged by copying every operand.
+func (f Function) hasStorageParameters() bool {
+	return f.hasCPPAliasParameters() || f.ForeignCPP != nil && f.ForeignCPP.ObjectOperation == CFunctionOperation &&
+		slices.Contains(f.ForeignCPP.ParameterPassing, CWritableBufferParameter)
+}
+
 func cBufferElement(typ Type) (Type, bool) {
+	if value, optional := foreignPointerOptionalValue(typ); optional {
+		length, element, fixed := ArrayInfo(value)
+		return element, fixed && length > 0 && length <= 4095 && (isRuntimeInteger(element) || isFloating(element))
+	}
 	_, element, ok := ArrayInfo(typ)
 	if !ok {
 		element, ok = DynamicArrayInfo(typ)
@@ -89,11 +107,26 @@ func validateCFunction(function Function) error {
 	if len(f.ParameterPassing) != len(function.Parameters) {
 		return fmt.Errorf("C adapter passing modes must match all parameters")
 	}
+	if f.CHandleRelease && (function.Result != TypeVoid || len(function.Parameters) != 1 ||
+		!isNativeObject(function.Parameters[0].Type) || f.ParameterPassing[0] != "value") {
+		return fmt.Errorf("C release requires a single consumed handle")
+	}
+	if n := f.CParentParameter; n != 0 {
+		if n < 1 || n > len(function.Parameters) || !isNativeObject(function.Result) ||
+			!isNativeObject(function.Parameters[n-1].Type) || f.ParameterPassing[n-1] == "value" {
+			return fmt.Errorf("C parent requires a borrowed handle parameter and an owned handle result")
+		}
+	}
+	writable := slices.Contains(f.ParameterPassing, CWritableBufferParameter)
+	if writable && (!isRuntimeInteger(function.Result) || slices.Contains(f.ParameterPassing, CCallbackParameter) || slices.Contains(f.ParameterPassing, CBufferParameter)) {
+		return fmt.Errorf("writable C buffer requires an integer result without other buffers or callbacks")
+	}
+	seenWritable := false
 	for i, p := range function.Parameters {
 		mode := f.ParameterPassing[i]
 		if isNativeObject(p.Type) {
 			want, ok := NativeObjectArgumentOwnership(mode)
-			if !ok || mode == "rvalue-ref" || mode == "const-rvalue-ref" || p.Ownership != want {
+			if !ok || mode == "rvalue-ref" || mode == "const-rvalue-ref" || p.Ownership != want || writable && mode == "value" {
 				return fmt.Errorf("C handle argument requires value, ref or const-ref passing with matching ownership")
 			}
 			continue
@@ -101,6 +134,11 @@ func validateCFunction(function Function) error {
 		valid := mode == "value" && cScalar(p.Type) || mode == "c-string" && p.Type == TypeString || mode == "record" && cRecordParameter(p.Type)
 		if mode == CBufferParameter {
 			_, valid = cBufferElement(p.Type)
+		}
+		if mode == CWritableBufferParameter {
+			_, contiguous := cBufferElement(p.Type)
+			valid = contiguous && !seenWritable && (isArray(p.Type) || isDynamicArray(p.Type))
+			seenWritable = true
 		}
 		if mode == CCallbackParameter {
 			valid = cCallbackType(p.Type)
@@ -122,10 +160,20 @@ func cppCFunctionBody(function Function) string {
 	for i, p := range function.Parameters {
 		arg := fmt.Sprintf("p%d", i)
 		switch f.ParameterPassing[i] {
-		case CBufferParameter:
+		case CBufferParameter, CWritableBufferParameter:
 			element, _ := cBufferElement(p.Type)
-			types = append(types, "const "+cppType(element)+"*", "std::size_t")
-			args = append(args, "("+arg+".empty() ? nullptr : "+arg+".data())", arg+".size()")
+			pointer := cppType(element) + "*"
+			if !function.writableCBuffer(i) {
+				pointer = "const " + pointer
+			}
+			types = append(types, pointer, "std::size_t")
+			if _, optional := foreignPointerOptionalValue(p.Type); optional {
+				_, pointer, guard := cppForeignPointerParameter(p.Type, "optional-array-const-buffer", arg)
+				guards.WriteString(guard)
+				args = append(args, pointer, cppOptionalArrayBufferCount(arg))
+			} else {
+				args = append(args, "("+arg+".empty() ? nullptr : "+arg+".data())", arg+".size()")
+			}
 		case CCallbackParameter:
 			guards.WriteString("  if (" + arg + " == nullptr) kir_trap();\n")
 			types, args = append(types, cppType(p.Type)), append(args, arg)

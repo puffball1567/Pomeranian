@@ -5,10 +5,13 @@ import (
 	"context"
 	"crypto/sha256"
 	"fmt"
+	"github.com/puffball1567/pomeranian/internal/bootstrap"
 	"github.com/puffball1567/pomeranian/kir"
 	"os"
 	"os/exec"
 	"path/filepath"
+	"runtime"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -41,19 +44,29 @@ func buildFrontend(t *testing.T, flags ...string) string {
 	binary := filepath.Join(frontendBuildDir, fmt.Sprintf("frontend-%x", sha256.Sum256([]byte(key))))
 	args := frontendBaseFlags()
 	args = append(args, flags...)
-	args = append(args, files...)
-	args = append(args, "-o", binary)
 	// The complete frontend inventory is compiled with debug information.
 	// Allow slow shared hosts enough build time without changing the separate
 	// execution deadlines for the compiler or generated programs.
-	budget := 10 * time.Minute
+	budget := 20 * time.Minute
 	for _, flag := range flags {
 		if strings.HasPrefix(flag, "-fsanitize=") {
-			budget = 15 * time.Minute
+			budget = 40 * time.Minute
 		}
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), budget)
 	defer cancel()
+	// TestMain has checked the complete source set. Keep link-only flags
+	// out of individual compilation commands under -Werror.
+	var log bytes.Buffer
+	compileFlags := slices.DeleteFunc(slices.Clone(args), func(flag string) bool { return flag == "-no-pie" })
+	opts := bootstrap.Options{CXX: compiler, Jobs: min(4, runtime.GOMAXPROCS(0))}
+	scratch := t.TempDir()
+	objects, err := bootstrap.CompileVerifiedObjects(ctx, opts, ".", scratch, files, compileFlags, &log)
+	if err != nil {
+		t.Fatalf("compile frontend objects: %v\n%s", err, log.String())
+	}
+	args = append(args, objects...)
+	args = append(args, "-o", binary)
 	if out, err := exec.CommandContext(ctx, compiler, args...).CombinedOutput(); err != nil {
 		if ctx.Err() != nil {
 			t.Fatalf("frontend build exceeded %s deadline: %v\n%s", budget, ctx.Err(), out)
@@ -173,6 +186,7 @@ func TestCPPFrontendPipeline(t *testing.T) {
 		{"switch lazy labels", `function result():int64{switch(1){case 1:return 7;case Crash():return 3;default:return 0;}}function Crash():int64{return 1/0;}`, "7\n"},
 		{"switch fallthrough skips label", `function result():int64{let n=0;switch(1){case 1:n=3;case Crash():n+=4;}return n;}function Crash():int64{return 1/0;}`, "7\n"},
 		{"switch boolean", `function result():int64{switch(true){case false:return 3;default:return 8;}}`, "8\n"},
+		{"switch promoted lazy label", `function result():int64_t{switch(uint8_t(1)){case 1:return 7;case 1/0:return 3;default:return 0;}}`, "7\n"},
 		{"empty switch subject", `function result():int64{switch(7){}return 2;}`, "2\n"},
 		{"switch loop break", `function result():int64{let n=0;switch(1){case 1:while(true){++n;break;}++n;break;default:--n;}return n;}`, "2\n"},
 	} {

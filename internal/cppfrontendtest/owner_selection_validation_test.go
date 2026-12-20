@@ -40,6 +40,8 @@ func ownerSelectionCompilerCases(t *testing.T) []lazyOwnerCompilerCase {
 		`const chosen=flag?Record(n):Record(n+1);return boxRead(chosen.p)+chosen.n;`,
 		`const x=Record(n);const y=Record(n+1);const chosen=flag?x:y;return boxRead(chosen.p);`,
 		`const chosen:R=flag?{p:a,n:1}:{p:b,n:2};return boxRead(chosen.p);`,
+		`const touched=Touch(flag?a:b);return touched?1:0;`,
+		`const view=flag?boxRef(a):boxRef(b);return refRead(view).value;`,
 	} {
 		add(body, false, false)
 	}
@@ -54,8 +56,8 @@ func ownerSelectionCompilerCases(t *testing.T) []lazyOwnerCompilerCase {
 		`const r=Record(n);const chosen=flag?r.p:r.p;return boxRead(chosen);`,
 		`const r=Record(n);const chosen=flag?Pass(r.p):box(1);return boxRead(chosen);`,
 		`const chosen={p:flag?a:b,q:a};return 0;`,
-		`const touched=Touch(flag?a:b);return touched?1:0;`,
-		`const view=flag?boxRef(a):boxRef(b);return refRead(view).value;`,
+		`const touched=Touch(flag?a:b);return boxRead(a);`,
+		`const view=flag?boxRef(a):boxRef(b);Touch(b);return refRead(view).value;`,
 	} {
 		add(body, false, true)
 	}

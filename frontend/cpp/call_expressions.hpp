@@ -25,7 +25,7 @@ inline bool call_expression(const Expression& value) {
     "mmio-read", "mmio-write",
     "union-first", "union-second", "union-is-first", "union-read-first", "union-read-second",
     "atomic-fetch-and", "atomic-fetch-or", "atomic-fetch-xor", "atomic-always-lock-free", "atomic-required-alignment",
-    "atomic-new", "atomic-has", "atomic-wait", "atomic-notify-one", "atomic-notify-all",
+    "atomic-new", "atomic-has", "atomic-is-lock-free", "atomic-wait", "atomic-notify-one", "atomic-notify-all",
     "atomic-compare-exchange", "atomic-compare-exchange-weak", "atomic-thread-fence", "atomic-signal-fence",
     "atomic-compare-exchange-ref", "atomic-compare-exchange-weak-ref",
     "array-read", "array-write", "array-reversed", "array-with", "array-sorted", "array-len", "array-concat", "array-repeat", "array-slice", "array-splice",

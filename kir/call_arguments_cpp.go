@@ -79,6 +79,12 @@ func emitCPPCallArguments(e Expression, bindings map[string]string, functions ma
 		if e.Op == "call" {
 			p := functions[e.Target].Parameters[i]
 			arg := &actuals[i]
+			if functions[e.Target].writableCBuffer(i) {
+				// Validation requires an exact variable. Keep its identity even
+				// when a sibling argument needs ordered evaluation.
+				args[i] = local[arg.Name]
+				continue
+			}
 			if p.CPPAlias != "" && !cppAliasPrvalue(*arg) {
 				// Select the address before a sibling operand can change the
 				// index. Keep any enclosing temporary alive until the call.

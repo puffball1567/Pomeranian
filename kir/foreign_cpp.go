@@ -15,6 +15,10 @@ import (
 // foreign resource ownership and exception translation remain unconnected.
 // It does not parse import syntax.
 type ForeignCPP struct {
+	// CParentParameter is the one-based handle argument that must outlive
+	// the returned owner. CHandleRelease terminates a handle's lifetime.
+	CParentParameter       int                       `json:"cParentParameter,omitempty"`
+	CHandleRelease         bool                      `json:"cHandleRelease,omitempty"`
 	ObjectOperation        string                    `json:"objectOperation,omitempty"`
 	ReceiverQualifier      string                    `json:"receiverQualifier,omitempty"`
 	DeclaringClass         string                    `json:"declaringClass,omitempty"`
@@ -47,6 +51,9 @@ func validateForeignCPP(module Module, function Function) error {
 	}
 	if module.Memory != MemoryHosted {
 		return fail("requires hosted metadata; foreign dependencies are not freestanding-audited")
+	}
+	if (f.CParentParameter != 0 || f.CHandleRelease) && f.ObjectOperation != CFunctionOperation {
+		return fail("C handle lifetime metadata requires a C adapter")
 	}
 	if f.BorrowParameter != "" && !isCIdentifier(f.BorrowParameter) {
 		return fail("invalid native borrow parameter name")
@@ -252,7 +259,7 @@ func cppForeignBody(function Function) string {
 			nativeArgs = append(nativeArgs, bufferArgs...)
 		} else if len(f.ParameterPassing) != 0 && f.ParameterPassing[i] == "optional-array-const-buffer" {
 			nativeTypes = append(nativeTypes, types[i], "std::size_t")
-			nativeArgs = append(nativeArgs, args[i], "(p"+strconv.Itoa(i)+"."+recordSlot(0)+" ? p"+strconv.Itoa(i)+"."+recordSlot(1)+".size() : std::size_t{0})")
+			nativeArgs = append(nativeArgs, args[i], cppOptionalArrayBufferCount("p"+strconv.Itoa(i)))
 		} else {
 			nativeTypes = append(nativeTypes, types[i])
 			nativeArgs = append(nativeArgs, args[i])

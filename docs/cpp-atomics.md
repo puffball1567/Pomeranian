@@ -75,6 +75,29 @@ Thread and signal fences emit `std::atomic_thread_fence` and
 
 ## Target traits
 
+Use `atomicIsLockFree(storage)` for an individual object. A mutable scalar
+binding returns a boolean. A shared `Atomic<T>` returns
+`{ ok: boolean, value: boolean }`. An empty handle returns two false fields.
+When `ok` is true, `value` reports whether operations on this object are
+lock-free. The query takes no memory order, performs no load or store and
+cannot be used as a static assertion.
+
+```ts
+function result(): int64_t {
+  let bits: uint32_t = 0;
+  const local = atomicIsLockFree(bits);
+  const counter = new Atomic<uint32_t>(bits);
+  const shared = atomicIsLockFree(counter);
+  if (!shared.ok) { return -1; }
+  return (local ? 2 : 0) + (shared.value ? 1 : 0);
+}
+```
+
+The generated C++ uses the corresponding `std::atomic_ref<T>` or
+`std::atomic<T>`. When the implementation guarantees lock freedom for all
+objects of that type, the query reduces to true after any handle check.
+Otherwise it calls the object's `is_lock_free()` method.
+
 `atomicIsAlwaysLockFree<T>()` returns the selected C++ implementation's
 `std::atomic_ref<T>::is_always_lock_free` as `boolean`.
 `atomicRequiredAlignment<T>()` returns `std::atomic_ref<T>::required_alignment`
@@ -163,7 +186,7 @@ describe `std::atomic_ref<T>` on scalar bindings.
 
 Handles can be passed between source modules. The hosted profile supports
 scalar payloads, direct task workers and private source signatures. Shared
-atomics in aggregates or captures, native handle ABI and object-specific
-lock-free queries remain open. See the
+atomics in aggregates or captures and native handle ABI remain open.
+See the [object query comparison](verification/scalar-parity.md), the
 [C++ correspondence table](cpp-pomeranian-correspondence.md) and
 [native verification](verification/atomic-operations.md).

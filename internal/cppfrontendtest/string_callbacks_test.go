@@ -19,7 +19,7 @@ function Evaluate(x:int64):int64{
  const fallback=selected??ops.run;
  let output=Apply(text)+fallback(text)+pipeline[1](text);
  const suffix="日本語";const append=(s:string):string=>s+suffix;
- output=append(output);{const suffix="wrong";assert(endsWith(append(""),"日本語"));}
+ const copy=append;output=copy(output);{const suffix="wrong";assert(endsWith(copy(""),"日本語"));}
  selected?.(Decorate(text));selected=Clean;selected?.(text);
  let total=len(output);for(let i=0;i<len(output);i++){total+=int64(output[i]);}return total;
 }function result():int64{return Evaluate(5);}`
@@ -43,6 +43,19 @@ func TestCPPFrontendStringCallbacksDifferential(t *testing.T) {
 }
 
 func TestCPPFrontendStringCallbacksPolicy(t *testing.T) {
+	const library = `export function Apply(f:(s:string)=>string):string{return f("hi");}`
+	raw, diag, err := invokeLibrary(t, buildFrontend(t), library)
+	if err != nil || diag != "" {
+		t.Fatalf("native string callback: %v %s", err, diag)
+	}
+	module, err := kir.Decode(raw)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := kir.EmitLibrary(module, kir.BackendCPP, "sample"); err != nil {
+		t.Fatal(err)
+	}
+
 	// No actual string value is constructed: the nested signature alone opts in.
 	source := `type Transform=(text:string)=>string;function Unused(values:[1]{run:Transform}):int64{return 0;}function result():int64{return 0;}`
 	data, d, e := invoke(t, buildFrontend(t), source)
@@ -73,7 +86,7 @@ func TestCPPFrontendStringCallbacksRejections(t *testing.T) {
 		`const f=Echo;return len(f(1));`,
 		`const f:(x:int64)=>string=Echo;return 0;`,
 		`let f:(s:string)=>int64=Echo;return 0;`,
-		`const suffix="!";const f=(s:string):string=>s+suffix;const copy=f;return 0;`,
+		`const suffix="!";const f=(s:string):string=>s+suffix;const copy=f;return len(copy(1));`,
 		`let suffix="!";const f=(s:string):string=>s+suffix;return len(f("a"));`,
 	} {
 		out, d, e := invoke(t, buildFrontend(t), `function Echo(s:string):string{return s;}function result():int64{`+body+`}`)
@@ -81,7 +94,10 @@ func TestCPPFrontendStringCallbacksRejections(t *testing.T) {
 			t.Fatalf("accepted %s", body)
 		}
 	}
-	for _, source := range []string{`export function Bad(f:(s:string)=>string):void{}`, `export c function Bad(f:(s:string)=>string):void{}`} {
+	for _, source := range []string{
+		`export function Bad(f:(s:{v:string})=>string):void{}`,
+		`export c function Bad(f:(s:string)=>string):void{}`,
+	} {
 		out, d, e := invokeLibrary(t, buildFrontend(t), source)
 		if e == nil || len(out) != 0 || d == "" {
 			t.Fatalf("accepted public callback: %s", source)

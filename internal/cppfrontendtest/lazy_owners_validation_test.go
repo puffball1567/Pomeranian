@@ -43,6 +43,8 @@ func lazyOwnerCompilerCases(t *testing.T) []lazyOwnerCompilerCase {
 		`const v=flag?(n>0?Take(p):Bump(p)):Take(p);return v;`,
 		`const v=flag?boxRead(p):Bump(p);return v;`,
 		`const v=flag?formatInteger(Bump(p)):formatInteger(Bump(p));return len(v);`,
+		`const view=flag?boxRef(p):boxRef(p);return refRead(view).value;`,
+		`return flag?Bump(box(1)):0;`,
 	} {
 		add(body, false, false)
 	}
@@ -61,8 +63,8 @@ func lazyOwnerCompilerCases(t *testing.T) []lazyOwnerCompilerCase {
 		`const q=p;return flag?boxRead(p):0;`,
 		`const q=flag?p:p;return boxRead(p);`,
 		`const q=flag?box(1):box(2);const r=q;return boxRead(q);`,
-		`const view=flag?boxRef(p):boxRef(p);return refRead(view).value;`,
-		`return flag?Bump(box(1)):0;`,
+		`const view=flag?boxRef(p):boxRef(p);Bump(p);return refRead(view).value;`,
+		`const v=flag?Bump(p):Take(p);return v+boxRead(p);`,
 	} {
 		add(body, false, true)
 	}

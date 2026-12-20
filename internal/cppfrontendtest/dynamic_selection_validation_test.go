@@ -46,7 +46,7 @@ func testDynamicSelectionRejections(t *testing.T) {
 	}
 	const owners = `function Values(owner:Box<int64>):Array<int64>{return [boxRead(owner)];}function Drop(owner:Box<int64>):int64{let moved=owner;return boxRead(moved);}function Yes(v:int64):boolean{return true;}`
 	for _, body := range []string{
-		`let owner=box(1);return findOr(Values(owner),Yes,Drop(owner));`,
+		`let owner=box(1);const fallback=Drop(owner);return findOr(Values(owner),Yes,fallback);`,
 		`let owner=box(1);const kept=filter(Values(owner),Yes);return Drop(owner)+findOr(Values(owner),Yes,0);`,
 	} {
 		out, err := generateCPPImport(t, owners+`function result():int64{`+body+`}`, sourcecompiler.Options{Emit: "cpp"})

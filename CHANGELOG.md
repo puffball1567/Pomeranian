@@ -1,5 +1,33 @@
 # Changelog
 
+## Unreleased
+
+- Keep a borrowed temporary alive across short-circuit expressions and
+  share a single Box transfer across matching return paths.
+- Reuse the parsed Clang declaration index during C++ import discovery.
+  The shared 64 MiB input limit still applies to the original queries.
+- Preserve `@arena` and `@arena_alloc` on empty and constant numeric arrays
+  during C++ literal optimization.
+- Rank exact matches, arithmetic promotions and numeric conversions in
+  fixed-parameter overload groups. Reject ties across multiple arguments.
+- Lend mutable fixed and dynamic arrays to synchronous C functions. Check
+  element counts, byte lengths and row layouts before writing in place.
+- Query lock freedom for individual scalar bindings and shared atomic handles
+  with `atomicIsLockFree(storage)`.
+- Promote boolean and narrow integer switch subjects to 32-bit integers.
+  Check the range and uniqueness of integral case constants after conversion.
+
+- Import read-only fixed C buffers that accept null through an explicit
+  `nullable` contract in `cHeaders`.
+- Derive byte counts for C buffer imports and validate strided reads against
+  the array before calling C, returning the configured status for invalid layouts.
+- Import retained C event callbacks through bounded queues. Poll copied scalar
+  fields and detect dropped events without exposing native callback pointers.
+- Declare parent handles for C allocators and reject early parent release,
+  replacement or transfers of dependent children out of their local scope.
+- Guide version switches through `pomec versions --remote` and `pomec use X.Y.Z`,
+  including for published releases marked as prereleases.
+
 ## 0.3.4
 
 - Preserve checked by-value calls when passing a reassigned `Array<T>`.

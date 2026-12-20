@@ -12,6 +12,9 @@ func emitCPPStatements(function Function, statements []Statement, bindings map[s
 
 func emitCPPStatementBlock(function Function, statements []Statement, bindings map[string]string, bindingTypes map[string]Type, functions map[string]Function, localIndex *int, indent int, foreignEffects map[string]bool, proof cppContractProof, rawOwners cppAllocations) (string, error) {
 	statements = cppFoldSequenceFallback(function, statements)
+	if !proof.equalityGuards {
+		statements = cppFoldTerminalBoxMove(statements)
+	}
 	var output strings.Builder
 	padding := strings.Repeat("  ", indent)
 	var forInit string
@@ -206,7 +209,10 @@ func emitCPPStatementBlock(function Function, statements []Statement, bindings m
 					initializer = initializer.Arguments[0]
 				}
 				var generated string
-				if initializer.Type == statement.Type && !(statementIndex == 0 && cppScopedForInitializer(statements)) {
+				// An arena declaration must reach emitCPPStatementValue even if
+				// the same literal could otherwise initialize a vector directly.
+				if !statement.KoichiroArena && !statement.KoichiroArenaAlloc &&
+					initializer.Type == statement.Type && !(statementIndex == 0 && cppScopedForInitializer(statements)) {
 					if !function.Throws && cppScalarVectorLiteral(initializer) {
 						var err error
 						generated, err = cppVectorLocal(initializer, reads, functions, foreignEffects)

@@ -9,6 +9,7 @@ import (
 func genericConversionCompilerInputs(t *testing.T) []standardTextCompilerInput {
 	valid := []map[string]string{genericConversionFiles()}
 	for _, source := range []string{
+		`function F<T extends integer>(a:T):boolean{return tryInteger<int64>(a).ok;}function result():int64{return F(uint8_t(42))?42:0;}`,
 		`function F<I extends integer>(a:float64):I{return tryInteger<I>(a).value;}function result():int64{return F<int64>(42.75);}`,
 		`function F<T extends floating>(a:T):boolean{return tryInteger<uint8>(a).ok;}function result():int64{return F(float32(255.5))?42:0;}`,
 		`function F<I extends signedInteger,J extends unsignedInteger>(a:J):I{return I(a);}function result():int64{return F<int64,uint64>(uint64(42));}`,
@@ -27,7 +28,7 @@ func genericConversionCompilerInputs(t *testing.T) []standardTextCompilerInput {
 		`function F<T extends floating>(a:float64):boolean{return tryInteger<T>(a).ok;}`,
 		`function F<T extends ordered>(a:float64):boolean{return tryInteger<T>(a).ok;}`,
 		`function F<T extends number>(a:T):boolean{return tryInteger<int64>(a).ok;}`,
-		`function F<T extends integer>(a:T):boolean{return tryInteger<int64>(a).ok;}`,
+		`function F<T extends integer>(a:T):boolean{return tryInteger<int64>(a,a).ok;}`,
 		`function F<T extends floating>(a:T):int64{return int64(a);}`,
 		`function F<T extends number>(a:T):uint64{return uint64(a);}`,
 		`function F<T extends ordered>(a:T):float64{return float64(a);}`,

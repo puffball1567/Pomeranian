@@ -165,7 +165,7 @@ func freestandingExpression(expr kir.Expression, limits freestandingLimits) erro
 		"integer-midpoint", "integer-try-gcd", "integer-try-lcm",
 		"integer-bit-ceil-checked", "integer-align-up", "integer-align-down", "integer-is-aligned",
 		"layout-size", "layout-align", "layout-offset", "static-assert", "bit-cast",
-		"atomic-load", "atomic-store", "atomic-exchange", "atomic-fetch-add", "atomic-fetch-sub",
+		"atomic-is-lock-free", "atomic-load", "atomic-store", "atomic-exchange", "atomic-fetch-add", "atomic-fetch-sub",
 		"atomic-fetch-and", "atomic-fetch-or", "atomic-fetch-xor", "atomic-compare-exchange", "atomic-compare-exchange-weak",
 		"atomic-compare-exchange-ref", "atomic-compare-exchange-weak-ref",
 		"atomic-thread-fence", "atomic-signal-fence", "atomic-always-lock-free", "atomic-required-alignment",
