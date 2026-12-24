@@ -6,6 +6,7 @@ import (
 	"compress/gzip"
 	"context"
 	"fmt"
+	"github.com/puffball1567/pomeranian/internal/buildinfo"
 	"github.com/puffball1567/pomeranian/internal/bundle"
 	"io"
 	"os"
@@ -14,11 +15,11 @@ import (
 	"strings"
 )
 
-const checkerVersion = "0.4.4"
+const checkerVersion = buildinfo.KoichiroVersion
 const checkerName = "koichiro-" + checkerVersion + "-linux-x86_64"
 const checkerURL = "https://github.com/puffball1567/koichiro/releases/download/v" + checkerVersion + "/" + checkerName + ".tar.gz"
-const archiveSHA = "648e30ac6457839a55a5f3df1483cbd520898977adfeb64a636602ffd7d734b8"
-const checkerSHA = "8c1d0f093bb8d1ebe862e4565b459d8e862d09a659ebdcdd7daf22aaa45aa6d2"
+const archiveSHA = "dc90a36e5546c8c40e5e112209e88b795b817a65791b2c530a0fe29ca55b490e"
+const checkerSHA = "62a23cf23860a177a84557e5d3db03d5a9f16e84fb6ffbd9d9972ea776833aba"
 
 func (m manager) checker(ctx context.Context) (string, error) {
 	path := os.Getenv("KIR_KOICHIRO")

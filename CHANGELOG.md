@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.3.5
+
+- Use [Koichiro v0.5.3](docs/verification/koichiro-v0.5.3.md) for new
+  installations and native tests. The checker verifies more ownership and
+  exception contracts against function bodies.
+- Describe task arguments as by-value inputs, including copied shared handles.
+- Require the pinned checker version when building a release bundle. Use the
+  [versioned launcher](docs/compiler-installation.md#upgrade-to-pomeranian-v035)
+  when upgrading from a release that pins an older checker.
+
 ## 0.3.4
 
 - Preserve checked by-value calls when passing a reassigned `Array<T>`.
