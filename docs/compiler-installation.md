@@ -40,6 +40,20 @@ numeric release tag, `self install` uses that same release by default and
 verifies its published manifest before building. Use `--version` to choose
 another compiler version or `--prerelease` to search eligible releases.
 
+## Upgrade to Pomeranian v0.3.5
+
+Run the v0.3.5 launcher so the source build selects Koichiro 0.5.3.
+Unset any Koichiro override to use the checksum-verified release binary.
+
+```sh
+env -u KIR_KOICHIRO go run github.com/puffball1567/pomeranian/tools/pomec@v0.3.5 self install --version v0.3.5
+pomec doctor
+```
+
+The release bootstrap checks the required Koichiro version before the native
+analysis. An older launcher can report a version mismatch when it supplies
+its own pinned checker.
+
 ## Install from a checkout
 
 From a trusted Git checkout at a release tag, run the following commands.
@@ -62,10 +76,10 @@ The script reads the checkout's exact release tag. For a source archive or an
 untagged checkout, pass `--version` with the intended release number explicitly.
 When read from standard input, the script installs through Go using `@latest`.
 
-The installer downloads the pinned Koichiro 0.4.4 Linux archive and checks
+The installer downloads the pinned Koichiro 0.5.3 Linux archive and checks
 its SHA-256 and the extracted executable's SHA-256 before use. The official
 checker needs glibc 2.35 or newer and a compatible libclang installation.
-To reuse an existing Koichiro 0.4.4 build, set `KIR_KOICHIRO` to its
+To reuse an existing Koichiro 0.5.3 build, set `KIR_KOICHIRO` to its
 absolute executable path before installation. Keep that file available
 for as long as the installed compiler uses it.
 

@@ -66,6 +66,11 @@ func Build(ctx context.Context, o Options, log io.Writer) error {
 	if o.Koichiro, err = filepath.Abs(path); err != nil {
 		return err
 	}
+	if buildinfo.IsRelease() {
+		if err := verifyReleaseChecker(ctx, o.Koichiro, buildinfo.Version); err != nil {
+			return err
+		}
+	}
 	for _, tool := range []*string{&o.CXX, &o.Go} {
 		path, err := exec.LookPath(*tool)
 		if err != nil {
