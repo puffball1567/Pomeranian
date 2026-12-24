@@ -70,8 +70,8 @@ go test -buildvcs=false -count=1 -timeout=20m ./internal/bootstrap ./internal/bu
   ./tools/pomeranian-bootstrap ./tools/pomeranian-dist ./tools/coverage-report
 ```
 
-Native work uses the [Koichiro v0.4.4 release build](docs/getting-started.md#select-a-fixed-koichiro-release).
-The KIR and frontend tests use `build/koichiro-v0.4.4/koichiro` by default.
+Native work uses the [Koichiro v0.5.3 release build](docs/getting-started.md#select-a-fixed-koichiro-release).
+The KIR and frontend tests use `build/koichiro-v0.5.3/koichiro` by default.
 They check its version before use. Keep `KIR_KOICHIRO` unset for the default
 installation. Use an explicit path for comparisons with other releases.
 The frontend package runs the shared mandatory gate before compilation. Keep

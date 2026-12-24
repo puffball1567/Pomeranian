@@ -83,7 +83,7 @@ const cppTaskPrelude = `
 #include <new>
 #include <system_error>
 #include <utility>
-// @moves(value)
+// Task arguments are copied data or a private copy of a shared handle.
 template<class R, class A> static std::shared_future<R> kir_start_task(R (*worker)(A) noexcept, A value) noexcept {
   if (!worker) return {};
   try { return std::async(std::launch::async, worker, std::move(value)).share(); }

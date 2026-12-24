@@ -100,7 +100,7 @@ test "${10}" = 3
 cp -R "$SAMPLE_BUNDLE" "$8"
 `))
 			write(t, filepath.Join(bin, "clang++"), []byte("#!/bin/sh\nexit 1\n"))
-			write(t, filepath.Join(bin, "koichiro"), []byte("#!/bin/sh\necho koichiro 0.4.4\n"))
+			write(t, filepath.Join(bin, "koichiro"), []byte("#!/bin/sh\necho koichiro "+checkerVersion+"\n"))
 			t.Setenv("PATH", bin+":"+os.Getenv("PATH"))
 			t.Setenv("KIR_KOICHIRO", filepath.Join(bin, "koichiro"))
 			t.Setenv("SAMPLE_REPO", root)

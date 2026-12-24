@@ -6,19 +6,19 @@ The commands below build Pomeranian from the current checkout. The
 ## Requirements
 
 The documented verification environment is **Linux x86_64**, Go **1.26.10**,
-Clang **14.0.0** with C++20/libstdc++, and **Koichiro v0.4.4** in release mode.
+Clang **14.0.0** with C++20/libstdc++, and **Koichiro v0.5.3** in release mode.
 Other host/toolchain combinations are not part of this first verified release
 profile. Nim is needed only when building Koichiro separately, not to generate or
 compile Pomeranian programs.
 
-To build Koichiro v0.4.4 from source, check out tag `v0.4.4` at commit
-`c7d83e383290f446916c45ff8b383e33d7d84fb3`, install its prerequisites, and
+To build Koichiro v0.5.3 from source, check out tag `v0.5.3` at commit
+`4a1d815257520f7e965d432ebc7e1bf2aefe0e8a`, install its prerequisites, and
 run `nimble build -d:release` from the Koichiro checkout. Put the resulting
 `koichiro` on PATH or pass its path during setup below. See the
-[release verification record](verification/koichiro-v0.4.4.md) for the binary
-identity and tested features. Version 0.4.4 resolves the
-[loop reassignment false positive](verification/koichiro-class-loop.md).
-The compiler continues to stop on Red findings.
+[release verification record](verification/koichiro-v0.5.3.md) for the binary
+identity and tested features. Version 0.5.3 follows ownership transfers
+through constructors and checks `@owns(*out)`, `@moves`, `@adopts` and
+`@nothrow` against function bodies. The compiler stops on Red findings.
 
 [Go installation instructions](https://go.dev/doc/install) cover installing
 the Go toolchain used for this build.
@@ -62,21 +62,19 @@ is compiled by the positive controls.
 
 ### Select a fixed Koichiro release
 
-If a sibling Koichiro checkout is also used for active development, keep a
-separate copy of the release executable. From the Pomeranian root, first
-confirm that the sibling binary reports `koichiro 0.4.4`. Use fresh paths
-for the installation.
+Build the checker from the release tag in a separate directory.
 
 ```sh
-../koichiro/koichiro --version
-install -D -m 755 ../koichiro/koichiro build/koichiro-v0.4.4/koichiro
+git clone --depth 1 --branch v0.5.3 https://github.com/puffball1567/koichiro.git build/koichiro-v0.5.3
+(cd build/koichiro-v0.5.3 && test "$(git rev-parse HEAD)" = 4a1d815257520f7e965d432ebc7e1bf2aefe0e8a && nimble build -d:release)
+build/koichiro-v0.5.3/koichiro --version
 GOTOOLCHAIN=local go run -buildvcs=false ./tools/pomeranian-bootstrap \
-  -koichiro build/koichiro-v0.4.4/koichiro -out build/pomeranian-koichiro-v0.4.4
-env -u KIR_KOICHIRO build/pomeranian-koichiro-v0.4.4/pomec doctor
-env -u KIR_KOICHIRO build/pomeranian-koichiro-v0.4.4/pomec run examples/quickstart/main.pome
+  -koichiro build/koichiro-v0.5.3/koichiro -out build/pomeranian-koichiro-v0.5.3
+env -u KIR_KOICHIRO build/pomeranian-koichiro-v0.5.3/pomec doctor
+env -u KIR_KOICHIRO build/pomeranian-koichiro-v0.5.3/pomec run examples/quickstart/main.pome
 ```
 
-`doctor` should show Koichiro 0.4.4 at the versioned path. The quickstart
+`doctor` should show Koichiro 0.5.3 at the versioned path. The quickstart
 prints `42`. The installed compiler reads `pomeranian-tools.json` beside
 the executable. The KIR and frontend test suites locate the versioned
 executable automatically and check its reported version. Ordinary use of

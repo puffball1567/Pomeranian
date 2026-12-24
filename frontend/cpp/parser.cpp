@@ -850,7 +850,7 @@ class Parser {
       } else if (kind != "let" || !native_union_type(s.type)) {
         fail("expected '='");
       }
-      result.push_back(s);
+      result.push_back(std::move(s));
     } while (take(","));
     return result;
   }
@@ -2024,7 +2024,7 @@ public:
         fn.body.front().value.kind = "class-new";
       }
       if (arrow) terminator();
-      functions.push_back(fn);
+      functions.push_back(std::move(fn));
     }
     functions.insert(functions.end(), constructor_helpers.begin(), constructor_helpers.end());
     functions.insert(functions.end(), lifted_arrows.begin(), lifted_arrows.end());
