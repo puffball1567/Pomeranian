@@ -7,6 +7,7 @@ import (
 	"github.com/puffball1567/pomeranian/internal/nativebuild"
 	"github.com/puffball1567/pomeranian/internal/projectconfig"
 	"github.com/puffball1567/pomeranian/internal/sourcecli"
+	"github.com/puffball1567/pomeranian/kir"
 	"io"
 	"os"
 	"time"
@@ -93,6 +94,7 @@ func Parse(command string, args []string, diagnostics io.Writer) (Options, error
 	}
 	boxSlots := -1
 	if command != "doctor" && command != "deps" {
+		sourcecli.KIRLimitFlag(f, &n.Source)
 		sourcecli.KoichiroChecksFlag(f, &n.Source)
 		sourcecli.CPPDefinesFlag(f, &n.Source)
 		f.IntVar(&boxSlots, "box-slots", -1, "optional scalar-owner pool capacity: 0..4096")
@@ -128,6 +130,9 @@ func Parse(command string, args []string, diagnostics io.Writer) (Options, error
 	o.ProgramArgs = program
 	if err := o.resolve(command, *project, sources, selected); err != nil {
 		return o, err
+	}
+	if !kir.ValidFrontendKIRLimit(n.Source.MaxKIRMiB) {
+		return o, fmt.Errorf("-max-kir-mib must be 0..%d", kir.FrontendKIRMaxMiB)
 	}
 	if _, err := cppdefine.Parse(n.Source.CPPDefines); err != nil {
 		return o, err

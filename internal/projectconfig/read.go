@@ -26,7 +26,7 @@ var fieldNames = map[string]bool{
 	"resultPassing": true, "resultLifetime": true, "signature": true, "result": true,
 	"parameters": true, "parameterPassing": true, "receiver": true, "receiverQualifier": true,
 	"libraryDirs": true, "libraries": true, "optimization": true,
-	"boxSlots": true, "buildTimeout": true, "runTimeout": true, "sourceRegistry": true,
+	"boxSlots": true, "maxKirMiB": true, "buildTimeout": true, "runTimeout": true, "sourceRegistry": true,
 	"tools": true, "frontend": true, "koichiro": true, "cxx": true,
 	"package": true, "cShared": true, "name": true, "vcpkgManifest": true, "dependencies": true,
 }

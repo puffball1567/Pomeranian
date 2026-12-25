@@ -25,12 +25,15 @@ func validateRecordMerge(e Expression) error {
 	if len(fields) > 64 {
 		return fmt.Errorf("record merge exceeds 64 result fields")
 	}
-	var result []RecordField
-	for name, typ := range fields {
-		result = append(result, RecordField{name, typ})
-	}
-	if e.Type != RecordType(result) {
+	// Legacy inline layouts and compact layouts can describe the same fields.
+	result, ok := recordFields(e.Type)
+	if !ok || len(result) != len(fields) {
 		return fmt.Errorf("record merge result must match last-field-wins types")
+	}
+	for _, field := range result {
+		if fields[field.Name] != field.Type {
+			return fmt.Errorf("record merge result must match last-field-wins types")
+		}
 	}
 	if e.Name != "" || e.Target != "" || e.Operator != "" || e.Value != "" || e.Intrinsic != "" || len(e.Fields) != 0 || len(e.TypeArguments) != 0 {
 		return fmt.Errorf("record merge carries unrelated metadata")
