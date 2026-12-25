@@ -64,16 +64,35 @@ std::string ir_type(const std::string& type) {
     if (type.rfind(source, 0) == 0) return "parameter:" + type.substr(source.size());
   return type;
 }
-std::string expression_json(const Expression& expr, const std::map<std::string,std::string>& symbols,
-                            const std::string& statement_operation = {}) {
+// IDs are assigned in emission order and refer to complete, nonrecursive
+// definitions. Keep this table local to a single compilation.
+struct BodyWriter {
+  std::map<std::string, std::size_t> ids;
+  std::vector<std::string> records;
+  std::vector<std::string> types;
+  std::string type_reference(const std::string& type) {
+    if (type.size() < 128 || type.size() > 65536) return quote(ir_type(type));
+    const bool record = type.starts_with("record:");
+    auto& table = record ? records : types;
+    const auto [it, inserted] = ids.emplace(type, table.size());
+    if (inserted) table.push_back(ir_type(type));
+    return quote((record ? "record:#" : "type:#") + std::to_string(it->second));
+  }
+  std::string expression_json(const Expression&, const std::map<std::string,std::string>&,
+                              const std::string& = {});
+  std::string statements_json(const std::vector<Statement>&, const std::map<std::string,std::string>&);
+};
+
+std::string BodyWriter::expression_json(const Expression& expr, const std::map<std::string,std::string>& symbols,
+                            const std::string& statement_operation) {
   if (expr.kind == "discarded-owner-call")
     throw std::runtime_error("discarded owning call requires a discarded statement");
-  std::string out = "{\"type\":" + quote(ir_type(expr.type)) + ",\"op\":";
+  std::string out = "{\"type\":" + type_reference(expr.type) + ",\"op\":";
   if (!expr.borrowed_array_target.empty()) {
     out += quote("borrowed-" + expr.kind) + ",\"target\":" + quote(symbols.at(expr.borrowed_array_target));
     out += ",\"typeArguments\":[";
     const auto& types = expr.arguments.at(1).type_arguments;
-    for (std::size_t i = 0; i < types.size(); ++i) { if (i) out += ","; out += quote(ir_type(types.at(i))); }
+    for (std::size_t i = 0; i < types.size(); ++i) { if (i) out += ","; out += type_reference(types.at(i)); }
     out += "],\"arguments\":[";
     for (std::size_t i = 0; i < expr.arguments.size(); ++i) {
       if (i == 1) continue;
@@ -89,9 +108,9 @@ std::string expression_json(const Expression& expr, const std::map<std::string,s
   if (expr.kind == "name") return out + "\"variable\",\"name\":" + quote(expr.text) + "}";
   if (expr.kind == "bit-cast" || expr.kind == "static-assert" || expr.kind == "runtime-assert" || expr.kind.rfind("bytes-", 0) == 0) return out + quote(expr.kind) + ",\"arguments\":[" + expression_json(expr.arguments.at(0), symbols) + "]}";
   if (atomic_query(expr.kind))
-    return out + quote(expr.kind) + ",\"typeArguments\":[" + quote(ir_type(expr.type_arguments.at(0))) + "]}";
+    return out + quote(expr.kind) + ",\"typeArguments\":[" + type_reference(expr.type_arguments.at(0)) + "]}";
   if (expr.kind == "layout-size" || expr.kind == "layout-align" || expr.kind == "layout-offset") {
-    out += quote(expr.kind) + ",\"typeArguments\":[" + quote(ir_type(expr.text)) + "]";
+    out += quote(expr.kind) + ",\"typeArguments\":[" + type_reference(expr.text) + "]";
     if (expr.kind == "layout-offset") {
       std::string path;
       for (const auto& field : expr.fields) { if (!path.empty()) path += "."; path += field; }
@@ -118,7 +137,7 @@ std::string expression_json(const Expression& expr, const std::map<std::string,s
     if (expr.snapshot_arguments) out += ",\"snapshotArguments\":true";
     if (!expr.type_arguments.empty()) {
       out += ",\"typeArguments\":[";
-      for (std::size_t i = 0; i < expr.type_arguments.size(); ++i) { if (i) out += ","; out += quote(ir_type(expr.type_arguments.at(i))); }
+      for (std::size_t i = 0; i < expr.type_arguments.size(); ++i) { if (i) out += ","; out += type_reference(expr.type_arguments.at(i)); }
       out += "]";
     }
   }
@@ -137,7 +156,7 @@ std::string expression_json(const Expression& expr, const std::map<std::string,s
   }
   else if (expr.kind == "integer-compare") out += quote(expr.kind) + ",\"operator\":" + quote(expr.text);
   else if (expr.kind == "integer-in-range")
-    out += quote(expr.kind) + ",\"typeArguments\":[" + quote(ir_type(expr.type_arguments.at(0))) + "]";
+    out += quote(expr.kind) + ",\"typeArguments\":[" + type_reference(expr.type_arguments.at(0)) + "]";
   else if (expr.kind == "convert") out += "\"convert\",\"target\":" + quote(ir_type(expr.text));
   else if (expr.kind == "owned-new" || expr.kind == "owned-read" || expr.kind == "owned-write" || expr.kind == "select" || expr.kind == "indirect-call" || expr.kind == "optional-call" || expr.kind == "function-nil" || expr.kind == "function-isnil" || expr.kind == "function-coalesce" || expr.kind.rfind("sequence-", 0) == 0 || expr.kind.rfind("string-", 0) == 0 || expr.kind.rfind("array-", 0) == 0 || expr.kind.rfind("dynamic-", 0) == 0 || expr.kind.rfind("map-", 0) == 0 || expr.kind.rfind("integer-", 0) == 0 || expr.kind.rfind("checked-", 0) == 0 || expr.kind.rfind("saturating-", 0) == 0) out += quote(expr.kind);
   else out += quote(expr.kind) + ",\"operator\":" + quote(expr.text);
@@ -150,7 +169,7 @@ std::string expression_json(const Expression& expr, const std::map<std::string,s
   }
   return out + "]}";
 }
-std::string statements_json(const std::vector<Statement>& body, const std::map<std::string,std::string>& symbols) {
+std::string BodyWriter::statements_json(const std::vector<Statement>& body, const std::map<std::string,std::string>& symbols) {
   std::string out = "[";
   bool first = true;
   for (const auto& s : body) {
@@ -188,7 +207,7 @@ std::string statements_json(const std::vector<Statement>& body, const std::map<s
       else out += "{\"op\":" + quote(op);
       if (!s.value.kind.empty()) out += ",\"value\":" + expression_json(s.value, symbols, s.operation);
       if (!s.name.empty()) out += ",\"name\":" + quote(s.name);
-      if (!s.type.empty()) out += ",\"type\":" + quote(ir_type(s.type));
+      if (!s.type.empty()) out += ",\"type\":" + type_reference(s.type);
       if (!s.cpp_alias.empty()) {
         out += ",\"cppAlias\":" + quote(s.cpp_alias);
         if (s.cpp_alias.ends_with("pointer") ? s.const_pointee : s.kind == "const")
@@ -261,6 +280,7 @@ std::string lower(std::vector<Function> functions, const std::string& entry, uns
   // runtime global storage or synthetic callable in KIR.
   functions.erase(std::remove_if(functions.begin(), functions.end(),
       [](const Function& fn) { return fn.global_constant; }), functions.end());
+  BodyWriter writer;
   const auto receiver_types = owned_receiver_types(functions);
   std::map<std::string,std::string> symbols;
   std::size_t ordinal = 0;
@@ -289,13 +309,13 @@ std::string lower(std::vector<Function> functions, const std::string& entry, uns
   for (const auto& fn : functions) {
     if (!first) out += ",";
     first = false;
-    out += "{\"name\":" + quote(fn.name) + ",\"symbol\":" + quote(symbols.at(fn.name)) + ",\"result\":" + quote(ir_type(fn.result_type)) + ",\"parameters\":[";
+    out += "{\"name\":" + quote(fn.name) + ",\"symbol\":" + quote(symbols.at(fn.name)) + ",\"result\":" + writer.type_reference(fn.result_type) + ",\"parameters\":[";
     bool first_parameter = true;
     for (const auto& parameter : fn.parameters) {
       const bool owned_receiver = first_parameter && receiver_types.count(fn.name) != 0;
       if (!first_parameter) out += ",";
       first_parameter = false;
-      out += "{\"name\":" + quote(parameter.name) + ",\"type\":" + quote(ir_type(parameter.type));
+      out += "{\"name\":" + quote(parameter.name) + ",\"type\":" + writer.type_reference(parameter.type);
       if (!parameter.cpp_alias.empty()) out += ",\"cppAlias\":" + quote(parameter.cpp_alias);
       if (parameter.no_consume) out += ",\"noConsume\":true";
       else if (owned_receiver) {
@@ -464,9 +484,26 @@ std::string lower(std::vector<Function> functions, const std::string& entry, uns
     out += ",\"exportC\":" + std::string(fn.name == entry || fn.c_export ? "true" : "false");
     if (fn.c_export) out += ",\"exportSymbol\":" + quote(fn.name);
     if (!fn.foreign_cpp.empty()) out += ",\"foreignCPP\":" + fn.foreign_cpp;
-    out += ",\"body\":" + statements_json(fn.body, symbols) + "}";
+    out += ",\"body\":" + writer.statements_json(fn.body, symbols) + "}";
   }
-  return out + "]}\n";
+  out += "]";
+  if (!writer.records.empty()) {
+    out += ",\"recordTypes\":[";
+    for (std::size_t i = 0; i < writer.records.size(); ++i) {
+      if (i) out += ",";
+      out += quote(writer.records.at(i));
+    }
+    out += "]";
+  }
+  if (!writer.types.empty()) {
+    out += ",\"types\":[";
+    for (std::size_t i = 0; i < writer.types.size(); ++i) {
+      if (i) out += ",";
+      out += quote(writer.types.at(i));
+    }
+    out += "]";
+  }
+  return out + "}\n";
 }
 }
 

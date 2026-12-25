@@ -1,5 +1,6 @@
 // @koichiro
 #include "records.hpp"
+#include "record_encoding.hpp"
 #include "tuple_types.hpp"
 #include "native_enums.hpp"
 #include "strings.hpp"
@@ -87,6 +88,7 @@ bool record_field_name(const std::string& name) {
 RecordFields record_fields(const std::string& type) {
   if (class_type_name(type)) return record_fields(class_storage_type(type));
   if (!record_type_name(type)) throw std::runtime_error("field access requires a record");
+  if (type.starts_with("record:!")) return compact_fields(type);
   std::size_t position = 0;
   const auto expect = [&](const std::string& token) {
     if (type.compare(position, token.size(), token) != 0) throw std::runtime_error("invalid canonical record type");
@@ -152,7 +154,8 @@ bool comparable_value_type(const std::string& type) {
 std::string record_type(RecordFields fields) {
   if (fields.size() > 64) throw std::runtime_error("record field limit exceeded");
   std::sort(fields.begin(), fields.end());
-  std::string out = "record:[", previous;
+  const bool compact = compact_record(fields);
+  std::string out = compact ? "record:!" : "record:[", previous;
   for (const auto& field : fields) {
     if(!channel_element(field.second).empty()) throw std::runtime_error("Channel aggregate storage is not connected");
     if (!shared_atomic_element(field.second).empty()) throw std::runtime_error("Atomic aggregate storage is not connected");
@@ -163,12 +166,16 @@ std::string record_type(RecordFields fields) {
     if (!reference_element(field.second).empty()) throw std::runtime_error("Ref fields require a lifetime signature; aggregate storage is not supported");
     if (owned_record_type(field.second)) throw std::runtime_error("nested owning record storage is not supported yet");
     if (!record_field_name(field.first) || field.first == previous) throw std::runtime_error("invalid or duplicate record field: " + field.first);
-    if (!previous.empty()) out += ",";
-    out += "{\"name\":" + json_string(field.first) + ",\"type\":" + json_string(field.second) + "}";
+    if (compact) {
+      out += field.first + ":" + std::to_string(field.second.size()) + ":" + field.second;
+    } else {
+      if (!previous.empty()) out += ",";
+      out += "{\"name\":" + json_string(field.first) + ",\"type\":" + json_string(field.second) + "}";
+    }
     previous = field.first;
     if (out.size() > 65536) throw std::runtime_error("record type encoding limit exceeded");
   }
-  out += "]";
+  if (!compact) out += "]";
   if (out.size() > 65536) throw std::runtime_error("record type encoding limit exceeded");
   value_storage_units(out); return out;
 }

@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.3.6
+
+- Reduce the size of nested record and container types in serialized KIR.
+  Upgrade the frontend and driver together, and regenerate saved KIR from source.
+- Diagnose frontend KIR output limits directly. The default is 64 MiB and
+  projects can select a limit up to 256 MiB.
+- Remove the 64-module limit for compilation, dependency listing and native
+  import discovery. Source file size, graph size, depth and declaration
+  limits still apply.
+
 ## 0.3.5
 
 - Use [Koichiro v0.5.3](docs/verification/koichiro-v0.5.3.md) for new

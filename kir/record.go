@@ -1,7 +1,6 @@
 package kir
 
 import (
-	"encoding/json"
 	"go/token"
 	"slices"
 	"sort"
@@ -19,8 +18,7 @@ type RecordField struct {
 func RecordType(fields []RecordField) Type {
 	fields = append([]RecordField{}, fields...)
 	sort.Slice(fields, func(i, j int) bool { return fields[i].Name < fields[j].Name })
-	encoded, _ := json.Marshal(fields)
-	return Type("record:" + string(encoded))
+	return encodeRecord(fields, compactRecord(fields))
 }
 
 // RecordInfo returns an independent field slice. Callers may change it while
@@ -49,6 +47,17 @@ func recordFields(typ Type) ([]RecordField, bool) {
 
 // recordShape checks only the current record. Storage validators walk the
 // fields themselves so they retain their own nesting limits and value rules.
+// matchesRecordLayout keeps legacy inline records readable beside compact ones.
+func matchesRecordLayout(typ Type, fields []RecordField) bool {
+	actual, ok := recordFields(typ)
+	if !ok || len(actual) != len(fields) {
+		return false
+	}
+	expected := slices.Clone(fields)
+	sort.Slice(expected, func(i, j int) bool { return expected[i].Name < expected[j].Name })
+	return slices.Equal(actual, expected)
+}
+
 func recordShape(typ Type) (recordInfoEntry, bool) {
 	body, ok := strings.CutPrefix(string(typ), "record:")
 	if !ok {
@@ -57,8 +66,8 @@ func recordShape(typ Type) (recordInfoEntry, bool) {
 	if shape, ok := parsedRecords.lookup(typ); ok {
 		return shape, true
 	}
-	var fields []RecordField
-	if json.Unmarshal([]byte(body), &fields) != nil || RecordType(fields) != typ {
+	fields, ok := decodeRecord(body)
+	if !ok || encodeRecord(fields, strings.HasPrefix(body, "!")) != typ {
 		return recordInfoEntry{}, false
 	}
 	for i, field := range fields {

@@ -2,8 +2,16 @@ package sourcecli
 
 import (
 	"flag"
+	"fmt"
 	"github.com/puffball1567/pomeranian/internal/sourcecompiler"
+	"github.com/puffball1567/pomeranian/kir"
 )
+
+// KIRLimitFlag selects the source frontend's serialized output budget.
+func KIRLimitFlag(f *flag.FlagSet, o *sourcecompiler.Options) {
+	f.IntVar(&o.MaxKIRMiB, "max-kir-mib", 0,
+		fmt.Sprintf("frontend KIR limit in MiB (1..%d, 0 uses %d)", kir.FrontendKIRMaxMiB, kir.FrontendKIRDefaultMiB))
+}
 
 // FormatFlags shares emission profiles with the explicit emit command.
 func FormatFlags(f *flag.FlagSet, o *sourcecompiler.Options, formats string) {

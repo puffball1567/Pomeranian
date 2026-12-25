@@ -21,6 +21,23 @@ versions, duplicate functions, unresolved variables/calls, incompatible types,
 undeclared intrinsics, invalid control flow, and missing entry functions fail
 before code generation.
 
+## KIR transport limits
+
+The frontend's serialized KIR has a 64 MiB default output budget. Use
+`-max-kir-mib` or the `maxKirMiB` project field to select a limit up to 256 MiB.
+The CLI flag takes precedence. Zero selects the default. This budget applies to
+the serialized frontend output. The compiler can use more memory to process it.
+
+### Record layout encoding
+
+Nested records use a length-delimited type encoding to avoid repeated JSON
+escaping. A module may also include `recordTypes` and `types` tables that store
+complete type definitions once. References of the form `record:#N` and
+`type:#N` occupy a whole type position. `N` is a zero-based table index.
+Readers resolve references before semantic validation. Earlier readers cannot
+decode these representations. Update the frontend and driver together and
+regenerate saved KIR from the original source.
+
 ## C++ local aliases
 
 A scalar, native struct or fixed array `declare` can carry `cppAlias` with value
