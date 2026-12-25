@@ -301,7 +301,7 @@ func Encode(module Module) ([]byte, Summary, error) {
 	if err := Validate(module); err != nil {
 		return nil, Summary{}, err
 	}
-	encoded, err := json.MarshalIndent(module, "", "  ")
+	encoded, err := json.MarshalIndent(internWireTypes(module), "", "  ")
 	if err != nil {
 		return nil, Summary{}, fmt.Errorf("encode KIR: %w", err)
 	}

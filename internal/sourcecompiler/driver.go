@@ -17,6 +17,7 @@ import (
 
 type Options struct {
 	BoxSlots                      *uint32
+	MaxKIRMiB                     int
 	Frontend                      string
 	SourceFile                    string
 	ModuleRoot                    string
@@ -49,6 +50,9 @@ type Options struct {
 }
 
 func (o Options) Validate() error {
+	if !kir.ValidFrontendKIRLimit(o.MaxKIRMiB) {
+		return fmt.Errorf("-max-kir-mib must be 0..%d", kir.FrontendKIRMaxMiB)
+	}
 	if _, err := cppdefine.Parse(o.CPPDefines); err != nil {
 		return err
 	}
@@ -120,7 +124,6 @@ func (o Options) CPPDefinitionFlags() []string {
 }
 
 const SourceLimit = 1024 * 1024
-const outputLimit = 64 * 1024 * 1024
 
 // Generate supports internal consumers that manage native verification
 // separately. Explicit source and project obligations are still enforced.

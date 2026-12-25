@@ -51,7 +51,7 @@ func validateTupleConcat(function Function, e Expression) error {
 			fields = append(fields, RecordField{fmt.Sprintf("item_%02d", len(fields)), typ})
 		}
 	}
-	if e.Type != RecordType(fields) {
+	if !matchesRecordLayout(e.Type, fields) {
 		return fmt.Errorf("tuple concat result must match all segment positions")
 	}
 	return nil

@@ -60,7 +60,7 @@ func validateTupleTransform(f Function, e Expression) error {
 	for i, typ := range result {
 		fields = append(fields, RecordField{fmt.Sprintf("item_%02d", i), typ})
 	}
-	if e.Type != RecordType(fields) {
+	if !matchesRecordLayout(e.Type, fields) {
 		return fmt.Errorf("tuple transform result fields do not match")
 	}
 	return nil
