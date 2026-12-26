@@ -73,7 +73,14 @@ func (m Manifest) Validate() error {
 	if m.Schema != 1 || m.Product != "Pomeranian" || !ValidVersion(m.Version) || m.Host == "" || m.KoichiroSummary == "" || len(m.SourceFiles) == 0 {
 		return fmt.Errorf("incomplete or unsupported build manifest")
 	}
-	if len(m.Artifacts) != 3 || len(m.Tools) != 3 {
+	toolCount := 3
+	if digest, present := m.Tools["koichiro-c"]; present {
+		if !ValidDigest(digest) {
+			return fmt.Errorf("invalid tool digest for koichiro-c")
+		}
+		toolCount++
+	}
+	if len(m.Artifacts) != 3 || len(m.Tools) != toolCount {
 		return fmt.Errorf("incomplete artifact/tool inventory")
 	}
 	for _, name := range []string{m.CompilerName(), "pomeranian-bindings", "pomeranian-frontend"} {

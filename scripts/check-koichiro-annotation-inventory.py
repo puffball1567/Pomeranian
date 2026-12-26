@@ -9,6 +9,17 @@ import tempfile
 
 
 def registry(source):
+    cfront = source / "internal/cfront"
+    collectors = cfront / "annotations.go"
+    if collectors.is_file():
+        core = re.search(r"^var engineCoreDirectives = \[\]string\{(.*?)\}", collectors.read_text(), re.M | re.S)
+        plugins = sorted(cfront.glob("ann_*.go"))
+        if core is None or not plugins:
+            raise ValueError("Koichiro Go directive registry is incomplete")
+        keys = set(re.findall(r'"(@\w+)"', core[1]))
+        for plugin in plugins:
+            keys.update(re.findall(r'^\s*register\w+\("(@\w+)"', plugin.read_text(), re.M))
+        return keys
     collectors = source / "src/cfront_annotations.nim"
     core = re.search(r"^const engineCoreDirectives\* = \[(.*?)\]", collectors.read_text(), re.M | re.S)
     if core is None:

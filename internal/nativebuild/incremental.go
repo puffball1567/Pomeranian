@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"github.com/puffball1567/pomeranian/internal/bundle"
+	"github.com/puffball1567/pomeranian/internal/koichirogate"
 	"github.com/puffball1567/pomeranian/internal/projectcache"
 	"github.com/puffball1567/pomeranian/internal/sourcecompiler"
 	"io"
@@ -32,6 +33,13 @@ func fingerprint(ctx context.Context, o Options, u checkedUnit, impl sourcecompi
 		return "", err
 	}
 	inputs := []string{self, o.Koichiro, o.CXX, o.Source.Frontend, o.Source.PackageProject}
+	companion, err := koichirogate.Companion(o.Koichiro)
+	if err != nil {
+		return "", err
+	}
+	if companion != "" {
+		inputs = append(inputs, companion)
+	}
 	if id == o.Source.SourceFile {
 		deps, err := sourcecompiler.Dependencies(ctx, o.Source)
 		if err != nil {
