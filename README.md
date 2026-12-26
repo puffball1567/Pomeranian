@@ -83,14 +83,14 @@ Use `pomec self update --check` to look for compiler updates and
 
 ## Build a standalone bundle
 
-Install Go, Clang with C++20 support, and Koichiro v0.5.3. With `go`,
+Install Go, Clang with C++20 support, and Koichiro v0.6.0. With `go`,
 `clang++` and `koichiro` on PATH, run these commands from the repository root.
 The documented environment is Linux x86_64 with libstdc++.
 [Getting started](docs/getting-started.md) lists the verified versions.
 
-Koichiro [v0.5.3](docs/verification/koichiro-v0.5.3.md) checks
-ownership transfers through constructors and checks ownership annotations
-against function bodies.
+Koichiro [v0.6.0](docs/verification/koichiro-v0.6.0.md) uses a separate
+`koichiro-c` executable to read C and C++ and applies ownership contracts
+across source files checked together.
 The [setup guide](docs/getting-started.md#select-a-fixed-koichiro-release)
 shows how to keep the selected version independent of a development checkout.
 

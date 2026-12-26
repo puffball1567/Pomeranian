@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.3.7
+
+- Use the Go-based [Koichiro v0.6.0](docs/verification/koichiro-v0.6.0.md)
+  for new installations and native tests.
+- Verify both Koichiro executables during installation. Include the C/C++
+  frontend in build manifests and checked-object cache keys.
+- Use the [v0.3.7 installer](docs/compiler-installation.md#upgrade-to-pomeranian-v037)
+  for new source installs.
+
 ## 0.3.6
 
 - Reduce the size of nested record and container types in serialized KIR.

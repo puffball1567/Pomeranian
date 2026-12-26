@@ -107,3 +107,44 @@ func TestOfficialCheckerRejectsChangedFiles(t *testing.T) {
 		t.Fatal("accepted changed checker")
 	}
 }
+
+// Opt in with the official archive when validating a checker upgrade.
+func TestOfficialCheckerArchive(t *testing.T) {
+	archive := os.Getenv("POMEC_TEST_KOICHIRO_ARCHIVE")
+	if archive == "" {
+		t.Skip("set POMEC_TEST_KOICHIRO_ARCHIVE to exercise the release installer offline")
+	}
+	t.Setenv("KIR_KOICHIRO", "")
+	m := newTestManager(t)
+	if err := m.preflight(); err != nil {
+		t.Fatal(err)
+	}
+	fetches := 0
+	m.fetch = func(_ context.Context, url string, limit int64) ([]byte, error) {
+		fetches++
+		if url != checkerURL || fetches > 1 {
+			t.Fatalf("unexpected fetch %d: %s", fetches, url)
+		}
+		data, err := os.ReadFile(archive)
+		if err != nil || int64(len(data)) > limit {
+			t.Fatalf("archive read: %v, %d bytes for limit %d", err, len(data), limit)
+		}
+		return data, nil
+	}
+	for i := 0; i < 2; i++ {
+		path, err := m.checker(context.Background())
+		if err != nil || path != filepath.Join(m.root, checkerName, "koichiro") {
+			t.Fatalf("checker: %s, %v", path, err)
+		}
+	}
+	companion := filepath.Join(m.root, checkerName, "koichiro-c")
+	if err := os.Rename(companion, companion+".original"); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(companion, []byte("changed"), 0755); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := m.checker(context.Background()); err == nil || !strings.Contains(err.Error(), "koichiro-c") {
+		t.Fatalf("expected rejection of a changed koichiro-c, got %v", err)
+	}
+}

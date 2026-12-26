@@ -1,11 +1,11 @@
 # Koichiro annotation coverage
 
-The inventory follows the 54 C and C++ directive names registered by Koichiro
-v0.4.4 at `c7d83e383290f446916c45ff8b383e33d7d84fb3`. Each row tracks a
+The inventory follows the 59 C and C++ directive names registered by Koichiro
+v0.6.0 at `d352c22bc9d5500e44f5f4ff8036988d6b33297d`. Each row tracks a
 separate annotation name and the Pomeranian surface it applies to.
 
-**52 of 54** directives (96.3%) have a verified use directly in Pomeranian
-source. Two directives remain pending for source syntax. A `Source` row may
+**52 of 59** directives (88.1%) have a verified use directly in Pomeranian
+source. Seven directives remain pending for source syntax. A `Source` row may
 support specific types or declaration shapes. The number measures direct syntax
 with an exercised path through the checker, independent of C++ language
 coverage and performance.
@@ -40,6 +40,7 @@ handwritten C++ on the same workload.
 | `@arena_alloc` | Source | A local numeric Array literal using a concrete slot allocator whose native result borrows from the construction arena. |
 | `@borrows` | Source | Task, channel and shared/weak handle parameters. KIR also infers read-only and mutable Box borrow annotations for generated C++. Native adapters have a separate read-only buffer profile. |
 | `@calls` | Source | Finite target sets for local callbacks initialized and reassigned with direct named functions. |
+| `@confined` | Pending | Restrict a record or variable to one thread at a time. |
 | `@contract` | Source | Named contracts combining Box parameter moves and owned results on private source functions. |
 | `@contracts_for` | Source | A version and required C++ definitions on a named Box ownership contract. |
 | `@copy` | Source | Independent `Box<T>` copy at a single local declaration, with Koichiro coverage of the generated allocation and adoption. |
@@ -59,7 +60,9 @@ handwritten C++ on the same workload.
 | `@list` | Source | A local self-linked node type in a verified C++ import paired with `@drains`. |
 | `@llm` | Source | A review note on a named source function, surfaced as a matching Koichiro `LLM_REVIEW` advisory. |
 | `@lock_class` | Source | Two named local POSIX mutexes assigned distinct classes in a verified C++ adapter. |
+| `@lock_end` | Pending | End a named region of access under a lock. |
 | `@lock_order` | Source | The required acquisition order of those two mutex classes, checked with a reversed-order static control. |
+| `@lock_start` | Pending | Begin a named region of access under a specified lock. |
 | `@longjmps` | Source | A private native helper that jumps to a landing in the verified C++ adapter. |
 | `@longjmps_to` | Source | The helper's native `std::jmp_buf&` parameter, tied to the adapter's local `setjmp` landing. |
 | `@maintains` | Source | Assignment that preserves a supported integer parameter invariant. |
@@ -79,11 +82,13 @@ handwritten C++ on the same workload.
 | `@releases` | Source | A native helper that receives a held POSIX mutex through a record parameter and releases it on return. |
 | `@requires_lock` | Source | A private native helper whose caller must hold the mutex of the record passed to it. |
 | `@returns_into` | Source | Verified `import cpp` with one read-only fixed integer buffer and a nullable `const T*` projected into a checked value copy. |
+| `@set_once` | Pending | Initialize a field before sharing its object and allow only reads afterwards. |
 | `@spatial` | Source | Named functions, lexical blocks and explicit project or CLI requests. Bounds checking is already mandatory. |
 | `@threadsafe` | Source | Required file-wide lock analysis for modeled operations. |
 | `@typecheck` | Source | Required file-wide tagged-union analysis using native discriminator contracts. |
 | `@unique` | Source | Verified `import cpp` with one read-only fixed scalar buffer. Koichiro checks pointer escape and aliasing in modeled native calls. |
 | `@unsafe` | Source | A [review marker on a direct native release](cpp-verified-imports.md#reviewing-a-native-release). Koichiro checks the adapter and the generated C++ with the marker disabled and confirms that the restored marker suppresses nothing. |
+| `@unshared` | Pending | Declare exclusive access by the current thread to a parameter during a call. |
 | `@valid_after_move` | Pending | [Checked on native C++ class declarations](verification/koichiro-v0.4.3.md). Source value classes share structural record storage and do not define native move members. |
 | `@variant` | Source | A checked scalar `Array<T>.read(index)` result with a compiler-generated tagged union and checked projection. |
 | `@verify` | Pending | A configured safety profile on a function or block. Koichiro currently reports `UNSUPPORTED_EFFECT_MODEL` for C++ in this mode. |

@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"github.com/puffball1567/pomeranian/internal/buildinfo"
 	"github.com/puffball1567/pomeranian/internal/bundle"
+	"github.com/puffball1567/pomeranian/internal/koichirogate"
 	"github.com/puffball1567/pomeranian/internal/projectconfig"
 	"io"
 	"os"
@@ -139,6 +140,15 @@ func verify(dir, v string) error {
 		}
 		if got, err := bundle.Digest(*path); err != nil || got != manifest.Tools[name] {
 			return fmt.Errorf("missing or changed %s for v%s at %s", name, v, *path)
+		}
+	}
+	if expected, ok := manifest.Tools["koichiro-c"]; ok {
+		path, err := koichirogate.Companion(*settings.Tools.Koichiro)
+		if err != nil {
+			return fmt.Errorf("locate koichiro-c for v%s: %w", v, err)
+		}
+		if got, err := bundle.Digest(path); err != nil || got != expected {
+			return fmt.Errorf("missing or changed koichiro-c for v%s", v)
 		}
 	}
 	return nil
