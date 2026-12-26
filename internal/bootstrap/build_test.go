@@ -172,6 +172,12 @@ func fixture(t *testing.T) (Options, string) {
 }
 func TestBuildOrdersChecksAndStagesBundle(t *testing.T) {
 	o, log := fixture(t)
+	bin := t.TempDir()
+	companion := filepath.Join(bin, "koichiro-c")
+	if err := os.WriteFile(companion, []byte("C/C++ frontend fixture"), 0755); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("PATH", bin)
 	var out bytes.Buffer
 	if err := Build(context.Background(), o, &out); err != nil {
 		t.Fatal(err, out.String())
@@ -191,8 +197,11 @@ func TestBuildOrdersChecksAndStagesBundle(t *testing.T) {
 	if err = json.Unmarshal(data, &m); err != nil {
 		t.Fatal(err)
 	}
-	if m.Product != "Pomeranian" || m.Schema != 1 || len(m.Artifacts) != 3 || len(m.Tools) != 3 || len(m.SourceFiles) != 6 {
+	if m.Product != "Pomeranian" || m.Schema != 1 || len(m.Artifacts) != 3 || len(m.Tools) != 4 || len(m.SourceFiles) != 6 {
 		t.Fatal("incomplete bundle provenance", m)
+	}
+	if expected, err := bundle.Digest(companion); err != nil || m.Tools["koichiro-c"] != expected {
+		t.Fatal("missing C/C++ frontend digest", m.Tools, err)
 	}
 	if m.CompilerName() != "pomec" {
 		t.Fatal("bootstrap did not emit canonical compiler", m.Artifacts)

@@ -40,13 +40,13 @@ numeric release tag, `self install` uses that same release by default and
 verifies its published manifest before building. Use `--version` to choose
 another compiler version or `--prerelease` to search eligible releases.
 
-## Upgrade to Pomeranian v0.3.5
+## Upgrade to Pomeranian v0.3.7
 
-Run the v0.3.5 launcher so the source build selects Koichiro 0.5.3.
-Unset any Koichiro override to use the checksum-verified release binary.
+Run the v0.3.7 launcher so the source build selects the Go-based Koichiro 0.6.0.
+Unset any Koichiro override to use the checksum-verified release executables.
 
 ```sh
-env -u KIR_KOICHIRO go run github.com/puffball1567/pomeranian/tools/pomec@v0.3.5 self install --version v0.3.5
+env -u KIR_KOICHIRO go run github.com/puffball1567/pomeranian/tools/pomec@v0.3.7 self install --version v0.3.7
 pomec doctor
 ```
 
@@ -76,12 +76,16 @@ The script reads the checkout's exact release tag. For a source archive or an
 untagged checkout, pass `--version` with the intended release number explicitly.
 When read from standard input, the script installs through Go using `@latest`.
 
-The installer downloads the pinned Koichiro 0.5.3 Linux archive and checks
-its SHA-256 and the extracted executable's SHA-256 before use. The official
+The installer in this checkout downloads the pinned Koichiro 0.6.0 Linux archive
+and checks the SHA-256 of the archive, `koichiro` and `koichiro-c`. The official
 checker needs glibc 2.35 or newer and a compatible libclang installation.
-To reuse an existing Koichiro 0.5.3 build, set `KIR_KOICHIRO` to its
-absolute executable path before installation. Keep that file available
-for as long as the installed compiler uses it.
+To reuse an existing Koichiro 0.6.0 build, set `KIR_KOICHIRO` to the absolute
+`koichiro` path before installation and keep `koichiro-c` beside it. Each
+installed release records its checker path and both executable hashes.
+Selecting an already installed release reuses that
+bundle. Changing the installer pin affects new builds only.
+To build an earlier release that requires a different checker, run its
+versioned Go launcher.
 
 The first build checks the frontend with Koichiro before compiling C++.
 It uses up to four parallel compiler jobs by default. Use
