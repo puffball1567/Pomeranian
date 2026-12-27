@@ -15,6 +15,7 @@ void promote_enum_unary(Expression& expression);
 // Applies the integral promotions and usual arithmetic conversions to the
 // operands of a binary arithmetic, bitwise, shift or relational operator.
 void promote_integer_operands(Expression& expression);
+void convert_conditional_arithmetic(Expression& left, Expression& right);
 // Rejects an integer operation whose operands are all constants when its
 // evaluation has undefined behavior in C++ (for example 1 << 40 on int).
 void diagnose_constant_integer_operation(const Expression& expression);

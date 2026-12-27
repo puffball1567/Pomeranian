@@ -2,15 +2,88 @@ name: Linux native regression
 
 on:
   workflow_dispatch:
+  pull_request:
+    branches: [devel, main]
   push:
     branches: ['**']
 
 permissions:
   contents: read
 
+env:
+  GOTOOLCHAIN: local
+
 jobs:
+  build-frontend:
+    if: github.event_name != 'push' || contains(github.event.head_commit.message, '[native-ci]')
+    name: Build C++ frontend (${{ matrix.profile }})
+    runs-on: ubuntu-22.04
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        profile: [plain, asan, lsan]
+    env:
+      GOMAXPROCS: '4'
+    steps:
+      - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/native-test-setup
+      - name: Verify and build frontend
+        env:
+          KIR_CPP_FRONTEND_EXPORT_PROFILE: ${{ matrix.profile }}
+        run: |
+          ulimit -c 0
+          mkdir -p "$RUNNER_TEMP/frontend-build"
+          export KIR_CPP_FRONTEND_EXPORT_DIR="$RUNNER_TEMP/frontend-build/$KIR_CPP_FRONTEND_EXPORT_PROFILE"
+          go test -v -buildvcs=false -count=1 -timeout=40m \
+            -run '^TestCPPFrontendExportSnapshot$' ./internal/cppfrontendtest
+          tar -C "$RUNNER_TEMP/frontend-build" -cf "$RUNNER_TEMP/$KIR_CPP_FRONTEND_EXPORT_PROFILE.tar" \
+            "$KIR_CPP_FRONTEND_EXPORT_PROFILE"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: frontend-${{ matrix.profile }}-snapshot
+          path: ${{ runner.temp }}/${{ matrix.profile }}.tar
+          if-no-files-found: error
+          retention-days: 2
+
+  frontend-regression:
+    needs: build-frontend
+    name: C++ frontend (${{ matrix.shard }}/16)
+    runs-on: ubuntu-22.04
+    timeout-minutes: 135
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16]
+    env:
+      GOMAXPROCS: '2'
+    steps:
+      - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/native-test-setup
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          pattern: frontend-*-snapshot
+          path: ${{ runner.temp }}/frontend-archives
+          merge-multiple: true
+      - name: Run frontend regression tests
+        env:
+          TEST_SHARD: ${{ matrix.shard }}
+        run: |
+          ulimit -c 0
+          export KIR_CPP_FRONTEND_SNAPSHOT_BUNDLE="$RUNNER_TEMP/frontend-snapshots"
+          mkdir -p "$KIR_CPP_FRONTEND_SNAPSHOT_BUNDLE"
+          for profile in plain asan lsan; do
+            tar -xf "$RUNNER_TEMP/frontend-archives/$profile.tar" -C "$KIR_CPP_FRONTEND_SNAPSHOT_BUNDLE"
+          done
+          python3 scripts/run-regression-shard.py ./internal/cppfrontendtest "$TEST_SHARD" 16 \
+            --weights .github/frontend-test-weights.json
+
   regression:
-    if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[native-ci]')
+    if: github.event_name != 'push' || contains(github.event.head_commit.message, '[native-ci]')
     name: ${{ matrix.suite }} (${{ matrix.shard }}/${{ matrix.total }})
     runs-on: ubuntu-22.04
     timeout-minutes: 135
@@ -18,14 +91,6 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {suite: C++ frontend, package: ./internal/cppfrontendtest, shard: 1, total: 8}
-          - {suite: C++ frontend, package: ./internal/cppfrontendtest, shard: 2, total: 8}
-          - {suite: C++ frontend, package: ./internal/cppfrontendtest, shard: 3, total: 8}
-          - {suite: C++ frontend, package: ./internal/cppfrontendtest, shard: 4, total: 8}
-          - {suite: C++ frontend, package: ./internal/cppfrontendtest, shard: 5, total: 8}
-          - {suite: C++ frontend, package: ./internal/cppfrontendtest, shard: 6, total: 8}
-          - {suite: C++ frontend, package: ./internal/cppfrontendtest, shard: 7, total: 8}
-          - {suite: C++ frontend, package: ./internal/cppfrontendtest, shard: 8, total: 8}
           - {suite: KIR, package: ./kir, shard: 1, total: 4}
           - {suite: KIR, package: ./kir, shard: 2, total: 4}
           - {suite: KIR, package: ./kir, shard: 3, total: 4}
@@ -33,38 +98,12 @@ jobs:
           - {suite: Legacy compiler, package: ./internal/compiler, shard: 1, total: 1}
           - {suite: Other Go packages, package: remaining, shard: 1, total: 1}
     env:
-      GOTOOLCHAIN: local
       GOMAXPROCS: '2'
     steps:
       - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
         with:
           persist-credentials: false
-      - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
-        with:
-          go-version: '1.26.10'
-          cache-dependency-path: go.mod
-      - name: Install native test tools
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y clang g++ libclang1-14 valgrind
-      - name: Install verified Koichiro release
-        # Keep the pin and hashes aligned with internal/toolchain/checker.go.
-        run: |
-          cd "$RUNNER_TEMP"
-          archive=koichiro-0.6.0-linux-x86_64.tar.gz
-          curl --fail --silent --show-error --location \
-            "https://github.com/puffball1567/koichiro/releases/download/v0.6.0/$archive" \
-            --output "$archive"
-          printf '%s  %s\n' bd993fea97817389e7ebf9759dca9a130310173b13195009061a2028955f3401 "$archive" | sha256sum --check
-          tar -xzf "$archive"
-          cd koichiro-0.6.0-linux-x86_64
-          sha256sum --check <<'HASHES'
-          c3cae4429b2ad6666c7594d640ce21d8eaa61c836cdec5769263bdfab715bdc8  koichiro
-          79807034559642799bba81b0f506bd3781e96e9fd870f30b8bbe9b680b4f3567  koichiro-c
-          HASHES
-          ./koichiro --version
-          go version -m koichiro koichiro-c
-          printf 'KIR_KOICHIRO=%s/koichiro\n' "$PWD" >> "$GITHUB_ENV"
+      - uses: ./.github/actions/native-test-setup
       - name: Run regression tests
         env:
           TEST_PACKAGE: ${{ matrix.package }}

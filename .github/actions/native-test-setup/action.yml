@@ -1,0 +1,33 @@
+name: Linux native test setup
+description: Install the pinned Go and Koichiro builds and native test tools
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
+      with:
+        go-version: '1.26.10'
+        cache-dependency-path: go.mod
+    - name: Install native test tools
+      shell: bash
+      run: |
+        sudo apt-get update
+        sudo apt-get install -y clang g++ libclang1-14 valgrind
+    - name: Install verified Koichiro release
+      # Keep the pin and hashes aligned with internal/toolchain/checker.go.
+      shell: bash
+      run: |
+        cd "$RUNNER_TEMP"
+        archive=koichiro-0.6.0-linux-x86_64.tar.gz
+        curl --fail --silent --show-error --location \
+          "https://github.com/puffball1567/koichiro/releases/download/v0.6.0/$archive" \
+          --output "$archive"
+        printf '%s  %s\n' bd993fea97817389e7ebf9759dca9a130310173b13195009061a2028955f3401 "$archive" | sha256sum --check
+        tar -xzf "$archive"
+        cd koichiro-0.6.0-linux-x86_64
+        sha256sum --check <<'HASHES'
+        c3cae4429b2ad6666c7594d640ce21d8eaa61c836cdec5769263bdfab715bdc8  koichiro
+        79807034559642799bba81b0f506bd3781e96e9fd870f30b8bbe9b680b4f3567  koichiro-c
+        HASHES
+        ./koichiro --version
+        go version -m koichiro koichiro-c
+        printf 'KIR_KOICHIRO=%s/koichiro\n' "$PWD" >> "$GITHUB_ENV"

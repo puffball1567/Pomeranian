@@ -281,7 +281,20 @@ func cppForeignBody(function Function) string {
 		nativeArgs = append(nativeArgs, outArgs...)
 	}
 	nativeTypes, nativeArgs = cppForeignArgumentOrder(f.NativeArgumentOrder, nativeTypes, nativeArgs)
-	resultType, resultBody := cppForeignResult(function, "kir_target("+strings.Join(nativeArgs, ", ")+")")
+	target := "kir_target"
+	standard := cppStandardLibraryName(f.Symbol)
+	if standard {
+		target = "::" + strings.TrimPrefix(cppForeignTarget(f), "::")
+	}
+	resultType, resultBody := cppForeignResult(function, target+"("+strings.Join(nativeArgs, ", ")+")")
+	trust := "  // Trusted external contract, not koichiro-verified: "
+	if function.RequireKoichiro {
+		trust = "  // Other native assumptions, not whole-API verification: "
+	}
+	prefix := cppBorrowComment(function) + trust + strconv.Quote(f.TrustReason) + "\n"
+	if standard {
+		return prefix + cppStandardFreeCallChecks(f, resultType, nativeTypes) + guards.String() + resultBody
+	}
 	pointerType := resultType + " (*)(" + strings.Join(nativeTypes, ", ") + ")"
 	address := "&::" + cppForeignTarget(f)
 	exceptionSpec := cppNativeExceptionSpec(f)
@@ -293,11 +306,7 @@ func cppForeignBody(function Function) string {
 		exceptionSpec = ""
 		check = ""
 	}
-	trust := "  // Trusted external contract, not koichiro-verified: "
-	if function.RequireKoichiro {
-		trust = "  // Other native assumptions, not whole-API verification: "
-	}
-	return cppBorrowComment(function) + trust + strconv.Quote(f.TrustReason) + "\n" +
+	return prefix +
 		"  using kir_target_type = " + pointerType + exceptionSpec + ";\n" +
 		"  constexpr kir_target_type kir_target = static_cast<kir_target_type>(" + address + ");\n" +
 		check + guards.String() +

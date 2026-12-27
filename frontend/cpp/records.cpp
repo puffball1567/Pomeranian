@@ -192,7 +192,10 @@ void check_record_literal(Expression& expression, const std::string& expected) {
     const auto declared = record_fields(expected);
     for (std::size_t i = 0; i < expression.arguments.size() && i < expression.fields.size(); ++i)
       for (const auto& field : declared)
-        if (field.first == expression.fields.at(i)) convert_list_element(expression.arguments.at(i), field.second);
+        if (field.first == expression.fields.at(i) &&
+            !convert_list_element(expression.arguments.at(i), field.second))
+          throw std::runtime_error("record literal shape/type mismatch for field " + field.first +
+              ": expected " + field.second + ", got " + expression.arguments.at(i).type);
   }
   RecordFields fields;
   for (std::size_t i = 0; i < expression.arguments.size(); ++i)

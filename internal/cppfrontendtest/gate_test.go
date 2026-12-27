@@ -69,7 +69,9 @@ func TestCPPFrontendBuildReuse(t *testing.T) {
 		t.Fatal("identical compiler configuration was rebuilt")
 	}
 	expected := frontendBuildDir
-	if snapshot := os.Getenv("KIR_CPP_FRONTEND_SNAPSHOT"); snapshot != "" {
+	if bundle := os.Getenv("KIR_CPP_FRONTEND_SNAPSHOT_BUNDLE"); bundle != "" {
+		expected = filepath.Join(bundle, "plain")
+	} else if snapshot := os.Getenv("KIR_CPP_FRONTEND_SNAPSHOT"); snapshot != "" {
 		expected = filepath.Clean(snapshot)
 	}
 	if filepath.Dir(first) != expected {

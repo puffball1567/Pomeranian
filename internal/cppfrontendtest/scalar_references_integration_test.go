@@ -92,7 +92,11 @@ func TestCPPFrontendScalarReferencesLibraryRejections(t *testing.T) {
 	} {
 		out, diagnostic, err := invokeLibrary(t, buildFrontend(t), source)
 		exit, ok := err.(*exec.ExitError)
-		if !ok || exit.ExitCode() != 1 || len(out) != 0 || !strings.Contains(diagnostic, "public library") {
+		want := "public library"
+		if strings.HasPrefix(source, "export c ") {
+			want = "C ABI export parameter"
+		}
+		if !ok || exit.ExitCode() != 1 || len(out) != 0 || !strings.Contains(diagnostic, want) {
 			t.Fatalf("public/native reference transport accepted or crashed: %v %s", err, diagnostic)
 		}
 	}

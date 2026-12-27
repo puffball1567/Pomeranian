@@ -9,7 +9,7 @@ func connectCPPStringAppend(rows []backendCapability, source bool) {
 		}
 		rows[i].Scope += cppStringAppendScope
 		if source {
-			rows[i].Implementation = append(rows[i].Implementation, "frontend/cpp/source_stdlib_text_transforms.cpp")
+			rows[i].Implementation = append(rows[i].Implementation, "frontend/cpp/source_stdlib_text.cpp")
 		} else {
 			rows[i].Implementation = append(rows[i].Implementation, "kir/string_append.go", "kir/emit_cpp_statement.go")
 			rows[i].Evidence = append(rows[i].Evidence, backendEvidence{"kir/string_append_test.go", "TestCPPStringAppendAssignments"}, backendEvidence{"kir/string_append_test.go", "TestCPPStringAppendTransport"})

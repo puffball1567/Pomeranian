@@ -4,12 +4,34 @@ import (
 	"encoding/json"
 	"fmt"
 	"os"
+	"os/exec"
 	"path/filepath"
+	"testing"
 )
 
-// Explicit task-local export runs only after the gated ordinary build succeeds.
+func TestCPPFrontendExportSnapshot(t *testing.T) {
+	dir := os.Getenv("KIR_CPP_FRONTEND_EXPORT_DIR")
+	if dir == "" {
+		t.Skip("frontend snapshot export is not requested")
+	}
+	profile := os.Getenv("KIR_CPP_FRONTEND_EXPORT_PROFILE")
+	flags, ok := frontendSnapshotProfiles[profile]
+	if !ok {
+		t.Fatalf("unsupported frontend snapshot profile %q", profile)
+	}
+	compiler, err := exec.LookPath("clang++")
+	if err != nil {
+		t.Fatal(err)
+	}
+	binary := buildFrontend(t, flags...)
+	if err := writeFrontendSnapshot(dir, "../../frontend/cpp", compiler, binary, flags...); err != nil {
+		t.Fatal(err)
+	}
+}
+
+// Explicit export runs only after the gated build succeeds.
 // Callers keep build inputs immutable; this is not a build attestation.
-func writeFrontendSnapshot(dir, sourceDir, compiler, binary string) error {
+func writeFrontendSnapshot(dir, sourceDir, compiler, binary string, flags ...string) error {
 	if _, err := os.Stat(dir); err == nil {
 		return fmt.Errorf("snapshot destination already exists")
 	}
@@ -18,7 +40,7 @@ func writeFrontendSnapshot(dir, sourceDir, compiler, binary string) error {
 		return err
 	}
 	defer os.RemoveAll(stage)
-	m := frontendSnapshot{Version: 1, Flags: frontendBaseFlags(), Sources: map[string]string{}}
+	m := frontendSnapshot{Version: 1, Flags: append(frontendBaseFlags(), flags...), Sources: map[string]string{}}
 	entries, err := os.ReadDir(sourceDir)
 	if err != nil {
 		return err
@@ -58,7 +80,7 @@ func writeFrontendSnapshot(dir, sourceDir, compiler, binary string) error {
 	if err = os.WriteFile(filepath.Join(stage, "manifest.json"), b, 0600); err != nil {
 		return err
 	}
-	if _, err = readFrontendSnapshot(stage, sourceDir, compiler); err != nil {
+	if _, err = readFrontendSnapshot(stage, sourceDir, compiler, flags...); err != nil {
 		return err
 	}
 	return os.Rename(stage, dir)

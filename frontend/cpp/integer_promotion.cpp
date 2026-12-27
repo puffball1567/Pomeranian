@@ -87,6 +87,27 @@ void convert_operand(Expression& value, const std::string& target) {
 }
 }
 
+void convert_conditional_arithmetic(Expression& left, Expression& right) {
+  if (left.type == right.type) return;
+  if (native_enum_type(left.type) && native_enum_type(right.type)) return;
+  const auto left_integer = promoted_type(left);
+  const auto right_integer = promoted_type(right);
+  if (!left_integer.empty() && !right_integer.empty()) {
+    const auto target = common_type(left_integer, right_integer);
+    convert_operand(left, target);
+    convert_operand(right, target);
+    return;
+  }
+  const bool left_float = floating_type(left.type);
+  const bool right_float = floating_type(right.type);
+  if ((left_float && (right_float || !right_integer.empty())) ||
+      (right_float && !left_integer.empty())) {
+    const auto target = left.type == "f64" || right.type == "f64" ? "f64" : "f32";
+    convert_implicitly(left, target);
+    convert_implicitly(right, target);
+  }
+}
+
 void promote_integer_unary(Expression& expression) {
   if (expression.arguments.size() != 1 || expression.text == "!") {
     if (expression.arguments.size() == 1 && !unscoped_enum_base(expression.arguments.front().type).empty())

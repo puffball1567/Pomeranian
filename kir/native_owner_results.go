@@ -32,7 +32,12 @@ func cppNativeFreeBody(function Function, types, args []string) string {
 		result = cppNativeObjectName(function.Result)
 	}
 	result = cppNativeReferenceResult(function, result)
-	invocation := "native_function(" + strings.Join(args, ", ") + ")"
+	target := "native_function"
+	standard := cppStandardLibraryName(f.Symbol)
+	if standard {
+		target = "::" + strings.TrimPrefix(cppForeignTarget(f), "::")
+	}
+	invocation := target + "(" + strings.Join(args, ", ") + ")"
 	call := invocation
 	stringType, stringBody, stringResult := cppNativeStringResult(function, call)
 	if stringResult {
@@ -49,6 +54,9 @@ func cppNativeFreeBody(function Function, types, args []string) string {
 	}
 	if stringResult {
 		body = stringBody
+	}
+	if standard {
+		return cppStandardFreeCallChecks(f, result, types) + body
 	}
 	pointerType := result + " (*)(" + strings.Join(types, ", ") + ")"
 	address := "&" + cppForeignTarget(f)

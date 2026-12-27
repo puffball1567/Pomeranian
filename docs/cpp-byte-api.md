@@ -65,8 +65,8 @@ source wrappers retain their existing call/copy costs. There is no zero-copy,
 bounded-allocation or runtime-speed claim.
 
 Method normalization reuses existing checked KIR byte-conversion operations.
-The standard wrappers are kept in `source_stdlib_text_bytes.cpp`, separately
-from other text families, and registered in the compiler and CMake inventories.
+The standard wrappers share `source_stdlib_text.cpp` with the other text
+functions. The compiler and CMake inventories compile that file once.
 The accompanying hexadecimal output helper now appends reserved output by
 range traversal so full-file bounds checking requires no result-field indexing.
 Its strict validation and byte results are preserved. There is no KIR schema,

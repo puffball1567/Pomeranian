@@ -34,6 +34,16 @@ func buildFrontend(t *testing.T, flags ...string) string {
 	if binary, ok := frontendBuilds[key]; ok {
 		return binary
 	}
+	if bundle := os.Getenv("KIR_CPP_FRONTEND_SNAPSHOT_BUNDLE"); bundle != "" {
+		if profile := frontendSnapshotProfile(flags); profile != "" {
+			binary, err := readFrontendSnapshot(filepath.Join(bundle, profile), "../../frontend/cpp", compiler, flags...)
+			if err != nil {
+				t.Fatalf("frontend snapshot %s: %v", profile, err)
+			}
+			frontendBuilds[key] = binary
+			return binary
+		}
+	}
 	if snapshot := os.Getenv("KIR_CPP_FRONTEND_SNAPSHOT"); snapshot != "" && len(flags) == 0 {
 		binary, err := readFrontendSnapshot(snapshot, "../../frontend/cpp", compiler)
 		if err != nil {

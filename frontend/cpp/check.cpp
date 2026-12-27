@@ -692,6 +692,7 @@ void check_expression(Expression& expr, const Scope& parameters,
       else context = generic_argument_context(signature, expr.arguments, i, expr.type_arguments);
     }
     else if (expr.kind == "map-entry-constructor" && i == 0) context = map_constructor_context(expr);
+    else if (builtin_int64_argument(expr, i)) context = "i64";
     else if (expr.kind == "map-merge" && i == 1) context = expr.arguments.at(0).type;
     else if (i == 1 && map_selection_operation(expr.kind)) context = map_selection_key_context(expr);
     else if (expr.kind.rfind("map-", 0) == 0 && expr.kind != "map-from-arrays" && !map_predicate_operation(expr.kind) && i > 0) {
@@ -798,9 +799,14 @@ void check_expression(Expression& expr, const Scope& parameters,
       // An integer literal keeps type int even under a floating context.
       if (!integer_type(expected) && !(argument.kind == "literal" && floating_type(expected))) context = expected;
     }
-    else if (expr.kind == "select" && i != 0)
-      context = flat_map_arm && expected.empty() && !flat_map_element.empty() ?
-          flat_map_return_context(argument, flat_map_element, flat_map_owning_fallback, true) : expected;
+    else if (expr.kind == "select" && i != 0) {
+      if (flat_map_arm && expected.empty() && !flat_map_element.empty())
+        context = flat_map_return_context(argument, flat_map_element, flat_map_owning_fallback, true);
+      else if (integer_type(expected) && !integer_parameter_type(expected))
+        context.clear();
+      else
+        context = expected;
+    }
     else if (expr.kind == "binary") {
       // Integer operands keep their own C++ types; promotion and the usual
       // arithmetic conversions then select the operation type.
@@ -1028,15 +1034,7 @@ void check_expression(Expression& expr, const Scope& parameters,
     check_numeric_conversion(expr);
   } else if (expr.kind == "select") {
     if (expr.arguments.at(0).type != "bool") throw std::runtime_error("conditional expression requires a boolean condition");
-    for (const auto index : {1, 2}) {
-      auto& branch = expr.arguments.at(index);
-      const auto other = expr.arguments.at(3 - index).type;
-      if ((branch.kind == "literal" || branch.kind == "floating-literal") && floating_type(other)) {
-        check_floating_literal(branch.text, other); branch.kind = "floating-literal"; branch.type = other;
-      } else if (branch.kind == "literal" && integer_type(other)) {
-        check_integer_literal(branch.text, other); branch.type = other;
-      }
-    }
+    convert_conditional_arithmetic(expr.arguments.at(1), expr.arguments.at(2));
     if (flat_map_selection && flat_map->infer_element &&
         flat_map_array_operand(expr.arguments.at(1)) && flat_map_array_operand(expr.arguments.at(2))) {
       expr.type.clear();

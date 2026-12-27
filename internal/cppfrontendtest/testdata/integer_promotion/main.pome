@@ -1,5 +1,6 @@
 import * as console from "std/console";
 
+function rank(n: int8_t): int64_t { return 0; }
 function rank(n: int32_t): int64_t { return 1; }
 function rank(n: uint32_t): int64_t { return 2; }
 function rank(n: int64_t): int64_t { return 3; }
@@ -27,5 +28,10 @@ function result(): int64_t {
   console.log(top == wide ? 1 : 0);
   console.log(one + negative);
   console.log(top + int32_t(1));
+  const pick = small < 0;
+  console.log(rank(pick ? small : word));
+  console.log(rank(pick ? small : small));
+  console.log(rank(pick ? negative : one));
+  console.log(pick ? negative : one);
   return rank((one + negative) + wide);
 }

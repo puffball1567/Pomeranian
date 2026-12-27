@@ -98,12 +98,17 @@ Use ASan/UBSan and full Valgrind on native ownership changes; unsupported LSan
 runtimes must be reported as skips without leak-free credit. Preserve historical
 verification records and add scoped new evidence with reproducible commands.
 
-Run **Linux native regression** from GitHub Actions, or include `[native-ci]`
-in the pushed branch's tip commit message. The frontend and KIR suites are
-divided by top-level test name.
-Each test and its subtests run in the same job, with Koichiro before native
-compilation. This workflow installs Clang, GCC and Valgrind. Retained tests
-that need Nim still report a skip when Nim is unavailable.
+**Linux native regression** runs for pull requests targeting `devel` or
+`main`. For a branch without a pull request, include `[native-ci]` in the
+tip commit message or dispatch the workflow in GitHub Actions.
+The workflow builds the ordinary, ASan/UBSan and LSan frontend binaries
+once per profile and shares them across 16 frontend test jobs. The jobs
+validate the flags, compiler and source fingerprints against their own
+checkout. Koichiro runs before native compilation. Frontend and KIR suites
+are divided by top-level test name, and each test's subtests stay in its job.
+The frontend sharder balances past test durations across jobs. Tests without
+a timing estimate use the default weight, including newly added tests.
+Retained tests that need Nim report a skip when Nim is unavailable.
 
 For scalar C ABI changes, extend the three [native parity fixtures](examples/native-parity)
 together. The [verification guide](docs/verification/native-parity.md) covers

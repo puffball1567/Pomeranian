@@ -2,7 +2,7 @@ package cppfrontendtest
 
 import "strings"
 
-const optionalOwnerCell = `class Cell{owner:Box<int64>;Read():int64{return boxRead(this.owner);}Update(n:int64):int64{boxWrite(this.owner,n);return n;}Before(n:int64):int64{const before=this.Read();boxWrite(this.owner,n);return before;}Default(n:int64=this.Read()+2):int64{return this.Before(n);}Generic<T>(n:int64,out:Box<int64>,tag:T):T{boxWrite(this.owner,n);boxWrite(out,n);return tag;}Rest(...xs:Array<int64>):int64{const before=this.Read();let n=0;for(const x of xs){n+=x;}boxWrite(this.owner,n);return before;}Observe(out:Box<int64>,n:int64):int64{boxWrite(out,n);return this.Read();}Adopt(v:Box<int64>,n:int64):int64{const before=this.Read();this.owner=v;return before;}Produce(n:int64):Box<int64>{const before=this.Read();boxWrite(this.owner,n);return box(before);}}
+const optionalOwnerCell = `class Cell{owner:Box<int64>;Read():int64{return boxRead(this.owner);}Update(n:int64):int64{boxWrite(this.owner,n);return n;}Before(n:int64):int64{const before=this.Read();boxWrite(this.owner,n);return before;}Default(n:int64=this.Read()+2):int64{return this.Before(n);}Generic<T>(n:int64,out:Box<int64>,tag:T):T{boxWrite(this.owner,n);boxWrite(out,n);return tag;}Rest(...xs:Array<int64>):int64{const before=this.Read();let n:int64=0;for(const x of xs){n+=x;}boxWrite(this.owner,n);return before;}Observe(out:Box<int64>,n:int64):int64{boxWrite(out,n);return this.Read();}Adopt(v:Box<int64>,n:int64):int64{const before=this.Read();this.owner=v;return before;}Produce(n:int64):Box<int64>{const before=this.Read();boxWrite(this.owner,n);return box(before);}}
 function Make(n:int64):Cell{return new Cell(box(n));}`
 
 func optionalOwnerMethodsShapes() []string {
@@ -12,22 +12,22 @@ func optionalOwnerMethodsShapes() []string {
 		optionalOwnerCell + `function result():int64{const before=Make(0).Before;const alias=before;(before)?.(20);(alias)?.(22);return before(0)+20;}`,
 		optionalOwnerCell + `function result():int64{let p=Make(40);p.Default?.();return p.Read();}`,
 		optionalOwnerCell + `function result():int64{const update=Make(40).Default;update?.();return update(0);}`,
-		optionalOwnerCell + `function result():int64{let p=Make(0);let out=box(0);p.Generic<int64>?.(42,out,0);return p.Read();}`,
-		optionalOwnerCell + `function result():int64{const update=Make(0).Generic<int64>;let out=box(0);update?.(42,out,0);return boxRead(out);}`,
+		optionalOwnerCell + `function result():int64{let p=Make(0);let out:Box<int64>=box(0);p.Generic<int64>?.(42,out,0);return p.Read();}`,
+		optionalOwnerCell + `function result():int64{const update=Make(0).Generic<int64>;let out:Box<int64>=box(0);update?.(42,out,0);return boxRead(out);}`,
 		optionalOwnerCell + `function result():int64{let p=Make(0);p.Rest?.(20,22);return p.Read();}`,
-		optionalOwnerCell + `function result():int64{const sum=Make(0).Rest;sum?.(...[20,22]);return sum();}`,
-		optionalOwnerCell + `function result():int64{const p=Make(0);let out=box(0);p.Observe?.(out,42);return boxRead(out);}`,
-		optionalOwnerCell + `function result():int64{const observe=Make(0).Observe;let out=box(0);observe?.(out,42);return boxRead(out);}`,
-		optionalOwnerCell + `function result():int64{let p=Make(0);const source=box(42);p.Adopt?.(source,0);return p.Read();}`,
+		optionalOwnerCell + `function result():int64{const sum=Make(0).Rest;const amounts:int64[2]=[20,22];sum?.(...amounts);return sum();}`,
+		optionalOwnerCell + `function result():int64{const p=Make(0);let out:Box<int64>=box(0);p.Observe?.(out,42);return boxRead(out);}`,
+		optionalOwnerCell + `function result():int64{const observe=Make(0).Observe;let out:Box<int64>=box(0);observe?.(out,42);return boxRead(out);}`,
+		optionalOwnerCell + `function result():int64{let p=Make(0);const source:Box<int64>=box(42);p.Adopt?.(source,0);return p.Read();}`,
 		optionalOwnerCell + `function Fresh():{owner:Box<int64>,spare:Box<int64>}{return {owner:box(42),spare:box(99)};}function result():int64{const adopt=Make(0).Adopt;adopt?.(Fresh().owner,0);return adopt(box(0),0);}`,
 		optionalOwnerCell + `function result():int64{let p=Make(0);p.Produce?.(42);return p.Read();}`,
 		optionalOwnerCell + `function result():int64{const produce=Make(0).Produce;produce?.(42);const last=produce(0);return boxRead(last);}`,
 		`class Cell{items:Array<Box<int64>>;Write(n:int64=arrayBoxRead(this.items,0).value+2):int64{arrayBoxWrite(this.items,0,n);return n;}}function result():int64{let p=new Cell([box(40)]);p.Write?.();return arrayBoxRead(p.items,0).value;}`,
 		optionalOwnerCell + `function result():int64{let p=Make(0);false&&p.Update?.(1);true&&p.Update?.(42);return p.Read();}`,
-		`type Callback=(n:int64)=>int64;function Mark(out:Box<int64>):int64{boxWrite(out,1);return 1;}class Holder{owner:Box<int64>;callback:Callback;}function result():int64{const p=new Holder(box(42),null);let out=box(0);p.callback?.(Mark(out));return boxRead(p.owner)==42&&boxRead(out)==0?42:0;}`,
-		`type Callback=(n:int64)=>int64;function Mark(out:Box<int64>):int64{boxWrite(out,1);return 1;}class Holder{owner:Box<int64>;get callback():Callback{return null;}}function result():int64{const p=new Holder(box(42));let out=box(0);p.callback?.(Mark(out));return boxRead(p.owner)==42&&boxRead(out)==0?42:0;}`,
+		`type Callback=(n:int64)=>int64;function Mark(out:Box<int64>):int64{boxWrite(out,1);return 1;}class Holder{owner:Box<int64>;callback:Callback;}function result():int64{const p=new Holder(box(42),null);let out:Box<int64>=box(0);p.callback?.(Mark(out));return boxRead(p.owner)==42&&boxRead(out)==0?42:0;}`,
+		`type Callback=(n:int64)=>int64;function Mark(out:Box<int64>):int64{boxWrite(out,1);return 1;}class Holder{owner:Box<int64>;get callback():Callback{return null;}}function result():int64{const p=new Holder(box(42));let out:Box<int64>=box(0);p.callback?.(Mark(out));return boxRead(p.owner)==42&&boxRead(out)==0?42:0;}`,
 		optionalOwnerCell + `function result():int64{const rest=Make(42).Rest;rest?.();return rest(0)+42;}`,
-		optionalOwnerCell + `function MakeFrom(n:Box<int64>):Cell{boxWrite(n,boxRead(n)+1);return Make(0);}function result():int64{let counter=box(20);MakeFrom(counter).Update?.(42);return boxRead(counter)+21;}`,
+		optionalOwnerCell + `function MakeFrom(n:Box<int64>):Cell{boxWrite(n,boxRead(n)+1);return Make(0);}function result():int64{let counter:Box<int64>=box(20);MakeFrom(counter).Update?.(42);return boxRead(counter)+21;}`,
 	}
 }
 
@@ -74,15 +74,15 @@ func optionalOwnerMethodsBadSources() []string {
 	return []string{
 		optionalOwnerCell + `function result():int64{const p=Make(0);p.Update?.(42);return 0;}`,
 		optionalOwnerCell + `function result():int64{let p=Make(0);const view=boxRef(p.owner);p.Update?.(42);return refRead(view).value;}`,
-		optionalOwnerCell + `function result():int64{let p=Make(0);const source={owner:box(42)};p.Adopt?.(source.owner,0);return 0;}`,
+		optionalOwnerCell + `function result():int64{let p=Make(0);const source:{owner:Box<int64>}={owner:box(42)};p.Adopt?.(source.owner,0);return 0;}`,
 		optionalOwnerCell + `function Transfer(p:Cell):Cell{return p;}function result():int64{let p=Make(0);p.Adopt?.(Transfer(p).owner,p.Read());return 0;}`,
 		optionalOwnerCell + `function result():int64{const p=Make(0);const update=p.Before;update?.(42);return p.Read();}`,
-		optionalOwnerCell + `function result():int64{const adopt=Make(0).Adopt;const v=box(42);adopt?.(v,0);return boxRead(v);}`,
+		optionalOwnerCell + `function result():int64{const adopt=Make(0).Adopt;const v:Box<int64>=box(42);adopt?.(v,0);return boxRead(v);}`,
 		optionalOwnerCell + `function result():int64{const update=Make(0).Before;const value=update?.(42);return value;}`,
 		optionalOwnerCell + `function result():int64{let p=Make(0);return p.Update?.(42);}`,
 		optionalOwnerCell + `function result():int64{const update=Make(0).Before;return update?.(42)+0;}`,
 		optionalOwnerCell + `function result():int64{const update=Make(0).Before;update?.(true);return 0;}`,
-		optionalOwnerCell + `function result():int64{const update=Make(0).Generic<int64>;let out=box(0);update<int64>?.(42,out,0);return 0;}`,
+		optionalOwnerCell + `function result():int64{const update=Make(0).Generic<int64>;let out:Box<int64>=box(0);update<int64>?.(42,out,0);return 0;}`,
 		`class Cell{owner:Box<int64>;Only<T extends integer>(v:T):T{return v;}}function result():int64{let p=new Cell(box(0));p.Only<string>?.("x");return 0;}`,
 	}
 }

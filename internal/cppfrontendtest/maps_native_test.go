@@ -28,7 +28,9 @@ func checkNativeModesWithObjects(t *testing.T, cpp []byte, input, want string, w
 	if err := os.WriteFile(path, append([]byte("// @koichiro\n"), cpp...), 0600); err != nil {
 		t.Fatal(err)
 	}
+	checkStart := time.Now()
 	checkNativeOwnerKoichiroFlags(t, extraFlags, path)
+	nativeTestTimings.check.record(checkStart)
 	for _, mode := range modes {
 		t.Run(mode, func(t *testing.T) {
 			compiler := "clang++"
@@ -71,7 +73,9 @@ func checkNativeModesWithObjects(t *testing.T, cpp []byte, input, want string, w
 			ctx, cancel := context.WithTimeout(context.Background(), 10*time.Minute)
 			args := append(flags, path)
 			args = append(args, objects...)
+			compileStart := time.Now()
 			out, err := exec.CommandContext(ctx, compiler, append(args, "-o", binary)...).CombinedOutput()
+			nativeTestTimings.compile.record(compileStart)
 			compileDeadline := ctx.Err()
 			cancel()
 			if err != nil {
@@ -94,6 +98,7 @@ func checkNativeModesWithObjects(t *testing.T, cpp []byte, input, want string, w
 			}
 			cmd.Env = append(os.Environ(), "ASAN_OPTIONS=detect_leaks=0:halt_on_error=1", "UBSAN_OPTIONS=halt_on_error=1", "LSAN_OPTIONS=exitcode=23", "TSAN_OPTIONS=halt_on_error=1:exitcode=66")
 			cmd.Stdin = strings.NewReader(input)
+			defer nativeTestTimings.execute.record(time.Now())
 			if wantStderr != nil {
 				var stdout, stderr bytes.Buffer
 				cmd.Stdout, cmd.Stderr = &stdout, &stderr

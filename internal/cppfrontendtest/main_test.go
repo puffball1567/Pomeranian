@@ -23,7 +23,9 @@ func TestMain(m *testing.M) {
 	if flag.Lookup("test.list").Value.String() != "" {
 		os.Exit(m.Run())
 	}
-	os.Exit(runFrontendTests(m.Run))
+	status := runFrontendTests(m.Run)
+	reportNativeTestTimings(os.Stderr)
+	os.Exit(status)
 }
 
 func runFrontendTests(run func() int) int {

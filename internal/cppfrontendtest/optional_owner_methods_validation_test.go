@@ -10,7 +10,7 @@ import (
 )
 
 const optionalOwnerBoundedSource = `class Host{owner:Box<int64>;Use(token:BoundedBox<int64>,n:int64):BoundedBox<int64>{boxWriteChecked(token,n);boxWrite(this.owner,n);return token;}}
-function result():int64{const use=(new Host(box(0))).Use;const token=tryBox(0);use?.(token,42);const last=tryBox(42);return boxHas(last)&&boxReadChecked(last).value==42?42:0;}`
+function result():int64{const use=(new Host(box(0))).Use;const token:BoundedBox<int64>=tryBox(0);use?.(token,42);const last=tryBox(42);return boxHas(last)&&boxReadChecked(last).value==42?42:0;}`
 const optionalOwnerNativeSource = `import cpp {Create,Read as NativeRead,Add} from "counter";import cpp {Live,Released} from "native_stats";type Native=CppObject<"native_counter.hpp","native_fixture::Counter">;
 class Host{owner:Box<int64>;Use(native:Native,n:int64):Native{Add(native,n);boxWrite(this.owner,NativeRead(native));return native;}}
 function result():int64{const freed=Released();const use=(new Host(box(0))).Use;const native=Create(40);use?.(native,2);return Released()-freed==1&&Live()==0?42:0;}`
