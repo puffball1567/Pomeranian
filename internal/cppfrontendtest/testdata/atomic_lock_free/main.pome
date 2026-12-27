@@ -1,6 +1,6 @@
 function result(): int64_t {
   const empty: Atomic<uint32_t> = null;
-  const absent = atomicIsLockFree(empty);
+  const absent = atomicIsLockFreeChecked(empty);
   if (absent.ok || absent.value) { return -1; }
   let mask: int64_t = 0;
   {
@@ -9,8 +9,9 @@ function result(): int64_t {
     const alias = shared;
     shared = null;
     const query = atomicIsLockFree(alias);
-    if (!query.ok || atomicLoad(alias).value != scalar) { return -2; }
-    mask = mask * 4 + (atomicIsLockFree(scalar) ? 2 : 0) + (query.value ? 1 : 0);
+    const checked = atomicIsLockFreeChecked(alias);
+    if (!checked.ok || checked.value != query || atomicLoad(alias).value != scalar) { return -2; }
+    mask = mask * 4 + (atomicIsLockFree(scalar) ? 2 : 0) + (query ? 1 : 0);
   }
   {
     let scalar: int8_t = 17;
@@ -18,8 +19,9 @@ function result(): int64_t {
     const alias = shared;
     shared = null;
     const query = atomicIsLockFree(alias);
-    if (!query.ok || atomicLoad(alias).value != scalar) { return -2; }
-    mask = mask * 4 + (atomicIsLockFree(scalar) ? 2 : 0) + (query.value ? 1 : 0);
+    const checked = atomicIsLockFreeChecked(alias);
+    if (!checked.ok || checked.value != query || atomicLoad(alias).value != scalar) { return -2; }
+    mask = mask * 4 + (atomicIsLockFree(scalar) ? 2 : 0) + (query ? 1 : 0);
   }
   {
     let scalar: uint8_t = 17;
@@ -27,8 +29,9 @@ function result(): int64_t {
     const alias = shared;
     shared = null;
     const query = atomicIsLockFree(alias);
-    if (!query.ok || atomicLoad(alias).value != scalar) { return -2; }
-    mask = mask * 4 + (atomicIsLockFree(scalar) ? 2 : 0) + (query.value ? 1 : 0);
+    const checked = atomicIsLockFreeChecked(alias);
+    if (!checked.ok || checked.value != query || atomicLoad(alias).value != scalar) { return -2; }
+    mask = mask * 4 + (atomicIsLockFree(scalar) ? 2 : 0) + (query ? 1 : 0);
   }
   {
     let scalar: int16_t = 17;
@@ -36,8 +39,9 @@ function result(): int64_t {
     const alias = shared;
     shared = null;
     const query = atomicIsLockFree(alias);
-    if (!query.ok || atomicLoad(alias).value != scalar) { return -2; }
-    mask = mask * 4 + (atomicIsLockFree(scalar) ? 2 : 0) + (query.value ? 1 : 0);
+    const checked = atomicIsLockFreeChecked(alias);
+    if (!checked.ok || checked.value != query || atomicLoad(alias).value != scalar) { return -2; }
+    mask = mask * 4 + (atomicIsLockFree(scalar) ? 2 : 0) + (query ? 1 : 0);
   }
   {
     let scalar: uint16_t = 17;
@@ -45,8 +49,9 @@ function result(): int64_t {
     const alias = shared;
     shared = null;
     const query = atomicIsLockFree(alias);
-    if (!query.ok || atomicLoad(alias).value != scalar) { return -2; }
-    mask = mask * 4 + (atomicIsLockFree(scalar) ? 2 : 0) + (query.value ? 1 : 0);
+    const checked = atomicIsLockFreeChecked(alias);
+    if (!checked.ok || checked.value != query || atomicLoad(alias).value != scalar) { return -2; }
+    mask = mask * 4 + (atomicIsLockFree(scalar) ? 2 : 0) + (query ? 1 : 0);
   }
   {
     let scalar: int32_t = 17;
@@ -54,8 +59,9 @@ function result(): int64_t {
     const alias = shared;
     shared = null;
     const query = atomicIsLockFree(alias);
-    if (!query.ok || atomicLoad(alias).value != scalar) { return -2; }
-    mask = mask * 4 + (atomicIsLockFree(scalar) ? 2 : 0) + (query.value ? 1 : 0);
+    const checked = atomicIsLockFreeChecked(alias);
+    if (!checked.ok || checked.value != query || atomicLoad(alias).value != scalar) { return -2; }
+    mask = mask * 4 + (atomicIsLockFree(scalar) ? 2 : 0) + (query ? 1 : 0);
   }
   {
     let scalar: uint32_t = 17;
@@ -63,8 +69,9 @@ function result(): int64_t {
     const alias = shared;
     shared = null;
     const query = atomicIsLockFree(alias);
-    if (!query.ok || atomicLoad(alias).value != scalar) { return -2; }
-    mask = mask * 4 + (atomicIsLockFree(scalar) ? 2 : 0) + (query.value ? 1 : 0);
+    const checked = atomicIsLockFreeChecked(alias);
+    if (!checked.ok || checked.value != query || atomicLoad(alias).value != scalar) { return -2; }
+    mask = mask * 4 + (atomicIsLockFree(scalar) ? 2 : 0) + (query ? 1 : 0);
   }
   {
     let scalar: int64_t = 17;
@@ -72,8 +79,9 @@ function result(): int64_t {
     const alias = shared;
     shared = null;
     const query = atomicIsLockFree(alias);
-    if (!query.ok || atomicLoad(alias).value != scalar) { return -2; }
-    mask = mask * 4 + (atomicIsLockFree(scalar) ? 2 : 0) + (query.value ? 1 : 0);
+    const checked = atomicIsLockFreeChecked(alias);
+    if (!checked.ok || checked.value != query || atomicLoad(alias).value != scalar) { return -2; }
+    mask = mask * 4 + (atomicIsLockFree(scalar) ? 2 : 0) + (query ? 1 : 0);
   }
   {
     let scalar: uint64_t = 17;
@@ -81,8 +89,9 @@ function result(): int64_t {
     const alias = shared;
     shared = null;
     const query = atomicIsLockFree(alias);
-    if (!query.ok || atomicLoad(alias).value != scalar) { return -2; }
-    mask = mask * 4 + (atomicIsLockFree(scalar) ? 2 : 0) + (query.value ? 1 : 0);
+    const checked = atomicIsLockFreeChecked(alias);
+    if (!checked.ok || checked.value != query || atomicLoad(alias).value != scalar) { return -2; }
+    mask = mask * 4 + (atomicIsLockFree(scalar) ? 2 : 0) + (query ? 1 : 0);
   }
   return mask;
 }

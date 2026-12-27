@@ -32,7 +32,7 @@ function result(): int64 {
   inspector.verify?.()
   inspector.verify?.(7, ...values)
   Inspector.collect<int64>?.(7, ...values)
-  same?.(7, ...values)
+  same?.(int64(7), ...values)
   const value: int64 = 7
   value.verifyValue?.()
   new Slot(check).computed?.(7)

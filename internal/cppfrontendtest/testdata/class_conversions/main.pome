@@ -1,0 +1,36 @@
+import * as console from "std/console";
+type Code = int32_t;
+
+class Reading {
+  raw: int32_t
+  operator as(): Code { return this.raw; }
+  operator as(): double { return double(this.raw) / 2.0; }
+  operator as(): boolean { return this.raw != 0; }
+}
+
+class Inverted {
+  flag: boolean;
+  operator as(): boolean { return this.flag; }
+  operator !(): boolean { return this.flag; }
+}
+
+function observe(): Reading {
+  console.log(99);
+  return new Reading(1);
+}
+
+function result(): int64_t {
+  const r = new Reading(42);
+  console.log(r as Code);
+  console.log(int32_t(r));
+  console.log((r as double) == 21.0 ? 1 : 0);
+  console.log((r as boolean) ? 1 : 0);
+  console.log(new Reading(0) && observe() ? 1 : 0);
+  console.log(r || observe() ? 1 : 0);
+  console.log(!new Inverted(true) ? 1 : 0);
+  console.log(observe() as int32_t);
+  let n: int32_t = 3;
+  while (new Reading(n)) { n--; }
+  if (r && !new Reading(n)) { return int64_t(r as Code); }
+  return 0;
+}

@@ -16,10 +16,11 @@ import (
 func checkScalarParity(t *testing.T, fixture string, referenceFlags ...string) {
 	t.Helper()
 	dir := filepath.Join("testdata", fixture)
+	frontend := buildFrontend(t)
 	ctx, cancel := context.WithTimeout(context.Background(), time.Minute)
 	defer cancel()
 	generated, err := sourcecompiler.Generate(ctx, sourcecompiler.Options{
-		Frontend: buildFrontend(t), SourceFile: filepath.Join(dir, "main.pome"), Emit: "cpp", Executable: true,
+		Frontend: frontend, SourceFile: filepath.Join(dir, "main.pome"), Emit: "cpp", Executable: true,
 	}, nil)
 	if err != nil {
 		t.Fatal(err)
@@ -46,6 +47,15 @@ func TestCPPFrontendAtomicLockFree(t *testing.T) {
 	checkScalarParity(t, "atomic_lock_free", flags...)
 }
 
+// atomicIsLockFree on an empty Atomic handle follows the C++ member call
+// shape with a defined fail-stop instead of returning a presence record.
+func TestCPPFrontendAtomicLockFreeEmptyHandleTraps(t *testing.T) {
+	checkCPPFrontendTrap(t, `function result(): int64_t {
+  const empty: Atomic<uint32_t> = null;
+  return atomicIsLockFree(empty) ? 1 : 0;
+}`)
+}
+
 func TestCPPFrontendSwitchPromotions(t *testing.T) {
 	checkScalarParity(t, "switch_promotion")
 }
@@ -58,6 +68,9 @@ func TestCPPFrontendScalarParityRejections(t *testing.T) {
 		{`const x = 7; atomicIsLockFree(x);`, "initialized mutable scalar"},
 		{`atomicIsLockFree(7);`, "initialized mutable scalar"},
 		{`let x = 1.0; atomicIsLockFree(x);`, "fixed-width integer or boolean"},
+		{`let x: uint32_t = 7; atomicIsLockFreeChecked(x);`, "requires an Atomic handle"},
+		{`const h: Atomic<uint32_t> = null; atomicIsLockFreeChecked(h, "acquire");`, "exactly one Atomic handle"},
+		{`const h: Atomic<uint32_t> = null; const q: boolean = atomicIsLockFreeChecked(h);`, "mismatch"},
 		{`switch(uint8_t(1)){case true:break;case 1:break;}`, "duplicate switch constant"},
 		{`switch(int16_t(1)){case int8_t(-1):break;case -1:break;}`, "duplicate switch constant"},
 		{`switch(uint8_t(1)){case uint64_t(2147483648):break;}`, "literal out of range"},

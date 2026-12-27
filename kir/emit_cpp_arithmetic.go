@@ -1,8 +1,8 @@
 package kir
 
-// Convert before the operation. In particular, two uint16_t operands can
-// promote to signed int and overflow during multiplication. Restoring the
-// declared width here also makes nested expressions observe the wrapped value.
+// KIR uses unsigned intermediates for fixed-width arithmetic, then restores
+// the result type. This preserves values in the defined range of C++ and
+// gives a defined representation at the integer boundaries.
 func cppWrappingBinary(typ Type, op, left, right string) string {
 	t := cppType(typ)
 	work := "kir_work_t<" + t + ">"

@@ -1,0 +1,87 @@
+// std::atomic_ref requirements on scalar bindings: alignment, the lifetime of
+// the referenced storage, and exclusive atomic access while a reference exists.
+
+function mix(hash: uint64, value: uint64): uint64 {
+  return hash * 1099511628211 + value;
+}
+
+function alignments(): uint64 {
+  let hash: uint64 = 14695981039346656037;
+  hash = mix(hash, uint64(atomicRequiredAlignment<int8>()));
+  hash = mix(hash, uint64(atomicRequiredAlignment<uint8>()));
+  hash = mix(hash, uint64(atomicRequiredAlignment<int16>()));
+  hash = mix(hash, uint64(atomicRequiredAlignment<uint16>()));
+  hash = mix(hash, uint64(atomicRequiredAlignment<int32>()));
+  hash = mix(hash, uint64(atomicRequiredAlignment<uint32>()));
+  hash = mix(hash, uint64(atomicRequiredAlignment<int64>()));
+  hash = mix(hash, uint64(atomicRequiredAlignment<uint64>()));
+  hash = mix(hash, uint64(atomicRequiredAlignment<boolean>()));
+  return hash;
+}
+
+// Each iteration creates a new object; every atomic reference to it ends
+// before the object goes out of scope.
+function scopedStorage(n: int32): int64 {
+  let total: int64 = 0;
+  for (let i: int32 = 0; i < n; i++) {
+    let cell: int64 = int64(i);
+    atomicFetchAdd(cell, 10, "relaxed");
+    if (i % 2 == 0) {
+      let inner: uint16 = uint16(i);
+      atomicFetchXor(inner, 65535, "acq_rel");
+      total += int64(atomicLoad(inner, "acquire"));
+    }
+    total += atomicLoad(cell, "acquire");
+  }
+  return total;
+}
+
+// A by-value parameter is a distinct object owned by the callee.
+function parameterStorage(value: uint8): uint8 {
+  atomicFetchAdd(value, 1, "seq_cst");
+  return value;
+}
+
+function signedWrap(value: int8): int8 {
+  atomicFetchSub(value, 1, "relaxed");
+  return atomicLoad(value, "relaxed");
+}
+
+// Value operands are evaluated by ordinary reads before the atomic reference
+// is created, so the storage is never accessed both ways at once.
+function exclusive(seed: int32): uint64 {
+  let x: int32 = seed;
+  atomicStore(x, x + 1, "release");
+  const old = atomicExchange(x, x * 2, "acq_rel");
+  let expected: int32 = 0;
+  const failed = atomicCompareExchangeRef(x, expected, x + 3, "acq_rel", "acquire");
+  const swapped = atomicCompareExchangeRef(x, expected, expected + 5);
+  const record = atomicCompareExchange(x, x, x - 1, "seq_cst");
+  x = x + 1;
+  let flag: boolean = false;
+  const before = atomicExchange(flag, !flag, "seq_cst");
+  let hash: uint64 = 0;
+  hash = mix(hash, uint64(old));
+  hash = mix(hash, failed ? 1 : 2);
+  hash = mix(hash, swapped ? 3 : 4);
+  hash = mix(hash, uint64(expected));
+  hash = mix(hash, record.exchanged ? 5 : 6);
+  hash = mix(hash, uint64(record.observed));
+  hash = mix(hash, uint64(x));
+  hash = mix(hash, before ? 7 : 8);
+  hash = mix(hash, atomicLoad(flag) ? 9 : 10);
+  return hash;
+}
+
+function result(): uint64 {
+  let hash = alignments();
+  hash = mix(hash, uint64(scopedStorage(17)));
+  hash = mix(hash, uint64(parameterStorage(254)));
+  hash = mix(hash, uint64(parameterStorage(255)));
+  hash = mix(hash, uint64(signedWrap(-128)));
+  hash = mix(hash, uint64(signedWrap(0)));
+  for (let seed: int32 = -40; seed <= 40; seed += 8) {
+    hash = mix(hash, exclusive(seed));
+  }
+  return hash;
+}

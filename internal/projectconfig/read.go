@@ -14,6 +14,7 @@ const MaxBytes = 1 << 20
 // Exact spellings also reject encoding/json's case-insensitive field aliases.
 // Typed decoding subsequently checks which object may contain each field.
 var fieldNames = map[string]bool{
+	"compatibility": true, "compilerVersion": true, "compiler": true, "stdlib": true, "libc": true, "standard": true,
 	"examples": true, "tests": true, "include": true, "cases": true, "env": true, "platforms": true, "requiresEnv": true,
 	"scripts": true, "prebuild": true, "native": true, "cpp": true, "sources": true, "bindings": true, "plan": true,
 	"runtimeLibraryDirs": true, "rpath": true, "cache": true,
@@ -23,14 +24,14 @@ var fieldNames = map[string]bool{
 	"cHeaders": true, "contracts": true, "implementation": true, "functions": true, "outputs": true,
 	"buffers": true, "pointer": true, "count": true, "countUnit": true, "extent": true, "nullable": true, "writable": true,
 	"layout": true, "width": true, "height": true, "stride": true, "bytesPerUnit": true, "zeroStrideIsPacked": true, "invalidResult": true,
-	"callbacks": true, "context": true, "lifetime": true,
+	"callbacks": true, "context": true, "lifetime": true, "adapter": true, "handles": true, "release": true, "type": true, "nativeStructs": true,
 	"parent": true, "queue": true, "owner": true, "unregister": true, "poll": true,
 	"fields": true, "capacity": true, "returnValue": true,
 	"selections": true, "symbol": true, "kind": true, "effects": true, "noEscape": true,
 	"resultPassing": true, "resultLifetime": true, "signature": true, "result": true,
 	"parameters": true, "parameterPassing": true, "receiver": true, "receiverQualifier": true,
 	"libraryDirs": true, "libraries": true, "optimization": true,
-	"boxSlots": true, "buildTimeout": true, "runTimeout": true, "sourceRegistry": true,
+	"boxSlots": true, "maxKirMiB": true, "buildTimeout": true, "runTimeout": true, "sourceRegistry": true,
 	"tools": true, "frontend": true, "koichiro": true, "cxx": true,
 	"package": true, "cShared": true, "name": true, "vcpkgManifest": true, "dependencies": true,
 }
@@ -102,12 +103,12 @@ func uniqueKeys(data []byte) error {
 					if !ok || keys[name] {
 						return fmt.Errorf("duplicate/invalid project key %q", name)
 					}
-					if parent != "examples" && parent != "cases" && parent != "env" && !fieldNames[name] {
+					if parent != "examples" && parent != "cases" && parent != "env" && parent != "compatibility" && !fieldNames[name] {
 						return fmt.Errorf("unknown project field %q", name)
 					}
 					keys[name] = true
 					child := name
-					if parent == "examples" || parent == "cases" || parent == "env" {
+					if parent == "examples" || parent == "cases" || parent == "env" || parent == "compatibility" {
 						child = ""
 					}
 					if err = value(depth+1, child); err != nil {

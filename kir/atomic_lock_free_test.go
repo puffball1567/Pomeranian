@@ -42,3 +42,19 @@ func TestAtomicObjectLockFreedom(t *testing.T) {
 		}
 	}
 }
+
+// The C++-shaped query on an Atomic handle returns bool and traps on an
+// empty handle instead of reporting absence.
+func TestAtomicHandleLockFreedomBoolean(t *testing.T) {
+	for _, typ := range []Type{TypeBool, TypeI8, TypeU16, TypeI32, TypeU64} {
+		storage := Expression{Op: "variable", Type: SharedAtomicType(typ), Name: "obj"}
+		e := Expression{Op: "atomic-is-lock-free", Type: TypeBool, Arguments: []Expression{storage}}
+		if err := validateAtomicOperation(e); err != nil {
+			t.Fatalf("%s: %v", storage.Type, err)
+		}
+		code := emitCPPAtomic(e, []string{"obj"})
+		if !strings.Contains(code, "if (!obj) kir_trap(); return kir_atomic_is_lock_free(*obj);") || strings.Contains(code, "return {}") {
+			t.Fatalf("unexpected handle query %s", code)
+		}
+	}
+}

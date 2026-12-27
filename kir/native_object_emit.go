@@ -30,8 +30,13 @@ func cppNativeObjectBody(function Function) string {
 		if len(args) != 0 {
 			arguments += ", " + strings.Join(args, ", ")
 		}
-		return "  static_assert(std::is_nothrow_constructible_v<" + traits +
-			">, \"native constructor must be accessible and nonthrowing for the wrapper arguments\");\n" +
+		if f.NoThrow {
+			return "  static_assert(std::is_nothrow_constructible_v<" + traits +
+				">, \"native constructor must be accessible and nonthrowing for the wrapper arguments\");\n" +
+				"  return " + cppType(object) + "(" + arguments + ");\n"
+		}
+		return "  static_assert(std::is_constructible_v<" + traits +
+			">, \"native constructor must be accessible for the wrapper arguments\");\n" +
 			"  return " + cppType(object) + "(" + arguments + ");\n"
 	}
 	if nativeFreeOperation(f.ObjectOperation) {
@@ -43,14 +48,21 @@ func cppNativeObjectBody(function Function) string {
 		result = cppNativeObjectName(function.Result)
 	}
 	result = cppNativeReferenceResult(function, result)
-	invocation := "(" + receiver + ".*method)(" + strings.Join(args, ", ") + ")"
+	declaringClass, baseCheck := symbol, ""
+	if f.DeclaringClass != "" {
+		declaringClass = "::" + f.DeclaringClass
+		baseCheck = "  static_assert(std::is_convertible_v<" + symbol + "*, " + declaringClass +
+			"*>, \"native receiver must have an accessible unambiguous base\");\n"
+		receiver = cppNativeBaseReceiver(declaringClass, qualifier, receiver)
+	}
+	invocation := cppNativeMemberCall(f, declaringClass, receiver, args)
 	call := invocation
 	stringType, stringBody, stringResult := cppNativeStringResult(function, call)
 	if stringResult {
 		result = stringType
 	}
 	if isNativeObject(function.Result) {
-		call = "return " + cppNativeOwnerResult(function.Result, call)
+		call = "return " + cppNativeOwnerResultSpec(function.Result, call, cppNativeLambdaSpec(function))
 	} else if function.Result != TypeVoid {
 		call = "return " + call
 	}
@@ -61,15 +73,12 @@ func cppNativeObjectBody(function Function) string {
 	if stringResult {
 		body = stringBody
 	}
-	declaringClass, baseCheck := symbol, ""
-	if f.DeclaringClass != "" {
-		declaringClass = "::" + f.DeclaringClass
-		baseCheck = "  static_assert(std::is_convertible_v<" + symbol + "*, " + declaringClass +
-			"*>, \"native receiver must have an accessible unambiguous base\");\n"
-	}
 	pointerType := result + " (" + declaringClass + "::*)(" + strings.Join(types, ", ") + ")" + qualifier
-	address := "&" + symbol + "::" + cppForeignTarget(f)
-	return baseCheck + "  using native_method = " + pointerType + " noexcept;\n" +
-		"  constexpr auto method = static_cast<native_method>(" + address + ");\n" +
-		cppNativeNoexceptCheck(pointerType, address, "method") + body
+	// A public using-declaration can expose a protected base member. Take
+	// its address through the public interface, retaining the base type.
+	checks := cppNativeMemberIdentity(f, symbol, pointerType)
+	if cppStandardLibraryName(declaringClass) {
+		checks = cppNativeMemberChecks(f, invocation, result)
+	}
+	return baseCheck + checks + body
 }

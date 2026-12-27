@@ -12,6 +12,7 @@ func emitCPPStatements(function Function, statements []Statement, bindings map[s
 
 func emitCPPStatementBlock(function Function, statements []Statement, bindings map[string]string, bindingTypes map[string]Type, functions map[string]Function, localIndex *int, indent int, foreignEffects map[string]bool, proof cppContractProof, rawOwners cppAllocations) (string, error) {
 	statements = cppFoldSequenceFallback(function, statements)
+	statements = cppFoldStringCopyAppend(statements)
 	if !proof.equalityGuards {
 		statements = cppFoldTerminalBoxMove(statements)
 	}
@@ -21,6 +22,20 @@ func emitCPPStatementBlock(function Function, statements []Statement, bindings m
 	projectionMoves := cppProjectionMoves(statements)
 	reads := cppContractReads(bindings, bindingTypes, proof.writes)
 	for statementIndex, statement := range statements {
+		writeCPPSourceLine(&output, function.SourceFile, statement.SourceLine, statement.SourceColumn)
+		if statement.Op == "assign" || statement.Op == "record-set" || statement.Op == "value-set" {
+			update, err := emitCPPStagedAppend(statement, function, bindings, reads, functions, foreignEffects, padding)
+			if err == nil && update == "" {
+				update, err = emitCPPDynamicWriteAssignment(statement, function, bindings, reads, functions, foreignEffects, padding)
+			}
+			if err != nil {
+				return "", err
+			}
+			if update != "" {
+				output.WriteString(update)
+				continue
+			}
+		}
 		switch statement.Op {
 		case "defer":
 			code, err := emitCPPDeferredCall(statement, reads, functions, localIndex, indent, foreignEffects)
@@ -280,14 +295,6 @@ func emitCPPStatementBlock(function Function, statements []Statement, bindings m
 			}
 			output.WriteByte('\n')
 		case "assign":
-			update, err := emitCPPDynamicWriteAssignment(statement, function, bindings, reads, functions, foreignEffects, padding)
-			if err != nil {
-				return "", err
-			}
-			if update != "" {
-				output.WriteString(update)
-				continue
-			}
 			assignment, err := emitCPPAssignment(statement, function, bindings, bindingTypes, reads, functions, foreignEffects)
 			if err != nil {
 				return "", err
@@ -331,7 +338,15 @@ func emitCPPStatementBlock(function Function, statements []Statement, bindings m
 				output.WriteString(padding + "return;\n")
 				continue
 			}
-			result := cppTextExpression(*statement.Value, functions)
+			result := cppReturnSpread(cppTextExpression(*statement.Value, functions), function)
+			update, err := emitCPPReturnSpreadUpdate(result, function, reads, functions, foreignEffects, padding)
+			if err != nil {
+				return "", err
+			}
+			if update != "" {
+				output.WriteString(update)
+				continue
+			}
 			returnBindings := cppReturnValueBindings(result, function, reads)
 			returnBindings = cppTextReturnBindings(result, function, returnBindings)
 			value, err := emitCPPExpressionWithEffects(result, returnBindings, functions, foreignEffects)
@@ -351,6 +366,9 @@ func emitCPPStatementBlock(function Function, statements []Statement, bindings m
 			}
 			output.WriteString(padding + "return " + value + ";\n")
 		}
+	}
+	if output.Len() != 0 {
+		writeCPPSourceLine(&output, function.SourceFile, 0, 0)
 	}
 	return output.String(), nil
 }

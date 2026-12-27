@@ -14,7 +14,7 @@ var basicMilestones = map[string][]milestoneSpec{
 		testedGoal("models", "Target width checks for different data models", "TestCPPFrontendTargetWidthProfiles"),
 		openGoal("identity", "Distinguish ABI types of identical width in overloads"),
 		openGoal("pointers", "Round-trip a pointer through uintptr_t"),
-		openGoal("targets", "Run width probes on each supported target ABI"),
+		testedGoal("targets", "Run width probes on each supported target ABI", "TestCPPFrontendCrossTargetDataModels"),
 	},
 	"floating-values": {
 		testedGoal("values", "Binary32 and binary64 arithmetic and comparisons", "TestCPPFrontendFloatingPointDifferential"),
@@ -24,7 +24,7 @@ var basicMilestones = map[string][]milestoneSpec{
 		testedGoal("math", "Fold rounding and neighboring floating values", "TestCPPFrontendFloatingMathConstants"),
 		testedGoal("abi", "Floating parameters and results in native libraries", "TestCPPFrontendFloatingPointLibrary"),
 		testedGoal("profile", "Reject incompatible fast-math settings", "TestCPPFrontendFloatingPointRejectsFastMath"),
-		openGoal("transcendental", "Evaluate transcendental functions in constant expressions"),
+		testedGoal("transcendental", "Evaluate transcendental functions in constant expressions", "TestCPPFrontendFloatingElementaryFunctions"),
 		openGoal("rounding", "Check native rounding modes at foreign boundaries"),
 		openGoal("target", "Compare subnormal results on additional target profiles"),
 	},
@@ -32,8 +32,8 @@ var basicMilestones = map[string][]milestoneSpec{
 		testedGoal("integral", "Fixed-width arithmetic, shifts and bitwise operators", "TestCPPFrontendIntegerOperatorsDifferential"),
 		testedGoal("checked", "Checked integer arithmetic with overflow status", "TestCPPFrontendCheckedArithmeticDifferential"),
 		testedGoal("saturation", "Saturating add, subtract and multiply", "TestCPPFrontendSaturatingArithmeticDifferential"),
-		openGoal("promotions", "Preserve C++ mixed signed and unsigned promotion rules"),
-		openGoal("casts", "Support conversions involving user-defined numeric types"),
+		testedGoal("promotions", "Preserve C++ mixed signed and unsigned promotion rules", "TestCPPFrontendMixedIntegerPromotions"),
+		testedGoal("casts", "Support conversions involving user-defined numeric types", "TestCPPFrontendClassConversions"),
 	},
 	"if-else": {
 		testedGoal("branch", "Lexical branching and early returns", "TestCPPFrontendControlDifferential"),
@@ -44,7 +44,7 @@ var basicMilestones = map[string][]milestoneSpec{
 		openGoal("owners", "Use a branch predicate to recover a conditionally moved owner"),
 		openGoal("aliases", "Merge reference bindings across branches"),
 		openGoal("pointers", "Accept nullable native pointer conditions"),
-		openGoal("classes", "Resolve contextual class conversions to bool"),
+		testedGoal("classes", "Resolve contextual class conversions to bool", "TestCPPFrontendClassBooleanContexts"),
 	},
 	"loops": {
 		testedGoal("while", "Evaluate numeric while conditions on each iteration", "TestCPPFrontendNumericConditionsDifferential"),
@@ -67,7 +67,7 @@ var basicMilestones = map[string][]milestoneSpec{
 		testedGoal("labels", "Preserve evaluation order for consuming labels", "TestCPPFrontendSwitchDispatchOwnership"),
 		openGoal("conversion", "Convert a class subject to an integral or enum type"),
 		testedGoal("promotion", "Apply C++ integral promotions to case constants", "TestCPPFrontendSwitchPromotions"),
-		openGoal("unscoped", "Dispatch on unscoped native enum values"),
+		testedGoal("unscoped", "Dispatch on unscoped native enum values", "TestCPPFrontendUnscopedEnums"),
 	},
 	"functions": {
 		testedGoal("calls", "Typed direct calls and recursion", "TestCPPFrontendCallsDifferential"),

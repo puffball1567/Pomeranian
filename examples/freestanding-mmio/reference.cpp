@@ -3,7 +3,7 @@
 // @initcheck file
 #include <cstdint>
 #include <cstdio>
-#include <new>
+#include <memory>
 #include <sys/mman.h>
 
 extern "C" std::uint32_t source_fn_0() noexcept;
@@ -38,8 +38,8 @@ int main() {
     munmap(mapping, size);
     return 2;
   }
-  auto& control = *::new (mapping) std::uint32_t{};
-  auto& status = *::new (reinterpret_cast<void*>(status_address)) std::uint32_t{};
+  auto& control = *std::construct_at(static_cast<std::uint32_t*>(mapping));
+  auto& status = *std::construct_at(reinterpret_cast<std::uint32_t*>(status_address));
   const bool matches = agrees(control, status, 0) && agrees(control, status, 42) &&
                        agrees(control, status, UINT32_MAX);
   if (munmap(mapping, size) != 0) return 3;

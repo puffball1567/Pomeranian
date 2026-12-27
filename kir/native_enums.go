@@ -11,22 +11,43 @@ type nativeEnumDescriptor struct {
 	Header     string `json:"header"`
 	Symbol     string `json:"symbol"`
 	Underlying Type   `json:"underlying"`
+	Unscoped   bool   `json:"unscoped,omitempty"`
 }
 
 // NativeEnumType preserves a scoped native enum's identity and fixed underlying
 // integer type. Native compilation verifies both properties against the header.
 func NativeEnumType(header, symbol string, underlying Type) Type {
-	b, _ := json.Marshal(nativeEnumDescriptor{header, symbol, underlying})
+	return nativeEnumDescriptor{Header: header, Symbol: symbol, Underlying: underlying}.encode()
+}
+
+// NativeUnscopedEnumType represents a named C++ enum with a fixed integer base.
+// Only this form participates in implicit integral conversions.
+func NativeUnscopedEnumType(header, symbol string, underlying Type) Type {
+	return nativeEnumDescriptor{Header: header, Symbol: symbol, Underlying: underlying, Unscoped: true}.encode()
+}
+
+func (d nativeEnumDescriptor) encode() Type {
+	b, _ := json.Marshal(d)
 	return Type("cpp-enum:" + string(b))
 }
 
-func NativeEnumInfo(t Type) (header, symbol string, underlying Type, ok bool) {
+func nativeEnumDetails(t Type) (nativeEnumDescriptor, bool) {
 	s, found := strings.CutPrefix(string(t), "cpp-enum:")
 	var d nativeEnumDescriptor
-	if !found || json.Unmarshal([]byte(s), &d) != nil || NativeEnumType(d.Header, d.Symbol, d.Underlying) != t || !validForeignHeader(d.Header) || !validForeignSymbol(d.Symbol) || !isRuntimeInteger(d.Underlying) {
-		return "", "", "", false
+	if !found || json.Unmarshal([]byte(s), &d) != nil || d.encode() != t || !validForeignHeader(d.Header) || !validForeignSymbol(d.Symbol) || !isRuntimeInteger(d.Underlying) {
+		return nativeEnumDescriptor{}, false
 	}
-	return d.Header, d.Symbol, d.Underlying, true
+	return d, true
+}
+
+func IsUnscopedNativeEnum(t Type) bool {
+	d, ok := nativeEnumDetails(t)
+	return ok && d.Unscoped
+}
+
+func NativeEnumInfo(t Type) (header, symbol string, underlying Type, ok bool) {
+	d, ok := nativeEnumDetails(t)
+	return d.Header, d.Symbol, d.Underlying, ok
 }
 func isNativeEnum(t Type) bool { _, _, _, ok := NativeEnumInfo(t); return ok }
 
@@ -108,8 +129,13 @@ func cppNativeEnumGuards(m Module) string {
 	b.WriteString(cppNativeEnumMemberGuards(m))
 	b.WriteString(cppNativeEnumOperatorGuard)
 	for _, t := range types {
-		_, symbol, underlying, _ := NativeEnumInfo(t)
-		fmt.Fprintf(&b, "static_assert(std::is_enum_v<%s> && std::is_same_v<std::underlying_type_t<%s>, %s> && !std::is_convertible_v<%s, %s>, \"native enum requires scoped identity and the declared underlying integer type\");\n", symbol, symbol, cppType(underlying), symbol, cppType(underlying))
+		d, _ := nativeEnumDetails(t)
+		symbol, base := d.Symbol, cppType(d.Underlying)
+		fmt.Fprintf(&b, "static_assert(std::is_enum_v<%s> && std::is_same_v<std::underlying_type_t<%s>, %s> && std::is_convertible_v<%s, %s> == %t, \"native enum scope or underlying type mismatch\");\n", symbol, symbol, base, symbol, base, d.Unscoped)
+		if d.Unscoped {
+			// Direct list initialization from an integer requires a fixed base.
+			fmt.Fprintf(&b, "static_assert(requires { %s{0}; }, \"native enum needs a fixed underlying type\");\n", symbol)
+		}
 		fmt.Fprintf(&b, "static_assert(kir_enum_builtin_comparisons<%s>, \"native enum comparison overloads require an explicit binding\");\n", symbol)
 	}
 	return b.String()
@@ -148,7 +174,7 @@ func validateNativeEnumMember(f Function) error {
 	header, symbol, _, ok := NativeEnumInfo(f.Result)
 	member, match := strings.CutPrefix(c.Symbol, symbol+"::")
 	if !ok || !match || !isCIdentifier(member) || header != c.Header || len(f.Parameters) != 0 || c.Effects != "pure" || !c.NoThrow || c.Safety != "trusted" || strings.TrimSpace(c.TrustReason) == "" || !isCIdentifier(f.Symbol) {
-		return fmt.Errorf("enum-member requires a trusted pure scoped enum member with no arguments")
+		return fmt.Errorf("enum-member requires a trusted pure native enum member with no arguments")
 	}
 	if c.ObjectOperation != "" || c.LanguageLinkage != "" && c.LanguageLinkage != "cpp" || c.NoEscape || c.BorrowParameter != "" || len(c.ParameterPassing) != 0 || c.ResultLifetime != "" || len(c.OutputFields) != 0 || len(c.OutputPassing) != 0 || len(c.NativeArgumentOrder) != 0 || len(c.TemplateArguments) != 0 || len(c.TemplateSpecialization) != 0 {
 		return fmt.Errorf("enum-member cannot combine with additional native passing modes")

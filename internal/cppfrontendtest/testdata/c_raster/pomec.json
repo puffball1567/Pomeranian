@@ -12,7 +12,7 @@
     "trustReason": "The host calls the UI on one thread. Render events are borrowed during delivery. Removal and context destruction end delivery. RGBA regions use byte strides and four-byte pixels.",
     "functions": [
       {"name": "cbss_raster_surface_create", "buffers": [
-        {"pointer": "initial_rgba", "extent": 4, "nullable": true}
+        {"pointer": "initial_rgba", "extent": 4, "nullable": true, "adapter": "optional-record"}
       ]},
       {"name": "cbss_raster_surface_update_region", "buffers": [{
         "pointer": "bytes", "count": "byte_length", "countUnit": "bytes",
@@ -28,6 +28,11 @@
       }]},
       {"name": "cbss_render_surface_canvas_commit", "outputs": ["output_revision"]},
       {"name": "cbss_context_paint_command", "outputs": ["output"]}
+    ],
+    "handles": [
+      {"type": "CbssContext", "release": "scope"},
+      {"type": "CbssRasterSurface", "release": "scope"},
+      {"type": "CbssStyle", "release": "scope"}
     ]
   }]
 }

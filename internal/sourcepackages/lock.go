@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"github.com/puffball1567/pomeranian/internal/bundle"
+	"github.com/puffball1567/pomeranian/internal/nativecompat"
 	"github.com/puffball1567/pomeranian/internal/sourceartifact"
 	"io"
 	"net/url"
@@ -30,19 +31,22 @@ func LockPath(project string) string {
 }
 
 type dependency struct {
-	Repository  string                `json:"repository"`
-	Requirement string                `json:"requirement"`
-	Entry       string                `json:"entry"`
-	Version     string                `json:"version"`
-	Commit      string                `json:"commit"`
-	Tree        string                `json:"sha256"`
-	Manifest    string                `json:"manifestSha256,omitempty"`
-	Children    map[string]dependency `json:"dependencies,omitempty"`
+	Native        *nativecompat.Selection   `json:"native,omitempty"`
+	Repository    string                    `json:"repository"`
+	Requirement   string                    `json:"requirement"`
+	Entry         string                    `json:"entry"`
+	Version       string                    `json:"version"`
+	Commit        string                    `json:"commit"`
+	Tree          string                    `json:"sha256"`
+	Manifest      string                    `json:"manifestSha256,omitempty"`
+	Compatibility *nativecompat.Declaration `json:"compatibility,omitempty"`
+	Children      map[string]dependency     `json:"dependencies,omitempty"`
 }
 
 type lockFile struct {
-	Version  int                   `json:"version"`
-	Packages map[string]dependency `json:"packages"`
+	Vcpkg    map[string]vcpkgRecord `json:"vcpkg,omitempty"`
+	Version  int                    `json:"version"`
+	Packages map[string]dependency  `json:"packages"`
 }
 
 func validName(name string) bool {
@@ -106,6 +110,9 @@ func readLock(directory string) (lockFile, error) {
 }
 
 func validateLock(directory string, lock lockFile) error {
+	if err := validateVcpkg(lock.Vcpkg); err != nil {
+		return err
+	}
 	count := 0
 	return validateLockedDependencies(directory, lock.Packages, 1, &count)
 }
@@ -126,6 +133,9 @@ func validateLockedDependencies(parent string, packages map[string]dependency, d
 		if (dep.Manifest == "" && len(dep.Children) != 0) || (dep.Manifest != "" && !bundle.ValidDigest(dep.Manifest)) {
 			return fmt.Errorf("invalid lock manifest for source package %q", name)
 		}
+		if !dep.Compatibility.ValidLock() {
+			return fmt.Errorf("invalid compatibility lock for source package %q", name)
+		}
 		if *count > maxPackageGraph {
 			return fmt.Errorf("source package dependency graph exceeds %d entries", maxPackageGraph)
 		}
@@ -136,13 +146,21 @@ func validateLockedDependencies(parent string, packages map[string]dependency, d
 	return nil
 }
 
-func writeLock(ctx context.Context, project string, lock lockFile) error {
+func encodeLock(lock lockFile) ([]byte, error) {
 	data, err := json.MarshalIndent(lock, "", "  ")
+	if err != nil {
+		return nil, err
+	}
+	if len(data)+1 > lockFileLimit {
+		return nil, fmt.Errorf("source package lock exceeds 1 MiB")
+	}
+	return append(data, '\n'), nil
+}
+
+func writeLock(ctx context.Context, project string, lock lockFile) error {
+	data, err := encodeLock(lock)
 	if err != nil {
 		return err
 	}
-	if len(data)+1 > lockFileLimit {
-		return fmt.Errorf("source package lock exceeds 1 MiB")
-	}
-	return sourceartifact.Write(ctx, LockPath(project), [][]byte{append(data, '\n')}, []string{project})
+	return sourceartifact.Write(ctx, LockPath(project), [][]byte{data}, []string{project})
 }

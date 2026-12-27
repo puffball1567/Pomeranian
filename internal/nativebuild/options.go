@@ -3,7 +3,7 @@ package nativebuild
 
 import (
 	"fmt"
-	"github.com/puffball1567/pomeranian/internal/projectcache"
+	"github.com/puffball1567/pomeranian/internal/projectconfig"
 	"github.com/puffball1567/pomeranian/internal/sourcecompiler"
 	"os"
 	"os/exec"
@@ -14,11 +14,13 @@ import (
 )
 
 type Options struct {
-	store              projectcache.Store
+	store              *buildStore
 	RuntimeLibraryDirs []string
 	RPath              bool
 	CPPSources         []string
+	CPPLibraries       map[string]projectconfig.CPPLibrary
 	Cache              bool
+	Jobs               int
 
 	Source          sourcecompiler.Options
 	Object          bool
@@ -35,6 +37,9 @@ type Options struct {
 var libraryName = regexp.MustCompile(`^[A-Za-z0-9_+.-]+$`)
 
 func (o *Options) prepare(build, assembly bool) error {
+	if o.Jobs < 0 {
+		return fmt.Errorf("native jobs must be nonnegative")
+	}
 	if runtime.GOOS != "linux" || runtime.GOARCH != "amd64" {
 		return fmt.Errorf("native build currently requires Linux x86_64; use source generation for other targets")
 	}
@@ -57,8 +62,8 @@ func (o *Options) prepare(build, assembly bool) error {
 	if !assembly {
 		o.Source.Executable = o.Source.Library == "" && !o.Source.Freestanding
 	}
-	if o.CXX == "" {
-		o.CXX = "clang++"
+	if err := o.prepareCompiler(); err != nil {
+		return err
 	}
 	for _, tool := range []*string{&o.Source.Frontend, &o.Koichiro, &o.CXX} {
 		path, err := exec.LookPath(*tool)

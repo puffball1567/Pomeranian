@@ -113,6 +113,43 @@ Search reads metadata without fetching repositories or writing dependency
 state. See [vcpkg dependency management](library-packages.md#managing-vcpkg-dependencies)
 for adding native ports and sharing the manifest with CMake.
 
+## Checking available versions
+
+Use `pomec outdated` to compare the project lock with published Git tags.
+It reads the lock and lists remote tags once per distinct repository in the
+selected graph. It does not fetch source snapshots or write project state.
+
+```sh
+pomec outdated
+pomec outdated mathkit
+pomec outdated --all --json
+```
+
+```text
+PACKAGE  CURRENT  WANTED  LATEST  REQUIREMENT  ACTION
+mathkit  1.0.0    1.1.0   2.0.0   "^1.0.0"     update
+```
+
+`WANTED` is the highest tag that satisfies the saved requirement, including
+eligible prereleases. `LATEST` is the highest stable release. A missing
+candidate appears as `-` in the table or an empty string in JSON.
+`--all` includes current packages and transitive dependencies, using paths
+such as `mathkit/core`. The default lists only direct packages with an
+available change or a missing match. JSON output is an array, empty when
+there are no results.
+
+| Action | Meaning |
+| --- | --- |
+| `update` | A newer version fits the saved constraint. For a transitive dependency, update its direct ancestor. |
+| `upgrade` | A newer stable version requires changing the direct constraint. |
+| `parent` | A transitive requirement excludes the newer stable version. Check for a parent release with a wider range. |
+| `no-match` | No published tag satisfies the saved requirement. Check whether the release was removed. |
+| `current` | No newer eligible release was found. |
+
+For vcpkg, use
+`pomec outdated -source vcpkg` to preview registry baseline changes.
+The Git table and JSON options do not apply to that command.
+
 ## Installing and updating
 
 Run the commands from the project directory or pass `-project` explicitly.
@@ -123,7 +160,27 @@ Run the commands from the project directory or pass `-project` explicitly.
 | `pomec install NAME REPOSITORY VERSION` | Resolve the dependency and its declared dependencies, then save their exact revisions. |
 | `pomec install` | Restore every locked dependency, repairing a damaged source snapshot from the pinned revision. |
 | `pomec update [NAME ...]` | Upgrade the selected direct dependencies and the packages they use within their declared constraints. With no names, update all direct dependencies. |
+| `pomec upgrade [NAME ...]` | Select newer stable releases of direct dependencies, including major versions outside the saved range. Omit names to select all. |
+| `--dry-run` on Git install, update or upgrade | Preview the proposed changes without modifying the project. |
 | `pomec uninstall NAME ...` | Remove the named direct dependencies and all source snapshots that are no longer reachable from the remaining dependencies. |
+
+For example, a package locked to `^1.2.0` can move to `1.9.0` with
+`update`. If the latest stable release is `2.3.0`, `upgrade` can move to it
+and save `^2.3.0`. This also applies to exact pins. A requirement that
+already permits the selected version stays unchanged. Both commands honor
+the transitive constraints in the selected releases. A failed resolution
+or a conflict with project settings leaves the existing lock intact.
+
+```sh
+pomec install --dry-run mathkit
+pomec update --dry-run mathkit
+pomec upgrade --dry-run mathkit
+```
+
+A preview can contact package repositories. Review the proposed versions
+before applying a change. The actual update resolves the available releases
+again. If a build reports an unresolved compiler setting, see
+[native dependency errors](native-compatibility.md).
 
 The supported selectors use complete `major.minor.patch` versions. Git tags
 can use a leading `v`. Tag precedence follows [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.html).
@@ -154,8 +211,10 @@ with `pomec install`. Once a package is installed, restoring or updating it
 uses the Git repository and source entry recorded in the lock, even if the
 catalog changes. To change a package's Git repository, supply the new
 repository explicitly with `pomec install NAME REPOSITORY VERSION`.
-Installation copies Pomeranian source, package manifests and license files.
-It executes no lifecycle hooks from the package.
+Installation copies Pomeranian source, package manifests, build metadata
+and license files. It executes no lifecycle hooks from the package.
+Remove secrets and private paths from build files and compilation databases
+before publishing a package.
 
 ## Declaring a library's dependencies
 

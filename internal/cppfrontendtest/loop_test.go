@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"github.com/puffball1567/pomeranian/kir"
+	"math"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -71,6 +72,16 @@ func TestCPPFrontendLoopDifferential(t *testing.T) {
 
 func checkScalarLoopDifferential(t *testing.T, source string, oracle func(int64) int64, frontendArgs ...string) {
 	t.Helper()
+	checkScalarLoopDifferentialRange(t, source, math.MinInt64, math.MaxInt64, oracle, frontendArgs...)
+}
+
+// checkScalarLoopDifferentialRange compares Evaluate(x) with oracle(x) for
+// x in [low, high]: both bounds, their neighbours and -100..100. Signed
+// overflow is undefined in C++, so the range must keep every signed
+// operation of the program defined; the bounds should be the largest such
+// values.
+func checkScalarLoopDifferentialRange(t *testing.T, source string, low, high int64, oracle func(int64) int64, frontendArgs ...string) {
+	t.Helper()
 	frontend := buildFrontend(t)
 	data, diagnostic, err := invoke(t, frontend, source, frontendArgs...)
 	if err != nil {
@@ -95,7 +106,10 @@ func checkScalarLoopDifferential(t *testing.T, source string, oracle func(int64)
 	}
 	code = append(code, []byte("\n#include <iostream>\nint main(){std::int64_t x;while(std::cin>>x)std::cout<<"+target+"(x)<<'\\n';}\n")...)
 	checkNativeOwnerProgram(t, code)
-	values := []int64{-9223372036854775808, 9223372036854775807}
+	if low > -100 || high < 100 {
+		t.Fatalf("input range [%d, %d] must contain -100..100", low, high)
+	}
+	values := []int64{low, low + 1, high - 1, high}
 	for x := int64(-100); x <= 100; x++ {
 		values = append(values, x)
 	}

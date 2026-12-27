@@ -38,3 +38,20 @@ func TestCABIHeaderIdentity(t *testing.T) {
 		t.Fatal("declaration order changed public header", err)
 	}
 }
+
+func TestCABIRecordFieldNames(t *testing.T) {
+	for _, name := range []string{"enabled", "counter", "Flags"} {
+		if !cABIStruct(NativeStructType("Sample", []RecordField{{Name: name, Type: TypeU8}})) {
+			t.Fatalf("rejected C ABI field %q", name)
+		}
+	}
+	for _, name := range []string{"restrict", "uint8_t", "UINT8_MAX", "INT_LEAST16_MIN", "SIZE_MAX"} {
+		inner := NativeStructType("Inner", []RecordField{{Name: name, Type: TypeU8}})
+		if cABIStruct(NativeStructType("Outer", []RecordField{{Name: "fields", Type: inner}})) {
+			t.Fatalf("accepted C ABI field %q that conflicts with the header", name)
+		}
+		if cABIStruct(NativeStructType(name, []RecordField{{Name: "value", Type: TypeU8}})) {
+			t.Fatalf("accepted C ABI struct name %q that conflicts with the header", name)
+		}
+	}
+}

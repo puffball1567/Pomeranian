@@ -15,6 +15,7 @@ type cCallProjection struct {
 	prefix     string
 	signature  []string
 	before     []string
+	after      []string
 	argument   string
 	paired     string
 	pairedAt   int

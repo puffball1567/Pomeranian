@@ -44,7 +44,10 @@ func TestForeignCPPValidation(t *testing.T) {
 		{"borrow", func(m *Module) { m.Functions[0].Parameters[0].Ownership = OwnershipBorrow }},
 		{"constant type", func(m *Module) { m.Functions[0].Result = TypeConstInt }},
 		{"unknown effects", func(m *Module) { m.Functions[0].ForeignCPP.Effects = "unknown" }},
-		{"throwing", func(m *Module) { m.Functions[0].ForeignCPP.NoThrow = false }},
+		{"throwing C linkage", func(m *Module) {
+			m.Functions[0].ForeignCPP.NoThrow = false
+			m.Functions[0].ForeignCPP.LanguageLinkage = "c"
+		}},
 		{"unmarked", func(m *Module) { m.Functions[0].ForeignCPP.Safety = "" }},
 		{"fake verified", func(m *Module) { m.Functions[0].ForeignCPP.Safety = "verified" }},
 		{"missing reason", func(m *Module) { m.Functions[0].ForeignCPP.TrustReason = " \n" }},

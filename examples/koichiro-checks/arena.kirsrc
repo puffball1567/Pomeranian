@@ -5,7 +5,7 @@ function next(counter: Box<int64>): int64 {
 }
 
 function result(): int64 {
-  let counter = box(19)
+  let counter: Box<int64> = box(19)
   // @arena
   const first: Array<int64> = [19, next(counter)]
   // @arena_alloc

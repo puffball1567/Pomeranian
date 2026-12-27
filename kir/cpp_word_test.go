@@ -23,7 +23,7 @@ func checkCPPWordExpressions(t *testing.T, cases []cppWordCase) {
 			if tc.unary {
 				e.Op, e.Arguments = "unary", e.Arguments[:1]
 			}
-			comparisons = append(comparisons, cppWordComparison{e, tc.reference})
+			comparisons = append(comparisons, cppWordComparison{expression: e, reference: tc.reference})
 		}
 		return comparisons
 	})

@@ -1,0 +1,23 @@
+type Grid = { cells: Array<uint32_t>; count: int64_t };
+function twice(x: uint32_t): uint32_t { return x * 2; }
+function at(grid: Grid, index: int64_t): uint32_t { return arrayRead(grid.cells, index).value; }
+function touch(grid: Grid): Grid {
+  let next = grid;
+  next.count += 1;
+  return { ...next };
+}
+function result(): int64_t {
+  let grid: Grid = { cells: [], count: 0 };
+  let values: Array<uint32_t> = [];
+  for (let i: int64_t = 0; i < 25000; i++) {
+    grid.cells = append(grid.cells, uint32_t(i));
+    values = append(values, twice(uint32_t(i)));
+  }
+  let total: int64_t = 0;
+  for (let i: int64_t = 0; i < 25000; i++) {
+    grid.cells = arrayWrite(grid.cells, i, arrayRead(values, i).value).value;
+    total += int64_t(at(grid, i));
+  }
+  for (let i: int64_t = 0; i < 250; i++) { grid = touch(grid); }
+  return total + grid.count;
+}

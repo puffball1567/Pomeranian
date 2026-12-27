@@ -36,6 +36,9 @@ func libraryTypeContainsRecord(t Type) bool {
 }
 
 func cppLibraryType(t Type, namespace string) string {
+	if isNativeStruct(t) {
+		return "::" + cABIStructName(t)
+	}
 	if isRecord(t) {
 		return "::" + namespace + "::types::records::" + cppLibraryRecordName(t)
 	}

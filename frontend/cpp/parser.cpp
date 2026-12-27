@@ -1,5 +1,6 @@
 // @koichiro
 #include "syntax.hpp"
+#include "integer_literals.hpp"
 #include "source_diagnostics.hpp"
 #include "local_aliases.hpp"
 #include "native_enums.hpp"
@@ -9,11 +10,13 @@
 #include "call_statement_lower.hpp"
 #include "strings.hpp"
 #include "native_unions.hpp"
+#include "native_structs.hpp"
 #include "operators.hpp"
 #include "scalar_types.hpp"
 #include "owned_values.hpp"
 #include "native_objects.hpp"
 #include "native_class_templates.hpp"
+#include "native_template_arguments.hpp"
 #include "bounded_boxes.hpp"
 #include "shared_boxes.hpp"
 #include "tagged_unions.hpp"
@@ -82,6 +85,9 @@ class Parser {
   std::map<std::string, std::string> active_type_parameter_constraints;
   std::size_t import_count = 0;
   bool block_requires_koichiro = false;
+  // Set while reading the generated binding prelude, the only input that may
+  // name a C native struct descriptor directly.
+  bool binding_prelude = false;
   bool block_box_raii = false;
   std::set<std::string> block_koichiro_checks;
   unsigned extent_depth;
@@ -334,7 +340,7 @@ class Parser {
     if (text.empty() || !((text.at(0) >= 'a' && text.at(0) <= 'z') ||
         (text.at(0) >= 'A' && text.at(0) <= 'Z') || text.at(0) == '_')) fail("expected identifier");
     const auto scalar = allow_type_alias ? source_scalar_type(text) : scalar_name(text);
-    if (text == "CppValue" || text == "Union" || text == "Channel" || text == "Task" || text == "interface" || text == "BoundedBox" || text == "CppEnum" || text == "CppObject" || text == "Box" || text == "Ref" || text == "Array" || text == "Map" || text == "trap" || text == "null" || text == "type" || text == "function" || text == "return" || !scalar.empty() || text == "void" ||
+    if (text == "CppValue" || text == "Union" || text == "Channel" || text == "Task" || text == "interface" || text == "BoundedBox" || text == "CppEnum" || text == "CppUnscopedEnum" || text == "CppObject" || text == "Box" || text == "Ref" || text == "Array" || text == "Map" || text == "trap" || text == "null" || text == "type" || text == "function" || text == "return" || !scalar.empty() || text == "void" ||
         text == "let" || text == "const" || text == "if" || text == "else" || text == "true" || text == "false" ||
         text == "while" || text == "for" || text == "do" || text == "switch" || text == "case" || text == "default" || text == "break" || text == "continue") fail("reserved identifier");
     ++position;
@@ -453,7 +459,17 @@ class Parser {
     else if (take("-")) {
       // Check the signed spelling as a whole, including each width's minimum.
       if (!peek().empty() && ((peek().at(0) >= '0' && peek().at(0) <= '9') || peek().at(0) == '.')) {
-        left = Expression{floating_spelling(peek()) ? "floating-literal" : "literal", "-" + peek(), {}}; ++position;
+        std::string category;
+        const auto text = split_integer_literal_category(peek(), category);
+        if (integer_literal_may_be_unsigned(category)) {
+          // C++ negates an unsigned literal modulo 2^N; keep the operator.
+          left = Expression{"unary", "-", {Expression{"literal", text, {}}}};
+          left.arguments.front().literal_category = category;
+        } else {
+          left = Expression{floating_spelling(text) ? "floating-literal" : "literal", "-" + text, {}};
+          left.literal_category = category;
+        }
+        ++position;
       }
       else left = Expression{"unary", "-", {expression(11)}};
     }
@@ -464,7 +480,10 @@ class Parser {
     else if (take("null")) { left = Expression{"function-nil", "", {}}; }
     else if (peek() == "true" || peek() == "false") { left = Expression{"boolean", peek(), {}}; ++position; }
     else if (!peek().empty() && ((peek().at(0) >= '0' && peek().at(0) <= '9') || peek().at(0) == '.')) {
-      left = Expression{floating_spelling(peek()) ? "floating-literal" : "literal", peek(), {}}; ++position;
+      std::string category;
+      const auto text = split_integer_literal_category(peek(), category);
+      left = Expression{floating_spelling(text) ? "floating-literal" : "literal", text, {}}; ++position;
+      left.literal_category = category;
     } else if ((peek() == "sizeOf" || peek() == "alignOf" || peek() == "offsetOf") && tokens.at(position + 1).text == "<") {
       const auto operation = peek() == "sizeOf" ? "layout-size" : peek() == "alignOf" ? "layout-align" : "layout-offset";
       ++position; expect("<"); const auto type = scalar_type(); expect(">"); expect("(");
@@ -606,6 +625,7 @@ class Parser {
   }
   std::string postfix_type(unsigned rank) {
     auto type = primary_type(rank);
+    for (const auto& member : native_member_suffixes(tokens, position)) type = native_member_type(type, member);
     const auto extents = fixed_array_suffixes(tokens, position);
     for (auto it = extents.rbegin(); it != extents.rend(); ++it)
       type = array_type(scoped_extent(*it), type);
@@ -640,10 +660,21 @@ class Parser {
       expect("<"); const auto element = scalar_type(rank + 1); expect(">");
       return bounded_box_type(element);
     }
-    if (take("CppEnum")) {
+    if (peek() == "CppEnum" || peek() == "CppUnscopedEnum") {
+      const bool unscoped = take("CppUnscopedEnum");
+      if (!unscoped) expect("CppEnum");
       expect("<");const auto header=string_literal_value(peek());++position;
       expect(",");const auto symbol=string_literal_value(peek());++position;
-      expect(",");const auto underlying=scalar_type(rank+1);expect(">");return native_enum_type(header,symbol,underlying);
+      expect(",");const auto underlying=scalar_type(rank+1);expect(">");return native_enum_type(header,symbol,underlying,unscoped);
+    }
+    if (binding_prelude && take("CStruct")) {
+      // The binding generator supplies the complete C struct descriptor:
+      // declared C++ spelling, header, member order and bit-field widths.
+      // KIR validates the descriptor again after the frontend.
+      expect("<"); auto type = string_literal_value(peek()); ++position; expect(">");
+      if (!native_struct_type(type) || type.find(":c=") == std::string::npos) fail("invalid C struct binding");
+      native_struct_fields(type);
+      return type;
     }
     if (take("CppObject")) {
       expect("<"); const auto header = string_literal_value(peek()); ++position;
@@ -850,7 +881,7 @@ class Parser {
       } else if (kind != "let" || !native_union_type(s.type)) {
         fail("expected '='");
       }
-      result.push_back(s);
+      result.push_back(std::move(s));
     } while (take(","));
     return result;
   }
@@ -1065,7 +1096,12 @@ class Parser {
     auto initializer = conditional_initializer();
     s.value = decision_expression(initializer, true); expect(")"); s.body = block();
     if (take("else")) {
-      if (take("if")) s.alternative.push_back(conditional());
+      if (take("if")) {
+        const auto offset = tokens.at(position - 1).offset;
+        auto alternative = conditional();
+        alternative.source_location.offset = offset;
+        s.alternative.push_back(std::move(alternative));
+      }
       else s.alternative = block();
     }
     --conditional_depth;
@@ -1144,6 +1180,8 @@ class Parser {
     std::vector<Statement> body;
     while (case_body ? peek() != "case" && peek() != "default" && peek() != "}" : !take("}")) {
       Statement s;
+      const auto start = tokens.at(position).offset;
+      auto offset = start;
       nodes = 0;
       std::string label;
       if (position + 1 < tokens.size() && tokens.at(position + 1).text == ":") {
@@ -1180,6 +1218,7 @@ class Parser {
       else if (peek() == "let" || peek() == "const") {
         if (case_body) fail("case-local declarations require an explicit braced block");
         auto list = declarations(); terminator();
+        for (auto& declaration : list) declaration.source_location.offset = start;
         body.insert(body.end(), list.begin(), list.end());
         continue;
       } else if (take("if")) {
@@ -1200,6 +1239,7 @@ class Parser {
         if (peek() != ";" && !implicit_terminator(tokens, position)) s.label = identifier();
         terminator();
       } else if (tokens.at(position).koichiro_target != std::string::npos) {
+        offset = tokens.at(position).koichiro_target;
         const auto annotations = koichiro_annotations();
         check_cpp_annotation_placement(annotations.cpp);
         if (!annotations.review.empty()) fail("@llm requires a named source function");
@@ -1319,6 +1359,7 @@ class Parser {
         terminator();
       } else { s = simple(); terminator(); }
       if (!label.empty()) label_loop(s, label);
+      s.source_location.offset = offset;
       body.push_back(s);
     }
     local_types.leave();
@@ -1836,6 +1877,7 @@ public:
   }
   CPPBindings cpp_bindings() {
     CPPBindings result;
+    binding_prelude = true;
     std::set<std::pair<std::string, std::string>> names;
     while (!peek().empty()) {
       expect("declare"); expect("cpp");
@@ -1845,7 +1887,7 @@ public:
       if (names.size() > 256) fail("C++ binding limit exceeded");
       if (take("enum")) {
         auto type = scalar_type();
-        if (!native_enum_type(type)) fail("C++ enum binding requires a scoped enum type");
+        if (!native_enum_type(type)) fail("C++ enum binding requires a native enum type");
         if (take("{")) {
           std::set<std::string> members;
           if (!take("}")) {
@@ -1880,6 +1922,7 @@ public:
     std::vector<Function> functions;
     while (!peek().empty()) {
       const auto annotations = koichiro_annotations();
+      const auto offset = tokens.at(position).offset;
       if (annotations.copy) fail("@copy requires a single named Box declaration");
       if (annotations.mem) fail("@mem requires a single named declaration initialized with box(...)");
       if (annotations.allocator) fail("@allocator requires a single named declaration initialized with box(...)");
@@ -1923,6 +1966,7 @@ public:
       if (class_member) { method_name = peek(); ++position; }
       if (!arrow) expect("function");
       Function fn;
+      fn.source_location.offset = offset;
       block_requires_koichiro = false;
       block_box_raii = false;
       block_koichiro_checks.clear();
@@ -1993,10 +2037,21 @@ public:
       if (fn.rest_parameter && (constructor || class_getter || static_getter))
         fail("rest parameters are not supported on generated constructors or getters");
       if (static_method && fn.value_method) fail("static method cannot declare a this receiver");
+      ClassConstructorInitializer initializer;
       if (custom_constructor) {
         if (fn.value_method) fail("constructor cannot declare a this parameter");
         expect("$class-fields"); Function fields;
         signature(fields); fn.class_fields = std::move(fields.parameters); fn.class_constructor = true;
+        if (take("$class-base")) initializer.kind = ClassInitializerKind::base;
+        else if (take("$class-delegate")) initializer.kind = ClassInitializerKind::delegation;
+        if (initializer.kind != ClassInitializerKind::none) {
+          initializer.type = scalar_type(); expect("="); initializer.value = expression(); expect(";");
+          if (take("$class-initializer-readonly")) {
+            expect("(");
+            while (peek() != ")" && !peek().empty()) { initializer.readonly_fields.insert(peek()); ++position; }
+            expect(")");
+          }
+        }
       }
       if (arrow && fn.value_method) fail("value methods require a function declaration");
       if (arrow) expect("=>");
@@ -2012,19 +2067,22 @@ public:
       fn.koichiro_box_raii = annotations.box_raii || block_box_raii;
       fn.koichiro_checks = annotations.checks;
       fn.koichiro_checks.insert(block_koichiro_checks.begin(), block_koichiro_checks.end());
-      fn.body.insert(fn.body.begin(), bindings.begin(), bindings.end());
+      const bool explicit_initializer = initializer.kind != ClassInitializerKind::none;
+      if (!explicit_initializer) fn.body.insert(fn.body.begin(), bindings.begin(), bindings.end());
       if (class_setter) lower_class_setter_body(fn);
       active_type_parameters.clear();
       active_type_parameter_order.clear();
       active_type_parameter_constraints.clear();
-      if (custom_constructor) lower_class_constructor(fn, constructor_helpers);
+      if (custom_constructor) lower_class_constructor(fn, constructor_helpers, std::move(initializer));
+      // Initializer arguments may refer to destructured constructor parameters.
+      if (explicit_initializer) fn.body.insert(fn.body.begin(), bindings.begin(), bindings.end());
       if (constructor) {
         if (fn.body.size() != 1 || fn.body.front().kind != "return" || fn.body.front().value.kind != "record-new")
           fail("invalid generated class constructor");
         fn.body.front().value.kind = "class-new";
       }
       if (arrow) terminator();
-      functions.push_back(fn);
+      functions.push_back(std::move(fn));
     }
     functions.insert(functions.end(), constructor_helpers.begin(), constructor_helpers.end());
     functions.insert(functions.end(), lifted_arrows.begin(), lifted_arrows.end());

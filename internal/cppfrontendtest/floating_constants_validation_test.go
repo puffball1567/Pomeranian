@@ -33,7 +33,7 @@ func floatingConstantBadSources() []string {
 		`const A:float64=F();function F():float64{return 1.0;}`,
 		`const A:float64=false?F():1.0;function F():float64{return 2.0;}`,
 		`const A:boolean=isFinite(1.0);function isFinite(v:float64):boolean{return true;}`,
-		`const A:float64=sqrt(4.0);`,
+		`const A:float64=tgamma(4.0);`,
 		`const A:float32=B;const B:float32=A;`,
 		`const A:[1]float32=[float64(1.0)];`,
 		`const A:[1]float64=toSorted([0.0]);`,

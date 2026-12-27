@@ -40,7 +40,7 @@ promise for objects with additional identity. Use `toSortedBy` for records:
 
 ```ts
 function sortRows(ready: Mode, idle: Mode): [3]int64 {
-  const rows = [{ mode: ready, id: 0 }, { mode: idle, id: 1 }, { mode: ready, id: 2 }]
+  const rows = [{ mode: ready, id: int64(0) }, { mode: idle, id: int64(1) }, { mode: ready, id: int64(2) }]
   const ordered = toSortedBy(rows, (row: { mode: Mode, id: int64 }): Mode => row.mode)
   return [ordered[0].id, ordered[1].id, ordered[2].id]
 }

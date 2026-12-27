@@ -39,7 +39,7 @@ func TestLibraryCABIContract(t *testing.T) {
 	}
 }
 
-func TestLibraryCABIDirectAndAdaptedExports(t *testing.T) {
+func TestLibraryCABIDirectExports(t *testing.T) {
 	m := scalarLibrary()
 	m.Functions[0].ExportC = true
 	m.Functions[0].ExportSymbol = "answer"
@@ -54,8 +54,9 @@ func TestLibraryCABIDirectAndAdaptedExports(t *testing.T) {
 		t.Fatal(err)
 	}
 	source := string(a.Source)
+	// bool uses the native type on both sides, so it needs no adapter.
 	if strings.Contains(source, "kir_library_callable_0") || !strings.Contains(source, "return ::answer();") ||
-		!strings.Contains(source, "kir_library_callable_1") {
+		strings.Contains(source, "kir_library_callable_1") || !strings.Contains(source, "return ::flag(") {
 		t.Fatalf("unexpected C entry selection: %s", source)
 	}
 	if m.Functions[0].Symbol != "result" || m.Exports[0].Symbol != "result" {

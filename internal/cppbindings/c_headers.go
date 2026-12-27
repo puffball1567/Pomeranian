@@ -19,6 +19,8 @@ const cLibraryPrefix = "c:"
 type CHeader struct {
 	Name   string `json:"name"`
 	Header string `json:"header"`
+	// Standard selects the C dialect for header discovery and verification.
+	Standard string `json:"standard,omitempty"`
 	// Contracts names an optional annotation-only overlay header.
 	Contracts string `json:"contracts,omitempty"`
 	// Implementation lists C sources that Koichiro must verify.
@@ -26,7 +28,56 @@ type CHeader struct {
 	// TrustReason is required when the implementation is not checked.
 	TrustReason string      `json:"trustReason,omitempty"`
 	Functions   []CFunction `json:"functions,omitempty"`
+	// Handles selects the release policy of @allocator handle types.
+	Handles []CHandlePolicy `json:"handles,omitempty"`
+	// NativeStructs lists C struct types imported as named native types.
+	// Their values cross by value as the declared C type, with the layout
+	// of the header as compiled for the selected target.
+	NativeStructs []string `json:"nativeStructs,omitempty"`
 }
+
+// CHandlePolicy selects how a handle type is released.
+//
+// "owned" (the default) makes the handle an owner like std::unique_ptr with
+// the paired release function as its deleter: a live handle is released when
+// its owner leaves the scope or is replaced. "manual" keeps the C contract of
+// a raw pointer: the program calls the release function, and destroying or
+// replacing a live handle stops the program. "scope" and "explicit" are the
+// earlier spellings of "owned" and "manual".
+type CHandlePolicy struct {
+	Type    string `json:"type"`
+	Release string `json:"release"`
+}
+
+// Handle release policies.
+const (
+	CHandleOwned  = "owned"
+	CHandleManual = "manual"
+)
+
+// CHandleReleasePolicy returns the canonical policy for a configured
+// spelling, or "" when the spelling is not recognized.
+func CHandleReleasePolicy(release string) string {
+	switch release {
+	case CHandleOwned, "scope":
+		return CHandleOwned
+	case CHandleManual, "explicit":
+		return CHandleManual
+	}
+	return ""
+}
+
+// Adapter names select a convenience projection in place of the direct
+// low-level binding of the same C declaration.
+const (
+	// CAdapterHandleResult returns the handle written through T ** of an
+	// allocator and discards the C return value.
+	CAdapterHandleResult = "handle-result"
+	// CAdapterOptionalRecord passes a nullable fixed buffer as {present, value}.
+	CAdapterOptionalRecord = "optional-record"
+	// CAdapterCopyRows copies fixed rows into temporary C rows, and back when writable.
+	CAdapterCopyRows = "copy-rows"
+)
 
 // CFunction records the source-level projection of a C signature.
 type CFunction struct {
@@ -35,6 +86,8 @@ type CFunction struct {
 	Outputs   []string    `json:"outputs,omitempty"`
 	Buffers   []CBuffer   `json:"buffers,omitempty"`
 	Callbacks []CCallback `json:"callbacks,omitempty"`
+	// Adapter selects a convenience form instead of the direct binding.
+	Adapter string `json:"adapter,omitempty"`
 }
 
 // CBuffer lends an array for one call, read-only by default. Count defaults
@@ -50,6 +103,9 @@ type CBuffer struct {
 	Writable      bool           `json:"writable,omitempty"`
 	InvalidResult *int64         `json:"invalidResult,omitempty"`
 	Layout        *CBufferLayout `json:"layout,omitempty"`
+	// Adapter selects optional-record or copy-rows instead of lending the
+	// caller's storage directly.
+	Adapter string `json:"adapter,omitempty"`
 }
 
 // CBufferLayout checks a rectangular access before invoking C. Width, height and
@@ -80,6 +136,13 @@ type CEventQueue struct {
 	ReturnValue *uint32  `json:"returnValue"`
 }
 
+func (h CHeader) standard() string {
+	if h.Standard == "" {
+		return "c11"
+	}
+	return h.Standard
+}
+
 func ValidateCHeaders(headers []CHeader) error {
 	if len(headers) > MaxFunctions {
 		return fmt.Errorf("C imports exceed 256 headers")
@@ -91,6 +154,9 @@ func ValidateCHeaders(headers []CHeader) error {
 		}
 		if !cppdefine.IsIdentifier(h.Name) {
 			return fail("name must be a C identifier")
+		}
+		if h.standard() != "c11" && h.standard() != "c17" {
+			return fail("standard must be c11 or c17")
 		}
 		if libraries[h.Name] {
 			return fail("duplicate registration")
@@ -107,11 +173,24 @@ func ValidateCHeaders(headers []CHeader) error {
 				return fail("invalid implementation path")
 			}
 		}
+		handles := map[string]bool{}
+		for _, policy := range h.Handles {
+			if !cppdefine.IsIdentifier(policy.Type) || handles[policy.Type] {
+				return fail("invalid or duplicate handle policy %q", policy.Type)
+			}
+			handles[policy.Type] = true
+			if CHandleReleasePolicy(policy.Release) == "" {
+				return fail("handle %s release must be owned or manual", policy.Type)
+			}
+		}
 		names := map[string]bool{}
 		for _, function := range h.Functions {
 			if !cppdefine.IsIdentifier(function.Name) || names[function.Name] ||
-				len(function.Outputs)+len(function.Buffers)+len(function.Callbacks) == 0 && function.Parent == "" {
+				len(function.Outputs)+len(function.Buffers)+len(function.Callbacks) == 0 && function.Parent == "" && function.Adapter == "" {
 				return fail("invalid, duplicate or empty function entry %q", function.Name)
+			}
+			if function.Adapter != "" && function.Adapter != CAdapterHandleResult {
+				return fail("%s adapter must be %s", function.Name, CAdapterHandleResult)
 			}
 			names[function.Name] = true
 			seen := map[string]bool{}
@@ -153,6 +232,15 @@ func ValidateCHeaders(headers []CHeader) error {
 				if buffer.Nullable && (buffer.Extent == nil || *buffer.Extent == 0 || *buffer.Extent > 4095) {
 					return fail("%s needs a positive fixed extent of at most 4095 for a nullable buffer", function.Name)
 				}
+				switch buffer.Adapter {
+				case "", CAdapterCopyRows:
+				case CAdapterOptionalRecord:
+					if !buffer.Nullable {
+						return fail("%s adapter %s requires a nullable buffer", function.Name, buffer.Adapter)
+					}
+				default:
+					return fail("%s buffer adapter must be %s or %s", function.Name, CAdapterOptionalRecord, CAdapterCopyRows)
+				}
 				if buffer.Count == "" && (buffer.Extent == nil || *buffer.Extent == 0) ||
 					!claimCProjection(seen, buffer.Pointer, buffer.Count) {
 					return fail("%s has an invalid or overlapping buffer projection", function.Name)
@@ -162,12 +250,17 @@ func ValidateCHeaders(headers []CHeader) error {
 				if !claimCProjection(seen, callback.Pointer, callback.Context) {
 					return fail("%s has an invalid or overlapping callback projection", function.Name)
 				}
-				if callback.Lifetime == "retained" && callback.Queue != nil {
+				switch {
+				case callback.Lifetime == "retained" && callback.Queue != nil:
 					if err := validateEventQueue(function, callback, seen); err != nil {
 						return fail("%s: %v", function.Name, err)
 					}
-				} else if callback.Lifetime != "call" || callback.Queue != nil {
-					return fail("%s requires lifetime: call or a retained queue contract", function.Name)
+				case callback.Lifetime == "retained" && callback.Context != "":
+					// A direct retained function pointer has static storage
+					// duration. Retained user data needs the queue adapter.
+					return fail("%s retained callback with a context requires a queue adapter", function.Name)
+				case callback.Lifetime != "call" && callback.Lifetime != "retained" || callback.Queue != nil:
+					return fail("%s requires lifetime: call or retained, and a queue only with retained", function.Name)
 				}
 			}
 			if len(function.Buffers)+len(function.Callbacks) != 0 && strings.TrimSpace(h.TrustReason) == "" {

@@ -11,8 +11,10 @@ function choose(flag: boolean, left: Box<int64>, right: Box<int64>): Box<int64> 
 }
 
 function result(): int64 {
-  const selected = choose(true, box(40), box(41))
-  const answer = boxRead(selected) > 0 ? selected : box(0)
+  const left: Box<int64> = box(40)
+  const right: Box<int64> = box(41)
+  const selected = choose(true, left, right)
+  const answer = boxRead(selected) > 0 ? selected : box(int64(0))
   return boxRead(answer) + 2
 }
 ```

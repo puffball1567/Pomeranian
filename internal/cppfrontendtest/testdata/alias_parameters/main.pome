@@ -35,6 +35,6 @@ function Evaluate(x: int64_t, bits: uint64_t): int64_t {
 }
 
 function result(): int64_t {
-    let value = 40;
+    let value: int64_t = 40;
     return Observe(addressOf(value), value);
 }

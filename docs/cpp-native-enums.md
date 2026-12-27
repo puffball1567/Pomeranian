@@ -1,6 +1,6 @@
-# Scoped native C++ enums
+# Native C++ enums
 
-Pomeranian can preserve an existing C++ `enum class` through source checking, KIR
+Pomeranian preserves C++ `enum class` and [fixed-base unscoped enums](#unscoped-enums) through source checking, KIR
 and C++ emission. It keeps the native type instead of replacing it with an
 integer alias. Explicit catalogs and selected Clang declaration discovery use
 the same native-enum profile. Source `enum` declarations remain future work.
@@ -67,7 +67,7 @@ The caller can then use `import type { Mode } from "./modes.pome"`.
 
 `enumValue(value)` returns the enum's exact underlying integer type.
 `enumFromValue<Mode>(value)` accepts that exact type and returns `Mode`.
-Implicit integer/enum conversions, comparisons between different enum types,
+For scoped enums, implicit integer conversions, comparisons between different enum types,
 and direct enum arithmetic or bit operations reject. Integer operations can be
 performed explicitly on `enumValue` results before reconstructing the enum.
 
@@ -75,6 +75,75 @@ All eight fixed integer widths are supported. Every value of the underlying
 type is representable, including values without a named enumerator; conversion
 does not implement a membership check. This follows the fixed-underlying scoped
 C++ enum model. It introduces no JavaScript coercion or reverse-mapping object.
+
+## Unscoped enums
+
+A named C++ declaration such as `enum State : std::int8_t { Failed = -128, Idle = 0, Ready = 42 };`
+can be imported by name. The spelling of a member is the same as for a scoped enum.
+
+```ts
+import cpp { State, readState } from "device";
+
+function status(): int32_t {
+  const state = readState();
+  const code: int32_t = state;
+  switch (state) {
+    case State.Failed: return -1;
+    case 0: return 0;
+    default: return code;
+  }
+}
+```
+
+Here `state` retains the C++ type returned by `readState()`. Initializers,
+assignments, returns, field and element writes and by-value arguments convert
+an unscoped value implicitly, as C++ copy-initialization does
+([conv.prom]/4, [conv.integral], [conv.fpint], [conv.bool]). The target can be
+any fixed-width integer, `float`, `double` or `bool`; narrowing to a smaller
+integer keeps the low-order bits. Overload resolution ranks these conversions
+as C++ does ([over.ics.rank]/4.2):
+
+1. an exact enum match;
+2. a promotion to the fixed underlying type;
+3. a promotion to the promoted underlying type (`int32_t` for 8- and 16-bit bases);
+4. every other integral, floating-integral or boolean conversion, all of equal rank.
+
+For example, `State` with an `int8_t` base selects `f(int32_t)` over
+`f(double)`, but `f(int64_t)` and `f(double)` together are ambiguous.
+`sin(state)` is rejected because `<cmath>` adds overloads only for integer
+arguments, and a conversion to each floating overload would be ambiguous.
+Both `state as int32_t` and `int32_t(state)` request an explicit
+conversion. A condition tests for a nonzero value. As in C++, integers never
+convert implicitly to an enum. Integer-to-enum construction
+still requires `enumFromValue` with the exact underlying type.
+
+Unscoped values can participate directly in built-in integer arithmetic, bit
+operations and comparisons. For example, if `State.Failed` is -128 and
+`State.Ready` is 42, the following expressions use 32-bit signed arithmetic.
+
+```ts
+const magnitude: int32_t = -State.Failed;          // 128
+const total: int32_t = State.Failed + State.Ready; // -86
+const bits: int32_t = State.Ready << uint64_t(4);  // 672
+const active: bool = State.Ready == 42;           // true
+```
+
+The shift count does not determine the result type. Comparisons between
+members of the same enum preserve their identity. Arithmetic on two different
+enum types and arithmetic on scoped enums require explicit extraction with
+`enumValue`. Built-in integer lowering does not select custom C++ operator
+overloads. See the [operator verification](verification/integer-promotions.md).
+
+A switch promotes 8- and 16-bit bases to signed 32-bit integers. Wider bases
+keep their width and signedness. Case expressions may name an enumerator
+with a matching promoted type or supply a representable integer constant.
+The ordinary runtime label evaluation order still applies.
+
+For a manual type binding, use
+`type State = CppUnscopedEnum<"device.hpp", "device::State", int8_t>;`.
+Automatic imports discover the base from the header. See the
+[complete example and C++ reference](../internal/cppfrontendtest/testdata/unscoped_enums)
+and [verification results](verification/unscoped-enums.md).
 
 ## Native aggregate members
 
@@ -266,7 +335,7 @@ evaluated in source order until a match, with the existing runtime-label switch
 semantics. A default is selected only if no explicit label matches. Fallthrough
 executes the next body without evaluating its label; `break`, loop `continue`
 and braced case cleanup retain their normal behavior. Empty switches still
-evaluate their subject. Different enum identities and integer labels reject.
+evaluate their subject. Scoped subjects reject integer labels and labels of a different enum type.
 
 All representable underlying values remain valid, including unnamed values.
 Listing every named member does not establish exhaustiveness: an otherwise
@@ -281,10 +350,11 @@ the eight-width comparison corpus, ownership cleanup and compiler memory checks.
 ## Representation and safety
 
 C++ compilation checks that the selected symbol is an enum, its actual
-underlying type equals the declared fixed integer type, and it is scoped.
-Unscoped enums are deliberately excluded: casting arbitrary underlying words
-to an enum without a fixed underlying type can invoke undefined behavior.
-The guard currently rejects even fixed-underlying unscoped enums.
+underlying type equals the declared fixed integer type, and its scope
+matches the binding. For unscoped enums the generated code also checks
+direct list initialization from an integer, which requires a fixed base.
+Discovery rejects unscoped declarations without an explicit base because
+an arbitrary integer of the storage width may fall outside the enum range.
 
 The initial comparison profile requires ordinary enum comparisons. ADL-provided
 comparison operators, including C++20 three-way operators and rewritten
@@ -311,8 +381,7 @@ Enum adapters add no owner allocation, reference counter, manual release or
 user-written lifetime annotations. Native headers remain in the hosted profile
 until their freestanding dependencies are audited. Native enum types are private
 implementation values: publish explicit scalar representations through C/C++
-library APIs. Source enum definitions, unscoped
-enums, arbitrary header discovery, public native-enum ABI, and unconstrained or
+library APIs. Source enum definitions, enums without a fixed base, arbitrary header discovery, public native-enum ABI, and unconstrained or
 resource-bearing generic/callback/container combinations remain outside this
 profile.
 

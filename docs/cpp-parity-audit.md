@@ -17,6 +17,35 @@ The [high-level API measurement](verification/api-cost.md) compares
 runtime, allocated bytes, allocation counts and code size for a separate
 set of workloads. Functional equality alone cannot establish equal cost.
 
+## Open native semantics and ABI gaps
+
+These items record differences in the current compiler and the intended
+native behavior. The [native correspondence policy](pomeranian-target-policy.md#native-correspondence)
+defines the acceptance criteria.
+
+| Area | Current behavior | Native target |
+| --- | --- | --- |
+| Call conversions | The fixed-call path for one candidate can bypass numeric conversion ranking. Adding an overload can change whether the same conversion is accepted. | Use C++ viability and ranking for every candidate count. Reuse conversion analysis for initialization, assignment and return, including the rules specific to list-initialization. |
+| Unscoped enums | Fixed-base enums have implicit integer conversions in supported scalar contexts. | Match the applicable C++ promotions, conversions and overload ranking. Cover fixed-base enums separately from enums with an inferred underlying type. |
+| Constructor delegation | The frontend constructs a value and copies supported fields into the delegating constructor's storage. | Initialize the same native object. Verify ownership, identity and cleanup when a field is move-only. |
+| Implicit base initialization | Some derived constructors require an explicit leading `super(...)` even when the base can be constructed with no arguments. | Use the accessible, unambiguous, non-deleted base default constructor when C++ would use it. |
+| Math calls | Pomeranian elementary floating-point intrinsics have a typed floating-point interface. | Preserve native library overloads when mapping a function such as `std::sin`, including integer inputs. |
+| C struct import and export | The import projection exchanges structural field values. The exported header and implementation agree on name-sorted structural fields. | Share a named native struct representation across imports and exports. Verify declaration order, native layout and pointer and by-value signatures with independent C declarations. |
+| C boolean export | Booleans use a normalized `uint8_t` transport. | Provide native C and C++ boolean declarations for native interoperability, with an explicit compatibility boundary for the existing byte interface. |
+| C allocation through `T **` | The owning-handle projection can discard the C status. | Preserve status and the output at a direct boundary and define ownership adoption from the API contract. |
+| C bit-fields | Structural projections carry scalar values. A native bit-field can truncate the value during aggregate initialization. | Retain the declared bit width for direct native field access and verify its read, write and layout behavior. |
+
+For C imports, count a direct native operation only when it preserves the
+native declaration and observable behavior. A fixture can separately verify
+the copy, writeback or lifetime contract of an adapter. See
+[C imports and adapters](c-imports.md#native-bindings-and-adapters).
+
+Integer promotions, literal types and undefined integer operations follow
+C++, and a switch whose labels are all constants is emitted as a native
+C++ `switch`; runtime case labels remain a documented
+[extension](cpp-switch-joins.md#runtime-labels). See
+[integer operators](cpp-integer-conversion.md#integer-operators-promotions-and-literals).
+
 ## C++ test references
 
 The [integer comparison matrix](verification/llvm-integer-parity.md)
@@ -61,9 +90,12 @@ requires separate tests.
 
 ## Correspondence inventory
 
-The [selected version 13 inventory](cpp-pomeranian-correspondence.md) has 37
-low-level rows. Of these, 6 satisfy their stated acceptance goals, 31 expose a
-verified subset and none are pending. The counts measure the selected inventory.
+The [version 14 inventory](cpp-pomeranian-correspondence.md) retains the 37
+original low-level rows summarized below. Six meet the stated goals and
+31 have an accepted subset. The [standards checklist](cpp-feature-milestones.md#standards-inventory)
+adds 64 families covering C and C++ language rules and library facilities.
+The new checks require separate evidence. The audit of the original rows
+does not establish coverage of these additional goals.
 
 | Rows | Audit scope |
 | --- | --- |

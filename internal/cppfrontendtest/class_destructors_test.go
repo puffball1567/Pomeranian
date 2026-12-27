@@ -23,8 +23,10 @@ func checkClassLifetime(t *testing.T, dir string, guards int, marker string, cou
 	opts := sourcecompiler.Options{Frontend: buildFrontend(t), SourceFile: filepath.Join(dir, "main.pome"), Emit: "kir"}
 	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
 	defer cancel()
-	if out, err := sourcecompiler.Generate(ctx, opts, nil); err == nil || len(out) != 0 || !strings.Contains(err.Error(), "requires -koichiro") {
-		t.Fatalf("missing checker did not block output: %v", err)
+	if guards > 0 {
+		if out, err := sourcecompiler.Generate(ctx, opts, nil); err == nil || len(out) != 0 || !strings.Contains(err.Error(), "requires -koichiro") {
+			t.Fatalf("missing checker did not block scoped-cleanup output: %v", err)
+		}
 	}
 	opts.Koichiro = os.Getenv("KIR_KOICHIRO")
 	data, err := sourcecompiler.Generate(ctx, opts, nil)
@@ -39,8 +41,8 @@ func checkClassLifetime(t *testing.T, dir string, guards int, marker string, cou
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !strings.Contains(string(cpp), "@refcheck file") || strings.Count(string(cpp), "auto kir_cleanup_") != guards {
-		t.Fatal("expected reference checking and a guard for each construction site")
+	if strings.Count(string(cpp), "auto kir_cleanup_") != guards || (guards > 0 && !strings.Contains(string(cpp), "@refcheck file")) {
+		t.Fatalf("expected %d scoped cleanup guards and reference checking for scoped cleanup", guards)
 	}
 	var target string
 	for _, f := range m.Functions {
@@ -55,7 +57,7 @@ func checkClassLifetime(t *testing.T, dir string, guards int, marker string, cou
 		return fmt.Sprintf(`
 #include <iostream>
 int main() {
-  std::int64_t n;
+  std::int64_t n = 0;
   while (std::cin >> n) {
     const auto answer = %s(n);
     std::cout << answer << '\n';
@@ -92,7 +94,7 @@ int main() {
 		want = string(out)
 	}
 	checkMapNativeModes(t, append(cpp, driver(target)...), input.String(), want, []string{"O0", "O2", "gcc", "asan-O0", "asan", "lsan", "valgrind-O0", "valgrind"})
-	t.Log("64 construction, mutation and destruction traces matched handwritten C++")
+	t.Logf("%d construction, mutation and lifetime traces matched handwritten C++", count)
 }
 
 func TestCPPFrontendClassDestructorRejections(t *testing.T) {

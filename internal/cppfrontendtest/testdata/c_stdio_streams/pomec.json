@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "entry": "main.pome",
+  "includeDirs": ["."],
+  "cHeaders": [{
+    "name": "cstdio",
+    "header": "stdio_api.h",
+    "contracts": "stdio.contracts.h",
+    "trustReason": "C library streams: fopen and tmpfile return an owned FILE that fclose releases; the other calls borrow the stream and read their string arguments only during the call."
+  }]
+}

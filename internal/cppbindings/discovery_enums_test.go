@@ -27,6 +27,7 @@ inline Local echo(Local x) noexcept {return x;}
 inline Local select(Local x) noexcept {return x;}
 inline Local select(Read x) noexcept {return x;}
 enum Plain : unsigned char { Item=1 };
+enum Inferred { First=1 };
 enum class Wide : char16_t { Item=1 };
 enum class Flag : bool { Item=true };
 enum class Custom : unsigned char { Item=1 };
@@ -163,7 +164,7 @@ func TestClangEnumDiscoveryRejections(t *testing.T) {
 		symbol, kind, word string
 		borrow             bool
 	}{
-		{"defs::Plain::Item", "enum-member", "scoped", false},
+		{"defs::Inferred::First", "enum-member", "fixed underlying", false},
 		{"defs::Wide::Item", "enum-member", "underlying", false},
 		{"defs::Flag::Item", "enum-member", "underlying", false},
 		{"defs::Host::Private::Item", "enum-member", "not public", false},
@@ -200,5 +201,22 @@ func TestEnumDiscoveryPlanValidation(t *testing.T) {
 		if _, err := DecodeDiscoveryPlan(bytes.NewReader(b)); err == nil {
 			t.Fatal("invalid enum selection accepted", string(b))
 		}
+	}
+}
+
+func TestClangUnscopedEnumMember(t *testing.T) {
+	p := discoveryTestPlan()
+	p.Functions = []DiscoverySelection{enumSelection("Item", "defs::Plain::Item")}
+	data, err := Discover(context.Background(), p, enumDiscoveryFixture(t))
+	if err != nil {
+		t.Fatal(err)
+	}
+	catalog, err := Decode(bytes.NewReader(data))
+	if err != nil {
+		t.Fatal(err)
+	}
+	f, err := catalog.Resolve([]Import{{Library: p.Library, Names: []Selection{{Name: "Item"}}}}, nil)
+	if err != nil || len(f) != 1 || f[0].Result != kir.NativeUnscopedEnumType(p.Header, "defs::Plain", kir.TypeU8) {
+		t.Fatalf("lost fixed-base enum identity: %v (%v)", f, err)
 	}
 }

@@ -16,6 +16,9 @@ const developmentVersion = "0.0.0-dev"
 // Release builds can set it with -ldflags=-X=github.com/puffball1567/pomeranian/internal/buildinfo.Version=… .
 var Version = developmentVersion
 
+// IsRelease identifies builds stamped with a compiler release version.
+func IsRelease() bool { return Version != developmentVersion }
+
 // ModuleVersion is set by versioned Go installs and runs. A bundle's linker
 // stamp takes precedence over Go module metadata.
 func ModuleVersion() string {

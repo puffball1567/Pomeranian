@@ -14,6 +14,14 @@ func emitCPPExpressionWithEffects(expression Expression, bindings map[string]str
 }
 
 func emitCPPSubexpression(expression Expression, bindings map[string]string, functions map[string]Function, effects map[string]bool, bitwiseChain bool) (string, error) {
+	if target := cppImmediateStringCall(expression); target != "" {
+		for _, p := range functions[target].Parameters {
+			if p.Type == TypeString && p.Ownership == OwnershipBorrow {
+				expression = Expression{Op: "call", Target: target, Type: expression.Type, Arguments: expression.Arguments[1:]}
+				break
+			}
+		}
+	}
 	expression = cppTextExpression(expression, functions)
 	if borrowedArrayAlgorithm(expression.Op) {
 		return emitCPPBorrowedArray(expression, bindings, functions, effects)
@@ -87,7 +95,12 @@ func emitCPPSubexpression(expression Expression, bindings map[string]string, fun
 				return "", fmt.Errorf("C++ stateful sequencing requires scalar argument trees")
 			}
 			arguments[i] = fmt.Sprintf("kir_arg%d", i)
-			fmt.Fprintf(&body, "auto %s = %s; ", arguments[i], value)
+			binding := "auto"
+			if expression.Op == "binary" && (expression.Operator == "==" || expression.Operator == "!=") &&
+				isArray(expression.Arguments[i].Type) && cppCanBorrowArrayInput(expression, i) {
+				binding = "const auto&"
+			}
+			fmt.Fprintf(&body, "%s %s = %s; ", binding, arguments[i], value)
 		}
 		value, err := emitCPPExpressionOperation(expression, bindings, functions, arguments)
 		if err != nil {
@@ -149,6 +162,8 @@ func emitCPPExpressionOperation(expression Expression, bindings map[string]strin
 		return emitCPPSharedBox(expression, arguments), nil
 	case "complex-new", "complex-real", "complex-imag":
 		return emitCPPComplex(expression, arguments), nil
+	case "cpp-span-new", "cpp-span-read", "cpp-span-write", "cpp-span-size", "std-vector-member":
+		return emitCPPNativeView(expression, arguments), nil
 	case "bounded-new", "bounded-has", "bounded-read", "bounded-write":
 		return cppBoundedBoxOperation(expression, arguments), nil
 	case "ref-new", "ref-nil", "ref-has", "ref-read", "ref-equal":
@@ -362,7 +377,7 @@ func emitCPPExpressionOperation(expression Expression, bindings map[string]strin
 				// A named T&& parameter is itself an lvalue inside the callee.
 				// Apply the category conversion only at the actual call.
 				arguments[index] = "static_cast<" + cppAliasParameterType(parameter) + ">(" + arguments[index] + ")"
-			} else if !callee.writableCBuffer(index) && parameter.CPPAlias == "" && (parameter.Ownership == "" || parameter.Ownership == OwnershipValue) &&
+			} else if !callee.writableCBuffer(index) && !callee.lentCBuffer(index) && parameter.CPPAlias == "" && (parameter.Ownership == "" || parameter.Ownership == OwnershipValue) &&
 				operand.Op == "variable" && cppHeapStorageValue(target) && !isMoveOnly(target) {
 				// Spell out the independent parameter copy so Koichiro sees
 				// the value passed to the callee, even after a self-edit move.
@@ -391,10 +406,16 @@ func emitCPPExpressionOperation(expression Expression, bindings map[string]strin
 }
 
 func cppParameterType(parameter Value) string {
+	return cppParameterTypeWithName(parameter, "")
+}
+
+func cppParameterTypeWithName(parameter Value, typ string) string {
 	if parameter.CPPAlias != "" {
 		return cppAliasParameterType(parameter)
 	}
-	typ := cppType(parameter.Type)
+	if typ == "" {
+		typ = cppType(parameter.Type)
+	}
 	switch parameter.Ownership {
 	case OwnershipBorrow:
 		return "const " + typ + "&"
@@ -452,7 +473,11 @@ func emitCPPBinary(expression Expression, arguments []string) (string, error) {
 	if !exists {
 		return "", fmt.Errorf("emit C++ binary operator %s", operator)
 	}
-	return helper + "<" + cppType(expression.Type) + ">(" + left + ", " + right + ")", nil
+	typeArguments := cppType(expression.Type)
+	if expression.GoFixedWidth {
+		typeArguments += ", true"
+	}
+	return helper + "<" + typeArguments + ">(" + left + ", " + right + ")", nil
 }
 
 func cppCoerce(target, source Type, value string) string {
@@ -466,6 +491,9 @@ func cppCoerce(target, source Type, value string) string {
 	}
 	if isFloating(target) {
 		return "kir_float_cast<" + cppType(target) + ">(" + value + ")"
+	}
+	if isRuntimeInteger(target) && isFloating(source) {
+		return "kir_float_integer<" + cppType(target) + ">(" + value + ")"
 	}
 	if _, parameter := parameterTypeName(target); parameter {
 		return "kir_numeric_cast<" + cppType(target) + ">(" + value + ")"
@@ -506,6 +534,9 @@ func cppType(typ Type) string {
 	}
 	if element, ok := boundedBoxElement(typ); ok {
 		return "kir_bounded_box<" + cppType(element) + ">"
+	}
+	if isNativeSpan(typ) {
+		return cppNativeSpanType(typ)
 	}
 	if isNativeObject(typ) {
 		return "kir_native_owner<" + cppNativeObjectName(typ) + ">"

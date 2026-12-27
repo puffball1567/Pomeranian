@@ -40,6 +40,9 @@ func TestTasksValidationAndEmission(t *testing.T) {
 	if err != nil || !strings.Contains(string(cpp), "std::launch::async") || !strings.Contains(string(cpp), "std::shared_future<std::uint32_t>") || !strings.Contains(string(cpp), "// @borrows(p0)") {
 		t.Fatal("task emission", err)
 	}
+	if strings.Contains(string(cpp), "// @moves(value)") {
+		t.Fatal("a copied task argument must not promise to consume the caller's ownership")
+	}
 	if _, err := EmitGo(m, "sample"); err == nil {
 		t.Fatal("task escaped into the retired Go profile")
 	}

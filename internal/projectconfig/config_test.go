@@ -70,7 +70,8 @@ func TestRejectAmbiguousOrUnsupportedConfiguration(t *testing.T) {
 		`{"version":1,"tools":{"skipKoichiro":true}}`, `{"version":1,"cxx":"clang++"}`,
 		`{"version":1,"boxSlots":null}`, `{"version":1,"tools":null}`,
 		`{"version":1,"includeDirs":[null]}`, `{"version":1,"boxSlots":4097}`,
-		`{"version":1,"boxSlots":-1}`, `{"version":1,"optimization":4}`,
+		`{"version":1,"boxSlots":-1}`,
+		`{"version":1,"maxKirMiB":257}`, `{"version":1,"maxKirMiB":-1}`, `{"version":1,"optimization":4}`,
 		`{"version":1,"buildTimeout":"0s"}`, `{"version":1,"runTimeout":"-1s"}`,
 		`{"version":1,"buildTimeout":"not a duration"}`, `{"version":1,"entry":""}`,
 		`{"version":1,"tools":{"frontend":""}}`, `{"version":1,"entry":"a\u0000b"}`,
@@ -100,5 +101,50 @@ func TestRejectLinksAndOversizedFiles(t *testing.T) {
 	}
 	if _, err := Read(path); err == nil {
 		t.Fatal("oversized project accepted")
+	}
+}
+
+// Adapter selections and handle release policies are part of cHeaders.
+func TestReadCHeaderAdapterSelections(t *testing.T) {
+	const config = `{
+	  "version": 1,
+	  "cHeaders": [{
+	    "name": "nodes", "header": "api.h", "trustReason": "Reviewed.",
+	    "functions": [
+	      {"name": "node_open", "adapter": "handle-result"},
+	      {"name": "rows", "buffers": [{"pointer": "rows", "extent": 2, "adapter": "copy-rows"}]}
+	    ],
+	    "handles": [{"type": "Node", "release": "scope"}]
+	  }]
+	}`
+	c, err := Read(write(t, config))
+	if err != nil {
+		t.Fatal(err)
+	}
+	h := c.CHeaders[0]
+	if h.Functions[0].Adapter != "handle-result" || h.Functions[1].Buffers[0].Adapter != "copy-rows" ||
+		len(h.Handles) != 1 || h.Handles[0].Type != "Node" || h.Handles[0].Release != "scope" {
+		t.Fatalf("adapter selections were lost: %+v", h)
+	}
+	if _, err := Read(write(t, strings.Replace(config, `"release": "scope"`, `"releases": "scope"`, 1))); err == nil {
+		t.Fatal("misspelled release policy accepted")
+	}
+}
+
+// nativeStructs selects C structs imported as their declared C type.
+func TestReadCHeaderNativeStructs(t *testing.T) {
+	const config = `{
+	  "version": 1,
+	  "cHeaders": [{"name": "telemetry", "header": "api.h", "trustReason": "Reviewed.", "nativeStructs": ["Reading", "Point"]}]
+	}`
+	c, err := Read(write(t, config))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := c.CHeaders[0].NativeStructs; len(got) != 2 || got[0] != "Reading" || got[1] != "Point" {
+		t.Fatalf("native struct selection was lost: %v", got)
+	}
+	if _, err := Read(write(t, strings.Replace(config, `"nativeStructs"`, `"nativeStruct"`, 1))); err == nil {
+		t.Fatal("misspelled native struct selection accepted")
 	}
 }

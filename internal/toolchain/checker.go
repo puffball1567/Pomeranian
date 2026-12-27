@@ -6,19 +6,37 @@ import (
 	"compress/gzip"
 	"context"
 	"fmt"
-	"github.com/puffball1567/pomeranian/internal/bundle"
 	"io"
 	"os"
 	"os/exec"
 	"path/filepath"
 	"strings"
+
+	"github.com/puffball1567/pomeranian/internal/buildinfo"
+	"github.com/puffball1567/pomeranian/internal/bundle"
 )
 
-const checkerVersion = "0.4.4"
-const checkerName = "koichiro-" + checkerVersion + "-linux-x86_64"
+const checkerVersion = buildinfo.KoichiroVersion
+const checkerPrefix = "koichiro-"
+const checkerSuffix = "-linux-x86_64"
+const checkerName = checkerPrefix + checkerVersion + checkerSuffix
 const checkerURL = "https://github.com/puffball1567/koichiro/releases/download/v" + checkerVersion + "/" + checkerName + ".tar.gz"
-const archiveSHA = "648e30ac6457839a55a5f3df1483cbd520898977adfeb64a636602ffd7d734b8"
-const checkerSHA = "8c1d0f093bb8d1ebe862e4565b459d8e862d09a659ebdcdd7daf22aaa45aa6d2"
+const archiveSHA = "bd993fea97817389e7ebf9759dca9a130310173b13195009061a2028955f3401"
+
+var checkerExecutables = map[string]string{
+	"koichiro":   "c3cae4429b2ad6666c7594d640ce21d8eaa61c836cdec5769263bdfab715bdc8",
+	"koichiro-c": "79807034559642799bba81b0f506bd3781e96e9fd870f30b8bbe9b680b4f3567",
+}
+
+// Older compiler bundles can still use their original checker side by side.
+func isCheckerDirectory(name string) bool {
+	v, ok := strings.CutPrefix(name, checkerPrefix)
+	if !ok {
+		return false
+	}
+	v, ok = strings.CutSuffix(v, checkerSuffix)
+	return ok && numeric.MatchString(v)
+}
 
 func (m manager) checker(ctx context.Context) (string, error) {
 	path := os.Getenv("KIR_KOICHIRO")
@@ -50,6 +68,18 @@ func (m manager) checker(ctx context.Context) (string, error) {
 	return path, nil
 }
 
+// BootstrapChecker resolves the checker pinned by the compiler being built.
+// The caller holds the installation lock for the managed cache.
+func BootstrapChecker(ctx context.Context, cache string, log io.Writer) (string, error) {
+	if !filepath.IsAbs(cache) {
+		return "", fmt.Errorf("managed checker cache must be absolute")
+	}
+	if info, err := os.Lstat(cache); err != nil || !info.IsDir() {
+		return "", fmt.Errorf("invalid managed checker cache %s", cache)
+	}
+	return (manager{root: cache, fetch: download, log: log}).checker(ctx)
+}
+
 func (m manager) officialChecker(ctx context.Context) (string, error) {
 	dest := filepath.Join(m.root, checkerName)
 	path := filepath.Join(dest, "koichiro")
@@ -76,10 +106,10 @@ func (m manager) officialChecker(ctx context.Context) (string, error) {
 	} else if err != nil {
 		return "", err
 	}
-	if hash, err := bundle.Digest(path); err != nil || hash != checkerSHA {
-		return "", fmt.Errorf("invalid installed Koichiro at %s", path)
+	if err := verifyCheckerExecutables(dest); err != nil {
+		return "", err
 	}
-	fmt.Fprintf(m.log, "[Koichiro] Verified %s executable DONE\n", checkerVersion)
+	fmt.Fprintf(m.log, "[Koichiro] Verified %s executables DONE\n", checkerVersion)
 	return path, nil
 }
 
@@ -110,7 +140,7 @@ func extractChecker(data []byte, stage string) error {
 			return err
 		}
 		mode := os.FileMode(0644)
-		if name == "koichiro" {
+		if _, executable := checkerExecutables[name]; executable {
 			mode = 0755
 		}
 		content, err := io.ReadAll(reader)
@@ -121,8 +151,19 @@ func extractChecker(data []byte, stage string) error {
 			return err
 		}
 	}
-	if hash, err := bundle.Digest(filepath.Join(stage, "koichiro")); err != nil || hash != checkerSHA {
-		return fmt.Errorf("invalid Koichiro executable")
+	return verifyCheckerExecutables(stage)
+}
+
+func verifyCheckerExecutables(dir string) error {
+	for name, expected := range checkerExecutables {
+		path := filepath.Join(dir, name)
+		info, err := os.Lstat(path)
+		if err != nil || !info.Mode().IsRegular() || info.Mode()&0111 == 0 {
+			return fmt.Errorf("missing or invalid Koichiro executable at %s", path)
+		}
+		if hash, err := bundle.Digest(path); err != nil || hash != expected {
+			return fmt.Errorf("invalid Koichiro executable at %s", path)
+		}
 	}
 	return nil
 }

@@ -70,12 +70,12 @@ func TestLimits(t *testing.T) {
 	if _, err := b.Write([]byte("abc")); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := b.Write([]byte("d")); err == nil || b.String() != "abc" {
+	if _, err := b.Write([]byte("d")); err == nil || !b.overflow || b.String() != "abc" {
 		t.Fatal("output limit")
 	}
 	stream := boundedBuffer{limit: 3}
 	// Hide WriterTo to exercise io.Copy's destination capability selection.
-	if _, err := io.Copy(&stream, struct{ io.Reader }{strings.NewReader("abcdef")}); err == nil || stream.Len() > 3 {
+	if _, err := io.Copy(&stream, struct{ io.Reader }{strings.NewReader("abcdef")}); err == nil || !stream.overflow || stream.Len() > 3 {
 		t.Fatal("streaming output bypassed limit")
 	}
 }

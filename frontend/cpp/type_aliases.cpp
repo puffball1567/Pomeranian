@@ -6,6 +6,7 @@
 #include "owned_values.hpp"
 #include "native_objects.hpp"
 #include "native_class_templates.hpp"
+#include "native_template_arguments.hpp"
 #include "bounded_boxes.hpp"
 #include "shared_boxes.hpp"
 #include "tagged_unions.hpp"
@@ -54,7 +55,7 @@ bool alias_identifier(const std::string& name) {
   if (!letter(name.front())) return false;
   for (char c : name) if (!letter(c) && !(c >= '0' && c <= '9')) return false;
   const std::set<std::string> reserved = {"type", "function", "void", "return", "const", "let", "if", "else", "true", "false", "for", "while", "do", "switch", "case", "default", "break", "continue"};
-  return name != "CppValue" && name != "Union" && name != "Channel" && name != "Task" && name != "interface" && name != "SharedBox" && name != "WeakBox" && name != "BoundedBox" && name != "CppEnum" && name != "CppObject" && name != "Box" && name != "Ref" && name != "Array" && name != "Map" && name != "trap" && name != "null" && source_scalar_type(name).empty() && !reserved.count(name);
+  return name != "CppValue" && name != "Union" && name != "Channel" && name != "Task" && name != "interface" && name != "SharedBox" && name != "WeakBox" && name != "BoundedBox" && name != "CppEnum" && name != "CppUnscopedEnum" && name != "CppObject" && name != "Box" && name != "Ref" && name != "Array" && name != "Map" && name != "trap" && name != "null" && source_scalar_type(name).empty() && !reserved.count(name);
 }
 class AliasTypeParser {
   const std::vector<Token>& tokens;
@@ -92,6 +93,8 @@ public:
   }
   void postfix(unsigned depth, bool allow_void) {
     primary(depth, allow_void);
+    for (auto& member : native_member_suffixes(tokens, position))
+      definition.parts.push_back({"native-member", std::move(member), 0});
     auto extents = fixed_array_suffixes(tokens, position);
     // T[A][B] has A rows of B elements. Materialize the inside type first.
     for (auto it = extents.rbegin(); it != extents.rend(); ++it)
@@ -122,11 +125,13 @@ public:
     } else if (take("BoundedBox")) {
       expect("<"); parse(depth + 1); expect(">");
       definition.parts.push_back({"bounded", "", 0});
-    } else if (take("CppEnum")) {
+    } else if (peek() == "CppEnum" || peek() == "CppUnscopedEnum") {
+      const auto kind = peek();
+      ++position;
       expect("<");const auto header=string_literal_value(peek());++position;
       expect(",");const auto symbol=string_literal_value(peek());++position;
       expect(","); parse(depth + 1); expect(">");
-      definition.parts.push_back({"native-enum", "", 0, {header, symbol}});
+      definition.parts.push_back({"native-enum", kind, 0, {header, symbol}});
     } else if (take("CppObject")) {
       expect("<"); const auto header = string_literal_value(peek()); ++position;
       expect(","); const auto symbol = string_literal_value(peek()); ++position;
@@ -252,9 +257,11 @@ std::string materialize(const AliasDefinition& definition, const AliasModule& mo
     } else if (part.kind == "bounded") {
       values.back() = bounded_box_type(values.back());
     } else if (part.kind == "native-enum") {
-      values.back() = native_enum_type(part.fields.at(0), part.fields.at(1), values.back());
+      values.back() = native_enum_type(part.fields.at(0), part.fields.at(1), values.back(), part.text == "CppUnscopedEnum");
     } else if (part.kind == "native-object") {
       values.push_back(part.text);
+    } else if (part.kind == "native-member") {
+      values.back() = native_member_type(values.back(), part.text);
     } else if (part.kind == "native-template") {
       const auto first = values.size() - part.count;
       auto arguments = part.template_arguments;

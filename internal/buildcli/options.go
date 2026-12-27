@@ -7,6 +7,7 @@ import (
 	"github.com/puffball1567/pomeranian/internal/nativebuild"
 	"github.com/puffball1567/pomeranian/internal/projectconfig"
 	"github.com/puffball1567/pomeranian/internal/sourcecli"
+	"github.com/puffball1567/pomeranian/kir"
 	"io"
 	"os"
 	"time"
@@ -51,6 +52,10 @@ func Parse(command string, args []string, diagnostics io.Writer) (Options, error
 		f.PrintDefaults()
 	}
 	n := &o.Native
+	if command == "build" || command == "run" || command == "test" || command == "package" {
+		f.IntVar(&n.Jobs, "jobs", 0, "maximum concurrent native compilation jobs")
+		f.IntVar(&n.Jobs, "j", 0, "alias for --jobs")
+	}
 	if command == "build" || command == "emit" || command == "package" {
 		label := "output executable or object"
 		if command == "emit" {
@@ -93,6 +98,8 @@ func Parse(command string, args []string, diagnostics io.Writer) (Options, error
 	}
 	boxSlots := -1
 	if command != "doctor" && command != "deps" {
+		f.BoolVar(&n.Source.DebugLocations, "g", false, "include source locations and native debug information")
+		sourcecli.KIRLimitFlag(f, &n.Source)
 		sourcecli.KoichiroChecksFlag(f, &n.Source)
 		sourcecli.CPPDefinesFlag(f, &n.Source)
 		f.IntVar(&boxSlots, "box-slots", -1, "optional scalar-owner pool capacity: 0..4096")
@@ -118,6 +125,9 @@ func Parse(command string, args []string, diagnostics io.Writer) (Options, error
 	}
 	selected := map[string]bool{}
 	f.Visit(func(entry *flag.Flag) { selected[entry.Name] = true })
+	if selected["jobs"] && selected["j"] || (selected["jobs"] || selected["j"]) && n.Jobs < 1 {
+		return o, fmt.Errorf("use either --jobs or -j with a positive integer")
+	}
 	if selected["project"] && *project == "" {
 		return o, fmt.Errorf("-project requires a nonempty configuration path")
 	}
@@ -128,6 +138,9 @@ func Parse(command string, args []string, diagnostics io.Writer) (Options, error
 	o.ProgramArgs = program
 	if err := o.resolve(command, *project, sources, selected); err != nil {
 		return o, err
+	}
+	if !kir.ValidFrontendKIRLimit(n.Source.MaxKIRMiB) {
+		return o, fmt.Errorf("-max-kir-mib must be 0..%d", kir.FrontendKIRMaxMiB)
 	}
 	if _, err := cppdefine.Parse(n.Source.CPPDefines); err != nil {
 		return o, err

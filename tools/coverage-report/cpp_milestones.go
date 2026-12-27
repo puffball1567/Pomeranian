@@ -12,12 +12,12 @@ import (
 	"strings"
 )
 
-const milestoneVersion = 1
+const milestoneVersion = 3
 
-// The first inventory records reviewed deliveries, independently of later
+// The current snapshot records reviewed deliveries, independently of later
 // changes to their evidence files or to the enclosing family's status.
 //
-//go:embed milestones/v1-start.txt
+//go:embed milestones/v2-start.txt
 var milestoneBaseline string
 
 type milestoneSpec struct {
@@ -86,7 +86,7 @@ type milestoneReport struct {
 
 func collectMilestones(root string, rows []cppSurfaceRow) (milestoneReport, error) {
 	specs := map[string][]milestoneSpec{}
-	for _, part := range []map[string][]milestoneSpec{basicMilestones, nativeMilestones, managedMilestones} {
+	for _, part := range []map[string][]milestoneSpec{basicMilestones, nativeMilestones, managedMilestones, standardMilestones()} {
 		for id, goals := range part {
 			if _, ok := specs[id]; ok {
 				return milestoneReport{}, fmt.Errorf("duplicate milestone family %s", id)
@@ -98,7 +98,7 @@ func collectMilestones(root string, rows []cppSurfaceRow) (milestoneReport, erro
 }
 
 func buildMilestones(root string, rows []cppSurfaceRow, specs map[string][]milestoneSpec, baseline string) (milestoneReport, error) {
-	report := milestoneReport{Version: milestoneVersion, Baseline: "v1-start", Layers: map[string]*milestoneCounts{}}
+	report := milestoneReport{Version: milestoneVersion, Baseline: "v2-start", Layers: map[string]*milestoneCounts{}}
 	initial := map[string]bool{}
 	for _, key := range strings.Fields(baseline) {
 		if initial[key] {

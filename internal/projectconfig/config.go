@@ -6,6 +6,7 @@ import (
 	"github.com/puffball1567/pomeranian/internal/cppbindings"
 	"github.com/puffball1567/pomeranian/internal/cppdefine"
 	"github.com/puffball1567/pomeranian/internal/koichirochecks"
+	"github.com/puffball1567/pomeranian/kir"
 	"path/filepath"
 	"strings"
 	"time"
@@ -48,6 +49,7 @@ type Config struct {
 	Libraries          []string                      `json:"libraries,omitempty"`
 	Optimization       *int                          `json:"optimization,omitempty"`
 	BoxSlots           *uint32                       `json:"boxSlots,omitempty"`
+	MaxKIRMiB          int                           `json:"maxKirMiB,omitempty"`
 	BuildTimeout       *string                       `json:"buildTimeout,omitempty"`
 	RunTimeout         *string                       `json:"runTimeout,omitempty"`
 	SourceRegistry     *string                       `json:"sourceRegistry,omitempty"`
@@ -99,6 +101,9 @@ func (c Config) validate() error {
 	}
 	if c.BoxSlots != nil && *c.BoxSlots > 4096 {
 		return fmt.Errorf("project boxSlots must be 0..4096")
+	}
+	if !kir.ValidFrontendKIRLimit(c.MaxKIRMiB) {
+		return fmt.Errorf("project maxKirMiB must be 0..%d", kir.FrontendKIRMaxMiB)
 	}
 	for _, item := range []struct {
 		name  string

@@ -2,6 +2,35 @@
 
 ## Unreleased
 
+- Allow ordinary source imports of [`export c` declarations](docs/cpp-source-cabi.md).
+  A separately built C library still exposes the selected functions through its generated header.
+- Add `-g` for [.pome source locations in native diagnostics and debugging](docs/native-build.md#debugging-source-locations).
+- Start editor diagnostics for standalone buffers through
+  [`pomec lsp --stdio`](docs/editor-language-server.md).
+- Import [qualified and fixed-width C bit-fields](docs/c-imports.md#bit-fields-in-c-records)
+  in nested by-value records and fixed arrays.
+- Reduce the size of [nested record layouts](docs/kir.md#record-layout-encoding)
+  in KIR and distinguish output size errors from diagnostic overflows (#24).
+  Share large compound types across function signatures, bodies and type
+  arguments. Set a project or command-line KIR output budget for large builds.
+  Older readers cannot decode the new type references. Upgrade the frontend
+  and driver together and regenerate saved KIR from source.
+- Avoid copying entire arrays for eligible record field updates and appends
+  that call a helper. Reduce copies of read-only record arguments and returned
+  records (#25–#27). See the [measurements](docs/verification/record-storage-and-conversions.md).
+- Remove the 64-module ceiling for source compilation, dependency listing
+  and native import discovery. Source imports and re-exports no longer count
+  toward the per-file limit on local export and native import clauses.
+- Use [Koichiro v0.6.0](docs/verification/koichiro-v0.6.0.md) for new
+  installations and native tests. Verify the checker and its C/C++ frontend
+  separately and include both in checked-object cache keys and build manifests.
+- Require the pinned checker version when building a release bundle. Use the
+  [versioned launcher](docs/compiler-installation.md#upgrade-to-pomeranian-v035)
+  when upgrading from a release that pins an older checker.
+- Append strings in place for locals, arrays and record fields. Reserve a
+  single result buffer for chained concatenations and pass read-only strings
+  by reference in eligible private C++ helpers. Public signatures stay
+  unchanged. See the [allocation measurements](docs/verification/performance.md).
 - Keep a borrowed temporary alive across short-circuit expressions and
   share a single Box transfer across matching return paths.
 - Reuse the parsed Clang declaration index during C++ import discovery.
@@ -16,7 +45,6 @@
   with `atomicIsLockFree(storage)`.
 - Promote boolean and narrow integer switch subjects to 32-bit integers.
   Check the range and uniqueness of integral case constants after conversion.
-
 - Import read-only fixed C buffers that accept null through an explicit
   `nullable` contract in `cHeaders`.
 - Derive byte counts for C buffer imports and validate strided reads against

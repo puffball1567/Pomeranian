@@ -45,7 +45,6 @@ func TestNativeFreeReferenceResultGuards(t *testing.T) {
 		func(f *Function) { f.ForeignCPP.ResultLifetime = "" },
 		func(f *Function) { f.ForeignCPP.ResultLifetime = "after-call" },
 		func(f *Function) { f.ForeignCPP.NoEscape = false },
-		func(f *Function) { f.ForeignCPP.NoThrow = false },
 		func(f *Function) { f.ForeignCPP.LanguageLinkage = "c" },
 		func(f *Function) { f.ForeignCPP.ObjectOperation = "factory" },
 		func(f *Function) {

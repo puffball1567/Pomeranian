@@ -1,0 +1,46 @@
+import { println } from "std/console";
+
+function argument(n: int64): int64 { println("argument"); return n; }
+function initialWrites(): int64 { println("member default"); return 1; }
+
+// Delegation continues on the object completed by the target constructor.
+// The move-only owner is neither copied nor moved out of that object.
+class Slot {
+    owner: Box<int64>;
+    spare: Box<int64>;
+    writes: int64 = initialWrites();
+    constructor(n: int64, step: int64) {
+        println("target body");
+        this.owner = box(n);
+        this.spare = box(step);
+        this.writes += step;
+    }
+    constructor(n: int64) {
+        this(argument(n), 2);
+        println("delegating body");
+        if (n > 20) {
+            this.writes = 100;
+            return;
+        }
+        boxWrite(this.owner, boxRead(this.owner) + boxRead(this.spare));
+        this.writes++;
+    }
+    constructor() {
+        this(40);
+        println("outer body");
+        boxWrite(this.spare, 9);
+        this.writes += 10;
+    }
+    total(): int64 { return boxRead(this.owner) * 1000 + boxRead(this.spare) * 100 + this.writes; }
+}
+
+function Evaluate(n: int64): int64 {
+    if (n == 0) {
+        const slot = new Slot();
+        return slot.total();
+    }
+    const slot = new Slot(n);
+    return slot.total() + n;
+}
+
+function result(): int64 { return Evaluate(1); }

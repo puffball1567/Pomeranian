@@ -12,6 +12,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"strconv"
 	"strings"
 )
 
@@ -86,6 +87,9 @@ func Package(ctx context.Context, o Options, tools PackageTools, log io.Writer) 
 		return err
 	}
 	flags := []string{"-std=c++20", fmt.Sprintf("-O%d", o.Optimize)}
+	if o.Source.DebugLocations {
+		flags = append(flags, "-g", "-gdwarf-4")
+	}
 	if err = verifyImplementation(ctx, implementation, o.Koichiro, unit, work, database, flags, log); err != nil {
 		return err
 	}
@@ -94,7 +98,11 @@ func Package(ctx context.Context, o Options, tools PackageTools, log io.Writer) 
 			return err
 		}
 	}
-	if err = cmakePhase(ctx, tools.CMake, log, "--build", build); err != nil {
+	buildArgs := []string{"--build", build}
+	if o.Jobs > 0 {
+		buildArgs = append(buildArgs, "--parallel", strconv.Itoa(o.Jobs))
+	}
+	if err = cmakePhase(ctx, tools.CMake, log, buildArgs...); err != nil {
 		return err
 	}
 	if err = unchanged(unit, original); err != nil {

@@ -1,0 +1,21 @@
+{
+  "version": 1,
+  "entry": "main.pome",
+  "includeDirs": ["."],
+  "libraryDirs": ["."],
+  "libraries": ["fixture"],
+  "cHeaders": [{
+    "name": "rows",
+    "header": "api.h",
+    "standard": "c17",
+    "implementation": ["api.c"],
+    "trustReason": "The read-only functions consume exactly the supplied scalar values or matrix rows during the call and retain no pointers.",
+    "functions": [
+      {"name": "explicit_rows", "buffers": [{"pointer": "rows", "extent": 2}]},
+      {"name": "adjusted_rows", "buffers": [{"pointer": "rows", "extent": 2, "adapter": "copy-rows"}]},
+      {"name": "typedef_rows", "buffers": [{"pointer": "rows", "count": "count", "extent": 2}]},
+      {"name": "ordinary_values", "buffers": [{"pointer": "values", "extent": 3}]},
+      {"name": "mutable_rows", "buffers": [{"pointer": "rows", "extent": 2}]}
+    ]
+  }]
+}

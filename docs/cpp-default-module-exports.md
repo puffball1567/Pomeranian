@@ -100,8 +100,8 @@ initializer or add JavaScript live-binding behavior.
 Source-file loading is required. Stdin-only publication rejects. A default is
 not an implicit executable entry or native C++/C export: the existing `result`
 entry convention and explicit supported entry-module function exports remain.
-Default directives share the 256-clause module budget; the combined default and
-named list selects at most 256 bindings. Existing source graph/type/value limits
+Default exports count toward the 256 local export clauses. A combined default
+and named import list selects at most 256 bindings. Existing source graph/type/value limits
 apply without a new KIR schema or runtime memory manager.
 
 `TestCPPFrontendDefaultModuleExports` compares full results against handwritten

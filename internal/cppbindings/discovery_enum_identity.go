@@ -26,11 +26,11 @@ type enumDeclarationProof struct {
 }
 
 type enumProbeNode struct {
-	ID       string `json:"id"`
-	Previous string `json:"previousDecl"`
-	Kind     string `json:"kind"`
-	Name     string `json:"name"`
-	Tag      string `json:"scopedEnumTag"`
+	ID       string          `json:"id"`
+	Previous string          `json:"previousDecl"`
+	Kind     string          `json:"kind"`
+	Name     string          `json:"name"`
+	Base     json.RawMessage `json:"fixedUnderlyingType"`
 	Loc      *discoveryLocation
 	Range    struct{ Begin, End discoveryLocation }
 	Decl     struct{ ID string } `json:"decl"`
@@ -70,7 +70,7 @@ func readEnumDeclarationProof(data []byte, alias string, offset int) (enumDeclar
 		if n.Kind == "TypeAliasDecl" && n.Name == alias && n.Loc != nil && n.Loc.File == "<stdin>" && n.Loc.Offset != nil && *n.Loc.Offset == offset {
 			selected = n.referencedEnum()
 		}
-		if n.Kind == "EnumDecl" && n.ID != "" && (n.Tag == "class" || n.Tag == "struct") {
+		if n.Kind == "EnumDecl" && n.ID != "" && len(n.Base) != 0 {
 			decls[n.ID] = n
 			if n.Previous != "" {
 				next[n.Previous] = n.ID

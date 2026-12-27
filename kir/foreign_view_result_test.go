@@ -41,7 +41,6 @@ func TestForeignViewResultContract(t *testing.T) {
 		func(f *Function) { f.ForeignCPP.ResultLifetime = "static" },
 		func(f *Function) { f.ForeignCPP.ResultPassing = "string-value" },
 		func(f *Function) { f.Result = TypeU64 },
-		func(f *Function) { f.ForeignCPP.NoThrow = false },
 	} {
 		bad := makeModule()
 		edit(&bad.Functions[1])

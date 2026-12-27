@@ -131,7 +131,25 @@ func TestCPPFrontendRecordLimits(t *testing.T) {
 		fmt.Fprintf(&source, "type R%d={x:R%d};", i, i-1)
 	}
 	source.WriteString("function result():int64{return 0;}")
-	if out, diagnostic, err := invoke(t, frontend, source.String()); err == nil || len(out) != 0 || !strings.Contains(diagnostic, "encoding limit") {
-		t.Fatalf("record encoding limit not enforced: %v %s", err, diagnostic)
+	if _, diagnostic, err := invoke(t, frontend, source.String()); err != nil {
+		t.Fatalf("compact nested record rejected: %v %s", err, diagnostic)
+	}
+	// A deep, narrow type no longer grows through repeated JSON escaping.
+	// Exercise the byte limit independently of the 4096 storage-unit limit.
+	for _, rows := range []int{32, 64} {
+		source.Reset()
+		source.WriteString("type Row = {")
+		for i := 0; i < 64; i++ {
+			fmt.Fprintf(&source, "f%02d: int64_t;", i)
+		}
+		source.WriteString("}; type Table = {")
+		for i := 0; i < rows; i++ {
+			fmt.Fprintf(&source, "r%02d: Row;", i)
+		}
+		source.WriteString("}; function result(): int64_t { return 0; }")
+		out, diagnostic, err := invoke(t, frontend, source.String())
+		if rows == 32 && err != nil || rows == 64 && (err == nil || len(out) != 0 || !strings.Contains(diagnostic, "encoding limit")) {
+			t.Fatalf("record encoding boundary at %d rows: %v %s", rows, err, diagnostic)
+		}
 	}
 }

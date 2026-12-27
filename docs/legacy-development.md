@@ -6,12 +6,12 @@ not the current Pomeranian release contract. Start with the
 
 Pomeranian is a language under development, related to
 Kinmokusei, with TS-like syntax, KIR as its intermediate representation and C++
-as its output. Its user-facing command is `pomeranian`. KIR remains an IR, not the
+as its output. Its user-facing command is `pomec`. KIR remains an IR, not the
 source-language name. Go output and the
 Go/C++-specific generic/template annotation split are no longer planned product
 features. Existing dual-output code, examples and measurements below describe
 retained implementation assets, not the future language compatibility contract.
-See the [current output and ABI policy](kinmokusei-target-policy.md).
+See the [current output and ABI policy](pomeranian-target-policy.md).
 The [language implementation plan](language-implementation.md) separates
 the new frontend from existing IR/backend and bootstrap integration assets.
 The [C++ compiler migration](cpp-compiler-migration.md) now includes an

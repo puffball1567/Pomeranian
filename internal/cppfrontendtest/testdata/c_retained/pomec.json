@@ -18,6 +18,7 @@
         }
       }]},
       {"name": "open_view", "parent": "source"}
-    ]
+    ],
+    "handles": [{"type": "Source", "release": "scope"}, {"type": "View", "release": "scope"}]
   }]
 }

@@ -5,7 +5,7 @@ class Counter {
 }
 
 function result(): int64 {
-  let value = box(41);
+  let value: Box<int64> = box(41);
   Counter.increment = value;
   return boxRead(value);
 }

@@ -21,10 +21,13 @@ func TestUninstallVersionAndAll(t *testing.T) {
 	for _, v := range []string{"0.3.0", "0.3.1"} {
 		command(t, m, "self", "install", "--from", fixture(t, v, false))
 	}
-	checker := filepath.Join(m.root, checkerName)
-	write(t, filepath.Join(checker, "koichiro"), []byte("checker"))
-	if err := recordInstall(checker, checkerName); err != nil {
-		t.Fatal(err)
+	checkers := []string{checkerName, "koichiro-0.4.4-linux-x86_64"}
+	for _, name := range checkers {
+		dir := filepath.Join(m.root, name)
+		write(t, filepath.Join(dir, "koichiro"), []byte("checker"))
+		if err := recordInstall(dir, name); err != nil {
+			t.Fatal(err)
+		}
 	}
 	if text := command(t, m, "self", "uninstall", "--dry-run"); !strings.Contains(text, "Would remove") || !strings.Contains(text, checkerName) {
 		t.Fatal(text)
@@ -46,8 +49,10 @@ func TestUninstallVersionAndAll(t *testing.T) {
 	if _, err := os.Stat(filepath.Join(m.root, "0.3.0")); !os.IsNotExist(err) {
 		t.Fatal(err)
 	}
-	if _, err := os.Stat(checker); err != nil {
-		t.Fatal(err)
+	for _, name := range checkers {
+		if _, err := os.Stat(filepath.Join(m.root, name)); err != nil {
+			t.Fatal(err)
+		}
 	}
 	if got := invoke(t, m, "version"); !strings.Contains(got, "0.3.1") {
 		t.Fatal(got)

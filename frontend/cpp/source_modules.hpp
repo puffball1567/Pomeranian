@@ -30,7 +30,7 @@ ParsedSource parse_source(const std::vector<Token>& tokens, unsigned pointer_bit
     const std::string& native_struct_scope = "");
 std::vector<Function> load_source_modules(const std::string& entry_path,
     const std::string& root_path, unsigned pointer_bits, const std::string& data_model,
-    const CPPBindings& bindings, const SourcePackages& packages = {});
+    const CPPBindings& bindings, const SourcePackages& packages = {}, bool source_locations = false);
 std::string source_dependencies(const std::string& entry_path,
     const std::string& root_path, const CPPBindings& bindings,
     const SourcePackages& packages = {});

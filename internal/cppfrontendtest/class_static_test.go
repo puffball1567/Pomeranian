@@ -25,7 +25,7 @@ class Math{
  static Choice():Fn{return Math.Pick;}
  static Default(n:int64,f:Fn=Math.Pick):int64{return f(n);}
  static Walk(n:int64):int64{return n<=0?0:Math.Walk(n-1)+1;}
- static Walk(n:boolean):int64{return n?Math.Walk(3):0;}
+ static Walk(n:boolean):int64{return n?Math.Walk(int64(3)):0;}
  static Context(kind:boolean,values:[0]int64):int64{return len(values)+11;}
  static Context(kind:string,values:[0]string):int64{return len(values)+13;}
  static Nullable(kind:boolean,f:Fn):int64{return f==null?17:f(3);}

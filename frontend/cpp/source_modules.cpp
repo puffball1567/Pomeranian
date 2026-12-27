@@ -1,5 +1,6 @@
 // @koichiro
 #include "source_modules.hpp"
+#include "library_exports.hpp"
 #include "source_diagnostics.hpp"
 #include "source_imports.hpp"
 #include "source_default_exports.hpp"
@@ -21,8 +22,6 @@ constexpr std::size_t file_limit = 1024 * 1024, graph_limit = 4 * file_limit;
 struct Module {
   fs::path path;
   ParsedSource syntax;
-  std::vector<SourceImport> imports;
-  std::vector<std::size_t> dependencies;
   unsigned state = 0;
   std::map<std::string, std::string> globals, exports;
   std::string display_name;
@@ -41,6 +40,24 @@ bool within(const fs::path& root, const fs::path& path) {
   for (; a != root.end(); ++a, ++b) if (b == path.end() || *a != *b) return false;
   return true;
 }
+void resolve_statement_locations(std::vector<Statement>& statements, const SourceLines& lines) {
+  for (auto& statement : statements) {
+    lines.resolve(statement.source_location);
+    resolve_statement_locations(statement.body, lines);
+    resolve_statement_locations(statement.alternative, lines);
+    for (auto& branch : statement.cases) resolve_statement_locations(branch.body, lines);
+  }
+}
+void resolve_source_locations(std::vector<Function>& functions, const std::string& file, std::string_view text) {
+  const SourceLines lines(text);
+  for (auto& function : functions) {
+    if (!function.foreign_cpp.empty()) continue;
+    function.source_file = file;
+    function.source_name = function.function_overload_name.empty() ? function.name : function.function_overload_name;
+    lines.resolve(function.source_location);
+    resolve_statement_locations(function.body, lines);
+  }
+}
 class Loader {
   fs::path root;
   unsigned pointer_bits;
@@ -48,16 +65,17 @@ class Loader {
   const CPPBindings& bindings;
   const SourcePackages& packages;
   bool scan_native;
+  bool source_locations;
   std::set<std::pair<std::string, std::string>> native_imports;
   std::vector<Module> modules;
   std::map<std::pair<fs::path, std::string>, std::size_t> identities;
   std::size_t bytes = 0, functions = 0;
   std::vector<std::size_t> stack;
   SourceNamespaceViews namespace_views;
-  std::string label(const fs::path& path) const {
-    for (const auto& module : modules)
-      if (module.path == path && !module.display_name.empty()) return module.display_name;
-    return path.lexically_relative(root).generic_string();
+  std::string label(std::size_t index) const {
+    const auto& module = modules.at(index);
+    if (!module.display_name.empty()) return module.display_name;
+    return module.path.lexically_relative(root).generic_string();
   }
   fs::path resolve(const fs::path& path, const fs::path& boundary) const {
     std::error_code error;
@@ -132,12 +150,11 @@ class Loader {
     if (package == packages.end()) throw std::runtime_error("source package is not installed: " + name);
     return visit(package->second.entry, package->second.root, package->second.scope);
   }
-  void import_dependencies(std::size_t index, const fs::path& path, const fs::path& boundary, const std::string& scope,
+  void import_dependencies(const fs::path& path, const fs::path& boundary, const std::string& scope,
       const std::vector<SourceImport>& imports, ModuleImports& resolved) {
     // Visits may reallocate modules. Only indices survive recursive loading.
     for (const auto& import : imports) {
       const auto dependency = visit_import(path, boundary, scope, import.path);
-      modules.at(index).dependencies.push_back(dependency);
       const auto& selected = modules.at(dependency);
       if (import.wildcard) {
         if (!import.namespace_alias.empty()) {
@@ -169,12 +186,11 @@ class Loader {
     if (found != identities.end()) {
       if (modules.at(found->second).state == 1) {
         std::string message = "cyclic source import: ";
-        for (const auto id : stack) message += label(modules.at(id).path) + " -> ";
-        throw std::runtime_error(message + label(path));
+        for (const auto id : stack) message += label(id) + " -> ";
+        throw std::runtime_error(message + label(found->second));
       }
       return found->second;
     }
-    if (modules.size() == 64) throw std::runtime_error("source graph exceeds 64 modules");
     if (stack.size() == 32) throw std::runtime_error("source import depth exceeds 32");
     const auto index = modules.size();
     identities.emplace(identity, index);
@@ -204,7 +220,7 @@ class Loader {
       if (!names.insert(import.namespace_alias).second) throw std::runtime_error("duplicate source import binding: " + import.namespace_alias);
     ModuleImports imported;
     for (const auto& token : default_export.tokens) imported.used_names.insert(token.text);
-    import_dependencies(index, path, boundary, scope, extracted.imports, imported);
+    import_dependencies(path, boundary, scope, extracted.imports, imported);
     for (const auto& entry : imported.values) names.insert(entry.first);
     for (const auto& entry : imported.types) names.insert(entry.first);
     auto local_export_names = extracted.type_exports;
@@ -219,6 +235,7 @@ class Loader {
     } catch (const SourceError& error) {
       throw error.located(path.string(), source);
     }
+    if (source_locations) resolve_source_locations(parsed.functions, path.string(), source);
     imported.type_origins.merge(parsed.cpp_type_origins);
     const auto declaration_count = parsed.functions.size() + parsed.declared_types.size();
     if (declaration_count > 4096 - functions) throw std::runtime_error("source graph exceeds 4096 declarations");
@@ -240,7 +257,9 @@ class Loader {
       const auto target = prefix + fn.name;
       module.globals.emplace(fn.name, target);
       if (fn.public_export) {
-        if (index != 0 && fn.c_export) throw std::runtime_error("dependency C ABI exports require an entry wrapper");
+        // Validate the C declaration before lowering the dependency's
+        // exported source name to an internal symbol.
+        if (index != 0 && fn.c_export) check_c_abi_export(fn);
         const auto published = module.exports.emplace(fn.name, target);
         if (!published.second && (!overloads.count(fn.name) || published.first->second != target))
           throw std::runtime_error("ambiguous source export: " + fn.name);
@@ -290,7 +309,7 @@ class Loader {
     publish_wildcard_source_exports(imported.wildcard, module.exports, parsed.constant_exports, parsed.type_exports);
     parsed.local_export_constants.clear();
     parsed.source_types.clear();
-    module.syntax = std::move(parsed); module.imports = extracted.imports;
+    module.syntax = std::move(parsed);
     modules.at(index).state = 2; stack.pop_back();
     return index;
   }
@@ -299,7 +318,6 @@ class Loader {
     const auto identity = std::pair{path, std::string{}};
     const auto found = identities.find(identity);
     if (found != identities.end()) return found->second;
-    if (modules.size() == 64) throw std::runtime_error("source graph exceeds 64 modules");
     if (stack.size() == 32) throw std::runtime_error("source import depth exceeds 32");
     const auto index = modules.size();
     identities.emplace(identity, index);
@@ -339,8 +357,10 @@ class Loader {
   }
 public:
   Loader(const fs::path& entry, const std::string& root_path, unsigned width,
-      const std::string& model, const CPPBindings& native, const SourcePackages& installed, bool scan = false)
-    : pointer_bits(width), data_model(model), bindings(native), packages(installed), scan_native(scan) {
+      const std::string& model, const CPPBindings& native, const SourcePackages& installed,
+      bool scan = false, bool locations = false)
+    : pointer_bits(width), data_model(model), bindings(native), packages(installed), scan_native(scan),
+      source_locations(locations) {
     std::error_code error;
     const auto canonical_entry = fs::canonical(entry, error);
     if (error) throw std::runtime_error("cannot resolve entry source file");
@@ -380,8 +400,9 @@ public:
 }
 std::vector<Function> load_source_modules(const std::string& entry_path,
     const std::string& root_path, unsigned pointer_bits, const std::string& data_model,
-    const CPPBindings& bindings, const SourcePackages& packages) {
-  return Loader(fs::path(entry_path), root_path, pointer_bits, data_model, bindings, packages).load(fs::path(entry_path));
+    const CPPBindings& bindings, const SourcePackages& packages, bool source_locations) {
+  return Loader(fs::path(entry_path), root_path, pointer_bits, data_model, bindings, packages,
+                false, source_locations).load(fs::path(entry_path));
 }
 std::string source_dependencies(const std::string& entry_path,
     const std::string& root_path, const CPPBindings& bindings, const SourcePackages& packages) {

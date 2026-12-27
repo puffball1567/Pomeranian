@@ -13,6 +13,7 @@ import (
 	"github.com/puffball1567/pomeranian/internal/emitcli"
 	"github.com/puffball1567/pomeranian/internal/fmtcli"
 	"github.com/puffball1567/pomeranian/internal/initcli"
+	"github.com/puffball1567/pomeranian/internal/lsp"
 	"github.com/puffball1567/pomeranian/internal/runcli"
 	"github.com/puffball1567/pomeranian/internal/sourcecli"
 	"github.com/puffball1567/pomeranian/internal/sourcepackagecli"
@@ -40,7 +41,7 @@ func runContext(ctx context.Context, args []string, stdin io.Reader, stdout, std
 		return emitcli.Run(ctx, args[1:], stdout, stderr)
 	case "package":
 		return buildcli.Package(ctx, args[1:], stderr)
-	case "install", "update", "uninstall", "search":
+	case "install", "outdated", "update", "upgrade", "uninstall", "search":
 		return sourcepackagecli.Run(ctx, args[0], args[1:], stdout, stderr)
 	case "doctor":
 		return doctorcli.Run(ctx, args[1:], stdout, stderr)
@@ -50,6 +51,8 @@ func runContext(ctx context.Context, args []string, stdin io.Reader, stdout, std
 		return testcli.Run(ctx, args[1:], stdout, stderr)
 	case "fmt":
 		return fmtcli.Run(ctx, args[1:], stdout, stderr)
+	case "lsp":
+		return lsp.Run(ctx, args[1:], stdin, stdout, stderr)
 	case "bindings":
 		return bindingcli.RunNamed(ctx, "pomec bindings", args[1:], stdout, stderr)
 	case "deps":
@@ -72,7 +75,7 @@ func runContext(ctx context.Context, args []string, stdin io.Reader, stdout, std
 			return err
 		}
 		switch args[1] {
-		case "self", "use", "versions", "clean", "build", "run", "check", "emit", "package", "install", "update", "uninstall", "search", "doctor", "init", "test", "fmt", "bindings", "deps":
+		case "self", "use", "versions", "clean", "build", "run", "check", "emit", "package", "install", "outdated", "update", "upgrade", "uninstall", "search", "doctor", "init", "test", "fmt", "lsp", "bindings", "deps":
 			return runContext(ctx, []string{args[1], "-h"}, stdin, stdout, stdout)
 		default:
 			return fmt.Errorf("unknown help command %q", args[1])
@@ -100,17 +103,21 @@ func help(output io.Writer) error {
   pomec install [name[@version] …]       Install or restore source packages
   pomec install vcpkg:port […]           Add and install vcpkg manifest dependencies
   pomec install name repository version  Install a source package directly from Git
+  pomec outdated [--all] [--json]         Compare locked, allowed and latest stable versions
   pomec update [name …]                   Update within saved version constraints
+  pomec upgrade [name …]                  Allow newer stable releases beyond direct constraints
   pomec uninstall name […]                Remove source packages
   pomec doctor [options]                   Inspect the selected toolchain
   pomec init [directory]                   Create a minimal project
   pomec test [options] [test.pome …]     Discover or run selected test programs
   pomec clean [--cache]                   Clear tracked project outputs and cached objects
   pomec fmt [-check|-w] source.pome      Format source whitespace
+  pomec lsp [--stdio]                       Start the editor language server
   pomec bindings -plan selections.json     Generate a selected C++ binding catalog
   pomec deps [options] source.pome        Report source and catalog dependencies
   pomec self install [--version vX.Y.Z]   Install a compiler bundle
-  pomec self update [--check]              Update the compiler or check for updates
+  pomec self update [--check] [--version vX.Y.Z]
+                                       Update the compiler or check for updates
   pomec self uninstall [--dry-run]         Remove the managed compiler installation
   pomec versions [--remote]                List local or published versions
   pomec use [--offline] vX.Y.Z             Switch compiler versions

@@ -5,6 +5,16 @@ import (
 )
 
 func validateExpression(function Function, expression Expression, scope map[string]Type, functions map[string]Function, intrinsics map[string]Intrinsic) error {
+	if expression.GoFixedWidth {
+		if expression.Op != "binary" || !isRuntimeInteger(expression.Type) {
+			return fmt.Errorf("Go fixed-width semantics require a concrete integer binary expression")
+		}
+		switch expression.Operator {
+		case "<<", ">>", "/", "%":
+		default:
+			return fmt.Errorf("Go fixed-width semantics are unsupported for operator %s", expression.Operator)
+		}
+	}
 	if expression.Target != "" && expression.Op != "call" && functions[expression.Target].hasStorageParameters() {
 		return fmt.Errorf("native alias parameters require a direct call")
 	}
@@ -14,7 +24,7 @@ func validateExpression(function Function, expression Expression, scope map[stri
 	if len(expression.Fields) != 0 && expression.Op != "record-new" && expression.Op != "native-struct-new" {
 		return fmt.Errorf("expression field order requires record-new")
 	}
-	if !validValueType(expression.Type, functionTypeParameters(function)) && !(expression.Type == TypeVoid && (expression.Op == "call" || expression.Op == "indirect-call" || expression.Op == "optional-call" || expression.Op == "array-forEach" || expression.Op == "borrowed-array-forEach" || expression.Op == "dynamic-box-for-each" || expression.Op == "dynamic-box-swap-storage" || expression.Op == "owned-write" || atomicVoidOperation(expression.Op) || expression.Op == "mmio-write" || expression.Op == "native-union-write" || nativeStructWrite(expression.Op))) {
+	if !validValueType(expression.Type, functionTypeParameters(function)) && !(expression.Type == TypeVoid && (expression.Op == "call" || expression.Op == "indirect-call" || expression.Op == "optional-call" || expression.Op == "array-forEach" || expression.Op == "borrowed-array-forEach" || expression.Op == "dynamic-box-for-each" || expression.Op == "dynamic-box-swap-storage" || expression.Op == "owned-write" || atomicVoidOperation(expression.Op) || expression.Op == "mmio-write" || expression.Op == "native-union-write" || nativeStructWrite(expression.Op) || nativeViewOperation(expression.Op))) {
 		return fmt.Errorf("expression type %s is unsupported", expression.Type)
 	}
 	for _, argument := range expression.Arguments {
@@ -99,6 +109,8 @@ func validateExpression(function Function, expression Expression, scope map[stri
 		return validateSharedBox(expression)
 	case "complex-new", "complex-real", "complex-imag":
 		return validateComplexExpression(expression)
+	case "cpp-span-new", "cpp-span-read", "cpp-span-write", "cpp-span-size", "std-vector-member":
+		return validateNativeViewExpression(expression)
 	case "bounded-new", "bounded-has", "bounded-read", "bounded-write":
 		return validateBoundedBoxExpression(expression)
 	case "ref-new", "ref-nil", "ref-has", "ref-read", "ref-equal":

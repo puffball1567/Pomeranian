@@ -70,7 +70,7 @@ func (r *removal) inspect(dir string) error {
 	}
 	var inv inventory
 	key := "receipt"
-	if filepath.Base(dir) == checkerName {
+	if isCheckerDirectory(filepath.Base(dir)) {
 		key = "koichiro"
 	}
 	if json.Unmarshal(data, &inv) != nil || inv.Release != filepath.Base(dir) || !bundle.ValidDigest(inv.Files[key]) {

@@ -1,0 +1,44 @@
+type Grid = { cells: Array<uint32_t>; count: int64_t };
+type View = { grid: Grid; other: Array<uint32_t> };
+type Edit = { x: int64_t; y: int64_t };
+
+function at(grid: Grid, index: int64_t): uint32_t {
+  return arrayRead(grid.cells, index).value;
+}
+
+function touch(grid: Grid): Grid {
+  let next = grid;
+  next.count += 1;
+  return { ...next };
+}
+
+function twice(v: uint32_t): uint32_t { return v * 2; }
+
+function result(): int64_t {
+  let view: View = { grid: { cells: [], count: 0 }, other: [] };
+  let values: Array<uint32_t> = [];
+  let edits: Array<Edit> = [];
+  for (let i: int64_t = 0; i < 4096; i++) {
+    edits = append(edits, { x: i, y: i + 1 });
+    view.grid.cells = append(view.grid.cells, uint32_t(i));
+    values = append(values, twice(uint32_t(i)));
+    values = append(values, i == 0 ? uint32_t(5) : twice(uint32_t(i)));
+  }
+  const original = view.grid;
+  view.grid.cells = arrayWrite(view.grid.cells, 12, twice(uint32_t(21))).value;
+  view.grid.cells = arrayWrite(view.grid.cells, -1, uint32_t(88)).value;
+  view.grid.cells = arrayWrite(view.grid.cells, 4096, uint32_t(88)).value;
+  view.grid.cells = arrayWrite(view.grid.cells, 2, arrayRead(values, 1).value).value;
+  view.grid.cells = append(view.grid.cells, arrayRead(view.grid.cells, 12).value);
+  view.other = append(view.grid.cells, uint32_t(100));
+  const changed = touch(view.grid);
+  let total: int64_t = 0;
+  for (let i: int64_t = 0; i < 4096; i++) {
+    const forward = i % 3 == 0;
+    const edit = arrayRead(edits, forward ? i : 4095 - i).value;
+    total += edit.x + edit.y;
+  }
+  return int64_t(at(changed, 12)) + int64_t(at(original, 12)) + int64_t(at(changed, 2)) + changed.count
+    + int64_t(at(changed, 4096)) + original.count + len(view.grid.cells) + len(view.other) + len(values)
+    + int64_t(arrayRead(values, 1).value) + int64_t(arrayRead(values, 8191).value) + total;
+}

@@ -6,7 +6,7 @@ matches, determined at runtime; it is never inferred to be a fixed extent.
 
 ```ts
 function result(): int64 {
-  const readings = [10, 20, -1, 22]
+  const readings: int64[4] = [10, 20, -1, 22]
   const threshold = 20
   const selected = filter(readings, (value: int64): boolean => value >= threshold)
   return reduce(selected, (sum: int64, value: int64): int64 => sum + value, 0)

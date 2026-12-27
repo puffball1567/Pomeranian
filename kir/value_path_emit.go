@@ -79,11 +79,14 @@ func emitCPPValueWrite(s Statement, bindings map[string]string, functions map[st
 	if s.Op == "value-set" {
 		return "{ " + staging + cppType(element) + " kir_rhs = " + cppCoerce(element, s.Value.Type, rhs) + "; " + target + " = kir_rhs; }", nil
 	}
-	updated, err := emitCPPUpdateValue(element, s.Operator, *s.Value)
+	if element == TypeString && s.Operator == "+" {
+		return "{ " + staging + cppStringElementAppend(target, rhs, *s.Value) + " }", nil
+	}
+	updated, err := emitCPPStagedUpdate(element, s.Operator, *s.Value)
 	if err != nil {
 		return "", err
 	}
-	return "{ " + staging + "auto kir_rhs = " + rhs + "; auto& kir_current = " + target + "; kir_current = " + updated + "; }", nil
+	return "{ " + staging + "auto kir_rhs = " + rhs + "; auto& kir_current = " + target + "; " + updated + "; }", nil
 }
 
 func emitCPPMixedRead(e, base Expression, path []ValueStep, bindings map[string]string, functions map[string]Function, effects map[string]bool) (string, error) {

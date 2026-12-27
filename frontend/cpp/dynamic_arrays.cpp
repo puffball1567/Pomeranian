@@ -1,5 +1,6 @@
 // @koichiro
 #include "dynamic_arrays.hpp"
+#include "overload_numeric.hpp"
 #include "owned_values.hpp"
 #include "owned_arrays.hpp"
 #include "dynamic_array_elements.hpp"
@@ -46,8 +47,9 @@ void check_dynamic_array(Expression& value, const std::string& expected) {
     const auto element = dynamic_array_element(expected);
     if (element.empty()) throw std::runtime_error("dynamic array literal requires Array<T> context");
     if (value.arguments.size() > 4096) throw std::runtime_error("dynamic literal exceeds 4096 elements");
-    for (const auto& argument : value.arguments)
-      if (argument.type != element) throw std::runtime_error("dynamic array element type mismatch");
+    // List-initialized elements: non-narrowing implicit conversions only.
+    for (auto& argument : value.arguments)
+      if (!convert_list_element(argument, element)) throw std::runtime_error("dynamic array element type mismatch");
     value.type = expected;
   } else {
     const auto arity = value.kind == "dynamic-len" ? 1u : value.kind == "dynamic-read" ? 2u : 3u;

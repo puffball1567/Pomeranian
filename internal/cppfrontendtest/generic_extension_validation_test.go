@@ -33,6 +33,11 @@ func genericExtensionCompilerInputs() []compilerMemoryCase {
 		`function F<T=string>(this:T):T{return this;}function result():int64{const n:int64=42;return n.F();}`,
 		`function F<T>(this:T):T{return this;}function result():int64{const f:(self:int64)=>int64=F;return f(42);}`,
 		`class A{n:int64;}function F<T>(this:A,v:T):T{return v;}function result():int64{const a=new A(1);return a.F(42);}`,
+		// An explicit template argument fixes the parameter type; the receiver
+		// then copy-initializes it with an integral conversion, as in C++.
+		`function F<T>(this:T):T{return this;}function result():int64{const n:int64=42;return int64(n.F<int8>());}`,
+		// A bound int64 parameter accepts bool through an integral conversion.
+		`function F<T>(this:T,v:T):T{return v;}function result():int64{const n:int64=1;const f=n.F;return f(true);}`,
 		genericExtensionSegmentSource(64),
 	} {
 		cases = append(cases, compilerMemoryCase{source: source})
@@ -42,11 +47,9 @@ func genericExtensionCompilerInputs() []compilerMemoryCase {
 		`function F<T>(this:Array<T>):int64{return len(this);}function result():int64{const n:int64=1;return n.F();}`,
 		`function F<T>(this:[2]T):T{return this[0];}function result():int64{const xs:[3]int64=[1,2,3];return xs.F();}`,
 		`function F<T extends comparable>(this:{a:T,b:T}):T{return this.a;}function result():int64{const r:{a:int64,b:boolean}={a:1,b:true};return r.F();}`,
-		`function F<T>(this:T):T{return this;}function result():int64{const n:int64=42;return int64(n.F<int8>());}`,
 		`function F<T>(this:T):T{return this;}function result():int64{const n:int64=42;const f:()=>int8=n.F;return 0;}`,
 		`function F<T>(this:T):T{return this;}function result():int64{const n:int64=42;const f=n.F<int8>;return 0;}`,
 		`function F<T,U>(this:T,v:U):U{return v;}function result():int64{const n:int64=1;const f=n.F;return 0;}`,
-		`function F<T>(this:T,v:T):T{return v;}function result():int64{const n:int64=1;const f=n.F;return f(true);}`,
 		`function F<T>(this:T):T{return this;}function result():int64{const n:int64=1;const f=n.F;const g=f<int64>;return 0;}`,
 		`function F<T>(this:T):T{return this;}function result():int64{const n:int64=1;let f=n.F;return 0;}`,
 		`function F<T>(this:T):T{return this;}function result():int64{const n:int64=1;const f=n.F;return f?.();}`,

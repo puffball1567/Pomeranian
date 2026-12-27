@@ -1,0 +1,18 @@
+import * as console from "std/console";
+import cpp { State, Port, Wide, readState } from "device";
+
+function result(): int64_t {
+  const ready = readState();
+  const next: int32_t = Port.Last + 1;
+  console.log(next);
+  console.log(State.Failed + ready);
+  console.log(-State.Failed);
+  console.log(~ready);
+  console.log(ready << uint64_t(4));
+  console.log(15 >> State.Idle);
+  console.log(ready == 42 ? 1 : 0);
+  console.log(0 > State.Failed ? 1 : 0);
+  console.log(ready && !State.Idle ? 1 : 0);
+  console.log(Wide.Top + int32_t(1));
+  return int64_t((ready | 1) & 254);
+}

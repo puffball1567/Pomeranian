@@ -12,7 +12,7 @@ function result(): int64 {
   const dynamic: Array<Mode> = [...fixed]
   const first = toSorted(fixed)
   const second = toSorted(dynamic)
-  const rows = [{ mode: ready, id: 0 }, { mode: idle, id: 1 }, { mode: ready, id: 2 }]
+  const rows = [{ mode: ready, id: int64(0) }, { mode: idle, id: int64(1) }, { mode: ready, id: int64(2) }]
   const ordered = toSortedBy(rows, (row: { mode: Mode, id: int64 }): Mode => row.mode)
   if (first[0] != idle || arrayRead(second, 0).value != idle) { return -1 }
   if (fixed[0] != ready || arrayRead(dynamic, 0).value != ready) { return -2 }

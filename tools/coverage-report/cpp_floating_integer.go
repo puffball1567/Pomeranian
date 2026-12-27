@@ -1,6 +1,6 @@
 package main
 
-const cppFloatingIntegerScope = " Explicit tryInteger<T>(float32/float64) returns {ok:boolean,value:T} for all eight fixed-width integer types: truncate toward zero, check exact exclusive range bounds before casting, and return false/zero for NaN, infinity or overflow without trapping. Aliases, synchronous callbacks, fixed arrays, relative modules and native C++/scalar C ABI publication compose; no implicit float-to-integer conversion is enabled."
+const cppFloatingIntegerScope = " Explicit tryInteger<T>(float32/float64) returns {ok:boolean,value:T} for all eight fixed-width integer types: truncate toward zero, check exact exclusive range bounds before casting, and return false/zero for NaN, infinity or overflow without trapping. Aliases, synchronous callbacks, fixed arrays, relative modules and native C++/scalar C ABI publication compose; implicit and explicit floating-integral conversions truncate toward zero as in C++ and trap when the truncated value does not fit the destination."
 
 func cppFloatingIntegerEvidence() []backendEvidence {
 	return []backendEvidence{

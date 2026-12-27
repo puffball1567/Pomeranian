@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"github.com/puffball1567/pomeranian/internal/cppdefine"
+	"maps"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -24,9 +25,10 @@ type cContracts struct {
 		ReturnsNull []string `json:"freeReturnsNull"`
 	} `json:"resources"`
 	Contracts []struct {
-		Function string `json:"function"`
-		Effect   string `json:"effect"`
-		Param    string `json:"param"`
+		Function  string `json:"function"`
+		Effect    string `json:"effect"`
+		Param     string `json:"param"`
+		Parameter string `json:"parameter"`
 	} `json:"contracts"`
 }
 
@@ -39,18 +41,18 @@ func cInclude(h CHeader) string {
 	return out.String()
 }
 
-func koichiroCFlags(o DiscoveryOptions) ([]string, error) {
+func koichiroCFlags(h CHeader, o DiscoveryOptions) ([]string, error) {
 	args, err := discoveryClangArgs(o)
 	if err != nil {
 		return nil, err
 	}
 	// Keep the include, definition and target options of header discovery.
 	index := slices.Index(args, "-ast-dump=json")
-	return append([]string{"--", "-x", "c", "-std=c11"}, args[index+1:len(args)-1]...), nil
+	return append([]string{"--", "-x", "c", "-std=" + h.standard()}, args[index+1:len(args)-1]...), nil
 }
 
-func runKoichiroC(ctx context.Context, o DiscoveryOptions, args ...string) ([]byte, error) {
-	flags, err := koichiroCFlags(o)
+func runKoichiroC(ctx context.Context, h CHeader, o DiscoveryOptions, args ...string) ([]byte, error) {
+	flags, err := koichiroCFlags(h, o)
 	if err != nil {
 		return nil, err
 	}
@@ -83,7 +85,7 @@ func readCContracts(ctx context.Context, h CHeader, o DiscoveryOptions) (cContra
 	if err := os.WriteFile(probe, []byte(cInclude(h)), 0600); err != nil {
 		return result, err
 	}
-	data, err := runKoichiroC(ctx, o, "--emit-contracts", probe)
+	data, err := runKoichiroC(ctx, h, o, "--emit-contracts", probe)
 	if err != nil {
 		return result, fmt.Errorf("Koichiro could not read C contracts: %w", err)
 	}
@@ -117,6 +119,20 @@ func (c cContracts) parameterEffect(function string, index int, name string) (st
 	return effect, nil
 }
 
+// ownsOutput reports an @owns(*out) contract: the callee stores an owned
+// pointer into the pointee of a T ** parameter.
+func (c cContracts) ownsOutput(function string, index int, name string) bool {
+	return slices.ContainsFunc(c.Contracts, func(contract struct {
+		Function  string `json:"function"`
+		Effect    string `json:"effect"`
+		Param     string `json:"param"`
+		Parameter string `json:"parameter"`
+	}) bool {
+		return contract.Function == function && contract.Effect == "@owns" &&
+			(contract.Parameter == "*$"+strconv.Itoa(index+1) || name != "" && contract.Param == "*"+name)
+	})
+}
+
 func (c cContracts) allocates(function string) bool {
 	for _, resource := range c.Resources {
 		if slices.Contains(resource.Alloc, function) {
@@ -132,7 +148,7 @@ func verifyCImplementation(ctx context.Context, h CHeader, functions []string, o
 	if len(h.Implementation) == 0 {
 		return nil
 	}
-	data, runErr := runKoichiroC(ctx, o, append([]string{"--format=json"}, h.Implementation...)...)
+	data, runErr := runKoichiroC(ctx, h, o, append([]string{"--format=json"}, h.Implementation...)...)
 	var report struct {
 		Version  any    `json:"version"`
 		Tool     string `json:"tool"`
@@ -173,8 +189,22 @@ func verifyCImplementation(ctx context.Context, h CHeader, functions []string, o
 	return nil
 }
 
-// cHandle is a C pointer type with exactly one declared release function.
-type cHandle struct{ Type, Release string }
+// cHandle is an @allocator handle type with exactly one release function.
+// An owned handle is released when its owner is destroyed or replaced; a
+// manual handle must be released by the program.
+type cHandle struct {
+	Type, Release string
+	Manual        bool
+}
+
+func (g *cGenerator) handleReleasePolicy(name string) string {
+	for _, policy := range g.config.Handles {
+		if policy.Type == name {
+			return CHandleReleasePolicy(policy.Release)
+		}
+	}
+	return CHandleOwned
+}
 
 // registerHandles derives owners from resources with both alloc and free names.
 func (g *cGenerator) registerHandles() error {
@@ -188,7 +218,7 @@ func (g *cGenerator) registerHandles() error {
 			return fmt.Errorf("resource %s needs exactly one release function", resource.Name)
 		}
 		release := releases[0]
-		function, err := g.function(release)
+		function, err := g.cFunctionWithoutArrayMinimums(release)
 		if err != nil {
 			return fmt.Errorf("release function %s: %w", release, err)
 		}
@@ -209,7 +239,12 @@ func (g *cGenerator) registerHandles() error {
 		if previous, ok := g.handles[typ]; ok {
 			return fmt.Errorf("%s and %s both release %s", previous.Release, release, words[0])
 		}
-		g.handles[typ] = cHandle{words[0], release}
+		g.handles[typ] = cHandle{Type: words[0], Release: release, Manual: g.handleReleasePolicy(words[0]) == CHandleManual}
+	}
+	for _, policy := range g.config.Handles {
+		if !slices.ContainsFunc(slices.Collect(maps.Values(g.handles)), func(h cHandle) bool { return h.Type == policy.Type }) {
+			return fmt.Errorf("cHeaders selects a release policy for %s, which is not an @allocator handle type", policy.Type)
+		}
 	}
 	for _, function := range g.config.Functions {
 		if _, ok := g.index.functions[function.Name]; !ok {

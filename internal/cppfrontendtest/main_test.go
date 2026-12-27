@@ -1,11 +1,13 @@
 package cppfrontendtest
 
 import (
+	"flag"
 	"fmt"
-	"github.com/puffball1567/pomeranian/testsupport/koichirotest"
 	"os"
 	"sync"
 	"testing"
+
+	"github.com/puffball1567/pomeranian/testsupport/koichirotest"
 )
 
 var frontendBuildDir string
@@ -16,6 +18,11 @@ var frontendBuilds = map[string]string{}
 // Gate the entire package, including sanitizer positive controls, before any
 // test can compile or execute C++. No checker failure is converted to a skip.
 func TestMain(m *testing.M) {
+	flag.Parse()
+	// Go's list mode returns the inventory without executing test functions.
+	if flag.Lookup("test.list").Value.String() != "" {
+		os.Exit(m.Run())
+	}
 	os.Exit(runFrontendTests(m.Run))
 }
 

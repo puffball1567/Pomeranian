@@ -56,3 +56,35 @@ func TestCWritableBufferProjection(t *testing.T) {
 		}
 	}
 }
+
+func TestCWritableRowBufferProjection(t *testing.T) {
+	matrix := ArrayType(2, ArrayType(3, TypeI32))
+	f := Function{
+		Name: "edit", Symbol: "edit", Result: TypeI32,
+		Parameters: []Value{{Name: "dst", Type: matrix, Ownership: OwnershipValue}},
+		ForeignCPP: &ForeignCPP{
+			Header: "fixture.hpp", Symbol: "fixture::edit", ObjectOperation: CFunctionOperation,
+			Effects: "stateful", NoThrow: true, NoEscape: true, Safety: "trusted", TrustReason: "Writes only to supplied rows.",
+			ParameterPassing: []string{CWritableRowBufferParameter},
+		},
+	}
+	if err := validateCFunction(f); err != nil {
+		t.Fatal(err)
+	}
+	const refType = "std::array<std::array<std::int32_t, 3>, 2>&"
+	header, err := cppFunctionHeader(f)
+	if err != nil || !strings.Contains(header, refType+" p0") || strings.Contains(header, "const "+refType) {
+		t.Fatalf("missing mutable row reference: %s (%v)", header, err)
+	}
+	if body := cppCFunctionBody(f); !strings.Contains(body, "(*)("+refType+")") {
+		t.Fatal(body)
+	}
+	ref := Expression{Op: "function-ref", Target: "edit", Type: FunctionType([]Type{matrix}, TypeI32)}
+	if err := validateExpression(Function{}, ref, nil, map[string]Function{"edit": f}, nil); err == nil || !strings.Contains(err.Error(), "direct call") {
+		t.Fatalf("writable rows lost their storage through a function pointer: %v", err)
+	}
+	f.Result = TypeVoid
+	if err := validateCFunction(f); err == nil {
+		t.Fatal("accepted writable rows without an integer status")
+	}
+}

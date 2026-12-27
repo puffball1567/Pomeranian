@@ -18,6 +18,21 @@ def digest(path):
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
+def check_tools(manifest, checker, cxx):
+    tools = manifest["toolSHA256"]
+    if digest(checker) != tools["koichiro"] or digest(cxx) != tools["cxx"]:
+        raise RuntimeError("checker or native compiler does not match the source build")
+    if "koichiro-c" in tools:
+        companion = checker.resolve().with_name("koichiro-c")
+        if not companion.is_file():
+            candidate = shutil.which("koichiro-c")
+            if candidate is None:
+                raise RuntimeError("koichiro-c is missing")
+            companion = Path(candidate)
+        if digest(companion) != tools["koichiro-c"]:
+            raise RuntimeError("koichiro-c does not match the source build")
+
+
 def invoke(args, *, cwd, env=None, timeout=90):
     return subprocess.run([str(a) for a in args], cwd=cwd, env=env,
                           capture_output=True, text=True, timeout=timeout)
@@ -150,10 +165,7 @@ def verify(root, bundle, checker, cxx):
     for name in expected:
         if digest(bundle / name) != manifest["artifacts"][name]:
             raise RuntimeError("bundle artifact changed: " + name)
-    if digest(checker) != manifest["toolSHA256"]["koichiro"]:
-        raise RuntimeError("checker does not match the source build")
-    if digest(cxx) != manifest["toolSHA256"]["cxx"]:
-        raise RuntimeError("native compiler does not match the source build")
+    check_tools(manifest, checker, cxx)
     result = {"schemaVersion": 3, "version": manifest["version"],
               "profile": "linux/amd64-clang-libstdc++",
               "buildManifestSHA256": manifest_hash, "toolSHA256": manifest["toolSHA256"],
@@ -225,9 +237,7 @@ def verify(root, bundle, checker, cxx):
     for name in expected:
         if digest(bundle / name) != manifest["artifacts"][name]:
             raise RuntimeError("bundle artifact changed during verification: " + name)
-    if (digest(checker) != manifest["toolSHA256"]["koichiro"]
-            or digest(cxx) != manifest["toolSHA256"]["cxx"]):
-        raise RuntimeError("verification tools changed during verification")
+    check_tools(manifest, checker, cxx)
     return result
 
 

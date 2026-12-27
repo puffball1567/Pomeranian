@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "entry": "main.pome",
+  "includeDirs": ["."],
+  "cHeaders": [{
+    "name": "ctext",
+    "header": "text_api.h",
+    "contracts": "text.contracts.h",
+    "trustReason": "C library classification and collation read their arguments only during the call; the locale name result is copied before the next locale change."
+  }]
+}

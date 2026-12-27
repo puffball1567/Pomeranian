@@ -107,6 +107,14 @@ func emitCPPAliasStorage(e Expression, bindings map[string]string, functions map
 }
 
 func emitCPPCallOperand(e Expression, i int, bindings map[string]string, functions map[string]Function, effects map[string]bool) (string, error) {
+	if cppBorrowStringElement(e, i) {
+		arg := e.Arguments[i]
+		index, err := emitCPPExpressionWithEffects(arg.Arguments[1], bindings, functions, effects)
+		if err != nil {
+			return "", err
+		}
+		return "kir_array_at(" + bindings[arg.Arguments[0].Name] + ", " + index + ")", nil
+	}
 	if e.Op == "call" && functions[e.Target].Parameters[i].CPPAlias != "" {
 		arg := e.Arguments[i]
 		if cppAliasPrvalue(arg) {

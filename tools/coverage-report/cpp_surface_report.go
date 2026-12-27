@@ -14,6 +14,7 @@ type cppSurfaceRow struct {
 	CPP   string `json:"cppCounterpart"`
 	// Retain the catalog-v4 wire key independently of the product's display name.
 	Source         string            `json:"hakuryuForm"`
+	Example        string            `json:"example,omitempty"`
 	Acceptance     string            `json:"acceptance"`
 	Parent         string            `json:"existingPlanGoal,omitempty"`
 	Status         syntaxStatus      `json:"status"`
@@ -50,14 +51,21 @@ func collectCPPSurface(root string) (cppSurfaceReport, error) {
 		parents[row.ID] = row
 	}
 	report := cppSurfaceReport{Version: cppSurfaceCatalogVersion,
-		PreviousCatalog: cppSurfaceVersion12Baseline(),
+		PreviousCatalog: cppSurfaceVersion13Baseline(),
 		SourcePlan:      sourcePlanSummary(sourceRows),
-		Metric:          "selected C++/Pomeranian surface correspondence, not language completeness or effort",
+		Metric:          "selected C and C++/Pomeranian surface correspondence, not language completeness or effort",
 		Excluded:        []string{"JavaScript dynamic coercion/prototypes/eval", "ECMAScript/TypeScript specification compatibility", "Node.js/npm package or event-loop compatibility"},
-		Unenumerated:    []string{"Exhaustive C++ standard-library/header enumeration beyond the selected version 1 rows"},
+		Unenumerated:    []string{"Per-declaration coverage and all normative requirements of C and C++"},
 	}
+	standards := standardMilestones()
 	for _, spec := range cppSurfaceSpecs() {
 		row := cppSurfaceRow{ID: spec.ID, Layer: spec.Layer, CPP: spec.CPP, Source: spec.Source, Acceptance: spec.Acceptance, Parent: spec.Parent, Status: syntaxUnsupported, CurrentScope: "Not implemented in the independent source frontend.", Remaining: spec.Remaining}
+		if standards[spec.ID] != nil {
+			row.CurrentScope = "No accepted mapping for the listed standard checks yet."
+			row.Remaining = standards[spec.ID][0].goal + ". See the checklist for the full scope."
+			connectCImportSurface(&row)
+			connectConcurrencySurface(&row)
+		}
 		if !spec.Independent {
 			parent, ok := parents[spec.Parent]
 			if !ok {
@@ -110,8 +118,9 @@ func collectCPPSurface(root string) (cppSurfaceReport, error) {
 			row.Implementation = append(row.Implementation, "internal/cppbindings/discovery_class_signature_types.go")
 			row.Implementation = append(row.Implementation, "internal/cppbindings/discovery_using_enum_signatures.go")
 			row.Implementation = append(row.Implementation, "internal/cppbindings/discovery_using_enum_overloads.go")
+			row.Implementation = append(row.Implementation, "frontend/cpp/overload_numeric.cpp", "frontend/cpp/switch_promotion.cpp")
 			row.Evidence = cppNativeEnumEvidence()
-			row.Remaining = "Source enum declarations, unscoped enum semantics, arbitrary enum/header discovery, native comparison overload contracts, retained enum references and public enum ABI."
+			row.Remaining = "Source enum declarations, inferred enum bases, direct enum arithmetic, arbitrary enum/header discovery, native comparison overload contracts, retained enum references and public enum ABI."
 		}
 		if row.ID == "header-discovery" {
 			row.Status = syntaxPartial
@@ -181,7 +190,7 @@ func collectCPPSurface(root string) (cppSurfaceReport, error) {
 		if row.ID == "atomics" {
 			row.Status = syntaxPartial
 			row.CurrentScope = "C++20 atomic_ref on mutable fixed-width integer and boolean bindings with default and explicit memory orders, expected-value write-back and target traits. The hosted Atomic<T> handle shares an atomic scalar across tasks and exposes checked wait and notification. The Linux x86_64 freestanding profile requires always-lock-free local storage and audits atomic ELF objects before publication."
-			row.CurrentScope += " atomicIsLockFree queries a scalar binding or a shared Atomic handle, distinguishing absent storage."
+			row.CurrentScope += " atomicIsLockFree returns the selected library's std::atomic_ref or std::atomic is_lock_free answer as a boolean; an empty Atomic handle stops the program. The atomicIsLockFreeChecked adapter reports an empty handle as {ok: false, value: false}."
 			row.Implementation = []string{"frontend/cpp/atomic_operations.cpp", "frontend/cpp/shared_atomics.cpp", "kir/atomic_operations.go", "kir/shared_atomics.go", "kir/atomic_freestanding.go", "internal/sourcecompiler/freestanding.go", "internal/nativebuild/build.go"}
 			row.Evidence = []backendEvidence{
 				{"internal/cppfrontendtest/scalar_parity_test.go", "TestCPPFrontendAtomicLockFree"},
@@ -208,10 +217,12 @@ func collectCPPSurface(root string) (cppSurfaceReport, error) {
 			row.CurrentScope += " Hosted alignment requests can refer to scoped native enum types, arrays of those enums and transitive native aggregate alignment providers."
 			row.Evidence = append(row.Evidence, backendEvidence{"internal/cppfrontendtest/native_enum_aggregates_test.go", "TestCPPFrontendNativeEnumAlignmentDependency"})
 			row.CurrentScope += " Native bitCast reinterprets padding-free integer structs, fixed-width integers and fixed integer arrays of equal native size. This includes multidimensional arrays, arrays of native structs and casts between different shapes. The target compiler checks size and representation in hosted and Linux x86_64 freestanding builds."
-			row.Remaining = "Foreign and packed layouts, other aggregate representations, pointer bit casts and broader cross-target evidence."
+			row.CurrentScope += " By-value packed C header records check C size, alignment and addressable member offsets against the native C++ adapter before execution."
+			row.Remaining = "General C++ class and aggregate imports, other aggregate representations, pointer bit casts and broader cross-target evidence."
 			row.CurrentScope += " The Linux x86_64 freestanding profile admits these layout queries for native integer and boolean aggregates within the configured array and record limits."
 			row.Implementation = append(row.Implementation, "internal/sourcecompiler/freestanding_native_structs.go", "frontend/cpp/constant_extents.cpp", "kir/native_struct_alignment.go", "frontend/cpp/aggregate_bit_cast.cpp", "kir/aggregate_bit_cast.go", "kir/freestanding_aggregate_memory.go", "kir/layout_offset.go")
 			row.Evidence = append([]backendEvidence{
+				{"internal/cppfrontendtest/c_packed_records_test.go", "TestCPPFrontendCPackedRecordLayouts"},
 				{"internal/cppfrontendtest/fixed_array_offsets_test.go", "TestCPPFrontendFixedArrayOffsets"},
 				{"internal/cppfrontendtest/fixed_array_offsets_test.go", "TestCPPFrontendFixedArrayOffsetRejections"},
 				{"internal/cppfrontendtest/native_struct_multiple_alignments_test.go", "TestCPPFrontendNativeStructMultipleAlignments"},
@@ -324,6 +335,11 @@ func collectCPPSurface(root string) (cppSurfaceReport, error) {
 				{"internal/cppfrontendtest/native_union_members_test.go", "TestCPPFrontendNativeUnionMembers"},
 			}
 		}
+		if row.ID == "if-else" || row.ID == "loops" {
+			row.CurrentScope += " A source class with operator as(): boolean can be tested directly in a condition."
+			row.Implementation = append(row.Implementation, "frontend/cpp/class_operators.cpp")
+			row.Evidence = append(row.Evidence, backendEvidence{"internal/cppfrontendtest/class_conversion_test.go", "TestCPPFrontendClassBooleanContexts"})
+		}
 		switch row.ID {
 		case "overloads":
 			row.CurrentScope += " Fixed-arity source overloads rank exact scalar matches, integer and floating promotions, then ordinary numeric conversions. The selected candidate must dominate every alternative across all arguments."
@@ -331,16 +347,17 @@ func collectCPPSurface(root string) (cppSurfaceReport, error) {
 			row.Implementation = append(row.Implementation, "frontend/cpp/overload_numeric.cpp", "frontend/cpp/overload_selection.cpp")
 			row.Remaining = "User-defined conversions, reference binding ranks, variadic ranking and native overload discovery."
 		case "if-else":
-			row.Remaining = "General owner/alias joins and contextual conversions for pointers and class values."
+			row.Remaining = "General owner/alias joins and contextual conversions for pointers."
 		case "loops":
 			row.Evidence = append(row.Evidence,
 				backendEvidence{"internal/cppfrontendtest/do_loop_test.go", "TestCPPFrontendDoLoopDifferential"},
 				backendEvidence{"internal/cppfrontendtest/labeled_loops_test.go", "TestCPPFrontendLabeledLoopsDifferential"})
-			row.Remaining = "Path-dependent ownership weakening across iterations, pointer and class conditions, native iterators and non-loop labels."
+			row.Remaining = "Path-dependent ownership weakening across iterations, pointer conditions, native iterators and non-loop labels."
 			row.Implementation = append(row.Implementation, "kir/loop_ownership_flow.go", "kir/validate_statements.go")
 		case "switch":
-			row.CurrentScope += " Boolean and 8/16-bit subjects promote to 32-bit int. Integer case constants are range-checked and deduplicated after conversion."
-			row.Evidence = append(row.Evidence, backendEvidence{"internal/cppfrontendtest/scalar_parity_test.go", "TestCPPFrontendSwitchPromotions"})
+			row.CurrentScope += " Boolean and 8/16-bit subjects promote to 32-bit int. Integer case constants are range-checked and deduplicated after conversion. Fixed-base unscoped enum subjects and labels use their promoted integer types."
+			row.Evidence = append(row.Evidence, backendEvidence{"internal/cppfrontendtest/scalar_parity_test.go", "TestCPPFrontendSwitchPromotions"},
+				backendEvidence{"internal/cppfrontendtest/unscoped_enums_test.go", "TestCPPFrontendUnscopedEnums"})
 			row.Implementation = append(row.Implementation, "frontend/cpp/switch_promotion.cpp", "frontend/cpp/check.cpp")
 			row.Remaining = "Class conversions to switchable values and the full C++ switch domain."
 			row.Implementation = append(row.Implementation, "kir/borrow_switch.go", "kir/switch_ownership_flow.go", "kir/switch_emit_cpp.go", "kir/switch_dispatch_cpp.go")
@@ -441,13 +458,13 @@ func formatCPPSurface(format string, report cppSurfaceReport) ([]byte, error) {
 		return nil, fmt.Errorf("unsupported surface format: %s", format)
 	}
 	var out strings.Builder
-	out.WriteString("# C++ and Pomeranian surface correspondence\n\n")
+	out.WriteString("# C, C++ and Pomeranian surface correspondence\n\n")
 	fmt.Fprintf(&out, "[Feature checklist](cpp-feature-milestones.md) · Low-level **%d/%d** · High-level **%d/%d**. Counts refer to selected milestones within families.\n\n",
 		report.Milestones.Layers["low-level"].Done, report.Milestones.Layers["low-level"].Total,
 		report.Milestones.Layers["high-level"].Done, report.Milestones.Layers["high-level"].Total)
 	fmt.Fprintf(&out, "Catalog version: **%d**. Generated by `go run -buildvcs=false ./tools/coverage-report -surface-only`; add `-format=json` for full scope, implementation and evidence records.\n\n", report.Version)
 	out.WriteString("C++ is the semantic foundation. The Pomeranian column describes TS-like static syntax or managed APIs, not TypeScript compatibility. Low-level rows target preservation of native distinctions; high-level rows target automatic storage/lifetime management and usable safe interfaces. `Not specified` is pending design, not accepted syntax.\n\n")
-	out.WriteString("This is an initial **selected implementation work list**, not a complete C++ grammar/standard-library inventory. Missing C++ families are not implicitly supported. A source mapping alone does not establish one-to-one native equivalence; partial rows retain their stated limits and the detailed existing plan scope.\n\n")
+	writeStandardSummary(&out, report.Milestones, "cpp-feature-milestones.md")
 	out.WriteString("## Compatibility requirements not adopted\n\n")
 	for _, excluded := range report.Excluded {
 		fmt.Fprintf(&out, "- %s.\n", excluded)
@@ -456,7 +473,7 @@ func formatCPPSurface(format string, report cppSurfaceReport) ([]byte, error) {
 	for _, scope := range report.Unenumerated {
 		fmt.Fprintf(&out, "- %s.\n", scope)
 	}
-	out.WriteString("\nNative header discovery has bounded profiles for free functions, scoped enums and class operations. General header and template discovery remain open.\n")
+	out.WriteString("\nNative header discovery has bounded profiles for free functions, fixed-base enums and class operations. General header and template discovery remain open.\n")
 	out.WriteString("C imports support checked strided reads and writes, retained event queues and scoped handle dependencies. See [C import verification](verification/c-import-projections.md).\n")
 	out.WriteString("\n## Progress accounting\n\n")
 	out.WriteString("Two independent inventories are shown below. The original source capability plan covers broad first-use goals; the native correspondence inventory separates C++ families and managed APIs in more detail. Their denominators and acceptance goals differ. Completing first-use reach in the source plan does not complete first-use reach in the low-level correspondence rows.\n\n")
@@ -465,13 +482,13 @@ func formatCPPSurface(format string, report cppSurfaceReport) ([]byte, error) {
 	fmt.Fprintf(&out, "| [Original source capability plan](cpp-source-progress.md), version %d | %d / %d | %d | %d | %d |\n", p.CatalogVersion, p.Usable, p.Total, p.Supported, p.Partial, p.Pending)
 	for _, s := range report.Summary {
 		total := s.Supported + s.Partial + s.Unsupported
-		fmt.Fprintf(&out, "| Selected C++ correspondence: %s, version %d | %d / %d | %d | %d | %d |\n", s.Layer, report.Version, s.Supported+s.Partial, total, s.Supported, s.Partial, s.Unsupported)
+		fmt.Fprintf(&out, "| Selected C/C++ correspondence: %s, version %d | %d / %d | %d | %d | %d |\n", s.Layer, report.Version, s.Supported+s.Partial, total, s.Supported, s.Partial, s.Unsupported)
 	}
-	out.WriteString("\nEach selected family now has an executable subset. The two inventories measure different goals. Local base references have a statically known derived type. General runtime polymorphism and native class ABI compatibility remain open.\n\n")
+	out.WriteString("\nThe original 37 low-level families each have an executable subset. The two inventories measure different goals. Local base references have a statically known derived type. General runtime polymorphism and native class ABI compatibility remain open.\n\n")
 	out.WriteString("`supported` closes only the explicit row acceptance goal; `partial` has an executable source-to-C++ subset; `unsupported` has no accepted independent-source slice for that row. References are checked for existing implementation files and Go test declarations; collecting this report does not execute those tests or assert a new pass. See [executed verification](koichiro-compiler-verification.md).\n\n")
 	out.WriteString("Rows have unequal scope and effort. Do not average or sum them into overall completion, C++ syntax coverage or API-size-weighted progress. The old mixed 48-goal report remains separate. Break a large partial row into versioned, testable acceptance milestones before reporting a percentage within it; do not assign an invented fractional score to `partial`. Four completed float-classification rows are four bounded binary32/binary64 APIs, not all of `<cmath>`.\n\n")
 	if previous := report.PreviousCatalog; previous != nil {
-		fmt.Fprintf(&out, "Previous correspondence catalog: version %d, %d rows, goal fingerprint `%s`. Version 13 adds [single inheritance and local base views](cpp-class-inheritance.md) with unchanged row IDs and acceptance criteria.\n\n", previous.Version, previous.Total, previous.Fingerprint)
+		fmt.Fprintf(&out, "Previous correspondence catalog: version %d, %d rows, goal fingerprint `%s`. Version 14 adds C and C++ language and library checks while retaining earlier goals.\n\n", previous.Version, previous.Total, previous.Fingerprint)
 		for _, before := range previous.Summary {
 			for _, after := range report.Summary {
 				if before.Layer != after.Layer {
@@ -484,21 +501,25 @@ func formatCPPSurface(format string, report cppSurfaceReport) ([]byte, error) {
 	fmt.Fprintf(&out, "Goal fingerprint: `%s`. Preserve IDs/acceptance goals within version %d. Additions or goal changes require a new catalog version and comparison baseline, not a silent denominator change.\n", report.Fingerprint, report.Version)
 	for _, layer := range []string{"low-level", "high-level"} {
 		fmt.Fprintf(&out, "\n## %s\n\n", layer)
-		out.WriteString("| ID / C++ counterpart | Pomeranian expression | Status | Remaining / limits | Evidence |\n| --- | --- | --- | --- | --- |\n")
+		out.WriteString("| ID / C or C++ counterpart | Pomeranian expression | Status | Remaining / limits | Evidence |\n| --- | --- | --- | --- | --- |\n")
 		for _, row := range report.Rows {
 			if row.Layer != layer {
 				continue
 			}
-			evidence := "Pending"
+			evidence := fmt.Sprintf("[Open checks](cpp-feature-milestones.md#%s)", row.ID)
 			if len(row.Evidence) > 0 {
 				e := row.Evidence[0]
 				evidence = fmt.Sprintf("[%s](../%s)", e.Test, e.Path)
+			}
+			form := row.Source
+			if row.Example != "" {
+				form = row.Example
 			}
 			remaining := row.Remaining
 			if remaining == "" {
 				remaining = "Closed for: " + row.Acceptance
 			}
-			fmt.Fprintf(&out, "| `%s`: %s | `%s` | %s | %s | %s |\n", row.ID, surfaceCell(row.CPP), surfaceCell(row.Source), row.Status, surfaceCell(remaining), evidence)
+			fmt.Fprintf(&out, "| `%s`: %s | `%s` | %s | %s | %s |\n", row.ID, surfaceCell(row.CPP), surfaceCell(form), row.Status, surfaceCell(remaining), evidence)
 		}
 	}
 	out.WriteString("\nDetailed current scopes remain in [source progress](cpp-source-progress.md), referenced by `existingPlanGoal` in JSON. The [memory policy](memory-management.md) covers programmer-controlled lifetimes and resource management inside high-level APIs. Both require Koichiro checks.\n")

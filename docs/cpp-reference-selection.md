@@ -3,9 +3,9 @@
 A conditional expression can choose between matching scalar `Ref<T>` values:
 
 ```ts
-let first = { value: box(40) }
-let second = { value: box(41) }
-let observed = 0
+let first = { value: box(int64(40)) }
+let second = { value: box(int64(41)) }
+let observed: int64 = 0
 {
   const view = chooseFirst ? boxRef(first.value) : boxRef(second.value)
   const optional: Ref<int64> = chooseFirst ? view : null

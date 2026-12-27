@@ -76,6 +76,9 @@ func applyProject(o *Options, c projectconfig.Config, command string, selected m
 	if c.BoxSlots != nil && !selected["box-slots"] {
 		n.Source.BoxSlots = c.BoxSlots
 	}
+	if !selected["max-kir-mib"] {
+		n.Source.MaxKIRMiB = c.MaxKIRMiB
+	}
 	if c.BuildTimeout != nil && !selected["timeout"] {
 		o.BuildTimeout, _ = time.ParseDuration(*c.BuildTimeout)
 	}

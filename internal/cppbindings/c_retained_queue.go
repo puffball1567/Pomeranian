@@ -93,11 +93,11 @@ func (g *cGenerator) retainedQueue(f CFunction, cb CCallback) (*cRetainedQueue, 
 		slices.ContainsFunc(g.config.Functions, func(other CFunction) bool { return other.Name == q.Unregister }) {
 		return nil, fmt.Errorf("registration and removal need dedicated non-allocator functions")
 	}
-	reg, err := g.function(f.Name)
+	reg, err := g.cFunctionWithoutArrayMinimums(f.Name)
 	if err != nil {
 		return nil, err
 	}
-	remove, err := g.function(q.Unregister)
+	remove, err := g.cFunctionWithoutArrayMinimums(q.Unregister)
 	if err != nil {
 		return nil, err
 	}

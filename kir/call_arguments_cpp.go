@@ -13,7 +13,7 @@ import (
 func emitCPPCallArguments(e Expression, bindings map[string]string, functions map[string]Function, effects map[string]bool) (string, error) {
 	var body strings.Builder
 	spec := " noexcept"
-	if e.Op == "call" && functions[e.Target].Throws {
+	if e.Op == "call" && cppCallMayThrow(functions[e.Target]) {
 		spec = ""
 	}
 	fmt.Fprintf(&body, "([&]()%s -> %s { ", spec, cppType(e.Type))

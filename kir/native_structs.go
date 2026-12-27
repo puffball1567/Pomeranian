@@ -23,6 +23,14 @@ func NativeStructFields(t Type) ([]RecordField, bool) {
 	return fields, true
 }
 
+// NativeStructType encodes a named native struct without explicit alignment.
+// The fields keep the given declaration order. The result is valid only if
+// NativeStructFields accepts it.
+func NativeStructType(name string, fields []RecordField) Type {
+	encoded, _ := json.Marshal(fields)
+	return Type("native-struct:" + name + ":" + string(encoded))
+}
+
 func nativeStructDescriptor(t Type) ([]RecordField, [][]nativeAlignment, bool) {
 	// Bound the recursively quoted descriptor on both sides of KIR transport.
 	const maxDescriptorBytes = 64 << 10
@@ -31,8 +39,12 @@ func nativeStructDescriptor(t Type) ([]RecordField, [][]nativeAlignment, bool) {
 	if !ok || !separated || len(t) > maxDescriptorBytes || !validNativeStructName(name) {
 		return nil, nil, false
 	}
+	cText, encoded, hasC := strings.Cut(encoded, ":")
+	if cText, hasC = strings.CutPrefix(cText, "c="); !hasC {
+		cText, encoded = "", body[len(name)+1:]
+	}
 	alignmentText, encoded, valid := splitNativeAlignment(encoded)
-	if !valid {
+	if !valid || hasC && alignmentText != "" {
 		return nil, nil, false
 	}
 	var fields []RecordField
@@ -49,6 +61,11 @@ func nativeStructDescriptor(t Type) ([]RecordField, [][]nativeAlignment, bool) {
 			return nil, nil, false
 		}
 		names[field.Name] = true
+	}
+	if hasC {
+		if _, ok := parseNativeCBinding(cText, fields); !ok {
+			return nil, nil, false
+		}
 	}
 	alignments, ok := parseNativeAlignments(alignmentText, len(fields)+1)
 	return fields, alignments, ok
@@ -126,6 +143,9 @@ func validateNativeStructExpression(e Expression) error {
 		return fmt.Errorf("invalid native struct operation")
 	}
 	args := e.Arguments
+	if err := validateNativeBitFieldUse(e); err != nil {
+		return err
+	}
 	switch e.Op {
 	case "native-struct-new":
 		fields, ok := NativeStructFields(e.Type)
@@ -156,6 +176,10 @@ func validateNativeStructExpression(e Expression) error {
 			break
 		}
 		if e.Operator != "" {
+			if _, bitField := nativeBitField(args[0].Type, e.Name); bitField &&
+				!(plainNativeMemberPath(args[0]) && (args[1].Op == "constant" || plainNativeMemberPath(args[1]))) {
+				return fmt.Errorf("compound update of C bit-field %s requires a named receiver and a constant or named operand", e.Name)
+			}
 			return validateCompoundUpdate(Function{}, member, e.Operator, args[1])
 		}
 		if args[1].Type == member {
@@ -168,6 +192,9 @@ func validateNativeStructExpression(e Expression) error {
 }
 
 func cppNativeStructName(t Type) string {
+	if binding, ok := nativeStructCBinding(t); ok {
+		return "::" + binding.Symbol
+	}
 	return fmt.Sprintf("kir_native_struct_%x", sha256.Sum256([]byte(t)))
 }
 
@@ -188,6 +215,9 @@ func emitCPPNativeStructInitializer(e Expression, emit func(Expression) (string,
 			} else {
 				value, err = emit(argument)
 				value = cppCoerce(field.Type, argument.Type, value)
+				if _, bitField := nativeBitField(e.Type, field.Name); bitField {
+					value = "kir_bit_field_value<" + cppType(field.Type) + ">(" + value + ")"
+				}
 			}
 			if err != nil {
 				return "", err

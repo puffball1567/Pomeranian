@@ -1,0 +1,21 @@
+type Grid = { cells: Array<uint32_t>; first: int64_t; second: int64_t };
+
+function swap(grid: Grid): Grid {
+  const next = grid;
+  return { ...next, first: next.second, second: next.first };
+}
+
+function increment(value: int64_t): int64_t { return value + 1; }
+
+function advance(grid: Grid): Grid {
+  const next = grid;
+  return { ...next, second: increment(next.second) };
+}
+
+function result(): int64_t {
+  const input: Grid = { cells: [21, 42], first: 3, second: 7 };
+  const swapped = swap(input);
+  const advanced = advance(swapped);
+  return input.first * 10000 + swapped.first * 1000 + swapped.second * 100
+         + advanced.second * 10 + int64_t(arrayRead(advanced.cells, 1).value);
+}

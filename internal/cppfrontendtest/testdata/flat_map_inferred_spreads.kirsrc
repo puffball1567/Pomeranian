@@ -22,16 +22,16 @@ function main(): void {
     mixed.at(3).value, mixed.at(4).value, mixed.at(5).value, mixed.at(6).value, mixed.at(7).value)
 
   const narrow: uint8[1] = [5]
-  const suffix = input.flatMap(value => [...narrow, 1 + 2, 4])
+  const suffix = input.flatMap(value => [...narrow, uint8(1 + 2), 4])
   console.log(len(suffix), suffix.at(0).value, suffix.at(1).value, suffix.at(5).value)
 
   const joined = input.flatMap(value => value === 0 ? [70, ...markOwning(value), 71] : [72])
   console.log(len(joined), joined.at(0).value, joined.at(1).value, joined.at(2).value, joined.at(3).value)
 
-  const fixed = flatMap([0, 1], value => [31, ...[uint8(value + 3)]])
+  const fixed = flatMap([int64(0), int64(1)], value => [31, ...[uint8(value + 3)]])
   console.log(len(fixed), fixed[0], fixed[1], fixed[2], fixed[3])
 
-  const owners: Array<Box<int64>> = [box(0), box(1), box(2)]
+  const owners: Array<Box<int64>> = [box(int64(0)), box(int64(1)), box(int64(2))]
   const prefix: int8[1] = [-7]
   const boxed = owners.flatMap(value => {
     if (value === 0) { return [] }
@@ -47,6 +47,6 @@ function main(): void {
     floats.at(1).value === float32(1.25), floats.at(2).value === float32(3))
 
   const wide = repeat(uint8(3), 4096)
-  const overflow = flatMap([0], value => [2, ...wide, uint8(value + 4)])
+  const overflow = flatMap([int64(0)], value => [2, ...wide, uint8(value + 4)])
   console.log(len(overflow), overflow.at(0).value, overflow.at(4096).value, overflow.at(4097).value)
 }

@@ -9,8 +9,8 @@ function Take(p: Box<int64>): int64 {
 }
 
 function Evaluate(x: int64, bits: uint64): int64 {
-    let calls = box(0);
-    let total = 0;
+    let calls = box(int64(0));
+    let total: int64 = 0;
     if (const remainder = x % 3; Observe(calls, remainder)) {
         total += 1;
     } else if (bits) {
@@ -26,6 +26,10 @@ function Evaluate(x: int64, bits: uint64): int64 {
     if (uint32(bits)) { total += 512; }
     const owner = box(x);
     if (Take(owner)) { total += 1024; }
+    const literalFlag: boolean = 1;
+    if (literalFlag) { total += 2048; }
+    const remainderFlag: boolean = x % 3;
+    if (remainderFlag) { total += 4096; }
 
     let n = (x + 32) % 5;
     while (Observe(calls, n)) {

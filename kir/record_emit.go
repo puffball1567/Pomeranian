@@ -169,16 +169,20 @@ func emitCPPRecords(types []Type) string {
 		}
 		declaration, specialization, constraint, comparable := "template<>", baseName, "", "true"
 		if len(classes) != 0 {
-			declaration = "template <" + strings.Join(classes, ", ") + ">"
-			arguments := "<" + strings.Join(parameters, ", ") + ">"
+			declaration = cppRecordTemplate("template ", classes)
+			arguments := cppRecordTemplate("", parameters)
 			specialization += arguments
 			comparable = "fields_comparable" + arguments
 			constraint = " requires " + comparable
 			output.WriteString(declaration + "\n")
 		}
 		fmt.Fprintf(&output, "struct %s {\n", baseName)
-		for i := range fields {
-			fmt.Fprintf(&output, "  kir_field%d %s{};\n", i, recordSlot(i))
+		for i, field := range fields {
+			fmt.Fprintf(&output, "  kir_field%d %s{};", i, recordSlot(i))
+			if isCIdentifier(field.Name) {
+				fmt.Fprintf(&output, " // %s", field.Name)
+			}
+			output.WriteByte('\n')
 		}
 		fmt.Fprintf(&output, "  bool operator==(const %s&) const noexcept%s = default;\n", baseName, constraint)
 		output.WriteString("};\n")
@@ -186,6 +190,14 @@ func emitCPPRecords(types []Type) string {
 	}
 	output.WriteString("}\n")
 	return output.String()
+}
+
+func cppRecordTemplate(base string, arguments []string) string {
+	inline := base + "<" + strings.Join(arguments, ", ") + ">"
+	if len(inline) <= 160 {
+		return inline
+	}
+	return base + "<\n  " + strings.Join(arguments, ",\n  ") + "\n>"
 }
 
 func emitRecordExpression(e Expression, arguments []string, cpp bool) string {

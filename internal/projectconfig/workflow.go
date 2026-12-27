@@ -6,6 +6,8 @@ import (
 	"path/filepath"
 	"regexp"
 	"strings"
+
+	"github.com/puffball1567/pomeranian/internal/nativecompat"
 )
 
 type Target struct {
@@ -31,8 +33,10 @@ type Scripts struct {
 	Prebuild []string `json:"prebuild,omitempty"`
 }
 type Native struct {
-	CPP struct {
-		Sources []string `json:"sources,omitempty"`
+	Compatibility map[string]nativecompat.Settings `json:"compatibility,omitempty"`
+	CPP           struct {
+		Sources   []string     `json:"sources,omitempty"`
+		Libraries []CPPLibrary `json:"libraries,omitempty"`
 	} `json:"cpp,omitempty"`
 	Bindings *struct {
 		Plan string `json:"plan"`
@@ -96,6 +100,17 @@ func (c Config) validateWorkflow() error {
 				return err
 			}
 		}
+	}
+	for name, settings := range c.Native.Compatibility {
+		if !validValue(name) {
+			return fmt.Errorf("empty native compatibility dependency name")
+		}
+		if err := settings.Validate(); err != nil {
+			return fmt.Errorf("native.compatibility[%q]: %w", name, err)
+		}
+	}
+	if err := c.validateCPPLibraries(); err != nil {
+		return err
 	}
 	for _, pattern := range c.Native.CPP.Sources {
 		if err := validatePattern(pattern); err != nil {

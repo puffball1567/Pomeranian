@@ -14,7 +14,8 @@ import (
 
 // cAdapterPrelude includes C library headers before any extern "C" block. Their
 // C++ forms may declare templates, which are invalid inside such a block.
-const cAdapterPrelude = `#include <cstddef>
+const cAdapterPrelude = `#include <array>
+#include <cstddef>
 #include <cstdint>
 #include <limits>
 #include <math.h>
@@ -35,9 +36,11 @@ type cLibrary struct {
 }
 
 type cGenerator struct {
-	config    CHeader
-	index     cIndex
-	contracts cContracts
+	config             CHeader
+	index              cIndex
+	declarationContext context.Context
+	declarationOptions DiscoveryOptions
+	contracts          cContracts
 	// guarded lists imported functions with a pointer contract.
 	guarded   []string
 	namespace string
@@ -46,8 +49,14 @@ type cGenerator struct {
 	queues    []*cRetainedQueue
 	enums     map[string]kir.Type
 	enumText  map[string]string
-	calls     strings.Builder
-	result    cLibrary
+	// recordReturns holds the native spellings of projected C record results.
+	recordReturns []string
+	recordLayouts map[string][]string
+	// nativeStructs maps C struct tags to their named native types.
+	nativeStructs map[string]kir.Type
+	layoutChecks  string
+	calls         strings.Builder
+	result        cLibrary
 }
 
 func discoverC(ctx context.Context, config CHeader, names []string, options DiscoveryOptions) (cLibrary, error) {
@@ -59,10 +68,14 @@ func discoverC(ctx context.Context, config CHeader, names []string, options Disc
 	if err != nil {
 		return cLibrary{}, err
 	}
+	if err := validateNativeStructNames(config); err != nil {
+		return cLibrary{}, err
+	}
 	if strings.TrimSpace(config.TrustReason) == "" {
 		config.TrustReason = "Koichiro verified the memory contracts of the registered C implementation; its other behavior is trusted."
 	}
-	g := cGenerator{config: config, index: index, contracts: contracts, namespace: "pomec_c_" + config.Name, header: "pomec-c/" + config.Name + ".hpp",
+	g := cGenerator{config: config, index: index, declarationContext: ctx, declarationOptions: options,
+		contracts: contracts, namespace: "pomec_c_" + config.Name, header: "pomec-c/" + config.Name + ".hpp",
 		handles: map[cType]cHandle{}, enums: map[string]kir.Type{}, enumText: map[string]string{}}
 	g.result = cLibrary{header: g.header, functions: map[string]kir.Function{}, enums: map[string]enumBinding{}, types: map[string]kir.Type{}}
 	if err := g.registerHandles(); err != nil {
@@ -85,6 +98,10 @@ func discoverC(ctx context.Context, config CHeader, names []string, options Disc
 		}
 	}
 	if err := g.constants(ctx, constants, options); err != nil {
+		return cLibrary{}, err
+	}
+	g.layoutChecks, err = g.cRecordLayoutChecks(ctx, options)
+	if err != nil {
 		return cLibrary{}, err
 	}
 	if err := verifyCImplementation(ctx, config, g.guarded, options); err != nil {
@@ -116,8 +133,18 @@ func (g *cGenerator) function(name string) (cNode, error) {
 		return cNode{}, fmt.Errorf("C function is not declared")
 	}
 	// Prefer a redeclaration that names its parameters, for output selection.
-	best, named := declarations[len(declarations)-1], -1
+	best, named := cNode{}, -1
 	for _, declaration := range declarations {
+		// C through C17 distinguishes an unspecified parameter list from
+		// a zero-argument prototype. A later declaration can supply the latter.
+		if len(cParameters(declaration)) == 0 && !declaration.Variadic {
+			if strings.HasSuffix(declaration.Type.Desugared, "(void)") {
+				declaration.Type.Qual = declaration.Type.Desugared
+			}
+			if !strings.HasSuffix(declaration.Type.Qual, "(void)") {
+				continue
+			}
+		}
 		count := 0
 		for _, parameter := range cParameters(declaration) {
 			if parameter.Name != "" {
@@ -131,10 +158,32 @@ func (g *cGenerator) function(name string) (cNode, error) {
 	if best.Variadic {
 		return cNode{}, fmt.Errorf("variadic C functions are unsupported")
 	}
-	if len(cParameters(best)) == 0 && !strings.Contains(best.Type.Qual, "(void)") {
+	if named < 0 {
 		return cNode{}, fmt.Errorf("C function has no prototype; declare it with (void)")
 	}
+	minimums, err := g.cParameterMinimums(name, declarations, len(cParameters(best)))
+	if err != nil {
+		return cNode{}, err
+	}
+	if slices.ContainsFunc(minimums, func(minimum uint64) bool { return minimum != 0 }) {
+		best.Inner = slices.Clone(best.Inner)
+		index := 0
+		for i := range best.Inner {
+			if best.Inner[i].Kind == "ParmVarDecl" {
+				best.Inner[i].Minimum = minimums[index]
+				index++
+			}
+		}
+	}
 	return best, nil
+}
+
+func (g *cGenerator) cFunctionWithoutArrayMinimums(name string) (cNode, error) {
+	declaration, err := g.function(name)
+	if err == nil && slices.ContainsFunc(cParameters(declaration), func(p cNode) bool { return p.Minimum != 0 }) {
+		return cNode{}, fmt.Errorf("%s: static C array parameters require checked buffer projections", name)
+	}
+	return declaration, err
 }
 
 // declaration adds one type or function. It reports false for other names.
@@ -157,6 +206,13 @@ func (g *cGenerator) declaration(name string) (bool, error) {
 		if name == "has"+handle.Type {
 			fmt.Fprintf(&g.calls, "inline bool present_%s(const %s& p0) noexcept { return p0.present(); }\n", handle.Type, handle.Type)
 			g.add(name, "present_"+handle.Type, []kir.Type{typ}, []string{"const-ref"}, kir.TypeBool)
+			return true, nil
+		}
+		// An empty owner receives a handle written through T ** by the
+		// direct form of an allocator.
+		if name == "null"+handle.Type {
+			fmt.Fprintf(&g.calls, "inline %s null_%s() noexcept { return %s(nullptr); }\n", handle.Type, handle.Type, handle.Type)
+			g.add(name, "null_"+handle.Type, nil, nil, typ)
 			return true, nil
 		}
 	}
@@ -214,35 +270,19 @@ func (g *cGenerator) value(t cType, depth int) (kir.Type, error) {
 	if !node.Complete {
 		return "", fmt.Errorf("C struct %s is incomplete", strings.TrimPrefix(t.base, "struct "))
 	}
-	if depth == 8 {
-		return "", fmt.Errorf("C struct nesting exceeds 8 levels")
+	if g.nativeStructSelected(t) {
+		return g.nativeStruct(t, node, depth)
 	}
-	var fields []kir.RecordField
-	for _, field := range node.Inner {
-		switch field.Kind {
-		case "FieldDecl":
-		case "RecordDecl", "EnumDecl":
-			return "", fmt.Errorf("C struct %s declares a nested type, which is unsupported", strings.TrimPrefix(t.base, "struct "))
-		default:
-			continue
-		}
-		if field.Bitfield || field.Name == "" || !sourceName(field.Name) {
-			return "", fmt.Errorf("unsupported C struct field %s.%s", strings.TrimPrefix(t.base, "struct "), field.Name)
-		}
-		inner, err := g.index.resolve(field.Type.Qual)
-		if err == nil {
-			var typ kir.Type
-			if typ, err = g.value(inner, depth+1); err == nil {
-				fields = append(fields, kir.RecordField{Name: field.Name, Type: typ})
-			}
-		}
-		if err != nil {
-			return "", fmt.Errorf("C struct field %s.%s: %w", strings.TrimPrefix(t.base, "struct "), field.Name, err)
-		}
+	fields, err := g.recordValueFields(node, depth)
+	if err != nil {
+		return "", fmt.Errorf("C %s: %w", t.base, err)
 	}
 	typ := kir.RecordType(fields)
 	if _, ok := kir.CRecordLeaves(typ); !ok {
 		return "", fmt.Errorf("unsupported C struct %s", strings.TrimPrefix(t.base, "struct "))
+	}
+	if err := g.noteCRecordLayout(t.base, node); err != nil {
+		return "", err
 	}
 	return typ, nil
 }
@@ -282,6 +322,9 @@ func (g *cGenerator) enum(base string) (kir.Type, error) {
 }
 
 func (g *cGenerator) native(typ kir.Type) string {
+	if _, symbol, _, ok := kir.NativeStructCInfo(typ); ok {
+		return "::" + symbol
+	}
 	if _, symbol, _, ok := kir.NativeEnumInfo(typ); ok {
 		return "::" + symbol
 	}
@@ -358,12 +401,21 @@ func (g *cGenerator) call(name string) error {
 	if err != nil {
 		return err
 	}
+	for i, parameter := range params {
+		mode := projections[i].mode
+		if parameter.Minimum != 0 && mode != kir.CBufferParameter && mode != kir.CWritableBufferParameter &&
+			mode != kir.CRowBufferParameter && mode != kir.CWritableRowBufferParameter {
+			return fmt.Errorf("parameter %s: static C array requires a checked buffer projection", parameter.Name)
+		}
+	}
 	var modes, signature, before, after []string
 	var prefixes strings.Builder
 	arguments := make([]string, len(params))
 	var outputs []cOutput
 	var bufferGuards []cBufferGuard
 	var owner kir.Type
+	outputHandle := false
+	var callNotes []string
 	parent := 0
 	used := map[string]bool{}
 	for i, parameter := range params {
@@ -390,6 +442,9 @@ func (g *cGenerator) call(name string) error {
 			for _, line := range projection.before {
 				before = append(before, replace.Replace(line))
 			}
+			for _, line := range projection.after {
+				after = append(after, replace.Replace(line))
+			}
 			if guard := projection.guard; guard.layout != nil {
 				guard.bytes = replace.Replace(guard.bytes)
 				bufferGuards = append(bufferGuards, guard)
@@ -398,7 +453,10 @@ func (g *cGenerator) call(name string) error {
 			if projection.pairedAt >= 0 {
 				arguments[projection.pairedAt] = replace.Replace(projection.paired)
 			}
-			if !slices.Contains(g.guarded, name) {
+			// A direct callback passes only a function pointer, which carries
+			// no memory contract for Koichiro to verify in the implementation.
+			direct := projection.mode == kir.CCallbackParameter && projection.pairedAt < 0
+			if !direct && !slices.Contains(g.guarded, name) {
 				g.guarded = append(g.guarded, name)
 			}
 			continue
@@ -419,14 +477,33 @@ func (g *cGenerator) call(name string) error {
 				effect = "consume"
 			}
 		}
-		if output, object, ok := g.handle(pointee); ok && allocates && typ.stars == 2 && !typ.constant {
-			if owner != "" {
+		ownsOutput := g.contracts.ownsOutput(name, i, parameter.Name)
+		if output, object, ok := g.handle(pointee); ok && (allocates || ownsOutput) && typ.stars == 2 && !typ.constant {
+			if owner != "" || outputHandle {
 				return fail(fmt.Errorf("a call can return only one owned handle"))
 			}
-			owner = object
+			if !slices.Contains(g.guarded, name) {
+				g.guarded = append(g.guarded, name)
+			}
 			before = append(before, fmt.Sprintf("%s::pointer %s = nullptr;", output.Type, local))
 			arguments[i] = "&" + local
-			after = append(after, fmt.Sprintf("return %s(%s);", output.Type, local))
+			if ownsOutput {
+				// Koichiro tracks the pointer written through @owns(*out) as an
+				// owned origin released by the handle's release function.
+				callNotes = append(callNotes, fmt.Sprintf("/* @mem pomec::%s_output { free: %s, owner: %s } */", output.Type, output.Release, local))
+			}
+			if review.Adapter == CAdapterHandleResult {
+				owner = object
+				after = append(after, fmt.Sprintf("return %s(%s);", output.Type, local))
+				continue
+			}
+			// The direct form keeps the C signature: the caller supplies an
+			// empty owner, C writes the pointer, and the C result is returned.
+			outputHandle = true
+			types, modes = append(types, object), append(modes, "ref")
+			signature = append(signature, output.Type+"& "+p)
+			before = append([]string{fmt.Sprintf("if (%s.present()) kir_trap();", p)}, before...)
+			after = append(after, fmt.Sprintf("%s = %s(%s);", p, output.Type, local))
 			continue
 		}
 		if typ.stars != 0 {
@@ -505,12 +582,12 @@ func (g *cGenerator) call(name string) error {
 		}
 		modes = append(modes, "record")
 		arguments[i] = local
-		before = append(before, fmt.Sprintf("%s %s{};", g.spelling(typ), local))
-		for j, leaf := range leaves {
-			input := fmt.Sprintf("%s_%d", p, j)
-			signature = append(signature, g.native(leaf.Type)+" "+input)
-			before = append(before, fmt.Sprintf("%s.%s = %s;", local, strings.Join(leaf.Path, "."), g.toC(leaf.Type, input)))
+		initialization, fields, err := g.recordArgument(typ, leaves, local, p)
+		if err != nil {
+			return fail(err)
 		}
+		before = append(before, initialization)
+		signature = append(signature, fields...)
 	}
 	for _, parameter := range review.Outputs {
 		if !used[parameter] {
@@ -527,8 +604,14 @@ func (g *cGenerator) call(name string) error {
 	invocation := fmt.Sprintf("::%s(%s)", name, strings.Join(arguments, ", "))
 	isVoid := resultType.stars == 0 && resultType.base == "void"
 	handle, object, isHandle := g.handle(resultType)
-	if allocates && owner == "" && (!isHandle || resultType.constant) {
+	if allocates && owner == "" && !outputHandle && (!isHandle || resultType.constant) {
 		return fmt.Errorf("the @allocator entry must return its handle or write it through one pointer")
+	}
+	if review.Adapter == CAdapterHandleResult && owner == "" {
+		return fmt.Errorf("adapter %q requires an @allocator that writes its handle through T **", CAdapterHandleResult)
+	}
+	if outputHandle && (isHandle || review.Parent != "") {
+		return fmt.Errorf("a handle written through T ** cannot be combined with a handle result or parent; select adapter %q for a parent", CAdapterHandleResult)
 	}
 	if owner != "" && len(outputs) != 0 {
 		return fmt.Errorf("an owned handle cannot be combined with other outputs")
@@ -571,13 +654,21 @@ func (g *cGenerator) call(name string) error {
 			}
 		}
 		_, recordResult := kir.CRecordLeaves(status.typ)
+		if recordResult {
+			g.recordReturns = append(g.recordReturns, g.spelling(resultType))
+		}
 		if len(outputs) == 0 && !recordResult {
 			if isVoid {
 				result = kir.TypeVoid
 				break
 			}
 			result, native = status.typ, g.native(status.typ)
-			statement = "return " + g.fromC(result, invocation) + ";"
+			if len(after) == 0 {
+				statement = "return " + g.fromC(result, invocation) + ";"
+			} else {
+				statement = "const auto status = " + invocation + ";"
+				after = append(after, "return "+g.fromC(result, "status")+";")
+			}
 			break
 		}
 		if !isVoid {
@@ -600,7 +691,7 @@ func (g *cGenerator) call(name string) error {
 			signature = append(signature, fmt.Sprintf("%s* r%d", g.native(leaf.Type), i))
 			path := leaf.Path
 			if len(outputs) == 1 {
-				path = append([]string{outputs[0].local}, leafPath(outputs[0], path)...)
+				path = append([]string{outputs[0].local}, path...)
 			} else {
 				for _, output := range outputs {
 					if output.name == path[0] {
@@ -624,13 +715,18 @@ func (g *cGenerator) call(name string) error {
 	}
 	g.calls.WriteString(prefixes.String())
 	fmt.Fprintf(&g.calls, "inline %s call_%s(%s) noexcept {\n", native, name, strings.Join(signature, ", "))
-	for _, line := range slices.Concat(before, []string{statement}, after) {
+	for _, line := range slices.Concat(before, callNotes, []string{statement}, after) {
 		g.calls.WriteString("  " + line + "\n")
 	}
 	g.calls.WriteString("}\n")
 	g.add(name, "call_"+name, types, modes, result)
 	g.result.functions[name].ForeignCPP.CParentParameter = parent
 	g.result.functions[name].ForeignCPP.CHandleRelease = released
+	for _, h := range g.handles {
+		if h.Manual && result == kir.NativeObjectType(g.header, g.namespace+"::"+h.Type) {
+			g.result.functions[name].ForeignCPP.CManualRelease = true
+		}
+	}
 	return nil
 }
 
@@ -651,13 +747,6 @@ func cResultRecord(outputs []cOutput) (kir.Type, error) {
 		return "", fmt.Errorf("unsupported C output combination")
 	}
 	return typ, nil
-}
-
-func leafPath(output cOutput, path []string) []string {
-	if _, record := kir.CRecordLeaves(output.typ); record {
-		return path
-	}
-	return nil
 }
 
 func (g *cGenerator) pointerHelp(t cType) error {
@@ -728,7 +817,8 @@ func (g *cGenerator) text() string {
 	if len(g.queues) != 0 {
 		out.WriteString("#include <array>\n#include <list>\n")
 	}
-	fmt.Fprintf(&out, "extern \"C\" {\n%s}\n", cInclude(g.config))
+	g.writeCHeader(&out)
+	out.WriteString(g.layoutChecks)
 	out.WriteString("static_assert(sizeof(long) == 8 && sizeof(void*) == 8, \"C imports require an LP64 target\");\n")
 	fmt.Fprintf(&out, "namespace %s {\n", g.namespace)
 	for _, base := range slices.Sorted(maps.Keys(g.enumText)) {
@@ -749,6 +839,10 @@ func (g *cGenerator) text() string {
 
 // cOwner is move-only. A null pointer is representable because C constructors
 // commonly report failure that way; using one stops before entering C.
+// An owned handle is released when its owner is destroyed or replaced, like
+// std::unique_ptr with the release function as deleter. A manual handle must
+// be released by the program; destroying or replacing a live manual owner
+// stops the program.
 func cOwner(handle cHandle, spelling string, queue *cRetainedQueue) string {
 	var member, move, assign string
 	if queue != nil {
@@ -756,7 +850,12 @@ func cOwner(handle cHandle, spelling string, queue *cRetainedQueue) string {
 		move = "subscriptions(std::move(other.subscriptions)), "
 		assign = "      subscriptions = std::move(other.subscriptions);\n"
 	}
-	return strings.NewReplacer("$T", handle.Type, "$C", spelling, "$R", handle.Release, "$member", member, "$move", move, "$assign", assign).Replace(`// @raii
+	release := "if (value_ != nullptr) static_cast<void>(::" + handle.Release + "(std::exchange(value_, nullptr)));"
+	if handle.Manual {
+		release = "if (value_ != nullptr) kir_trap();"
+	}
+	return strings.NewReplacer("$T", handle.Type, "$C", spelling, "$member", member, "$move", move, "$assign", assign,
+		"$release", release).Replace(`// @raii
 class $T final {
 public:
   using pointer = $C*;
@@ -783,7 +882,7 @@ $assign      value_ = std::exchange(other.value_, nullptr);
   }
 $memberprivate:
   void reset() noexcept {
-    if (value_ != nullptr) static_cast<void>(::$R(std::exchange(value_, nullptr)));
+    $release
   }
   pointer value_;
 };

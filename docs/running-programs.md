@@ -13,11 +13,14 @@ The example prints `42`. `run` uses the Koichiro and Clang selections from
 Projects can opt into [checked object reuse](project-workflows.md#incremental-builds-and-cleanup).
 Use `build` to retain an executable. The `run` command rejects `-o`.
 
-With no filename, `run` reads the local [project file](project-files.md).
-A configured persistent output is ignored by `run`.
+With no filename, `run` reads `pomec.json` in the current directory. With a
+filename, use `--cache` to discover that project and reuse its checked objects,
+or use `-project` to select the configuration explicitly. A configured
+persistent output is ignored by `run`. See [project files](project-files.md).
 
 ```sh
 pomec run --example choices
+pomec run --cache src/main.pome
 pomec run -project pomec.json -- program-arguments
 ```
 

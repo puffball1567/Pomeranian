@@ -39,8 +39,10 @@ SourceImports extract_source_imports(const std::vector<Token>& tokens, std::size
   SourceImports out;
   std::vector<std::string> closing;
   bool boundary = true;
+  // Source dependency edges are bounded by source bytes and import depth.
+  // Keep the separate budget for local publication and native discovery.
   std::size_t clauses = extra_clauses;
-  if (clauses > 256) throw std::runtime_error("source module exceeds 256 import/export declarations");
+  if (clauses > 256) throw std::runtime_error("source module exceeds 256 local export/native import declarations");
   for (std::size_t i = 0; i < tokens.size(); ++i) {
     const auto& token = tokens.at(i);
     const bool typed_clause = token.text == "export" && i + 2 < tokens.size() &&
@@ -128,7 +130,7 @@ SourceImports extract_source_imports(const std::vector<Token>& tokens, std::size
       }
       if (p < tokens.size() && tokens.at(p).text == ";") ++p;
       else if (!implicit_terminator(tokens, p)) throw std::runtime_error("source import requires a terminator");
-      if (++clauses > 256) throw std::runtime_error("source module exceeds 256 import/export declarations");
+      if ((local || native) && ++clauses > 256) throw std::runtime_error("source module exceeds 256 local export/native import declarations");
       if (local) {
         auto& exports = item.type_only ? out.local_type_exports : out.local_exports;
         exports.insert(exports.end(), item.names.begin(), item.names.end());

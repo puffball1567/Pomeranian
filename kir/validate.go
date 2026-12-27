@@ -160,6 +160,7 @@ func Validate(module Module) error {
 	functions := make(map[string]Function, len(module.Functions))
 	hasParameterOrders := false
 	hasHandleParents := false
+	hasManualHandles := false
 	names := make(map[string]bool, len(module.Functions))
 	exportSymbols := make(map[string]string)
 	for index, function := range module.Functions {
@@ -300,7 +301,13 @@ func Validate(module Module) error {
 		if function.ExportC && (isOwnedScalar(function.Result) || isNativeObject(function.Result) || isBoundedBox(function.Result)) {
 			return fmt.Errorf("KIR function %s cannot export an owned scalar through C ABI", function.Name)
 		}
-		if function.ExportC && (function.Result == TypeString || isDynamicArray(function.Result) || isMap(function.Result) || isArray(function.Result) || isRecord(function.Result) || isFunctionValue(function.Result)) {
+		if function.ExportC && isRecord(function.Result) {
+			return fmt.Errorf("KIR function %s: a C ABI record result requires a nominal struct type in declaration order", function.Name)
+		}
+		if function.ExportC && isNativeStruct(function.Result) && (!module.Library || !cABIStruct(function.Result)) {
+			return fmt.Errorf("KIR function %s: a C ABI struct result requires a C ABI library and members with a C11 layout", function.Name)
+		}
+		if function.ExportC && (function.Result == TypeString || isDynamicArray(function.Result) || isMap(function.Result) || isArray(function.Result) || isFunctionValue(function.Result)) {
 			return fmt.Errorf("KIR array results cannot cross C ABI without a layout contract")
 		}
 		names[function.Name] = true
@@ -308,6 +315,9 @@ func Validate(module Module) error {
 		hasParameterOrders = hasParameterOrders || len(function.ParameterOrders) != 0
 		if function.ForeignCPP != nil && function.ForeignCPP.CParentParameter != 0 {
 			hasHandleParents = true
+		}
+		if function.ForeignCPP != nil && function.ForeignCPP.CManualRelease {
+			hasManualHandles = true
 		}
 	}
 	for symbol, owner := range exportSymbols {
@@ -383,7 +393,13 @@ func Validate(module Module) error {
 			if isScalarRef(parameter.Type) && (function.ExportC || function.ForeignCPP != nil) {
 				return fmt.Errorf("KIR references cannot cross native or C ABI boundaries without lifetime contracts")
 			}
-			if function.ExportC && (parameter.Type == TypeString || isDynamicArray(parameter.Type) || isMap(parameter.Type) || isArray(parameter.Type) || isRecord(parameter.Type) || isFunctionValue(parameter.Type)) {
+			if function.ExportC && isRecord(parameter.Type) {
+				return fmt.Errorf("KIR function %s: a C ABI record parameter requires a nominal struct type in declaration order", function.Name)
+			}
+			if function.ExportC && isNativeStruct(parameter.Type) && (!module.Library || !cABIStruct(parameter.Type)) {
+				return fmt.Errorf("KIR function %s: a C ABI struct parameter requires a C ABI library and members with a C11 layout", function.Name)
+			}
+			if function.ExportC && (parameter.Type == TypeString || isDynamicArray(parameter.Type) || isMap(parameter.Type) || isArray(parameter.Type) || isFunctionValue(parameter.Type)) {
 				return fmt.Errorf("KIR array parameters cannot cross C ABI without a layout contract")
 			}
 			if parameter.Name == "" || !validFunctionType(parameter.Type, typeParameters) {
@@ -446,13 +462,24 @@ func Validate(module Module) error {
 		if err := validateOwnershipFlow(function, functions); err != nil {
 			return err
 		}
+		if err := validateNativeViews(function); err != nil {
+			return fmt.Errorf("KIR function %s: %w", function.Name, err)
+		}
 		if hasHandleParents {
 			if err := checkCHandleScopes(function.Body, functions, nil); err != nil {
 				return fmt.Errorf("KIR function %s: %w", function.Name, err)
 			}
 		}
+		if hasManualHandles {
+			if err := checkCManualHandles(function.Body, functions); err != nil {
+				return fmt.Errorf("KIR function %s: %w", function.Name, err)
+			}
+		}
 	}
 	if err := validateNativeStructValues(module); err != nil {
+		return err
+	}
+	if err := validateCABIStructs(module); err != nil {
 		return err
 	}
 	if err := validateSourceErrors(module); err != nil {

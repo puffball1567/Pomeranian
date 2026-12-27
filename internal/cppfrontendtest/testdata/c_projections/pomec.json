@@ -17,8 +17,8 @@
       {"name": "pair_sum", "buffers": [{"pointer": "values", "extent": 2}]},
       {"name": "apply_transform", "callbacks": [{"pointer": "transform", "lifetime": "call"}]},
       {"name": "apply_context", "callbacks": [{"pointer": "transform", "context": "context", "lifetime": "call"}]},
-      {"name": "optional_pair_sum", "buffers": [{"pointer": "values", "extent": 2, "nullable": true}]},
-      {"name": "optional_counted_pair", "buffers": [{"pointer": "values", "count": "count", "extent": 2, "nullable": true}]},
+      {"name": "optional_pair_sum", "buffers": [{"pointer": "values", "extent": 2, "nullable": true, "adapter": "optional-record"}]},
+      {"name": "optional_counted_pair", "buffers": [{"pointer": "values", "count": "count", "extent": 2, "nullable": true, "adapter": "optional-record"}]},
       {"name": "visit_rows", "buffers": [{
         "pointer": "bytes", "count": "byte_count", "countUnit": "bytes",
         "layout": {"width": "region.width", "height": "region.height", "stride": "stride",

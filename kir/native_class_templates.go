@@ -8,7 +8,7 @@ import (
 // NativeObjectTemplateType describes a closed class-template specialization.
 // An empty argument list deliberately represents C++ Name<>, not Name.
 func NativeObjectTemplateType(header, symbol string, arguments []ForeignTemplateArgument) Type {
-	args := append([]ForeignTemplateArgument{}, arguments...)
+	args := canonicalNativeTemplateArguments(symbol, append([]ForeignTemplateArgument{}, arguments...))
 	data, _ := json.Marshal(nativeObjectDescriptor{Header: header, Symbol: symbol, TemplateSpecialization: &args})
 	return Type("cpp-owned:" + string(data))
 }
@@ -27,8 +27,8 @@ func validateNativeClassTemplateArguments(args []ForeignTemplateArgument) error 
 	}
 	for _, arg := range args {
 		if arg.Kind == "type" {
-			if arg.Value != "" || !(foreignTemplateType(arg.Type) || NativeSnapshotType(arg.Type)) {
-				return fmt.Errorf("native class template types require closed scalar, string, enum or fixed-array values")
+			if arg.Value != "" || !(foreignTemplateType(arg.Type) || NativeSnapshotType(arg.Type) || nativeTemplateClassArgument(arg.Type)) {
+				return fmt.Errorf("native class template types require closed scalar, string, enum, fixed-array or native class types")
 			}
 			continue
 		}
@@ -59,10 +59,14 @@ func cppNativeObjectName(typ Type) string {
 		return d.Symbol
 	}
 	args := *d.TemplateSpecialization
-	if len(args) == 0 {
-		return d.Symbol + "<>"
+	name := d.Symbol + "<>"
+	if len(args) != 0 {
+		name = cppForeignTarget(&ForeignCPP{Symbol: d.Symbol, TemplateSpecialization: args})
 	}
-	return cppForeignTarget(&ForeignCPP{Symbol: d.Symbol, TemplateSpecialization: args})
+	if d.Member != "" {
+		name += "::" + d.Member
+	}
+	return name
 }
 
 func nativeClassTemplateUsesType(module Module, matches func(Type) bool) bool {

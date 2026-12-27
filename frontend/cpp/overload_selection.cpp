@@ -29,7 +29,13 @@ std::string select_fixed_overload(Expression& call,
     const checking::Signatures& signatures, const CheckOverloadArgument& check_argument,
     const std::string& diagnostic_name) {
   if (candidates.empty()) throw std::runtime_error("missing overload candidates");
-  if (candidates.size() == 1) return candidates.front();
+  // A single candidate still goes through viability and implicit conversion
+  // checks ([over.match.viable]); only the final comparison is trivial.
+  // A lone function template is left to ordinary generic call checking:
+  // its parameter types mention template parameters that are deduced or
+  // substituted there ([temp.deduct.call]), so they cannot be ranked here.
+  if (candidates.size() == 1 && !signatures.at(candidates.front()).type_parameters.empty())
+    return candidates.front();
   std::vector<Candidate> viable;
   for (const auto& target : candidates) {
     const auto& parameters = signatures.at(target).parameters;
@@ -46,7 +52,7 @@ std::string select_fixed_overload(Expression& call,
     for (const auto& candidate : viable)
       if (context != signatures.at(candidate.target).parameters.at(i).type) { context.clear(); break; }
     auto& argument = call.arguments.at(i);
-    check_argument(argument, context);
+    check_argument(argument, copy_argument_context(argument, context));
     if (argument.type == "void") throw std::runtime_error("void call cannot be used as an overload argument");
     std::vector<Candidate> remaining;
     for (auto& candidate : viable) {

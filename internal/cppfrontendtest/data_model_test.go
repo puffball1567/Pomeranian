@@ -9,7 +9,9 @@ import (
 	"testing"
 )
 
-const dataModelSource = `function Work(x:c_long):c_long{return (x+3)*2;}
+// Inputs are reduced so that signed arithmetic stays within range; signed
+// overflow is undefined in C++.
+const dataModelSource = `function Work(x:c_long):c_long{return (x%1000000+3)*2;}
 function Evaluate(x:int64):int64{const a:c_int=c_int(x);const b:c_uint=c_uint(x);const c:c_ulong=c_ulong(x);return int64(Work(c_long(x)))+int64(a)+int64(b>>3)+int64(c>>3);}
 function result():int64{return Evaluate(5);}`
 
@@ -88,7 +90,7 @@ func TestCPPFrontendDataModelProfiles(t *testing.T) {
 }
 
 func TestCPPFrontendDataModelDifferential(t *testing.T) {
-	checkScalarLoopDifferential(t, dataModelSource, func(x int64) int64 { return (x+3)*2 + int64(int32(x)) + int64(uint32(x)>>3) + int64(uint64(x)>>3) }, "--data-model", "lp64")
+	checkScalarLoopDifferential(t, dataModelSource, func(x int64) int64 { return (x%1000000+3)*2 + int64(int32(x)) + int64(uint32(x)>>3) + int64(uint64(x)>>3) }, "--data-model", "lp64")
 }
 
 func checkDataModelMemory(t *testing.T, binary string) {

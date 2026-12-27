@@ -424,8 +424,8 @@ Public native signatures accept fixed-width integer/boolean and owning string
 values and their fixed arrays, plus void results; see
 [native array APIs](cpp-library-arrays.md) and
 [owning string APIs](cpp-library-strings.md).
-Internal functions retain existing aggregate/callback features. Public record,
-callback and general resource ownership contracts remain unsupported. C ABI signatures stay scalar.
+Public C ABI signatures support fixed-width scalars and nested by-value
+records with scalar fields. See the [C layout contract](cpp-source-cabi.md#pass-records-by-value).
 At least one explicit export is required; executable mode rejects export syntax.
 The current KIR public-name portability checks apply, including rejection of
 keywords, leading underscores and capitalization collisions. Defaults remain
@@ -964,9 +964,10 @@ KIR integer semantics, not unchecked native C++ arithmetic. Trap handling is
 not a recoverable Go panic mechanism. `>>>`, assignment expressions and
 implicit boolean/integer conversions remain unsupported.
 
-`TestCPPFrontendIntegerOperatorsDifferential` has twelve independent workloads,
-each with 203 inputs including both signed extremes, compared with handwritten
-Go at O0/O2 with UBSan. Oracles spell out grouping where Go precedence differs.
+`TestCPPFrontendIntegerOperatorsDifferential` checks twelve operations on
+203 inputs including both signed extremes against a [handwritten C++20
+reference](../internal/cppfrontendtest/testdata/integer_operators/reference.cpp).
+The reference handles exceptional division and oversized shifts explicitly.
 Additional tests check invalid types, compound const writes, operator/comment
 tokenization, associativity, short-circuit suppression of traps and four runtime
 trap paths. Frontend sanitizer and Valgrind workloads include the new syntax.
@@ -1127,10 +1128,12 @@ changed by this frontend-only lowering.
 
 The frontend exposes `int8`, `int16`, `int32`, `int64`, `uint8`, `uint16`,
 `uint32` and `uint64` in function parameters/results and local declarations.
-Integer arithmetic, comparisons, unary operations, updates, shifts and
-conditional values preserve the chosen type. Shifts permit an independently
-typed integer count. Existing KIR helpers provide wrapping arithmetic and
-defined shift/division behavior without native signed-overflow undefined behavior.
+Integer operators follow the C++ [integral promotions and usual arithmetic
+conversions](cpp-integer-conversion.md#integer-operators-promotions-and-literals):
+operands narrower than `int`, including two of the same type, are computed
+as `int`. Shifts permit an independently typed integer count. Signed
+overflow has C++'s undefined behavior; a zero divisor, the minimum value
+divided by -1 and an invalid shift count stop the program.
 
 ```ts
 function increment(x: uint8): uint8 { return x + 1; }
@@ -1179,7 +1182,7 @@ uses the selected width even when its operands happen to be literals.
 `fixed_width_test.go` tests all 64 source/destination conversion pairs and eight
 typed arithmetic/update workloads using 229 inputs per case, including signed
 extremes and boundaries around 8/16/32-bit widths. The resulting 16,488 scalar
-results are compared separately with handwritten Go at O0/O2 with UBSan.
+results are compared with a [handwritten C++20 reference](../internal/cppfrontendtest/testdata/integer_operators/widths.cpp).
 Native fixtures additionally cover typed parameters, contextual literal
 arithmetic, conditional values, small-integer loops, wide shift counts and
 uint64 maximum output. This is 64/64 conversion-pair coverage for this defined

@@ -31,7 +31,8 @@ func cppClassMilestones() []backendCapability {
 	rows[3].Scope += " Mixed completing/continuing if arms normalize to a single reached guard and a scoped continuation in either direction. Continuing arms use existing fresh-field groups, including subsets completed by later outer assignments; fully initialized-field and ordinary lexical-local updates retain normal scopes. Conditions and short-circuit effects run once, and branch-local shadowing/TDZs never escape into the tail."
 	rows[3].Scope += " Fresh initialization groups can also update already initialized strings, arrays, records, fixed-width scalars and callbacks, including nested groups and mixed completion continuations. The old-field write set may differ between arms; untouched incoming values are retained, dependencies observe reached updates and source effects stay ordered."
 	rows[3].Scope += " Complete switches with a default initialize the same fresh field set on each case-entry path, including empty labels, nonempty fallthrough, default-first/middle searches, terminal block/if breaks, nested switches and scoped initializers. Subject and runtime labels retain one-time/lazy evaluation; written existing values return with fresh values. Case expansion is bounded to 64 entries and 4096 statements."
-	rows[3].Remaining = "General continuing control-flow first initialization, partial or conditional-escape switch initialization, mixed constructor-return/continuing switch paths, ordinary lexical-local writes across private initialization helpers and constructor delegation."
+	rows[3].Scope += " Leading this(...) delegates through constructor overloads and defaults for copyable fields, including strings, fixed and dynamic arrays, nested records and value classes. Delegating bodies run after the target initializes the object, and cycles are rejected."
+	rows[3].Remaining = "General continuing control-flow first initialization, partial or conditional-escape switch initialization, mixed constructor-return/continuing switch paths, ordinary lexical-local writes across private initialization helpers and delegation with move-only fields, nested source destructors or throwing construction."
 	rows[3].Scope += cppRestConstructionScope
 	rows[3].Implementation = []string{"frontend/cpp/class_constructors.cpp", "frontend/cpp/class_initialization.cpp", "frontend/cpp/class_initialization_leaves.cpp", "frontend/cpp/class_continuations.cpp", "frontend/cpp/class_switch_initialization.cpp", "frontend/cpp/classes.cpp"}
 	rows[3].Evidence = []backendEvidence{
@@ -39,6 +40,9 @@ func cppClassMilestones() []backendCapability {
 		{"internal/cppfrontendtest/class_constructors_test.go", "TestCPPFrontendClassConstructorsDifferential"},
 		{"internal/cppfrontendtest/class_constructors_validation_test.go", "TestCPPFrontendClassConstructorsRejections"},
 		{"internal/cppfrontendtest/class_constructors_library_test.go", "TestCPPFrontendClassConstructorsLibrary"},
+		{"internal/cppfrontendtest/class_constructor_delegation_test.go", "TestCPPFrontendClassConstructorDelegation"},
+		{"internal/cppfrontendtest/class_constructor_delegation_test.go", "TestCPPFrontendClassConstructorDelegationValues"},
+		{"internal/cppfrontendtest/class_constructor_delegation_test.go", "TestCPPFrontendClassConstructorDelegationRejections"},
 		{"internal/cppfrontendtest/class_initialization_test.go", "TestCPPFrontendClassInitializationDifferential"},
 		{"internal/cppfrontendtest/class_initialization_validation_test.go", "TestCPPFrontendClassInitializationRejections"},
 		{"internal/cppfrontendtest/class_initialization_effects_test.go", "TestCPPFrontendClassInitializationNativeEffects"},
@@ -276,12 +280,14 @@ func cppClassGetterEvidence() []backendEvidence {
 	}
 }
 
-const classInheritanceScope = "Single inheritance with scalar fields, implicit base-first construction, checked local CppRef upcasts, devirtualized calls through the base and derived-before-base cleanup."
-const classInheritanceRemaining = "Runtime-selected receivers, reference parameters and returns, explicit base constructors, multiple inheritance, richer members and native class ABI."
+const classInheritanceScope = "Single inheritance with scalar fields, implicit or explicit base-first construction, checked local CppRef upcasts, devirtualized calls through the base and derived-before-base cleanup."
+const classInheritanceRemaining = "Runtime-selected receivers, reference parameters and returns, partial-construction cleanup on an escaping error, multiple inheritance, richer members and native class ABI."
 
 func classInheritanceEvidence() ([]string, []backendEvidence) {
 	return []string{"frontend/cpp/classes.cpp", "frontend/cpp/class_inheritance.cpp", "frontend/cpp/local_aliases.cpp", "frontend/cpp/class_views.cpp", "frontend/cpp/class_destructors.cpp"}, []backendEvidence{
 		{"internal/cppfrontendtest/class_inheritance_test.go", "TestCPPFrontendClassInheritance"},
 		{"internal/cppfrontendtest/class_inheritance_test.go", "TestCPPFrontendClassInheritanceRejections"},
+		{"internal/cppfrontendtest/class_base_constructors_test.go", "TestCPPFrontendClassBaseConstructors"},
+		{"internal/cppfrontendtest/class_base_constructors_test.go", "TestCPPFrontendClassBaseConstructorRejections"},
 	}
 }

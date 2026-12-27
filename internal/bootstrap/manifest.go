@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"github.com/puffball1567/pomeranian/internal/buildinfo"
 	"github.com/puffball1567/pomeranian/internal/bundle"
+	"github.com/puffball1567/pomeranian/internal/koichirogate"
 	"github.com/puffball1567/pomeranian/internal/projectconfig"
 	"os"
 	"path/filepath"
@@ -12,8 +13,16 @@ import (
 )
 
 func toolDigests(o Options) (map[string]string, error) {
+	inputs := map[string]string{"koichiro": o.Koichiro, "cxx": o.CXX, "go": o.Go}
+	companion, err := koichirogate.Companion(o.Koichiro)
+	if err != nil {
+		return nil, err
+	}
+	if companion != "" {
+		inputs["koichiro-c"] = companion
+	}
 	result := map[string]string{}
-	for name, path := range map[string]string{"koichiro": o.Koichiro, "cxx": o.CXX, "go": o.Go} {
+	for name, path := range inputs {
 		h, err := bundle.Digest(path)
 		if err != nil {
 			return nil, err

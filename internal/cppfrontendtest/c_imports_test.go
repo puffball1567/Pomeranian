@@ -7,12 +7,14 @@ import (
 	"github.com/puffball1567/pomeranian/internal/cppbindings"
 	"github.com/puffball1567/pomeranian/internal/nativebuild"
 	"github.com/puffball1567/pomeranian/internal/sourcecompiler"
+	"github.com/puffball1567/pomeranian/testsupport/nativefailstoptest"
 	"os"
 	"os/exec"
 	"path/filepath"
 	"slices"
 	"strings"
 	"testing"
+	"time"
 )
 
 func cImportOptions(t *testing.T, dir, output string) nativebuild.Options {
@@ -50,10 +52,12 @@ func buildCFixture(t *testing.T, dir, source string, flags ...string) string {
 	return object
 }
 
+// The node fixture selects the scope-release and handle-result adapters.
 var cNodeHeader = cppbindings.CHeader{Name: "nodes", Header: "api.h", Contracts: "api.contracts.h",
 	TrustReason: "Reviewed test fixture.", Functions: []cppbindings.CFunction{
 		{Name: "node_measure", Outputs: []string{"output"}}, {Name: "node_pair", Outputs: []string{"first", "second"}},
-		{Name: "node_one", Outputs: []string{"output"}}}}
+		{Name: "node_one", Outputs: []string{"output"}}, {Name: "node_open", Adapter: cppbindings.CAdapterHandleResult}},
+	Handles: []cppbindings.CHandlePolicy{{Type: "Node", Release: "scope"}}}
 
 func copyCFixture(t *testing.T, names ...string) string {
 	t.Helper()
@@ -146,18 +150,36 @@ func TestCPPFrontendCImportRejections(t *testing.T) {
 func TestCPPFrontendCImportNullHandle(t *testing.T) {
 	dir := copyCFixture(t, "api.h", "api.contracts.h", "api.c")
 	writeCProject(t, dir, cNodeHeader)
-	buildCFixture(t, dir, filepath.Join(dir, "api.c"))
 	main := `import c { node_create, node_value } from "nodes";
 function result(): int64 { const n = node_create(int32(-1)); return int64(node_value(n)); }`
 	if err := os.WriteFile(filepath.Join(dir, "main.pome"), []byte(main), 0600); err != nil {
 		t.Fatal(err)
 	}
 	output := filepath.Join(dir, "program")
-	if err := nativebuild.Build(context.Background(), cImportOptions(t, dir, output), os.Stderr); err != nil {
+	ctx, cancel := context.WithTimeout(context.Background(), time.Minute)
+	defer cancel()
+	source := cImportOptions(t, dir, output).Source
+	source.Emit, source.Executable = "cpp", true
+	source.KoichiroIncludeDirs = []string{dir}
+	generated, err := sourcecompiler.GenerateChecked(ctx, source, nil)
+	if err != nil {
 		t.Fatal(err)
 	}
-	if out, err := exec.Command(output).Output(); err == nil || len(out) != 0 {
-		t.Fatalf("a null handle reached C: %q, %v", out, err)
+	observed, err := nativefailstoptest.ObserveCPP(generated)
+	if err != nil {
+		t.Fatal(err)
+	}
+	path := filepath.Join(dir, "observed.cpp")
+	if err := os.WriteFile(path, observed, 0600); err != nil {
+		t.Fatal(err)
+	}
+	checkNativeOwnerKoichiroFlags(t, []string{"-I" + dir}, path)
+	object := buildCFixture(t, dir, filepath.Join(dir, "api.c"))
+	if out, err := exec.CommandContext(ctx, "clang++", "-std=c++20", "-O2", "-I"+dir, path, object, "-o", output).CombinedOutput(); err != nil {
+		t.Fatalf("compile null handle observer: %v %s", err, out)
+	}
+	if out, err := exec.CommandContext(ctx, output).CombinedOutput(); !nativefailstoptest.Stopped(err) || len(out) != 0 {
+		t.Fatalf("expected null handle guard to stop before C access: %q, %v", out, err)
 	}
 }
 
@@ -190,6 +212,8 @@ int32_t item_value(const Item *item) { return item->value; }
 `
 	for _, c := range []struct{ name, old, new, message string }{
 		{"verified", "", "", ""},
+		{"static storage as owner", "  /* @mem", "  if (value == 1) { static Item storage; return &storage; }\n  /* @mem", "CONTRACT_NOT_HONORED"},
+		{"unproven owner", "  /* @mem", "  if (value == 1) { extern Item *factory(void); return factory(); }\n  /* @mem", "OWNED_RETURN_UNPROVEN"},
 		{"early return leak", "item->value = value;", "if (value < 0) return NULL; item->value = value;", "LEAK"},
 		{"borrow freed", "{ return item->value; }", "{ int32_t v = item->value; free((void *)item); return v; }", "C implementation"},
 		{"not adopted", "// @koichiro file\n", "", "not verified by Koichiro"},

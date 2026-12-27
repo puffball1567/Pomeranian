@@ -23,6 +23,7 @@ func formatMilestones(format string, r milestoneReport) ([]byte, error) {
 		}
 	}
 	fmt.Fprintf(&out, "\nVersion %d · [Initial snapshot](../tools/coverage-report/milestones/%s.txt) · Counts measure checklist items. They do not estimate development effort or overall language coverage.\n\n", r.Version, r.Baseline)
+	writeStandardSummary(&out, r, "")
 	out.WriteString("## Changes since the initial snapshot\n\n")
 	changed := false
 	for _, f := range r.Families {
@@ -39,7 +40,7 @@ func formatMilestones(format string, r milestoneReport) ([]byte, error) {
 		}
 	}
 	if !changed {
-		out.WriteString("The current checklist matches the first snapshot. Earlier work with recorded evidence appears below.\n")
+		out.WriteString("The current checklist matches this version’s opening snapshot. Earlier work with recorded evidence appears below.\n")
 	}
 	out.WriteString("\n## C import history\n\n")
 	out.WriteString("These items belong to the native functions family. Counts use the same ten-item set at each [verification checkpoint](verification/c-import-projections.md).\n\n")

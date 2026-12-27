@@ -30,7 +30,7 @@ func TestScopeCorruptionAndCleanup(t *testing.T) {
 	if b, ok := s.Load("app", "current"); !ok || string(b) != "program" {
 		t.Fatal("missing cached object")
 	}
-	if err := s.write(s.path("app", ".object"), object{"current", "invalid", []byte("changed")}); err != nil {
+	if err := s.write(s.objectPath("app", "current"), object{"current", "invalid", []byte("changed")}); err != nil {
 		t.Fatal(err)
 	}
 	if _, ok := s.Load("app", "current"); ok {

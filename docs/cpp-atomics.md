@@ -75,12 +75,17 @@ Thread and signal fences emit `std::atomic_thread_fence` and
 
 ## Target traits
 
-Use `atomicIsLockFree(storage)` for an individual object. A mutable scalar
-binding returns a boolean. A shared `Atomic<T>` returns
-`{ ok: boolean, value: boolean }`. An empty handle returns two false fields.
-When `ok` is true, `value` reports whether operations on this object are
-lock-free. The query takes no memory order, performs no load or store and
-cannot be used as a static assertion.
+Use `atomicIsLockFree(storage)` for an individual object. It returns a
+boolean, like `std::atomic_ref<T>::is_lock_free()` for a mutable scalar
+binding and `std::atomic<T>::is_lock_free()` for a shared `Atomic<T>`.
+Querying an empty handle stops the program before any access. The query
+takes no memory order, performs no load or store and cannot be used as a
+static assertion.
+
+`atomicIsLockFreeChecked(handle)` is an adapter for an `Atomic<T>` that may
+be empty. It returns `{ ok: boolean, value: boolean }`. An empty handle
+returns two false fields. When `ok` is true, `value` is the result of
+`atomicIsLockFree`.
 
 ```ts
 function result(): int64_t {
@@ -88,15 +93,21 @@ function result(): int64_t {
   const local = atomicIsLockFree(bits);
   const counter = new Atomic<uint32_t>(bits);
   const shared = atomicIsLockFree(counter);
-  if (!shared.ok) { return -1; }
-  return (local ? 2 : 0) + (shared.value ? 1 : 0);
+  const empty: Atomic<uint32_t> = null;
+  const checked = atomicIsLockFreeChecked(empty);
+  if (checked.ok) { return -1; }
+  return (local ? 2 : 0) + (shared ? 1 : 0);
 }
 ```
 
 The generated C++ uses the corresponding `std::atomic_ref<T>` or
-`std::atomic<T>`. When the implementation guarantees lock freedom for all
-objects of that type, the query reduces to true after any handle check.
-Otherwise it calls the object's `is_lock_free()` method.
+`std::atomic<T>` of the selected C++ standard library. When that library's
+`is_always_lock_free` is true for the type, the query reduces to true after
+any handle check. Otherwise it calls the object's `is_lock_free()` method,
+so the answer is the one the target library reports.
+
+Earlier releases returned `{ ok, value }` from `atomicIsLockFree` on an
+`Atomic<T>`. Use `atomicIsLockFreeChecked` for that result.
 
 `atomicIsAlwaysLockFree<T>()` returns the selected C++ implementation's
 `std::atomic_ref<T>::is_always_lock_free` as `boolean`.

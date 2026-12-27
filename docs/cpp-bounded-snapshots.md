@@ -11,7 +11,7 @@ function add(counter: Box<int64>, amount: int64): int64 {
 }
 
 function result(): int64 {
-  let counter = box(40)
+  let counter: Box<int64> = box(40)
   return add(counter, boxReadChecked(tryBox(2)).value)
 }
 ```

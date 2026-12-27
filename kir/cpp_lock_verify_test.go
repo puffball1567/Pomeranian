@@ -5,6 +5,7 @@ import (
 	"github.com/puffball1567/pomeranian/internal/koichirochecks"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 )
 
@@ -41,6 +42,28 @@ func TestCPPLockContractActualVerifier(t *testing.T) {
 	evidence, err := CPPImportEvidence(checked)
 	if err != nil || len(evidence) != 1 || len(evidence[0].SnapshotSHA256) != 64 {
 		t.Fatalf("missing frozen adapter evidence: %v %v", evidence, err)
+	}
+	code, err := EmitCPP(checked)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, unexpected := range []string{"static Counter state", "class kir_scalar_ref", "class kir_owned_scalar"} {
+		if strings.Contains(string(code), unexpected) {
+			t.Fatalf("unexpected storage in generated lock adapter: %s", unexpected)
+		}
+	}
+	raw, err := os.ReadFile(filepath.Join(root, "adapter.hpp"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	bad := strings.Replace(string(raw), "  const std::uint64_t total = state.value;\n  pthread_mutex_unlock(&state.mutex);",
+		"  pthread_mutex_unlock(&state.mutex);\n  const std::uint64_t total = state.value;", 1)
+	dir := t.TempDir()
+	if err := os.WriteFile(filepath.Join(dir, "adapter.hpp"), []byte(bad), 0600); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := VerifyCPPImports(context.Background(), m, CPPVerificationOptions{Koichiro: tool, IncludeRoot: dir}); err == nil || !strings.Contains(err.Error(), "UNGUARDED_ACCESS") {
+		t.Fatalf("expected unguarded read after unlock: %v", err)
 	}
 	f = checked.Functions[0]
 	changed := *f.CPPLocks

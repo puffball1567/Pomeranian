@@ -10,15 +10,20 @@ import (
 // Ordinary imports are trusted boundaries. A Function's RequireKoichiro obligation
 // can add the narrower, process-local checked borrow profile; it does not turn
 // every field below into a whole-API verification claim.
-// Nonthrowing value calls and explicit string boundaries may be pure or
-// stateful. Object operations support inline move-only ownership. General
-// foreign resource ownership and exception translation remain unconnected.
+// Value calls and explicit string boundaries may be pure or stateful.
+// NoThrow records the declaration's exception specification; a potentially
+// throwing operation gets an adapter without noexcept. Object operations
+// support inline move-only ownership. General foreign resource ownership
+// remains unconnected.
 // It does not parse import syntax.
 type ForeignCPP struct {
 	// CParentParameter is the one-based handle argument that must outlive
 	// the returned owner. CHandleRelease terminates a handle's lifetime.
-	CParentParameter       int                       `json:"cParentParameter,omitempty"`
-	CHandleRelease         bool                      `json:"cHandleRelease,omitempty"`
+	CParentParameter int  `json:"cParentParameter,omitempty"`
+	CHandleRelease   bool `json:"cHandleRelease,omitempty"`
+	// CManualRelease marks an allocator whose result is a manually released
+	// handle. The caller must release, move or return it in its scope.
+	CManualRelease         bool                      `json:"cManualRelease,omitempty"`
 	ObjectOperation        string                    `json:"objectOperation,omitempty"`
 	ReceiverQualifier      string                    `json:"receiverQualifier,omitempty"`
 	DeclaringClass         string                    `json:"declaringClass,omitempty"`
@@ -52,7 +57,7 @@ func validateForeignCPP(module Module, function Function) error {
 	if module.Memory != MemoryHosted {
 		return fail("requires hosted metadata; foreign dependencies are not freestanding-audited")
 	}
-	if (f.CParentParameter != 0 || f.CHandleRelease) && f.ObjectOperation != CFunctionOperation {
+	if (f.CParentParameter != 0 || f.CHandleRelease || f.CManualRelease) && f.ObjectOperation != CFunctionOperation {
 		return fail("C handle lifetime metadata requires a C adapter")
 	}
 	if f.BorrowParameter != "" && !isCIdentifier(f.BorrowParameter) {
@@ -103,8 +108,11 @@ func validateForeignCPP(module Module, function Function) error {
 	if err := validateForeignArgumentOrder(function); err != nil {
 		return fail(err.Error())
 	}
-	if (f.Effects != "pure" && f.Effects != "stateful") || !f.NoThrow {
-		return fail("requires pure or stateful effects and a nonthrowing contract")
+	if f.Effects != "pure" && f.Effects != "stateful" {
+		return fail("requires pure or stateful effects")
+	}
+	if err := validateForeignExceptionContract(function); err != nil {
+		return fail(err.Error())
 	}
 	if f.Safety != "trusted" || strings.TrimSpace(f.TrustReason) == "" {
 		return fail("requires an explicit trusted reason; koichiro verification is not connected")
@@ -235,9 +243,11 @@ func cppForeignBody(function Function) string {
 			}
 		}
 	}
-	// Exact pointer typing selects an overload and checks every parameter, result,
-	// and C++ noexcept. C headers cannot express noexcept: C linkage retains an
-	// explicit nonthrowing trust contract instead. Do not redeclare the function
+	// Exact pointer typing selects an overload and checks every parameter and
+	// result. A nonthrowing contract also checks C++ noexcept; a potentially
+	// throwing declaration uses a pointer type without noexcept. C headers
+	// cannot express noexcept: C linkage retains an explicit nonthrowing trust
+	// contract instead. Do not redeclare the function
 	// or permit conversions
 	// that silently call a different-width or throwing signature.
 	var nativeTypes, nativeArgs []string
@@ -274,8 +284,11 @@ func cppForeignBody(function Function) string {
 	resultType, resultBody := cppForeignResult(function, "kir_target("+strings.Join(nativeArgs, ", ")+")")
 	pointerType := resultType + " (*)(" + strings.Join(nativeTypes, ", ") + ")"
 	address := "&::" + cppForeignTarget(f)
-	exceptionSpec := " noexcept"
-	check := cppNativeNoexceptCheck(pointerType, address, "kir_target")
+	exceptionSpec := cppNativeExceptionSpec(f)
+	check := ""
+	if f.NoThrow {
+		check = cppNativeNoexceptCheck(pointerType, address, "kir_target")
+	}
 	if f.LanguageLinkage == "c" {
 		exceptionSpec = ""
 		check = ""

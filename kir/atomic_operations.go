@@ -192,6 +192,11 @@ func validateAtomicStorage(e Expression) error {
 	}
 	if shared {
 		result = sharedAtomicResult(e.Op, payload)
+		// std::atomic<T>::is_lock_free returns bool. An empty handle traps
+		// before the query. The {ok, value} record is the checked adapter.
+		if e.Op == "atomic-is-lock-free" && e.Type == TypeBool {
+			result = TypeBool
+		}
 	}
 	if e.Type != result {
 		return fmt.Errorf("atomic result does not match the storage type")

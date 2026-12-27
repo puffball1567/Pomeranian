@@ -1,18 +1,14 @@
 # Historical compiler verification
 
-For the current checker, see [Koichiro v0.4.4 verification](verification/koichiro-v0.4.4.md). The following records describe the checker and project versions used for each run.
+For the current checker, see [Koichiro v0.6.0 verification](verification/koichiro-v0.6.0.md). The following records describe the checker and project versions used for each run.
 
 
-## Checker build profile
+## Historical checker build profile
 
-Use a current-source Kenbi **release build** (`nimble build -d:release` in the
-Kenbi checkout) when selecting `KIR_KENBI`. Keep ownership, bounds and
-initialization checks enabled. A Nim debug build has a default 2,000-call
-instrumentation limit and can stop while lowering large generated control-flow
-trees before producing an analysis report. This is a checker build-profile
-limit, not a memory finding in the generated program. Do not bypass the gate
-or add safety vouches to compensate for it. The release build must still pass
-the same positive controls and mandatory scope checks.
+The older records below used Nim-based checker releases. Those releases could
+stop on the debug build's call-depth limit while lowering large generated
+control-flow trees. The current Go-based checker uses the setup documented in
+[Getting started](getting-started.md#select-a-fixed-koichiro-release).
 
 ## v0.1 source-distribution preparation
 

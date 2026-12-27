@@ -54,7 +54,7 @@ func enumFlagBadSources() []ownedArrayCrossBadSource {
 		`const v=enumWithout();return 0;`,
 		`const f=enumOr;return 0;`,
 		`const a=enumFromValue<E>(uint8(1));const v:uint8=enumOr(a,a);return 0;`,
-		`const a=enumFromValue<E>(uint8(1));return enumHasAny(a,a);`,
+		`const a=enumFromValue<E>(uint8(1));const s:string=enumHasAny(a,a);return 0;`,
 		`const a=enumFromValue<E>(uint8(1));const enumOr=0;const v=enumOr(a,a);return 0;`,
 	} {
 		cases = append(cases, ownedArrayCrossBadSource{enumFlagAlias + `function result():int64{` + body + `}`, true})

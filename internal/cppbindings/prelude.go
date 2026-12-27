@@ -110,7 +110,18 @@ func sourceType(typ kir.Type) (string, error) {
 	}
 	if header, symbol, underlying, ok := kir.NativeEnumInfo(typ); ok {
 		inner, err := sourceType(underlying)
-		return "CppEnum<" + sourceQuote(header) + "," + sourceQuote(symbol) + "," + inner + ">", err
+		name := "CppEnum"
+		if kir.IsUnscopedNativeEnum(typ) {
+			name = "CppUnscopedEnum"
+		}
+		return name + "<" + sourceQuote(header) + "," + sourceQuote(symbol) + "," + inner + ">", err
+	}
+	if base, member, ok := kir.NativeObjectMemberInfo(typ); ok {
+		inner, err := sourceType(base)
+		for _, name := range strings.Split(member, "::") {
+			inner += "[" + sourceQuote(name) + "]"
+		}
+		return inner, err
 	}
 	if header, symbol, ok := kir.NativeObjectInfo(typ); ok {
 		base := "CppObject<" + sourceQuote(header) + "," + sourceQuote(symbol)
@@ -129,6 +140,14 @@ func sourceType(typ kir.Type) (string, error) {
 			base += ",[" + strings.Join(parts, ",") + "]"
 		}
 		return base + ">", nil
+	}
+	if _, _, _, ok := kir.NativeStructCInfo(typ); ok {
+		// The complete descriptor, including the C binding, is private
+		// transport between the binding generator and the frontend.
+		if len(typ) > 65536 {
+			return "", fmt.Errorf("native C struct descriptor exceeds the frontend string limit")
+		}
+		return "CStruct<" + sourceQuote(string(typ)) + ">", nil
 	}
 	if fields, ok := kir.RecordInfo(typ); ok {
 		var parts []string

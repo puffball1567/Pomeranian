@@ -21,6 +21,35 @@ versions, duplicate functions, unresolved variables/calls, incompatible types,
 undeclared intrinsics, invalid control flow, and missing entry functions fail
 before code generation.
 
+## Record layout encoding
+
+KIR v2 readers accept inline `record:` JSON layouts. Large nested layouts
+can use the prefix `record:!` followed by sorted fields. Each field is
+`name:byteCount:type`, where the length counts the UTF-8 bytes of the type
+alone. The following field starts immediately after those bytes. This
+avoids escaping the same string again at every nesting level.
+
+The optional module array `recordTypes` stores complete record layouts.
+The optional `types` array also shares large compound types such as arrays
+and maps of records. A whole type position can use `record:#0` or `type:#0`
+to select the first entry of its table. This includes function results,
+parameters, statement and expression types, and expression type arguments.
+Indices use canonical unsigned decimal notation. Definitions contain
+complete types. The decoder resolves references before semantic validation,
+and the encoder assigns indices in traversal order without modifying the
+module.
+
+Use a matching frontend and driver when emitting these layouts. Older
+readers that only accept inline JSON cannot decode the extension.
+See [nested record measurements](verification/record-storage-and-conversions.md).
+
+The source frontend's serialized KIR can be at most 64 MiB by default.
+Use `-max-kir-mib` or the project setting `maxKirMiB` to select a limit from
+1 through 256 MiB. A value of zero selects the default. The compiler stops
+the frontend and reports the configured limit if the output exceeds it.
+This budget measures serialized output. Type validation and the C++ build
+have separate costs.
+
 ## C++ local aliases
 
 A scalar, native struct or fixed array `declare` can carry `cppAlias` with value
@@ -231,6 +260,34 @@ not sufficient. Comparative release-mode runtime/memory/latency measurements,
 compiler-time scaling, and sanitizer verification remain distinct evidence.
 See [memory-management.md](memory-management.md#performance-boundary-of-automatic-management).
 
+## C native struct types
+
+A native struct type may name a struct declared by an imported C header:
+
+```text
+native-struct:NAME:c=HEX:[{"name":"tag","type":"u8"},...]
+```
+
+`HEX` is the lowercase hexadecimal form of the canonical JSON object
+`{"header":H,"symbol":S,"bitWidths":[...]}`. `header` is the generated
+adapter header that includes the C header, and `symbol` is the C++ spelling
+of the C type at global scope. `bitWidths` is omitted when no member is a
+bit-field; otherwise it has one entry per member, zero for an ordinary member,
+and at least one nonzero entry. A nonzero width requires an integer or `bool`
+member and cannot exceed the member's bit width. The `c=` segment cannot be
+combined with `align=`. Members appear in C declaration order and use the
+ordinary native struct member rules. The header binding is part of the type
+identity.
+
+The descriptor carries no offsets. The C++ emitter uses `::S` from the header
+instead of emitting a definition, so the target compiler supplies the
+layout. Such a type may cross a `c-function` adapter by value. The validator
+rejects offset queries, references and array operations on bit-field members,
+and compound updates of a bit-field unless the receiver is a named path and
+the operand is a constant or a named path. A C ABI export cannot use a C
+native struct. The form is additive within version 2: a reader that does not
+know the `c=` segment rejects the type as malformed rather than ignoring it.
+
 ## Version 2 executable model
 
 Version 2 carries the [Koichiro checker field names](koichiro-migration.md)
@@ -319,10 +376,14 @@ binary `operator` and RHS `value`. It accepts `+`, `-`, `*`, `/`, `%`, `&`, `|`,
 `^`, `&^`, `<<` and `>>` on the eight fixed-width integer element types.
 Source `++`/`--` become add/subtract by one. Go emits native compound assignment;
 C++ evaluates index and RHS once, obtains a checked element reference, then
-uses the existing wrapping/division/shift helpers. It does not apply native C++
-signed compound arithmetic. Shift counts retain their independent type, so a
-large uint64 count is not narrowed to a small element type. Negative constant
-counts are rejected and negative dynamic counts trap. The RHS executes before
+applies the binary operator at the element type. Operations on `int32_t`,
+`uint32_t`, `int64_t` and `uint64_t` elements are the native C++ operators,
+including C++'s undefined behavior for signed overflow; narrower elements are
+computed after promotion and converted back, which gives the C++ result of
+`E1 = E1 op E2`. Shift counts retain their independent type, so a large uint64
+count is not narrowed to a small element type. Constant counts that are negative
+or not less than the promoted width are rejected by the source frontend; other
+such counts, which are undefined in C++, stop the program. The RHS executes before
 the checked element access, even on an invalid index; failing-update event
 traces compare this order with handwritten Go. The operation is additive to
 version 1; readers must reject unknown operations and must not ignore updates.
@@ -386,10 +447,16 @@ See [frontend bridge](kinmokusei-frontend-bridge.md) for accepted clauses and
 the 2,457-input independent-Go comparison; this is not general owned-loop or
 checked-Go for support.
 
-The C++ emitter uses unsigned bit operations and explicit bit reconstruction
-for signed wrapping arithmetic. Division, remainder, conversion, and shifts
-retain the existing Go-result rules without relying on C++ signed-overflow or
-shift undefined behavior. A C ABI entry is emitted with `extern "C"`; a boolean
+The C++ emitter uses the native operators `+`, `-`, `*`, `<<` and `>>` for
+integer types of at least `int` width; signed overflow is not checked and has
+C++'s undefined behavior. Narrower operands are computed in unsigned working
+storage or after promotion and converted to the KIR type. Inputs to `/`, `%`,
+`<<` and `>>` that are undefined in C++ stop the program: a zero divisor, the
+minimum `int32_t` or `int64_t` divided by -1, and a shift count that is negative
+or not less than the promoted width, unless the divisor or count is a constant
+known to be valid. Shifts on generic parameter types keep their helper
+functions. See
+[integer operators](cpp-integer-conversion.md#undefined-operations). A C ABI entry is emitted with `extern "C"`; a boolean
 entry retains the manifest's byte representation.
 
 The `while` operation is an additive version-1 shape: older consumers must reject

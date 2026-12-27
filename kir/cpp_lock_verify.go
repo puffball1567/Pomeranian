@@ -8,10 +8,23 @@ import (
 	"strings"
 )
 
-func verifyCPPLockControls(source string, functions []Function, runControl func(string, string, func([]byte, string) error) error) error {
+func verifyCPPLockControls(source string, functions []Function, checkShared func(string) error, runControl func(string, string, func([]byte, string) error) error) error {
 	targets, err := cppLockTargets(source, functions)
 	if err != nil {
 		return err
+	}
+	// Only the checker sees these copies. Never change the storage duration
+	// of the adapter frozen in the import evidence or emitted to C++.
+	var shared []cppTextEdit
+	for _, target := range targets {
+		if target.contract.Guarded != nil {
+			shared = append(shared, target.shared)
+		}
+	}
+	if len(shared) != 0 {
+		if err := checkShared(applyCPPTextEdits(source, shared)); err != nil {
+			return err
+		}
 	}
 	for i, target := range targets {
 		if order := target.contract.Order; order != nil {
@@ -26,7 +39,7 @@ func verifyCPPLockControls(source string, functions []Function, runControl func(
 			}
 		}
 		if guarded := target.contract.Guarded; guarded != nil {
-			code := applyCPPTextEdits(source, target.guard)
+			code := applyCPPTextEdits(source, append(target.guard, shared...))
 			match := func(f koichirogate.Finding) bool {
 				return target.accesses[f.Line] && strings.Contains(f.Message, "'"+target.instance+"->"+guarded.Field+"'") &&
 					strings.Contains(f.Message, "@guarded_by("+target.instance+"->"+guarded.Mutex+")")

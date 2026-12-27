@@ -19,7 +19,7 @@ func TestCPPFrontendValueMethodOverloadRejections(t *testing.T) {
 		{"builtin fallback", `function len(this:int64):int64{return this;}function len(this:string):int64{return 99;}function Use():int64{return len("x");}`, "requires member-call syntax"},
 		{"missing receiver overload", `function F(this:int64):int64{return this;}function F(this:string):int64{return len(this);}function Use():int64{return true.F();}`, "receiver type mismatch"},
 		{"no implicit receiver conversion", `function F(this:int64):int64{return this;}function F(this:string):int64{return len(this);}function Use():int64{return int32(1).F();}`, "receiver type mismatch"},
-		{"selected signature argument type", `function F(this:int64,v:int64):int64{return v;}function F(this:string,v:string):int64{return len(v);}function Use():int64{return "x".F(1);}`, "call argument type mismatch"},
+		{"selected signature argument type", `function F(this:int64,v:int64):int64{return v;}function F(this:string,v:string):int64{return len(v);}function Use():int64{return "x".F(1);}`, "no matching value method argument types"},
 		{"selected signature arity", `function F(this:int64,v:int64):int64{return v;}function F(this:string):int64{return len(this);}function Use():int64{return 1.F();}`, "argument count mismatch"},
 		{"local shadowing", `function F(this:int64):int64{return this;}function F(this:string):int64{return len(this);}function Use():int64{const F=1;return 1.F();}`, "value method name is shadowed"},
 		{"captured shadowing", `function F(this:int64):int64{return this;}function Use():int64{const F=1;const f=():int64=>1.F();return f();}`, "value method name is shadowed"},

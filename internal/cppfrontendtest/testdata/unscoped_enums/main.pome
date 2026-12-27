@@ -1,0 +1,55 @@
+import * as console from "std/console";
+import cpp { State, Port, Wide, readState, widen } from "device";
+import cpp { Status, echo } from "view";
+
+function asInteger(value: State): int32_t {
+  return value;
+}
+
+function dispatch(value: Status): int64_t {
+  switch (value) {
+    case 128: return -1;
+    case State.Failed: return 1;
+    case 0: return 2;
+    case Status.Ready: return 4;
+    default: return 8;
+  }
+}
+
+function identity(n: State): int64_t { return 10; }
+function identity(n: int8_t): int64_t { return 11; }
+function baseRank(n: int8_t): int64_t { return 20; }
+function baseRank(n: int32_t): int64_t { return 21; }
+function promotion(n: int32_t): int64_t { return 30; }
+function promotion(n: int64_t): int64_t { return 31; }
+
+function result(): int64_t {
+  const ready = readState();
+  const copy: Status = echo(ready);
+  let n: int32_t = State.Failed;
+  console.log(n);
+  n = copy;
+  console.log(n);
+  console.log(widen(State.Failed));
+  console.log(asInteger(copy));
+  console.log(Port.Last as int32_t);
+  console.log(int32_t(State.Failed));
+  console.log(identity(copy));
+  console.log(baseRank(copy));
+  console.log(promotion(copy));
+  let bits = dispatch(State.Failed) + dispatch(State.Idle) + dispatch(copy);
+  bits += dispatch(enumFromValue<State>(int8_t(-1)));
+  if (copy) { bits += 16; }
+  if (State.Idle) { return -2; }
+  switch (Port.Last) {
+    case -1: return -3;
+    case 65535: bits += 32; break;
+  }
+  switch (Wide.Top) {
+    case Wide.Top: bits += 64; break;
+  }
+  switch (int32_t(-128)) {
+    case State.Failed: bits += 128; break;
+  }
+  return bits;
+}

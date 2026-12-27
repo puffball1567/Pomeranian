@@ -15,7 +15,7 @@ function packet<T extends comparable>(value: T, items: Array<T>): {
 }
 
 function result(): int64 {
-  const original = packet(20, [20])
+  const original = packet<int64>(20, [20])
   let copy = original
   copy.items = arrayWrite(copy.items, 0, 22).value
   copy.value = 22

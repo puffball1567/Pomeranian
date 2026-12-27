@@ -45,22 +45,13 @@ func (o *Options) PrepareInputs(ctx context.Context, log io.Writer) (func(), err
 	noop := func() {}
 	c := o.Project
 	n := &o.Native
-	if len(c.Native.CPP.Sources) > 0 {
-		sources, err := c.Expand(c.Native.CPP.Sources, true)
-		if err != nil {
-			return noop, err
-		}
-		for _, path := range sources {
-			switch filepath.Ext(path) {
-			case ".cpp", ".cc", ".cxx":
-			default:
-				return noop, fmt.Errorf("native.cpp.sources expects C++ files: %s", path)
-			}
-		}
-		n.CPPSources = sources
-		n.ProtectedInputs = append(n.ProtectedInputs, sources...)
+	if err := o.prepareCPPSources(); err != nil {
+		return noop, err
 	}
 	if b := c.Native.Bindings; b != nil && !o.overrideBindings {
+		if err := n.CheckCompiler(); err != nil {
+			return noop, err
+		}
 		plan := c.FilePath(b.Plan)
 		args := []string{"-plan", plan}
 		if n.CXX != "" {

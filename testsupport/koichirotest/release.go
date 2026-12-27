@@ -9,9 +9,11 @@ import (
 	"path/filepath"
 	"strings"
 	"time"
+
+	"github.com/puffball1567/pomeranian/internal/buildinfo"
 )
 
-const Version = "0.4.4"
+const Version = buildinfo.KoichiroVersion
 
 // Configure uses the same versioned executable as the development bundle.
 // An explicitly empty setting must still exercise the missing-checker path.

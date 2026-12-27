@@ -14,7 +14,10 @@ func emitCPPArrayUpdate(s Statement, bindings map[string]string, functions map[s
 		return "", err
 	}
 	element := arrayWriteElement(s)
-	updated, err := emitCPPUpdateValue(element, s.Operator, *s.Value)
+	if element == TypeString && s.Operator == "+" {
+		return padding + "{\n" + staging + padding + "  " + cppStringElementAppend(target, right, *s.Value) + "\n" + padding + "}\n", nil
+	}
+	updated, err := emitCPPStagedUpdate(element, s.Operator, *s.Value)
 	if err != nil {
 		return "", err
 	}
@@ -22,18 +25,23 @@ func emitCPPArrayUpdate(s Statement, bindings map[string]string, functions map[s
 		staging +
 		padding + "  auto kir_rhs = " + right + ";\n" +
 		padding + "  auto& kir_current = " + target + ";\n" +
-		padding + "  kir_current = " + updated + ";\n" + padding + "}\n", nil
+		padding + "  " + updated + ";\n" + padding + "}\n", nil
 }
 
 // Shared by indexed arrays and mixed record/array paths after validation.
-func emitCPPUpdateValue(element Type, operator string, right Expression) (string, error) {
-	return emitCPPUpdateOperands(element, operator, right, "kir_current", "kir_rhs")
+func emitCPPStagedUpdate(element Type, operator string, right Expression) (string, error) {
+	// The RHS is already a value snapshot, including for self-append.
+	if element == TypeString && operator == "+" {
+		return "kir_current += kir_rhs", nil
+	}
+	value, err := emitCPPUpdateOperands(element, operator, right, "kir_current", "kir_rhs")
+	if err != nil {
+		return "", err
+	}
+	return "kir_current = " + value, nil
 }
 
 func emitCPPUpdateOperands(element Type, operator string, right Expression, target, value string) (string, error) {
-	if element == TypeString {
-		return target + " + " + value, nil
-	}
 	left := Expression{Op: "variable", Type: element}
 	binary := Expression{Op: "binary", Type: element, Operator: operator, Arguments: []Expression{left, right}}
 	return emitCPPBinary(binary, []string{target, value})

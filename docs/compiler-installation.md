@@ -40,6 +40,26 @@ numeric release tag, `self install` uses that same release by default and
 verifies its published manifest before building. Use `self install --version X.Y.Z`
 to select a different compiler during setup.
 
+## Updating across Koichiro versions
+
+For source releases with managed checker selection, the verified target
+bootstrap uses the Koichiro version and checksums pinned by that release.
+The selector keeps each verified checker version in its own directory.
+An older launcher may report a mismatch when its pinned checker differs
+from the version required by the selected release.
+
+To upgrade from such a launcher, set `tag` to the desired published version
+and use that release's launcher once. Unset any Koichiro override to use the
+checksum-verified release binary.
+
+```sh
+tag=vX.Y.Z
+env -u KIR_KOICHIRO go run "github.com/puffball1567/pomeranian/tools/pomec@$tag" self update --version "$tag"
+pomec doctor
+```
+
+Use `self install` in place of `self update` for a first installation.
+
 ## Install from a checkout
 
 From a trusted Git checkout at a release tag, run the following commands.
@@ -62,12 +82,16 @@ The script reads the checkout's exact release tag. For a source archive or an
 untagged checkout, pass `--version` with the intended release number explicitly.
 When read from standard input, the script installs through Go using `@latest`.
 
-The installer downloads the pinned Koichiro 0.4.4 Linux archive and checks
-its SHA-256 and the extracted executable's SHA-256 before use. The official
+The installer in this checkout downloads the pinned Koichiro 0.6.0 Linux archive
+and checks the SHA-256 of the archive, `koichiro` and `koichiro-c`. The official
 checker needs glibc 2.35 or newer and a compatible libclang installation.
-To reuse an existing Koichiro 0.4.4 build, set `KIR_KOICHIRO` to its
-absolute executable path before installation. Keep that file available
-for as long as the installed compiler uses it.
+To reuse an existing Koichiro 0.6.0 build, set `KIR_KOICHIRO` to the absolute
+`koichiro` path before installation and keep `koichiro-c` beside it. Each
+installed release records its checker path and both executable hashes.
+Selecting an already installed release reuses that
+bundle. Changing the installer pin affects new builds only.
+To build an earlier release that requires a different checker, run its
+versioned Go launcher.
 
 The first build checks the frontend with Koichiro before compiling C++.
 It uses up to four parallel compiler jobs by default. Use
@@ -92,6 +116,7 @@ builds the requested version if needed and retains previously installed versions
 | `pomec versions --remote` | List eligible GitHub releases, including labeled prereleases. |
 | `pomec self update --check` | Check for a newer stable compiler without changing the selection. |
 | `pomec self update` | Install and select a newer stable version, keeping previous versions. |
+| `pomec self update --version X.Y.Z` | Install and select an exact newer release, including published prereleases. |
 | `pomec self install --version X.Y.Z` | Install and select an exact release during setup. |
 | `pomec use X.Y.Z` | Switch to a retained release or build it if missing. |
 | `pomec use --offline X.Y.Z` | Require a locally retained version. No network or build. |

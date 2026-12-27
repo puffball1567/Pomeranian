@@ -16,6 +16,10 @@ func taskElement(t Type) (Type, bool) {
 func taskScalar(t Type) bool { return managedScalarPayload(t) }
 func isTask(t Type) bool     { _, ok := taskElement(t); return ok }
 
+// maxTaskArguments matches the source frontend's startTask limit. Each
+// argument is copied into the asynchronous operation like std::async does.
+const maxTaskArguments = 8
+
 // RequiresNativeThreads includes compiler-generated hosted synchronization and native locks.
 func (m Module) RequiresNativeThreads() bool {
 	return m.UsesNativeMutexes() || moduleUsesType(m, isTask) || moduleUsesType(m, synchronizedCapability)
@@ -32,13 +36,18 @@ func validateTaskExpression(e Expression) error {
 		return nil
 	}
 	if e.Op == "task-start" {
-		if len(e.Arguments) != 2 || !isTask(e.Type) {
-			return fmt.Errorf("task-start requires a function and copied data argument")
+		if len(e.Arguments) < 2 || len(e.Arguments) > maxTaskArguments+1 || !isTask(e.Type) {
+			return fmt.Errorf("task-start requires a function and one to %d copied data arguments", maxTaskArguments)
 		}
-		f, a := e.Arguments[0], e.Arguments[1]
+		f := e.Arguments[0]
 		p, result, ok := FunctionInfo(f.Type)
-		if !ok || f.Op != "function-ref" || len(p) != 1 || !taskWorkerValue(p[0]) || !taskData(result) || a.Type != p[0] || e.Type != TaskType(result) {
-			return fmt.Errorf("task-start requires a direct data function reference and matching copied argument/result")
+		if !ok || f.Op != "function-ref" || len(p) != len(e.Arguments)-1 || !taskData(result) || e.Type != TaskType(result) {
+			return fmt.Errorf("task-start requires a direct data function reference and matching copied arguments/result")
+		}
+		for i, parameter := range p {
+			if !taskWorkerValue(parameter) || e.Arguments[i+1].Type != parameter {
+				return fmt.Errorf("task-start requires a direct data function reference and matching copied arguments/result")
+			}
 		}
 		return nil
 	}
@@ -63,14 +72,26 @@ func emitCPPTask(e Expression, args []string) string {
 	case "task-start":
 		parameters, result, _ := FunctionInfo(e.Arguments[0].Type)
 		// IR integer widths do not necessarily match a C++ literal's inferred
-		// type. Select both template arguments from the checked signature.
-		start := "kir_start_task<" + cppType(result) + ", " + cppType(parameters[0]) + ">"
-		if synchronizedCapability(parameters[0]) {
-			// Copy the synchronized capability before transferring that private
-			// copy to async storage. The source caller keeps its own handle.
-			return "([&]() noexcept { auto kir_task_argument = " + args[1] + "; return " + start + "(" + args[0] + ", std::move(kir_task_argument)); }())"
+		// type. Select every template argument from the checked signature.
+		start := "kir_start_task<" + cppType(result)
+		for _, parameter := range parameters {
+			start += ", " + cppType(parameter)
 		}
-		return start + "(" + args[0] + ", " + args[1] + ")"
+		start += ">"
+		if len(parameters) == 1 && !synchronizedCapability(parameters[0]) {
+			return start + "(" + args[0] + ", " + args[1] + ")"
+		}
+		// Copy each argument in source order before transferring the private
+		// copies to async storage. C++ leaves the evaluation order of call
+		// arguments unspecified, and the caller keeps its own shared handles.
+		body := "([&]() noexcept { "
+		moved := ""
+		for i := range parameters {
+			name := fmt.Sprintf("kir_task_argument%d", i)
+			body += "auto " + name + " = " + args[i+1] + "; "
+			moved += ", std::move(" + name + ")"
+		}
+		return body + "return " + start + "(" + args[0] + moved + "); }())"
 	case "task-has":
 		return "(" + args[0] + ").valid()"
 	default:
@@ -83,10 +104,10 @@ const cppTaskPrelude = `
 #include <new>
 #include <system_error>
 #include <utility>
-// @moves(value)
-template<class R, class A> static std::shared_future<R> kir_start_task(R (*worker)(A) noexcept, A value) noexcept {
+// Task arguments are copied data or a private copy of a shared handle.
+template<class R, class... A> static std::shared_future<R> kir_start_task(R (*worker)(A...) noexcept, A... values) noexcept {
   if (!worker) return {};
-  try { return std::async(std::launch::async, worker, std::move(value)).share(); }
+  try { return std::async(std::launch::async, worker, std::move(values)...).share(); }
   catch (const std::bad_alloc&) { return {}; }
   catch (const std::system_error&) { return {}; }
 }

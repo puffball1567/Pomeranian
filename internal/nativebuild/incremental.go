@@ -6,7 +6,9 @@ import (
 	"encoding/json"
 	"fmt"
 	"github.com/puffball1567/pomeranian/internal/bundle"
+	"github.com/puffball1567/pomeranian/internal/koichirogate"
 	"github.com/puffball1567/pomeranian/internal/projectcache"
+	"github.com/puffball1567/pomeranian/internal/projectconfig"
 	"github.com/puffball1567/pomeranian/internal/sourcecompiler"
 	"io"
 	"os"
@@ -17,13 +19,47 @@ import (
 	"strings"
 )
 
-// Each object has one replaceable local slot. Reuse cannot suppress a link,
-// a frontend run, or verification of a different translation unit.
+// Locks are acquired during the serial verification phase. Each worker
+// releases its own lock on completion. Build also releases all outstanding
+// locks if verification fails or a job is cancelled before it starts.
+type buildStore struct {
+	projectcache.Store
+	unlocks       []func()
+	projectDigest string
+}
+
+func (s *buildStore) close() {
+	for _, unlock := range s.unlocks {
+		unlock()
+	}
+}
+
 type objectSlot struct {
 	store          projectcache.Store
 	id, key        string
 	hit            bool
+	unlock         func()
 	implementation sourcecompiler.Implementation
+}
+
+// Private library settings are represented by the flags of the affected
+// units. Keep all other project fields in the key and still reject edits
+// to the project file during a build.
+func (s *buildStore) projectKey(path string) (string, error) {
+	current, err := bundle.Digest(path)
+	if err != nil || s.projectDigest != current {
+		return "", fmt.Errorf("project settings changed during build")
+	}
+	c, err := projectconfig.Read(path)
+	if err != nil {
+		return "", err
+	}
+	c.Native.CPP.Libraries = nil
+	data, err := json.Marshal(c)
+	if err != nil {
+		return "", err
+	}
+	return fmt.Sprintf("%x", sha256.Sum256(data)), nil
 }
 
 func fingerprint(ctx context.Context, o Options, u checkedUnit, impl sourcecompiler.Implementation, id string) (string, error) {
@@ -32,6 +68,13 @@ func fingerprint(ctx context.Context, o Options, u checkedUnit, impl sourcecompi
 		return "", err
 	}
 	inputs := []string{self, o.Koichiro, o.CXX, o.Source.Frontend, o.Source.PackageProject}
+	companion, err := koichirogate.Companion(o.Koichiro)
+	if err != nil {
+		return "", err
+	}
+	if companion != "" {
+		inputs = append(inputs, companion)
+	}
 	if id == o.Source.SourceFile {
 		deps, err := sourcecompiler.Dependencies(ctx, o.Source)
 		if err != nil {
@@ -43,7 +86,12 @@ func fingerprint(ctx context.Context, o Options, u checkedUnit, impl sourcecompi
 	}
 	hashes := map[string]string{}
 	for _, file := range inputs {
-		digest, err := bundle.Digest(file)
+		var digest string
+		if file == o.Source.PackageProject && o.store.projectDigest != "" {
+			digest, err = o.store.projectKey(file)
+		} else {
+			digest, err = bundle.Digest(file)
+		}
 		if err != nil {
 			return "", err
 		}
@@ -88,9 +136,25 @@ func fingerprint(ctx context.Context, o Options, u checkedUnit, impl sourcecompi
 	return fmt.Sprintf("%x", h.Sum(nil)), nil
 }
 
+// A damaged or non-relocatable entry is a miss, including on the fast path.
+func (s *objectSlot) restore(path string) error {
+	data, ok := s.store.Load(s.id, s.key)
+	if !ok {
+		return nil
+	}
+	if err := os.WriteFile(path, data, 0600); err != nil {
+		return err
+	}
+	if validateArtifact(path, true) != nil {
+		return os.Remove(path)
+	}
+	s.hit = true
+	return nil
+}
+
 func (o Options) verifyUnit(ctx context.Context, u *checkedUnit, impl sourcecompiler.Implementation, id string, log io.Writer) error {
 	work := filepath.Dir(u.path)
-	if o.store != "" {
+	if o.store != nil {
 		key, err := fingerprint(ctx, o, *u, impl, id)
 		if err != nil {
 			if ctx.Err() != nil {
@@ -98,19 +162,27 @@ func (o Options) verifyUnit(ctx context.Context, u *checkedUnit, impl sourcecomp
 			}
 			fmt.Fprintf(log, "Cache unavailable for %s: %v\n", id, err)
 		} else {
-			u.slot = objectSlot{store: o.store, id: id, key: key, implementation: impl}
-			if data, found := o.store.Load(id, key); found {
-				if err := os.WriteFile(u.path+".o", data, 0600); err != nil {
+			u.slot = objectSlot{store: o.store.Store, id: id, key: key, implementation: impl}
+			if err := u.slot.restore(u.path + ".o"); err != nil {
+				return err
+			}
+			if !u.slot.hit {
+				unlock, err := o.store.Lock(ctx, id, key)
+				if err != nil {
+					return fmt.Errorf("lock checked object %s: %w", id, err)
+				}
+				o.store.unlocks = append(o.store.unlocks, unlock)
+				u.slot.unlock = unlock
+				if err := u.slot.restore(u.path + ".o"); err != nil {
 					return err
 				}
-				if validateArtifact(u.path+".o", true) == nil {
-					u.slot.hit = true
-					fmt.Fprintf(log, "Reused Koichiro verification and object: %s\n", id)
-					return unchanged(u.path, u.digest)
+				if u.slot.hit {
+					unlock()
 				}
-				if err := os.Remove(u.path + ".o"); err != nil {
-					return err
-				}
+			}
+			if u.slot.hit {
+				fmt.Fprintf(log, "Reused Koichiro verification and object: %s\n", id)
+				return unchanged(u.path, u.digest)
 			}
 		}
 	}
@@ -121,6 +193,9 @@ func (o Options) verifyUnit(ctx context.Context, u *checkedUnit, impl sourcecomp
 }
 
 func (o Options) buildObject(ctx context.Context, u checkedUnit, log io.Writer) (string, error) {
+	if u.slot.unlock != nil {
+		defer u.slot.unlock()
+	}
 	output := u.path + ".o"
 	if !u.slot.hit {
 		if err := compile(ctx, o.CXX, filepath.Dir(u.path), u, output, []string{"-c"}, log); err != nil {
@@ -134,6 +209,9 @@ func (o Options) buildObject(ctx context.Context, u checkedUnit, log io.Writer) 
 		key, err := fingerprint(ctx, o, u, s.implementation, s.id)
 		if err != nil || key != s.key {
 			return "", fmt.Errorf("checked build inputs changed during build: %s", s.id)
+		}
+		if err := ctx.Err(); err != nil {
+			return "", err
 		}
 		if !s.hit {
 			if err := s.store.Save(s.id, key, output); err != nil {
@@ -151,13 +229,11 @@ func linkObjects(ctx context.Context, o Options, units []checkedUnit, stage, out
 			flags = append(flags, flag)
 		}
 	}
-	for _, u := range units {
-		object, err := o.buildObject(ctx, u, log)
-		if err != nil {
-			return err
-		}
-		flags = append(flags, object)
+	objects, err := buildObjects(ctx, o, units, log)
+	if err != nil {
+		return err
 	}
+	flags = append(flags, objects...)
 	flags = append(flags, "-o", output)
 	cmd := exec.CommandContext(ctx, o.CXX, append(flags, args...)...)
 	cmd.Dir, cmd.Stdout, cmd.Stderr = stage, log, log

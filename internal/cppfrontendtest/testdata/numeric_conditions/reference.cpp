@@ -22,6 +22,10 @@ std::int64_t evaluate(std::int64_t x, std::uint64_t bits) {
   if (static_cast<std::uint16_t>(bits)) total += 256;
   if (static_cast<std::uint32_t>(bits)) total += 512;
   if (take(std::make_unique<std::int64_t>(x))) total += 1024;
+  const bool literal_flag = 1;
+  if (literal_flag) total += 2048;
+  const bool remainder_flag = x % 3;
+  if (remainder_flag) total += 4096;
 
   auto n = (x + 32) % 5;
   while (observe(n)) {

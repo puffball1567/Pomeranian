@@ -3,13 +3,16 @@ package toolchain
 import (
 	"context"
 	"fmt"
-	"github.com/puffball1567/pomeranian/internal/bundle"
 	"io"
 	"os"
 	"os/exec"
 	"path/filepath"
 	"strings"
+
+	"github.com/puffball1567/pomeranian/internal/bundle"
 )
+
+const managedCheckerBootstrap = "tools/pomeranian-bootstrap/managed_checker.go"
 
 func buildCommand(ctx context.Context, dir string, log io.Writer, name string, args ...string) *exec.Cmd {
 	cmd := exec.CommandContext(ctx, name, args...)
@@ -70,11 +73,20 @@ func (m manager) build(ctx context.Context, stage, source, v string, jobs int) e
 		return fmt.Errorf("read source module path: %w", err)
 	}
 	modulePath := strings.TrimSpace(string(module))
-	checker, err := m.checker(ctx)
-	if err != nil {
-		return err
+	// The selected bootstrap owns its Koichiro pin. Published sources have
+	// already been checked against the release inventory.
+	checkerFlag, checkerPath := "-managed-checker-cache", m.root
+	if _, err := os.Stat(filepath.Join(source, managedCheckerBootstrap)); os.IsNotExist(err) {
+		// Historical bootstraps require an explicit checker path.
+		checkerFlag = "-koichiro"
+		checkerPath, err = m.checker(ctx)
+		if err != nil {
+			return err
+		}
+	} else if err != nil {
+		return fmt.Errorf("inspect target bootstrap: %w", err)
 	}
-	args := []string{"run", "-buildvcs=false", "-ldflags=-X=" + modulePath + "/internal/buildinfo.Version=" + v, "./tools/pomeranian-bootstrap", "-koichiro", checker, "-out", stage}
+	args := []string{"run", "-buildvcs=false", "-ldflags=-X=" + modulePath + "/internal/buildinfo.Version=" + v, "./tools/pomeranian-bootstrap", checkerFlag, checkerPath, "-out", stage}
 	args = append(args, "-jobs", fmt.Sprint(jobs))
 	fmt.Fprintf(m.log, "[build] Starting the v%s source bootstrap\n", v)
 	if err := run(ctx, source, m.log, "go", args...); err != nil {

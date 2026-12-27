@@ -38,7 +38,7 @@ func classSetterBadSources() []ownedArrayCrossBadSource {
 	var out []ownedArrayCrossBadSource
 	for _, body := range []string{
 		`const p=new Cell(0);p.value=42;return 0;`,
-		`let p=new Cell(0);p.value=true;return 0;`,
+		`let p=new Cell(0);p.value="x";return 0;`,
 		`const p=new Cell(0);p.value+=1;return 0;`,
 		`const p=new Cell(0);p.value++;return 0;`,
 		`let p=new Cell(0);p.value(42);return 0;`,

@@ -323,7 +323,7 @@ and changing either payload leaves the other alone.
 
 ```ts
 function result(): int64 {
-  let original = box(40)
+  let original: Box<int64> = box(40)
   // @copy
   let duplicate = original
   boxWrite(duplicate, 42)

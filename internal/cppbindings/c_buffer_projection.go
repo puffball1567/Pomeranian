@@ -10,6 +10,18 @@ import (
 
 func (g *cGenerator) cBufferProjection(buffer CBuffer, pointer, count int, params []cNode, result cType) (cCallProjection, error) {
 	ptr, err := g.index.resolve(params[pointer].Type.Qual)
+	if err != nil {
+		element, columns, array, err := g.cRowPointer(params[pointer].Type)
+		if array {
+			if err != nil {
+				return cCallProjection{}, err
+			}
+			return g.cRowBufferProjection(buffer, element, columns, pointer, count, params, result)
+		}
+	}
+	if buffer.Adapter == CAdapterCopyRows {
+		return cCallProjection{}, fmt.Errorf("adapter %q requires a pointer to fixed C rows", CAdapterCopyRows)
+	}
 	mode, qualifier := kir.CBufferParameter, "const "
 	if buffer.Writable {
 		mode, qualifier = kir.CWritableBufferParameter, ""
@@ -24,6 +36,15 @@ func (g *cGenerator) cBufferProjection(buffer CBuffer, pointer, count int, param
 	if !ok || element == kir.TypeBool || ptr.base == "long long" || ptr.base == "unsigned long long" {
 		return cCallProjection{}, fmt.Errorf("unsupported contiguous C buffer element %q", ptr.base)
 	}
+	minimum := params[pointer].Minimum
+	if minimum != 0 {
+		if buffer.Nullable {
+			return cCallProjection{}, fmt.Errorf("static C array parameter requires a non-nullable buffer")
+		}
+		if buffer.Extent != nil && *buffer.Extent < minimum {
+			return cCallProjection{}, fmt.Errorf("fixed extent %d is below the static C array minimum %d", *buffer.Extent, minimum)
+		}
+	}
 	projection := cCallProjection{
 		sourceType: kir.DynamicArrayType(element),
 		mode:       mode,
@@ -37,11 +58,18 @@ func (g *cGenerator) cBufferProjection(buffer CBuffer, pointer, count int, param
 		}
 		projection.sourceType = kir.ArrayType(*buffer.Extent, element)
 	}
-	if buffer.Nullable {
+	switch {
+	case buffer.Nullable && buffer.Adapter == CAdapterOptionalRecord:
 		projection.sourceType = kir.RecordType([]kir.RecordField{
 			{Name: "present", Type: kir.TypeBool},
 			{Name: "value", Type: projection.sourceType},
 		})
+	case buffer.Nullable:
+		// The direct nullable form lends a dynamic array: an empty array is
+		// the null pointer, and any other array must supply the C extent.
+		projection.sourceType = kir.DynamicArrayType(element)
+		projection.before = append(projection.before,
+			fmt.Sprintf("if ($arg_count != 0U && $arg_count < %dULL) kir_trap();", *buffer.Extent))
 	}
 	if count < 0 {
 		projection.before = append(projection.before, "static_cast<void>($arg_count);")
@@ -61,6 +89,9 @@ func (g *cGenerator) cBufferProjection(buffer CBuffer, pointer, count int, param
 		if err != nil {
 			return cCallProjection{}, err
 		}
+	}
+	if minimum != 0 && buffer.Extent == nil {
+		projection.before = append(projection.before, fmt.Sprintf("if ($arg_count < %dULL) %s", minimum, reject))
 	}
 	length := "$arg_count"
 	if buffer.CountUnit == "bytes" && element != kir.TypeU8 && element != kir.TypeI8 {

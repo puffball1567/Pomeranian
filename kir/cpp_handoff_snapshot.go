@@ -55,6 +55,14 @@ func cppHandoffTargets(source string, functions []Function) ([]cppHandoffTarget,
 		return nil, err
 	}
 	name, field := code[record[2]:record[3]], code[record[4]:record[5]]
+	// A hand-off record has a single mutex and scalar payload fields.
+	// Bind the payload to that mutex once, even for several entry points.
+	payload := regexp.MustCompile(`\b` + cppNativeFixedScalar + `\s+[A-Za-z_][A-Za-z_0-9]*\s*;`)
+	var guards []cppTextEdit
+	for _, member := range payload.FindAllStringIndex(code[record[5]:record[1]], -1) {
+		at := record[5] + member[0]
+		guards = append(guards, cppTextEdit{at, at, "/* @guarded_by(" + field + ") */ "})
+	}
 	definitions := make(map[string][]cppHandoffDefinition)
 	for _, match := range cppNativeDefinition.FindAllStringSubmatchIndex(code, -1) {
 		symbol := code[match[2]:match[3]]
@@ -74,6 +82,9 @@ func cppHandoffTargets(source string, functions []Function) ([]cppHandoffTarget,
 		target, err := cppHandoffTargetFor(code, source, definitions, symbol, name, field, *f.CPPLocks.Handoff)
 		if err != nil {
 			return nil, fmt.Errorf("%s: %w", symbol, err)
+		}
+		if len(targets) == 0 {
+			target.edits = append(target.edits, guards...)
 		}
 		targets = append(targets, target)
 	}

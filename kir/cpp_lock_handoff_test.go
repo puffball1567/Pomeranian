@@ -4,6 +4,7 @@ import (
 	"context"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 )
 
@@ -35,6 +36,13 @@ func TestCPPLockHandoffChecksActualAdapter(t *testing.T) {
 	}
 	if len(checked.KoichiroLockRequirements()) != 1 || !checked.UsesNativeMutexes() || !checked.NeedsSourceKoichiro() {
 		t.Fatal("missing generated-code lock obligations")
+	}
+	code, err := EmitCPP(checked)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if strings.Count(string(code), "/* @guarded_by(mutex) */ std::uint64_t value;") != 1 {
+		t.Fatal("expected a single guard for the hand-off payload")
 	}
 	bound := checked.Functions[0]
 	locks := *bound.CPPLocks

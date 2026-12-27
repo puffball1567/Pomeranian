@@ -104,6 +104,12 @@ func lowerKIRExpression(source FreestandingIRExpression) (kinir.Expression, erro
 	if source.Code == "unary" && source.Operator == "^" {
 		lowered.Operator = "~"
 	}
+	if source.Code == "binary" {
+		switch source.Operator {
+		case "<<", ">>", "/", "%":
+			lowered.GoFixedWidth = true
+		}
+	}
 	if source.Code == "convert" {
 		target, err := kirType(source.Target)
 		if err != nil {

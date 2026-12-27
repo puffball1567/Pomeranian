@@ -15,16 +15,27 @@ func restDefaultsFrontendRejections() []string {
 		`function RD(n:int64=n,...values:Array<int64>):int64{return n;}`,
 		`function RD(n:int64=len(values),...values:Array<int64>):int64{return n;}`,
 		`function RD(n:uint8=256,...values:Array<uint8>):int64{return int64(n);}`,
-		`function RD(n:int64=true,...values:Array<int64>):int64{return n;}`,
 		`function RD(n:int64=1,...values:Array<int64> = []):int64{return n;}`,
 		`function RD<T>(n:T=1,...values:Array<T>):T{return n;}`,
 		`function RD(n:int64=1,...values:Array<int64>):int64{return n;}function RD(n:int64=2,...values:Array<int64>):int64{return n;}`,
 	} {
 		sources = append(sources, declaration+`function result():int64{return 0;}`)
 	}
-	const declarations = `function RDF(required:int64,a:int64=1,b:int64=a+1,...values:Array<int64>):int64{return required+a+b+len(values);}function RDN(n:uint8=1,...values:Array<uint8>):int64{return int64(n)+len(values);}`
-	for _, call := range []string{`RDF()`, `RDF(...[])`, `RDF(1,...[])`, `RDF(1,2,...[])`, `RDF(true)`, `RDF(1,true)`, `RDF(1,2,true)`, `RDF(1,2,3,true)`, `RDF<int64>(1)`, `RDN(256)`, `RDN(1,256)`, `RDN(1,...[true])`} {
-		sources = append(sources, declarations+`function result():int64{return `+call+`;}`)
+	for _, call := range []string{`RDF()`, `RDF(...[])`, `RDF(1,...[])`, `RDF(1,2,...[])`, `RDF<int64>(1)`, `RDN(256)`, `RDN(1,256)`} {
+		sources = append(sources, restDefaultsCallDeclarations+`function result():int64{return `+call+`;}`)
+	}
+	return sources
+}
+
+const restDefaultsCallDeclarations = `function RDF(required:int64,a:int64=1,b:int64=a+1,...values:Array<int64>):int64{return required+a+b+len(values);}function RDN(n:uint8=1,...values:Array<uint8>):int64{return int64(n)+len(values);}`
+
+// C++ copy-initializes a parameter or its default from bool through an
+// integral conversion ([conv.integral]/2), and a braced bool element
+// initializes an integer element without narrowing ([dcl.init.list]/7).
+func restDefaultsFrontendConversions() []string {
+	sources := []string{`function RD(n:int64=true,...values:Array<int64>):int64{return n;}function result():int64{return RD();}`}
+	for _, call := range []string{`RDF(true)`, `RDF(1,true)`, `RDF(1,2,true)`, `RDF(1,2,3,true)`, `RDN(1,...[true])`} {
+		sources = append(sources, restDefaultsCallDeclarations+`function result():int64{return `+call+`;}`)
 	}
 	return sources
 }
@@ -50,6 +61,11 @@ func testRestDefaultsRejections(t *testing.T) {
 	for i, source := range restDefaultsFrontendRejections() {
 		if out, err := generateCPPImport(t, source, sourcecompiler.Options{Emit: "cpp"}); err == nil || len(out) != 0 {
 			t.Fatal("invalid default/rest accepted", i, err)
+		}
+	}
+	for i, source := range restDefaultsFrontendConversions() {
+		if out, err := generateCPPImport(t, source, sourcecompiler.Options{Emit: "cpp"}); err != nil || len(out) == 0 {
+			t.Fatal("C++ default/rest conversion rejected", i, err)
 		}
 	}
 	for i, source := range restDefaultsOwnershipRejections() {
@@ -80,6 +96,9 @@ func restDefaultsCompilerCases() []compilerMemoryCase {
 	cases := []compilerMemoryCase{{restDefaultsSource(), false}, {restDefaultsEffectsSource, false}}
 	for _, source := range restDefaultsFrontendRejections() {
 		cases = append(cases, compilerMemoryCase{source, true})
+	}
+	for _, source := range restDefaultsFrontendConversions() {
+		cases = append(cases, compilerMemoryCase{source, false})
 	}
 	for _, source := range restDefaultsOwnershipRejections() {
 		cases = append(cases, compilerMemoryCase{source, false})

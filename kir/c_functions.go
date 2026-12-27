@@ -6,27 +6,58 @@ import (
 	"strings"
 )
 
-// CFunctionOperation calls a generated adapter for one C declaration. Records
-// cross this boundary as scalar leaves, so no record layout is shared with C.
+// CFunctionOperation calls a generated adapter for one C declaration. A C
+// native struct crosses by value as the declared C type. A structural record
+// crosses as scalar leaves, so no record layout is shared with C.
 const CFunctionOperation = "c-function"
 
 const (
-	CBufferParameter         = "c-buffer"
-	CWritableBufferParameter = "c-writable-buffer"
-	CCallbackParameter       = "c-callback"
+	CBufferParameter            = "c-buffer"
+	CWritableBufferParameter    = "c-writable-buffer"
+	CRowBufferParameter         = "c-row-buffer"
+	CWritableRowBufferParameter = "c-writable-row-buffer"
+	CCallbackParameter          = "c-callback"
 )
+
+func writableCBufferMode(mode string) bool {
+	return mode == CWritableBufferParameter || mode == CWritableRowBufferParameter
+}
 
 func (f Function) writableCBuffer(i int) bool {
 	native := f.ForeignCPP
 	return native != nil && native.ObjectOperation == CFunctionOperation &&
-		i < len(native.ParameterPassing) && native.ParameterPassing[i] == CWritableBufferParameter
+		i < len(native.ParameterPassing) && writableCBufferMode(native.ParameterPassing[i])
 }
 
 // A call that lends storage cannot be converted to a value-only function
 // pointer or staged by copying every operand.
 func (f Function) hasStorageParameters() bool {
 	return f.hasCPPAliasParameters() || f.ForeignCPP != nil && f.ForeignCPP.ObjectOperation == CFunctionOperation &&
-		slices.Contains(f.ForeignCPP.ParameterPassing, CWritableBufferParameter)
+		slices.ContainsFunc(f.ForeignCPP.ParameterPassing, func(mode string) bool {
+			return writableCBufferMode(mode) || mode == CRowBufferParameter
+		})
+}
+
+// lentCBuffer reports a read-only C buffer argument. The adapter receives a
+// reference to the caller's array, so C observes its original storage.
+func (f Function) lentCBuffer(i int) bool {
+	native := f.ForeignCPP
+	return native != nil && native.ObjectOperation == CFunctionOperation &&
+		i < len(native.ParameterPassing) && native.ParameterPassing[i] == CBufferParameter
+}
+
+// CRowBufferInfo describes a fixed matrix that a C adapter can copy into
+// native rows. The leaf limit keeps the temporary and the generated code bounded.
+func CRowBufferInfo(typ Type) (rows, columns uint64, scalar Type, ok bool) {
+	rows, row, fixed := ArrayInfo(typ)
+	if !fixed || rows == 0 || rows > maxCArrayLeaves {
+		return 0, 0, "", false
+	}
+	columns, scalar, fixed = ArrayInfo(row)
+	if !fixed || columns == 0 || columns > maxCArrayLeaves/rows || !(isRuntimeInteger(scalar) || isFloating(scalar)) {
+		return 0, 0, "", false
+	}
+	return rows, columns, scalar, true
 }
 
 func cBufferElement(typ Type) (Type, bool) {
@@ -52,36 +83,6 @@ type CRecordLeaf struct {
 	Path []string
 	Type Type
 	slot string
-}
-
-// CRecordLeaves lists leaves in the canonical record field order. The adapter
-// generator and the emitter both use this order for expanded arguments.
-func CRecordLeaves(typ Type) ([]CRecordLeaf, bool) {
-	return cRecordLeaves(typ, 0)
-}
-
-func cRecordLeaves(typ Type, depth int) ([]CRecordLeaf, bool) {
-	fields, ok := RecordInfo(typ)
-	if !ok || len(fields) == 0 || depth == 8 {
-		return nil, false
-	}
-	var result []CRecordLeaf
-	for i, field := range fields {
-		if cScalar(field.Type) || field.Type == TypeString {
-			result = append(result, CRecordLeaf{[]string{field.Name}, field.Type, "." + recordSlot(i)})
-			continue
-		}
-		nested, ok := cRecordLeaves(field.Type, depth+1)
-		if !ok {
-			return nil, false
-		}
-		for _, leaf := range nested {
-			leaf.Path = append([]string{field.Name}, leaf.Path...)
-			leaf.slot = "." + recordSlot(i) + leaf.slot
-			result = append(result, leaf)
-		}
-	}
-	return result, true
 }
 
 func cScalar(typ Type) bool { return managedScalarPayload(typ) || isNativeEnum(typ) }
@@ -111,14 +112,19 @@ func validateCFunction(function Function) error {
 		!isNativeObject(function.Parameters[0].Type) || f.ParameterPassing[0] != "value") {
 		return fmt.Errorf("C release requires a single consumed handle")
 	}
+	if f.CManualRelease && !isNativeObject(function.Result) {
+		return fmt.Errorf("C manual release requires a handle result")
+	}
 	if n := f.CParentParameter; n != 0 {
 		if n < 1 || n > len(function.Parameters) || !isNativeObject(function.Result) ||
 			!isNativeObject(function.Parameters[n-1].Type) || f.ParameterPassing[n-1] == "value" {
 			return fmt.Errorf("C parent requires a borrowed handle parameter and an owned handle result")
 		}
 	}
-	writable := slices.Contains(f.ParameterPassing, CWritableBufferParameter)
-	if writable && (!isRuntimeInteger(function.Result) || slices.Contains(f.ParameterPassing, CCallbackParameter) || slices.Contains(f.ParameterPassing, CBufferParameter)) {
+	writable := slices.ContainsFunc(f.ParameterPassing, writableCBufferMode)
+	if writable && (!isRuntimeInteger(function.Result) || slices.ContainsFunc(f.ParameterPassing, func(mode string) bool {
+		return mode == CCallbackParameter || mode == CBufferParameter || mode == CRowBufferParameter
+	})) {
 		return fmt.Errorf("writable C buffer requires an integer result without other buffers or callbacks")
 	}
 	seenWritable := false
@@ -131,23 +137,29 @@ func validateCFunction(function Function) error {
 			}
 			continue
 		}
-		valid := mode == "value" && cScalar(p.Type) || mode == "c-string" && p.Type == TypeString || mode == "record" && cRecordParameter(p.Type)
+		valid := mode == "value" && (cScalar(p.Type) || isNativeCStruct(p.Type)) || mode == "c-string" && p.Type == TypeString || mode == "record" && cRecordParameter(p.Type)
 		if mode == CBufferParameter {
 			_, valid = cBufferElement(p.Type)
 		}
 		if mode == CWritableBufferParameter {
 			_, contiguous := cBufferElement(p.Type)
-			valid = contiguous && !seenWritable && (isArray(p.Type) || isDynamicArray(p.Type))
-			seenWritable = true
+			valid = contiguous && (isArray(p.Type) || isDynamicArray(p.Type))
 		}
 		if mode == CCallbackParameter {
 			valid = cCallbackType(p.Type)
+		}
+		if mode == CRowBufferParameter || mode == CWritableRowBufferParameter {
+			_, _, _, valid = CRowBufferInfo(p.Type)
+		}
+		if writableCBufferMode(mode) {
+			valid = valid && !seenWritable
+			seenWritable = true
 		}
 		if !valid || p.Ownership != OwnershipValue {
 			return fmt.Errorf("unsupported C adapter parameter type/mode %s/%s", p.Type, mode)
 		}
 	}
-	if _, record := CRecordLeaves(function.Result); !record && function.Result != TypeVoid && !cScalar(function.Result) && !isNativeObject(function.Result) {
+	if _, record := CRecordLeaves(function.Result); !record && function.Result != TypeVoid && !cScalar(function.Result) && !isNativeObject(function.Result) && !isNativeCStruct(function.Result) {
 		return fmt.Errorf("unsupported C adapter result type %s", function.Result)
 	}
 	return nil
@@ -160,6 +172,10 @@ func cppCFunctionBody(function Function) string {
 	for i, p := range function.Parameters {
 		arg := fmt.Sprintf("p%d", i)
 		switch f.ParameterPassing[i] {
+		case CRowBufferParameter:
+			types, args = append(types, "const "+cppType(p.Type)+"&"), append(args, arg)
+		case CWritableRowBufferParameter:
+			types, args = append(types, cppType(p.Type)+"&"), append(args, arg)
 		case CBufferParameter, CWritableBufferParameter:
 			element, _ := cBufferElement(p.Type)
 			pointer := cppType(element) + "*"

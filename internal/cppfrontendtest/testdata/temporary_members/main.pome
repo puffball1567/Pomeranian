@@ -7,7 +7,7 @@ function Make(calls: CppRef<int64_t>, x: int64_t): Frame {
 }
 
 function Evaluate(x: int64_t, bits: uint64_t): int64_t {
-    let calls = 0;
+    let calls: int64_t = 0;
     let i = bits % 2;
     const n: CppRef<int64_t> = Make(calls, x).cell.count;
     let cell: CppRRef<Cell> = Make(calls, x).cells[i];
@@ -23,7 +23,7 @@ function Evaluate(x: int64_t, bits: uint64_t): int64_t {
 }
 
 function result(): int64_t {
-    let calls = 0;
+    let calls: int64_t = 0;
     let n: CppRRef<int64_t> = Make(calls, 39).cell.count;
     n += 2;
     return n;

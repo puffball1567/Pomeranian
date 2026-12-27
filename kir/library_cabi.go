@@ -1,21 +1,17 @@
 package kir
 
-// A C entry can own the implementation when the signature needs no bool/byte
-// adaptation and no KIR caller depends on a private, non-interposable symbol.
-// Keep internal calls, function pointers and declared callback targets private.
+// A C entry can own the implementation when its C and C++ signatures use the
+// same types and no KIR caller depends on a private, non-interposable symbol.
+// Struct signatures need a wrapper that converts between the C declaration
+// and the private native struct. Keep internal calls, function pointers and
+// declared callback targets private.
 func directLibraryCExports(module Module) map[string]string {
 	direct := make(map[string]string)
 	for _, f := range module.Functions {
-		if !f.ExportC || f.Result == TypeBool {
+		if !f.ExportC || cABIUsesRecord(f) {
 			continue
 		}
 		direct[f.Symbol] = f.ExportSymbol
-		for _, p := range f.Parameters {
-			if p.Type == TypeBool {
-				delete(direct, f.Symbol)
-				break
-			}
-		}
 	}
 	if len(direct) == 0 {
 		return direct

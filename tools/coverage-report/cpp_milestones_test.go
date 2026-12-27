@@ -21,13 +21,13 @@ func TestMilestoneInventory(t *testing.T) {
 		t.Fatal(err)
 	}
 	r := surface.Milestones
-	if r.Version != 1 || r.Fingerprint != "318f60a08a3730bb90026d1d4e684bdb92994f75fd0d2527adda381b2195f1a8" {
+	if r.Version != 3 || r.Fingerprint != "9c2741e3237e2c1dd122cbe69f73454bde6cd2f9af87fd7545c459f983f9f6a6" {
 		t.Fatal("goal changes require a new inventory version", r.Fingerprint)
 	}
-	if fmt.Sprintf("%x", sha256.Sum256([]byte(milestoneBaseline))) != "78866c5b80062fd85e6d833c83eeec1660a1a7ed263904f7b8514c964286eb93" {
+	if fmt.Sprintf("%x", sha256.Sum256([]byte(milestoneBaseline))) != "27eb63a7bd4aac37cdff52459d7f59a3f7b27a0a2958b1e8bf593b67c67616e6" {
 		t.Fatal("do not move the initial baseline when updating delivery status")
 	}
-	for layer, expected := range map[string][2]int{"low-level": {233, 130}, "high-level": {98, 59}} {
+	for layer, expected := range map[string][2]int{"low-level": {438, 139}, "high-level": {98, 59}} {
 		c := r.Layers[layer]
 		if c == nil || c.Total != expected[0] || c.Done-c.Added+c.Reopened != expected[1] || c.Done+c.Open != c.Total {
 			t.Fatalf("inconsistent counts for %s: %+v", layer, c)

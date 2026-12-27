@@ -54,6 +54,9 @@ func restMethodCompilerInputs() []compilerMemoryCase {
 	for _, source := range restDefaultsFrontendRejections() {
 		cases = append(cases, compilerMemoryCase{source: source, reject: true})
 	}
+	for _, source := range restDefaultsFrontendConversions() {
+		cases = append(cases, compilerMemoryCase{source: source})
+	}
 	all := instanceGenericCompilerInputs()
 	return append(cases, all[:len(all)-len(staticGenericCompilerInputs())]...)
 }

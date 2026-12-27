@@ -23,7 +23,7 @@ function sumPair(a: int64_t, b: int64_t): int64_t {
 
 function result(): int64_t {
   // @allocator
-  let owner = box(10);
+  let owner: Box<int64_t> = box(10);
   add(owner, 9);
   const first = readCounter(owner);
   release(owner);

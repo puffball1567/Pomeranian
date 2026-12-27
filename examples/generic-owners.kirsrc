@@ -6,6 +6,6 @@ function read<T>(owner: Box<int64>, value: T): T {
 function answer(): int64 { return 42 }
 
 function result(): int64 {
-  const owner = box(1)
+  const owner: Box<int64> = box(1)
   return read<int64>(owner, answer())
 }

@@ -1,4 +1,5 @@
 // @koichiro
+#include "integer_literals.hpp"
 #include "syntax.hpp"
 #include "local_aliases.hpp"
 #include "native_enums.hpp"
@@ -74,6 +75,8 @@
 #include "source_stdlib.hpp"
 #include "module_constants.hpp"
 #include "switch_promotion.hpp"
+#include "integer_promotion.hpp"
+#include "overload_numeric.hpp"
 #include "constant_bounds.hpp"
 #include "template_literals.hpp"
 #include "layout_queries.hpp"
@@ -354,7 +357,12 @@ void check_expression(Expression& expr, const Scope& parameters,
   } else if (expr.kind == "literal") {
     if (integer_parameter_type(expected))
       throw std::runtime_error("generic integer literal requires an explicit concrete type");
-    expr.type = integer_type(expected) ? expected : "i64";
+    // Without an integer context the literal has its C++ [lex.icon] type.
+    expr.type = integer_type(expected) ? expected : integer_literal_type(expr.text, expr.literal_category);
+    // A negated decimal literal that only uint64 can hold (for example
+    // -9223372036854775808) is negated modulo 2^64, as Clang and GCC do.
+    if (!integer_type(expected) && expr.type == "u64" && expr.text.starts_with("-"))
+      expr.text = std::to_string(0ULL - std::stoull(expr.text.substr(1)));
     check_integer_literal(expr.text, expr.type);
   } else if (expr.kind == "boolean") { expr.type = "bool";
   } else if (expr.kind == "enum-member") {
@@ -418,8 +426,10 @@ void check_expression(Expression& expr, const Scope& parameters,
     const auto shape = function_shape(expr.arguments.at(0).type);
     if (expr.arguments.size() != shape.parameters.size() + 1) throw std::runtime_error("indirect call argument count mismatch");
     for (std::size_t i = 0; i < shape.parameters.size(); ++i) {
-      check_expression(expr.arguments.at(i + 1), parameters, signatures, shape.parameters.at(i));
-      if (expr.arguments.at(i + 1).type != shape.parameters.at(i)) throw std::runtime_error("indirect call argument type mismatch");
+      auto& argument = expr.arguments.at(i + 1);
+      const auto& target = shape.parameters.at(i);
+      check_expression(argument, parameters, signatures, copy_argument_context(argument, target));
+      if (!convert_implicitly(argument, target)) throw std::runtime_error("indirect call argument type mismatch");
     }
     expr.type = expr.kind == "optional-call" ? "void" : shape.result; return;
   } else if (expr.kind == "call") {
@@ -678,7 +688,7 @@ void check_expression(Expression& expr, const Scope& parameters,
         continue;
       }
       if (expr.type_arguments.size() == signature.type_parameters.size())
-        context = specialize_type(signature.parameters.at(i).type, signature, expr.type_arguments);
+        context = copy_argument_context(argument, specialize_type(signature.parameters.at(i).type, signature, expr.type_arguments));
       else context = generic_argument_context(signature, expr.arguments, i, expr.type_arguments);
     }
     else if (expr.kind == "map-entry-constructor" && i == 0) context = map_constructor_context(expr);
@@ -688,9 +698,9 @@ void check_expression(Expression& expr, const Scope& parameters,
       const auto shape = map_shape(expr.arguments.at(0).type);
       context = i == 1 ? shape.first : shape.second;
     }
-    else if (expr.kind == "task-start" && i == 1 && is_function_type(expr.arguments.at(0).type)) {
+    else if (expr.kind == "task-start" && i >= 1 && is_function_type(expr.arguments.at(0).type)) {
       const auto shape = function_shape(expr.arguments.at(0).type);
-      if (shape.parameters.size() == 1) context = shape.parameters.at(0);
+      if (shape.parameters.size() == expr.arguments.size() - 1) context = shape.parameters.at(i - 1);
     }
     else if(expr.kind=="channel-new") context="i64";
     else if (expr.kind == "atomic-new") context = shared_atomic_element(expr.text);
@@ -783,13 +793,24 @@ void check_expression(Expression& expr, const Scope& parameters,
     else if ((expr.kind.rfind("checked-", 0) == 0 || expr.kind.rfind("saturating-", 0) == 0) && i == 1) context = expr.arguments.at(0).type;
     else if (expr.kind == "convert" && (argument.kind == "literal" || argument.kind == "floating-literal")) {
       context = floating_type(expr.text) ? expr.text : literal_fits(argument.text, "i64") ? "i64" : "u64";
-    } else if (expr.kind == "unary" && expr.text != "!") context = expected;
+    } else if (expr.kind == "unary" && expr.text != "!") {
+      // C++ types integer operands independently of the enclosing context.
+      // An integer literal keeps type int even under a floating context.
+      if (!integer_type(expected) && !(argument.kind == "literal" && floating_type(expected))) context = expected;
+    }
     else if (expr.kind == "select" && i != 0)
       context = flat_map_arm && expected.empty() && !flat_map_element.empty() ?
           flat_map_return_context(argument, flat_map_element, flat_map_owning_fallback, true) : expected;
     else if (expr.kind == "binary") {
-      if (integer_binary(expr.text)) context = expected;
+      // Integer operands keep their own C++ types; promotion and the usual
+      // arithmetic conversions then select the operation type.
+      // An integer literal operand is int even when the result initializes a
+      // floating object: `1 / 2` divides integers and only the result converts.
+      if (integer_binary(expr.text) && !integer_type(expected) &&
+          !(argument.kind == "literal" && floating_type(expected))) context = expected;
       if (i == 1 && expr.text != "<<" && expr.text != ">>") context = expr.arguments.at(0).type;
+      if (i == 1 && integer_type(context) && !integer_parameter_type(context) && argument.kind != "update-unit")
+        context.clear();
       if (i == 1 && (expr.text == "<<" || expr.text == ">>")) context.clear();
     }
     if ((expr.kind == "unary" || expr.kind == "binary") && i == 0 && class_type_name(argument.type)) context.clear();
@@ -797,10 +818,13 @@ void check_expression(Expression& expr, const Scope& parameters,
       check_expression(argument, parameters, signatures, context, flat_map);
     else check_expression(argument, parameters, signatures, context);
     if (argument.type == "void") throw std::runtime_error("void call cannot be used as an argument or operand");
-    if (i == 0 && lower_class_operator(expr, parameters, signatures,
-        [&](Expression& value, const std::string& type) { check_expression(value, parameters, signatures, type); })) {
+    const auto check_operand = [&](Expression& value, const std::string& type) {
+      check_expression(value, parameters, signatures, type);
+    };
+    if (i == 0 && lower_class_operator(expr, parameters, signatures, check_operand)) {
       check_expression(expr, parameters, signatures, expected); return;
     }
+    lower_class_boolean_operand(expr, i, signatures, check_operand);
   }
   if (inferred_flat_map_concat && (expr.text == "concat" ||
       std::ranges::any_of(expr.arguments, [](const Expression& piece) { return piece.type.empty(); }))) {
@@ -1000,6 +1024,7 @@ void check_expression(Expression& expr, const Scope& parameters,
   } else if (expr.kind == "bit-shape") {
     check_bit_shape(expr);
   } else if (expr.kind == "convert") {
+    if (expr.arguments.size() == 1) lower_unscoped_enum(expr.arguments.front(), "");
     check_numeric_conversion(expr);
   } else if (expr.kind == "select") {
     if (expr.arguments.at(0).type != "bool") throw std::runtime_error("conditional expression requires a boolean condition");
@@ -1036,13 +1061,20 @@ void check_expression(Expression& expr, const Scope& parameters,
       if (shared_reference_type(type)) throw std::runtime_error("shared/weak generic specialization is not connected");
     }
     const auto& expected = signatures.at(expr.text).parameters;
-    for (std::size_t i = 0; i < expr.arguments.size(); ++i)
-      if (expr.arguments.at(i).type != specialize_type(expected.at(i).type, signatures.at(expr.text), expr.type_arguments)) throw std::runtime_error("call argument type mismatch: " + expr.text);
+    for (std::size_t i = 0; i < expr.arguments.size(); ++i) {
+      const auto target = specialize_type(expected.at(i).type, signature, expr.type_arguments);
+      auto& argument = expr.arguments.at(i);
+      // Arguments copy-initialize their parameters; alias parameters bind
+      // storage and keep exact types.
+      if (expected.at(i).cpp_alias.empty()) convert_implicitly(argument, target);
+      if (argument.type != target) throw std::runtime_error("call argument type mismatch: " + expr.text);
+    }
     mark_owned_method_snapshots(expr, signature);
     mark_borrowed_call_snapshots(expr, signature);
     if (expr.arguments.size() < expected.size()) expr.text = default_adapter_name(expr.text, expr.arguments.size() - signatures.at(expr.text).captures.size());
   } else if (expr.kind == "decision-boolean") {
     auto value = std::move(expr.arguments.at(0));
+    lower_unscoped_enum(value, "bool");
     if (value.type == "bool") { expr = std::move(value); return; }
     const bool floating = floating_type(value.type);
     if (!floating && (!integer_type(value.type) || integer_parameter_type(value.type)))
@@ -1054,11 +1086,14 @@ void check_expression(Expression& expr, const Scope& parameters,
     expr.arguments.at(0) = std::move(value);
     expr.arguments.push_back(std::move(zero));
   } else if (expr.kind == "unary") {
+    promote_enum_unary(expr);
     expr.type = expr.text == "!" ? "bool" : expr.arguments.at(0).type;
     if (expr.arguments.at(0).type != expr.type || (expr.text != "!" &&
         !(integer_type(expr.type) || ((floating_type(expr.type) || complex_type(expr.type) || expr.type.rfind("parameter-number:", 0) == 0 || expr.type.rfind("parameter-floating:", 0) == 0) && (expr.text == "+" || expr.text == "-")))))
       throw std::runtime_error("invalid unary operand");
+    diagnose_constant_integer_operation(expr);
   } else if (expr.kind == "binary") {
+    promote_integer_operands(expr);
     auto& lhs = expr.arguments.at(0);
     const auto right = expr.arguments.at(1).type;
     const bool shift = expr.text == "<<" || expr.text == ">>";
@@ -1094,7 +1129,9 @@ void check_expression(Expression& expr, const Scope& parameters,
     }
     if (shift) {
       if (!integer_type(left) || !integer_type(right)) throw std::runtime_error("shift operands must be integers");
-      expr.type = left; return;
+      expr.type = left;
+      diagnose_constant_integer_operation(expr);
+      return;
     }
     if (left != right) throw std::runtime_error("binary operand type mismatch");
     if (complex_type(left)) {
@@ -1131,6 +1168,7 @@ void check_expression(Expression& expr, const Scope& parameters,
     } else {
       if (!integer_type(left)) throw std::runtime_error("numeric operand must be an integer");
       expr.type = integer_binary(expr.text) ? left : "bool";
+      diagnose_constant_integer_operation(expr);
     }
   }
 }
@@ -1142,6 +1180,10 @@ struct ReturnCheck {
   bool flat_map_owning_fallback = false;
   bool join_flat_map_chunks = false;
   bool infer_flat_map_element = false;
+  // A result type taken from a callback context is not a declared result:
+  // like a C++ lambda without a trailing return type, its returns are not
+  // converted to it.
+  bool contextual = false;
 
   void accept(const std::string& observed) {
     if (infer_flat_map_element) return;
@@ -1258,8 +1300,11 @@ bool check_statements(std::vector<Statement>& body, Scope scope,
       }
       const bool shift = s.operation == "<<" || s.operation == ">>";
       check_expression(s.value, scope, signatures, shift ? "" : element);
-      if (s.kind == "value-update") check_value_update(s, element);
-      else if (s.value.type != element) throw std::runtime_error("field write type mismatch");
+      if (s.kind == "value-update") {
+        convert_compound_update_operand(s.value, element, s.operation);
+        check_value_update(s, element);
+      }
+      else if (!convert_implicitly(s.value, element)) throw std::runtime_error("field write type mismatch");
       s.type = binding.type; s.name = binding.symbol; continue;
     }
     if (s.kind == "array-set" || s.kind == "array-update") {
@@ -1279,8 +1324,11 @@ bool check_statements(std::vector<Statement>& body, Scope scope,
       s.type = binding.type;
       if (binding.c_array && element.starts_with("array:"))
         throw std::runtime_error("C array rows cannot be assigned as a whole");
-      if (s.kind == "array-update") check_array_update(s);
-      else if (s.value.type != element) throw std::runtime_error("array write type mismatch");
+      if (s.kind == "array-update") {
+        convert_compound_update_operand(s.value, element, s.operation);
+        check_array_update(s);
+      }
+      else if (!convert_implicitly(s.value, element)) throw std::runtime_error("array write type mismatch");
       s.name = binding.symbol; continue;
     }
     lower_saved_rest_function(s, scope, signatures);
@@ -1307,6 +1355,15 @@ bool check_statements(std::vector<Statement>& body, Scope scope,
     // Native alias initializers have already been type-checked.
     else if (s.cpp_alias.empty() || s.cpp_alias == "base")
       check_expression(s.value, scope, signatures, expected);
+    // Declarations, simple assignments and returns to a declared result use
+    // copy-initialization conversions. A compound assignment converts its
+    // operation result instead, and a contextual arrow result is not a
+    // conversion target, so only an enum operand is lowered there.
+    if (!expected.empty() && s.cpp_alias.empty()) {
+      if ((s.kind == "assign" && !s.operation.empty()) || (s.kind == "return" && result.contextual))
+        lower_unscoped_enum(s.value, expected);
+      else convert_implicitly(s.value, expected);
+    }
     if (s.koichiro_arena || s.koichiro_arena_alloc) {
       const auto element = dynamic_array_element(s.value.type);
       if (s.value.kind != "dynamic-new" || element == "bool" || !managed_scalar_payload_type(element))
@@ -1387,6 +1444,9 @@ bool check_statements(std::vector<Statement>& body, Scope scope,
       s.type = binding.type;
       if (binding.c_array) throw std::runtime_error("C arrays cannot be assigned as a whole");
       if (binding.constant && !pointer_store) throw std::runtime_error("assignment to const: " + s.name);
+      // [expr.ass]/6: E1 op= E2 computes E1 op E2 in the promoted operation
+      // type and converts the result back to the type of E1.
+      if (!s.operation.empty()) convert_compound_result(s.value, binding.type);
       if (binding.type != s.value.type) throw std::runtime_error("assignment type mismatch");
       s.name = binding.symbol;
     } else if (s.kind == "switch") {
@@ -1434,6 +1494,7 @@ void check_module_constants(Signatures& signatures) {
   for (const auto& name : module_constant_order(signatures)) {
     auto& signature = signatures.at(name);
     check_expression(signature.constant_value, Scope{}, signatures, signature.result);
+    convert_module_constant_initializer(signature.constant_value, signature.result);
     if (signature.constant_value.type != signature.result)
       throw std::runtime_error("module constant initializer type mismatch: " + name);
     signature.constant_value = fold_module_constant(signature.constant_value);
@@ -1443,6 +1504,7 @@ void check_module_constants(Signatures& signatures) {
 Expression check_module_constant_value(const Function& declaration, checking::Signatures& signatures) {
   auto expression = declaration.constant_value;
   check_expression(expression, checking::Scope{}, signatures, declaration.result_type);
+  convert_module_constant_initializer(expression, declaration.result_type);
   if (expression.type != declaration.result_type)
     throw std::runtime_error("module constant initializer type mismatch: " + declaration.name);
   return fold_module_constant(expression);
@@ -1463,10 +1525,12 @@ std::string check_constant_alignment_value(Expression value, checking::Signature
   return std::to_string(alignment);
 }
 std::string checking::check_inferred_arrow_body(std::vector<Statement>& body, Scope scope,
-    Signatures& signatures, const Signature& signature, bool expression_body, const std::string& expected_result) {
+    Signatures& signatures, const Signature& signature, bool expression_body, const std::string& expected_result,
+    bool contextual_result) {
   if (expression_body && expected_result == "void")
     body.back() = lower_call_statement(std::move(body.back().value));
   ReturnCheck result{expected_result, expected_result.empty(), expression_body};
+  result.contextual = contextual_result;
   if (result.infer) {
     const auto& destination = signature.contextual_flat_map_destination;
     result.flat_map_element = dynamic_array_element(destination);
@@ -1490,8 +1554,8 @@ std::string checking::check_inferred_arrow_body(std::vector<Statement>& body, Sc
     lower_flat_map_returns(body, result.type);
   return result.type;
 }
-void check(std::vector<Function>& functions, const std::string& entry) {
-  check_library_exports(functions, entry.empty());
+void check(std::vector<Function>& functions, const std::string& entry, bool require_exports) {
+  check_library_exports(functions, entry.empty(), require_exports);
   Signatures all_signatures;
   for (auto& fn : functions) {
     if (fn.value_method && (fn.parameters.empty() || fn.parameters.front().name != "this" || fn.c_export))

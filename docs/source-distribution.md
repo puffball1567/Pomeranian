@@ -63,6 +63,13 @@ summaries and both diagnostic checks. Old reports cannot be upgraded by copying
 fields; rerun the smoke script. The matrix covers O0/O2 with UBSan, ASan+UBSan
 and full Valgrind. It does not run LSan or establish whole-language safety.
 
+The smoke runner records how many modeled memory functions Koichiro verified.
+It can complete with zero findings while some calls still rely on unverified
+implementations. The local archive gate additionally requires `verified == modeled`
+for each example, the native header and the C++ reference. The native header and
+`native-strings` must each have at least one modeled function. For a worked
+comparison, see [native verification](verification/native-smoke-comparison.md).
+
 Source inventories, evidence and artifacts are checked again before the staged
 candidate becomes visible. Rejected or canceled attempts remove their staging
 directory. Existing output directories are never intentionally replaced.

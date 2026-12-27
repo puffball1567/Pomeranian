@@ -7,13 +7,11 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"reflect"
 	"strings"
-)
 
-type release struct {
-	tag, object string
-	version     version
-}
+	"github.com/puffball1567/pomeranian/internal/nativecompat"
+)
 
 func gitCommand(ctx context.Context, args ...string) *exec.Cmd {
 	options := []string{"-c", "protocol.allow=never", "-c", "protocol.https.allow=always",
@@ -48,48 +46,6 @@ func gitOutput(ctx context.Context, args ...string) (string, error) {
 		return "", fmt.Errorf("Git: %w", err)
 	}
 	return strings.TrimSpace(string(data)), nil
-}
-
-func selectRelease(ctx context.Context, repository, requirement string) (release, error) {
-	requested, err := parseConstraint(requirement)
-	if err != nil {
-		return release{}, err
-	}
-	tags, err := gitOutput(ctx, "ls-remote", "--tags", "--refs", "--", repository)
-	if err != nil {
-		return release{}, err
-	}
-	var best release
-	for _, line := range strings.Split(tags, "\n") {
-		object, ref, ok := strings.Cut(line, "\t")
-		tag, tagged := strings.CutPrefix(ref, "refs/tags/")
-		selected, valid := parseVersion(tag)
-		if !ok || !tagged || !valid || !commitID.MatchString(object) || !requested.allows(selected) {
-			continue
-		}
-		candidate := release{tag: tag, object: object, version: selected}
-		if candidate.preferredTo(best) {
-			best = candidate
-		}
-	}
-	if best.tag == "" {
-		return best, fmt.Errorf("no Git release matches %q", requirement)
-	}
-	return best, nil
-}
-
-func (r release) preferredTo(other release) bool {
-	if other.tag == "" {
-		return true
-	}
-	if order := r.version.compare(other.version); order != 0 {
-		return order > 0
-	}
-	// Preserve the plain tag when several builds have equal precedence.
-	if (r.version.build == "") != (other.version.build == "") {
-		return r.version.build == ""
-	}
-	return r.tag > other.tag
 }
 
 func fetchPackage(ctx context.Context, store, repository string, dep dependency, selected release) (dependency, bool, error) {
@@ -129,7 +85,13 @@ func fetchPackage(ctx context.Context, store, repository string, dep dependency,
 	if err = os.Mkdir(snapshot, 0755); err != nil {
 		return dep, false, err
 	}
-	if err = unpackGit(ctx, bare, commit, snapshot, selected.tag != "" || dep.Manifest != ""); err != nil {
+	metadata := snapshotMetadata{
+		buildFiles:    selected.tag != "" || (dep.Compatibility != nil && len(dep.Compatibility.Inputs) > 0),
+		manifest:      selected.tag != "" || dep.Manifest != "",
+		compatibility: selected.tag != "" || (dep.Compatibility != nil && dep.Compatibility.SHA256 != ""),
+		database:      selected.tag != "" || (dep.Compatibility != nil && dep.Compatibility.Database != nil),
+	}
+	if err = unpackGit(ctx, bare, commit, snapshot, metadata); err != nil {
 		return dep, false, err
 	}
 	_, manifest, err := readPackageManifest(snapshot)
@@ -140,6 +102,14 @@ func fetchPackage(ctx context.Context, store, repository string, dep dependency,
 		return dep, false, fmt.Errorf("source package manifest differs from the package lock")
 	}
 	dep.Manifest = manifest
+	declared, err := nativecompat.ReadPackage(snapshot)
+	if err != nil {
+		return dep, false, err
+	}
+	if selected.tag == "" && !reflect.DeepEqual(declared, dep.Compatibility) {
+		return dep, false, fmt.Errorf("native compatibility metadata differs from the package lock")
+	}
+	dep.Compatibility = declared
 	digest, err := snapshotDigest(snapshot, dep.Entry)
 	if err != nil {
 		return dep, false, err

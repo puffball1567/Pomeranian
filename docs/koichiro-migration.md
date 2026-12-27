@@ -5,8 +5,9 @@ the previous checker.
 
 ## Rebuild the compiler bundle
 
-Install Koichiro [v0.4.4](verification/koichiro-v0.4.4.md), then run these commands from the Pomeranian repository
-root. Choose an unused directory for `-out`.
+Install Koichiro [v0.6.0](verification/koichiro-v0.6.0.md) with `koichiro-c`
+alongside `koichiro`, then run these commands from the Pomeranian repository root.
+Choose an unused directory for `-out`.
 
 ```sh
 GOTOOLCHAIN=local go run -buildvcs=false ./tools/pomeranian-bootstrap \

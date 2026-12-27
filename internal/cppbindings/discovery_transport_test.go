@@ -64,7 +64,12 @@ func TestDiscoveryTargetAndASTBoundaries(t *testing.T) {
 	if _, err := readDiscoveryAST(bytes.NewReader(encode(deep))); err == nil {
 		t.Fatal("deep declaration inventory accepted")
 	}
-	for _, q := range []string{"int (*() noexcept)(int)", "int (int) noexcept(false)", "int (int) __attribute__((stdcall))"} {
+	throwing := discoveryASTFixture()
+	throwing.Inner[1].Type.Qual = "long long (long long) noexcept(false)"
+	if out, err := GenerateDiscoveredCatalog(bytes.NewReader(encode(throwing)), p); err == nil || len(out) != 0 {
+		t.Fatal("AST-only discovery emitted a potentially throwing binding")
+	}
+	for _, q := range []string{"int (*() noexcept)(int)", "int (int) __attribute__((stdcall))"} {
 		if _, _, err := discoveryFunctionType(q); err == nil {
 			t.Fatal("unsupported function shape accepted", q)
 		}

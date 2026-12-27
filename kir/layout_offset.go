@@ -24,6 +24,9 @@ func layoutOffsetTerms(typ Type, path string) ([]layoutOffsetTerm, error) {
 			if !ok {
 				return nil, fmt.Errorf("offset query requires an existing record or union member path")
 			}
+			if _, bitField := nativeBitField(typ, field); bitField {
+				return nil, fmt.Errorf("offset query cannot select C bit-field %s", field)
+			}
 			terms = append(terms, layoutOffsetTerm{container: typ, member: member})
 			nativeMember, typ = isNativeStruct(typ), next
 		} else if position != 0 || !indexed {

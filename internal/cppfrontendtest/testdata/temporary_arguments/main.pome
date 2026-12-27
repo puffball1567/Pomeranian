@@ -26,7 +26,7 @@ function Pair(left: CppRRef<Cell>, right: CppRRef<const Cell>): int64_t {
 }
 
 function Evaluate(x: int64_t, bits: uint64_t): int64_t {
-    let calls = 0;
+    let calls: int64_t = 0;
     let i = (bits % 2) as int64_t;
     const a = Read(Make(calls, x).cell.count);
     const b = Change(Make(calls, x).cells[i].count, Flip(i));
@@ -36,6 +36,6 @@ function Evaluate(x: int64_t, bits: uint64_t): int64_t {
 }
 
 function result(): int64_t {
-    let calls = 0;
+    let calls: int64_t = 0;
     return Change(Make(calls, 39).cell.count, 2);
 }

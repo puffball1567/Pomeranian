@@ -81,6 +81,10 @@ func emitCPPSharedAtomic(e Expression, args []string, element Type, order string
 	} else if len(args) == 2 {
 		code.WriteString("const " + t + " kir_atomic_value = " + args[1] + "; ")
 	}
+	if e.Op == "atomic-is-lock-free" && e.Type == TypeBool {
+		code.WriteString("if (!" + args[0] + ") kir_trap(); return kir_atomic_is_lock_free(*" + args[0] + "); }())")
+		return code.String()
+	}
 	code.WriteString("if (!" + args[0] + ") return {}; ")
 	call := args[0] + "->" + atomicMethod(e.Op)
 	switch {

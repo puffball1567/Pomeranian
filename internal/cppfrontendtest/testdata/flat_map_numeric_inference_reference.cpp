@@ -60,7 +60,7 @@ int main() {
   std::cout << std::boolalpha << floats.size() << ' ' << (floats.at(0) == 2.5F)
             << ' ' << (floats.at(1) == 3.0F) << ' ' << (floats.at(2) == 1.25F) << '\n';
 
-  std::vector<I64> defaults;
+  std::vector<int> defaults;
   for (const auto value : input) {
     if (value == 0) defaults.push_back(44);
     else defaults.insert(defaults.end(), {45, 46});

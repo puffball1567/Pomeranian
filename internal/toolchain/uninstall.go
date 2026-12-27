@@ -149,8 +149,15 @@ func (m manager) planRemoval(target string) (removal, error) {
 			return plan, err
 		}
 	}
-	checker := filepath.Join(m.root, checkerName)
-	if info, err := os.Lstat(checker); err == nil && info.IsDir() {
+	entries, err := os.ReadDir(m.root)
+	if err != nil {
+		return plan, err
+	}
+	for _, entry := range entries {
+		if !entry.IsDir() || !isCheckerDirectory(entry.Name()) {
+			continue
+		}
+		checker := filepath.Join(m.root, entry.Name())
 		if _, err := os.Lstat(filepath.Join(checker, inventoryFile)); err == nil {
 			if err := plan.inspect(checker); err != nil {
 				return plan, err

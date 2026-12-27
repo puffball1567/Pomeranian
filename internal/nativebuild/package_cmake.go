@@ -92,6 +92,9 @@ target_compile_features(pome_archive %s cxx_std_20)
 target_compile_options(pome_archive PRIVATE -O%d -Wall -Wextra -Werror)
 target_include_directories(pome_archive PUBLIC "$<INSTALL_INTERFACE:include>")
 `, kind, name, name, scope, o.Optimize)
+	if o.Source.DebugLocations {
+		fmt.Fprintln(&project, "target_compile_options(pome_archive PRIVATE -g -gdwarf-4)")
+	}
 	if shared {
 		if err := writeExportMap(dir, headers.CSymbols); err != nil {
 			return err

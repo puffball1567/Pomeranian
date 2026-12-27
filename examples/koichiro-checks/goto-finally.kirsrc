@@ -7,7 +7,7 @@ function next(counter: Box<int64>): int64 {
 function result(): int64 {
   let values: Array<Box<int64>> = [box(19), box(1)]
   let labels: Array<Box<string>> = [box("first")]
-  let counter = box(19)
+  let counter: Box<int64> = box(19)
   // @goto_finally
   const negative = values.insert(-1, box(next(counter)))
   // @goto_finally

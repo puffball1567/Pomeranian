@@ -109,9 +109,6 @@ func validateMemoryPolicy(module Module) error {
 // stay private; generated code can create, read, update, and transfer the owner.
 // Allocation failure traps before returning a null owner.
 const cppOwnedPrelude = cppScalarRefPrelude + `
-#include <memory>
-#include <new>
-
 // Construction creates or transfers a payload without releasing existing storage.
 // @contract kir_owned_scalar { invalidates }
 template <typename T> class kir_owned_scalar {

@@ -121,7 +121,7 @@ func discoveryFunctionType(q string) (string, bool, error) {
 	return result, nothrow, err
 }
 
-func discoveryMemberType(q string, verifyComputedNoexcept bool) (string, bool, bool, string, error) {
+func discoveryMemberType(q string) (string, bool, bool, string, error) {
 	result, suffix, err := discoveryFunctionShape(q)
 	if err != nil {
 		return "", false, false, "", err
@@ -139,10 +139,10 @@ func discoveryMemberType(q string, verifyComputedNoexcept bool) (string, bool, b
 		}
 	}
 	nothrow, err := discoveryExceptionSuffix(suffix)
-	if err != nil && verifyComputedNoexcept && computedNoexceptSuffix(suffix) {
-		// Live verification checks the generated pointer or constructor call
-		// with its actual receiver and argument categories.
-		nothrow, err = true, nil
+	if err != nil && computedNoexceptSuffix(suffix) {
+		// The AST spelling cannot establish a nonthrowing contract. Live
+		// discovery asks Clang to check the generated adapter.
+		nothrow, err = false, nil
 	}
 	return result, nothrow, readonly, qualifier, err
 }
@@ -181,6 +181,8 @@ func discoveryExceptionSuffix(suffix string) (bool, error) {
 		return false, nil
 	case "noexcept", "noexcept(true)", "noexcept(1)":
 		return true, nil
+	case "noexcept(false)", "noexcept(0)":
+		return false, nil
 	default:
 		return false, fmt.Errorf("unsupported exception/calling-convention type %q", suffix)
 	}

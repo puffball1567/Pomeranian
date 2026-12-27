@@ -19,7 +19,7 @@ function generic<T extends integer>(first: T, second: T, keep: boolean): T {
 }
 
 function main(): void {
-  const offset = 40
+  const offset: int64 = 40
   const choose = (value: int64) => {
     const next = offset + value
     if (value < 0) {
@@ -31,7 +31,7 @@ function main(): void {
   console.log(choose(-3), choose(-1), choose(1))
 
   const collect = (values: int64[3]) => {
-    let total = 0
+    let total: int64 = 0
     for (const value of values) {
       if (value >= 40) { return value }
       total += value
@@ -40,7 +40,7 @@ function main(): void {
   }
   console.log(collect([10, 42, 2]), collect([10, 12, 20]))
 
-  const classify = (value: int64) => {
+  const classify = (value: int64): int64 => {
     switch (value) {
       case 0: return 11
       case 1:

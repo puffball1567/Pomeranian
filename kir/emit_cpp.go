@@ -37,6 +37,8 @@ func emitOwnedCPPModule(module Module, freestanding bool) ([]byte, error) {
 	if !freestanding && module.UsesMMIO() {
 		return nil, fmt.Errorf("MMIO requires a checked freestanding object build")
 	}
+	module = cppBorrowReadOnlyRecords(module)
+	module = cppBorrowReadOnlyStrings(module)
 	functions := functionMap(module)
 	foreignEffects := foreignStatefulFunctions(functions)
 	verifiedHeaders, err := cppVerifiedHeaderSnapshots(module)
@@ -110,6 +112,9 @@ func emitOwnedCPPModule(module Module, freestanding bool) ([]byte, error) {
 	if moduleUsesSourceErrors(module) {
 		output.WriteString(cppSourceErrorPrelude)
 	}
+	if moduleCallsThrowingNative(module) {
+		output.WriteString(cppNativeExceptionPrelude)
+	}
 	if moduleUsesType(module, isChannel) {
 		output.WriteString(cppChannelPrelude)
 	}
@@ -134,6 +139,9 @@ func emitOwnedCPPModule(module Module, freestanding bool) ([]byte, error) {
 	if complexValues {
 		output.WriteString(cppComplexPrelude)
 	}
+	if usesNativeViews(module) {
+		output.WriteString(cppNativeViewPrelude)
+	}
 	console := consoleUsage(module)
 	if len(console) != 0 {
 		output.WriteString("#include <cstdio>\n")
@@ -153,9 +161,9 @@ func emitOwnedCPPModule(module Module, freestanding bool) ([]byte, error) {
 		if console["console-read-line"] {
 			output.WriteString(cppConsoleReadLinePrelude)
 		}
-		output.WriteString(cppStringReplacePrelude)
 		textProcessing := moduleUsesTextProcessing(module)
 		utf8, utf8Split := textUTF8Usage(module)
+		output.WriteString(cppReplacementHelpers(module, functions, utf8))
 		if textProcessing || utf8Split {
 			output.WriteString(cppTextSplitPrelude)
 		}
@@ -233,7 +241,12 @@ func emitOwnedCPPModule(module Module, freestanding bool) ([]byte, error) {
 	finallyTypes := module.koichiroBoxFinallyTypes()
 	escapeTypes := module.koichiroBoxEscapeTypes()
 	adoptsPayload := len(adoptionTypes) != 0 || len(finallyTypes) != 0 || len(escapeTypes) != 0
+	// Hosted adapters can use allocation primitives independently of Box.
+	// Do not introduce unrelated storage into file-wide lock analysis.
 	if module.Memory == MemoryHosted {
+		output.WriteString("#include <memory>\n#include <new>\n")
+	}
+	if module.Memory == MemoryHosted && moduleUsesType(module, isOwnedScalar) {
 		copyBoxes := module.HasKoichiroBoxCopy()
 		allocateBoxes := module.HasKoichiroBoxMem()
 		allocatorFamily := module.HasKoichiroBoxAllocator()
@@ -277,6 +290,8 @@ func emitOwnedCPPModule(module Module, freestanding bool) ([]byte, error) {
 		if freesBoxes {
 			output.WriteString(cppKoichiroBoxFreeGuard)
 		}
+	} else if module.Memory == MemoryHosted && moduleUsesType(module, isScalarRef) {
+		output.WriteString(cppScalarRefPrelude)
 	}
 	if moduleUsesType(module, isSharedHandle) {
 		output.WriteString(cppSharedBoxPrelude)
@@ -305,6 +320,7 @@ func emitOwnedCPPModule(module Module, freestanding bool) ([]byte, error) {
 			}
 			headers[header] = true
 		}
+		output.WriteString(cppNativeTemplateDefaultChecks(module))
 	}
 	if hasForeignPassingMode(module, "const-buffer") || hasForeignPassingMode(module, "string-buffer") || hasForeignSpanResult(module) || hasForeignOutBuffer(module) || hasForeignPointerResult(module) {
 		output.WriteString("#include <cstddef>\n")
@@ -323,6 +339,12 @@ func emitOwnedCPPModule(module Module, freestanding bool) ([]byte, error) {
 	}
 	if hasForeignPassingMode(module, "string-view") || hasForeignPassingMode(module, "string-view-const-ref") || hasForeignViewResult(module) {
 		output.WriteString("#include <string_view>\n")
+	}
+	for _, header := range nativeCStructHeaders(module) {
+		if !headers[header] {
+			output.WriteString(headerCode(header))
+			headers[header] = true
+		}
 	}
 	for _, function := range module.Functions {
 		if foreign := function.ForeignCPP; foreign != nil && !headers[foreign.Header] {
@@ -367,8 +389,10 @@ func emitOwnedCPPModule(module Module, freestanding bool) ([]byte, error) {
 		}
 	}
 	reversalCleanup := cppReversalPrelude(module, &output)
+	recordAliases, recordAliasDeclarations := cppRecordSignatureAliases(module.Functions)
+	output.WriteString(recordAliasDeclarations)
 	for _, function := range module.Functions {
-		header, err := cppFunctionHeader(cppInternalFunction(function))
+		header, err := cppFunctionHeaderWithRecords(cppInternalFunction(function), recordAliases)
 		if err != nil {
 			return nil, err
 		}
@@ -378,7 +402,7 @@ func emitOwnedCPPModule(module Module, freestanding bool) ([]byte, error) {
 	preservesStorage := cppFixedStorageAnalysis(functions)
 	hasParameterInvariants := slices.ContainsFunc(module.Functions, Function.hasParameterInvariants)
 	for _, function := range module.Functions {
-		header, _ := cppFunctionHeader(cppInternalFunction(function))
+		header, _ := cppFunctionHeaderWithRecords(cppInternalFunction(function), recordAliases)
 		bindings := make(map[string]string, len(function.Parameters))
 		bindingTypes := make(map[string]Type, len(function.Parameters))
 		for index, parameter := range function.Parameters {
@@ -388,6 +412,7 @@ func emitOwnedCPPModule(module Module, freestanding bool) ([]byte, error) {
 			}
 			bindingTypes[parameter.Name] = parameter.Type
 		}
+		writeCPPSourceLine(&output, function.SourceFile, function.SourceLine, function.SourceColumn)
 		if function.KoichiroReview != "" {
 			output.WriteString("// @llm " + function.KoichiroReview + "\n")
 		}
@@ -396,17 +421,9 @@ func emitOwnedCPPModule(module Module, freestanding bool) ([]byte, error) {
 		}
 		output.WriteString(cppOwnershipDefinition(function, header) + " {\n")
 		writeCPPBoxReleaseGuards(&output, function)
-		if function.ExportC && (function.ExportSymbol == "" || function.ExportSymbol == function.Symbol) {
-			for index, parameter := range function.Parameters {
-				if parameter.Type == TypeBool {
-					local := fmt.Sprintf("kir_bool_parameter_%d", index)
-					fmt.Fprintf(&output, "  [[maybe_unused]] bool %s = p%d != 0;\n", local, index)
-					bindings[parameter.Name] = local
-				}
-			}
-		}
 		if function.ForeignCPP != nil {
 			output.WriteString(cppForeignBody(function))
+			writeCPPSourceLine(&output, function.SourceFile, 0, 0)
 			output.WriteString("}\n\n")
 			continue
 		}
@@ -434,7 +451,11 @@ func emitOwnedCPPModule(module Module, freestanding bool) ([]byte, error) {
 		if err != nil {
 			return nil, err
 		}
+		body = cppSourceErrorBoundary(function, functions, body)
 		output.WriteString(body)
+		if body == "" {
+			writeCPPSourceLine(&output, function.SourceFile, 0, 0)
+		}
 		output.WriteString("}\n\n")
 		if function.ExportC && function.ExportSymbol != "" && function.ExportSymbol != function.Symbol {
 			wrapper := function
@@ -463,6 +484,10 @@ func emitOwnedCPPModule(module Module, freestanding bool) ([]byte, error) {
 }
 
 func cppFunctionHeader(function Function) (string, error) {
+	return cppFunctionHeaderWithRecords(function, nil)
+}
+
+func cppFunctionHeaderWithRecords(function Function, recordAliases map[Type]string) (string, error) {
 	name := function.Symbol
 	if !isCIdentifier(name) {
 		return "", fmt.Errorf("KIR function export symbol %q is not a C++ identifier", name)
@@ -511,32 +536,32 @@ func cppFunctionHeader(function Function) (string, error) {
 	if !function.ExportC {
 		output.WriteString("[[maybe_unused]] static ")
 	}
-	resultType := cppType(function.Result)
-	if function.ExportC && function.Result == TypeBool {
-		resultType = "std::uint8_t"
+	resultType := recordAliases[function.Result]
+	if resultType == "" {
+		resultType = cppType(function.Result)
 	}
 	output.WriteString(resultType + " " + name + "(")
 	for index, parameter := range function.Parameters {
 		if index != 0 {
 			output.WriteString(", ")
 		}
-		typ := cppParameterType(parameter)
+		typ := cppParameterTypeWithName(parameter, recordAliases[parameter.Type])
 		if function.writableCBuffer(index) {
 			typ += "&"
 		} else if f := function.ForeignCPP; f != nil && f.ObjectOperation == CFunctionOperation &&
-			index < len(f.ParameterPassing) && f.ParameterPassing[index] == CBufferParameter {
+			index < len(f.ParameterPassing) && (f.ParameterPassing[index] == CBufferParameter || f.ParameterPassing[index] == CRowBufferParameter) {
 			typ = "const " + typ + "&"
 		}
 		if native, ok := cppNativeArgumentParameterType(function, index); ok {
 			typ = native
 		}
-		if function.ExportC && parameter.Type == TypeBool && parameter.Ownership == OwnershipValue {
-			typ = "std::uint8_t"
-		}
 		fmt.Fprintf(&output, "%s p%d [[maybe_unused]]", typ, index)
+		if function.SourceFile != "" && isCIdentifier(parameter.Name) {
+			fmt.Fprintf(&output, " /* %s */", parameter.Name)
+		}
 	}
 	output.WriteString(")")
-	if !function.Throws {
+	if !cppCallMayThrow(function) {
 		output.WriteString(" noexcept")
 	}
 	return output.String(), nil

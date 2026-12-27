@@ -92,3 +92,55 @@ func checkCHandleScopes(body []Statement, functions map[string]Function, outer c
 	}
 	return nil
 }
+
+// checkCManualHandles rejects a manually released handle that is never
+// released, moved or returned after its declaration from an allocator. Every
+// non-null result of that allocator would otherwise leak. Paths that do
+// release it remain subject to the native checker and to the fail-stop of
+// the owner's destructor.
+func checkCManualHandles(body []Statement, functions map[string]Function) error {
+	for i, s := range body {
+		if s.Op == "declare" && s.Value != nil && s.Value.Op == "call" {
+			if foreign := functions[s.Value.Target].ForeignCPP; foreign != nil && foreign.CManualRelease &&
+				!consumesLocal(body[i+1:], s.Name, functions) {
+				return fmt.Errorf("C handle %s from %s is never released, moved or returned; release it or select the owned release policy",
+					s.Name, functions[s.Value.Target].Name)
+			}
+		}
+		for _, nested := range statementBodies(s) {
+			if err := checkCManualHandles(nested, functions); err != nil {
+				return err
+			}
+		}
+	}
+	return nil
+}
+
+func consumesLocal(body []Statement, name string, functions map[string]Function) bool {
+	found := false
+	var inspect func(Expression, OwnershipMode)
+	inspect = func(e Expression, mode OwnershipMode) {
+		if e.Op == "variable" && e.Name == name && mode == OwnershipConsume {
+			found = true
+		}
+		for i, arg := range e.Arguments {
+			inspect(arg, ownershipArgumentMode(e, i, functions))
+		}
+	}
+	for _, s := range body {
+		visitStatementOperands(s, func(e Expression) {
+			mode := OwnershipBorrow
+			if isMoveOnly(e.Type) {
+				mode = OwnershipConsume
+			}
+			inspect(e, mode)
+		})
+		for _, nested := range statementBodies(s) {
+			found = found || consumesLocal(nested, name, functions)
+		}
+		if found {
+			return true
+		}
+	}
+	return found
+}

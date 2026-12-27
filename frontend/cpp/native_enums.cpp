@@ -3,16 +3,18 @@
 #include "native_objects.hpp"
 #include "function_types.hpp"
 #include "scalar_types.hpp"
+#include "floating_point.hpp"
 #include <charconv>
 #include <stdexcept>
 #include <string_view>
+#include <utility>
 
 namespace source_frontend {
-std::string native_enum_type(const std::string& header,const std::string& symbol,const std::string& underlying) {
+std::string native_enum_type(const std::string& header,const std::string& symbol,const std::string& underlying, bool unscoped) {
   // Share the header/qualified-identifier checks with native object identities.
   native_object_type(header,symbol);
   if (!integer_type(underlying) || integer_parameter_type(underlying)) throw std::runtime_error("CppEnum requires a fixed-width underlying integer type");
-  return "cpp-enum:{\"header\":"+json_string(header)+",\"symbol\":"+json_string(symbol)+",\"underlying\":"+json_string(underlying)+"}";
+  return "cpp-enum:{\"header\":"+json_string(header)+",\"symbol\":"+json_string(symbol)+",\"underlying\":"+json_string(underlying)+(unscoped ? ",\"unscoped\":true}" : "}");
 }
 bool native_enum_type(const std::string& type) {return type.rfind("cpp-enum:",0)==0;}
 std::string native_enum_underlying(const std::string& type) {
@@ -25,6 +27,35 @@ std::string native_enum_underlying(const std::string& type) {
   if (end==std::string::npos) throw std::runtime_error("invalid native enum underlying type");
   return type.substr(start,end-start);
 }
+std::string unscoped_enum_base(const std::string& type) {
+  if (!native_enum_type(type) || !type.ends_with(",\"unscoped\":true}")) return {};
+  return native_enum_underlying(type);
+}
+
+// Keep the original enum identity for overloads and inferred variables. At an
+// integral boundary, extract the exact base before any narrowing or promotion.
+void lower_unscoped_enum(Expression& value, const std::string& target) {
+  const auto base = unscoped_enum_base(value.type);
+  if (base.empty()) return;
+  const bool cast = !target.empty() && target != base;
+  if (cast && target != "bool" && !floating_type(target) &&
+      (!integer_type(target) || integer_parameter_type(target))) return;
+
+  Expression result{"enum-value", "", {}, base};
+  result.arguments.emplace_back();
+  if (cast) {
+    Expression outer = target == "bool" ? Expression{"binary", "!=", {}, "bool"}
+                                       : Expression{"convert", target, {}, target};
+    outer.arguments.push_back(std::move(result));
+    if (target == "bool") outer.arguments.push_back(Expression{"literal", "0", {}, base});
+    result = std::move(outer);
+  }
+  // Finish allocating the wrapper before replacing the caller's expression.
+  auto& extraction = cast ? result.arguments.front() : result;
+  std::swap(value, extraction.arguments.front());
+  std::swap(value, result);
+}
+
 void check_native_enum(Expression& e) {
   if (e.arguments.size()!=1||!e.type_arguments.empty()) throw std::runtime_error("native enum conversion requires one argument");
   if (e.kind=="enum-value") {

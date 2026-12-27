@@ -59,3 +59,26 @@ func TestCAdapterProjectionSignature(t *testing.T) {
 		t.Fatal("owning strings cannot cross the scalar callback ABI")
 	}
 }
+
+// A read-only C buffer argument is lent by reference, so the emitter does
+// not spell out an independent copy of a dynamic array variable.
+func TestCBufferArgumentIsLent(t *testing.T) {
+	f := Function{Name: "sum", Result: TypeI32, Parameters: []Value{
+		{Name: "bytes", Type: DynamicArrayType(TypeU8), Ownership: OwnershipValue},
+		{Name: "rows", Type: ArrayType(2, ArrayType(3, TypeI32)), Ownership: OwnershipValue},
+	}, ForeignCPP: &ForeignCPP{ObjectOperation: CFunctionOperation, ParameterPassing: []string{CBufferParameter, CRowBufferParameter}}}
+	if !f.lentCBuffer(0) || f.lentCBuffer(1) || f.lentCBuffer(2) {
+		t.Fatal("only the read-only contiguous buffer is lent by this predicate")
+	}
+	call := Expression{Op: "call", Target: "sum", Type: TypeI32, Arguments: []Expression{
+		{Op: "variable", Name: "bytes", Type: DynamicArrayType(TypeU8)},
+		{Op: "variable", Name: "rows", Type: ArrayType(2, ArrayType(3, TypeI32))},
+	}}
+	code, err := emitCPPExpressionWithEffects(call, nil, map[string]Function{"sum": f}, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if strings.Contains(code, "std::vector<std::uint8_t>(") {
+		t.Fatalf("C buffer argument was copied: %s", code)
+	}
+}

@@ -30,7 +30,15 @@ func TestCProjectionConfig(t *testing.T) {
 		{"count reused", func(h *CHeader) { h.Functions[0].Buffers[1].Count = "n" }, "overlapping buffer"},
 		{"nullable without extent", func(h *CHeader) { h.Functions[0].Buffers[0].Nullable = true }, "positive fixed extent"},
 		{"context used as output", func(h *CHeader) { h.Functions[0].Outputs = []string{"state"} }, "overlapping callback"},
-		{"retained", func(h *CHeader) { h.Functions[0].Callbacks[0].Lifetime = "retained" }, "lifetime: call"},
+		{"retained context", func(h *CHeader) { h.Functions[0].Callbacks[0].Lifetime = "retained" }, "requires a queue adapter"},
+		{"unknown lifetime", func(h *CHeader) { h.Functions[0].Callbacks[0].Lifetime = "static" }, "lifetime: call or retained"},
+		{"record adapter without nullable", func(h *CHeader) { h.Functions[0].Buffers[0].Adapter = CAdapterOptionalRecord }, "requires a nullable buffer"},
+		{"unknown buffer adapter", func(h *CHeader) { h.Functions[0].Buffers[1].Adapter = "copy" }, "buffer adapter must be"},
+		{"unknown function adapter", func(h *CHeader) { h.Functions[0].Adapter = "owned" }, "adapter must be handle-result"},
+		{"invalid handle policy", func(h *CHeader) { h.Handles = []CHandlePolicy{{Type: "Node", Release: "auto"}} }, "release must be owned or manual"},
+		{"duplicate handle policy", func(h *CHeader) {
+			h.Handles = []CHandlePolicy{{Type: "Node", Release: "scope"}, {Type: "Node", Release: "explicit"}}
+		}, "duplicate handle policy"},
 	} {
 		t.Run(check.name, func(t *testing.T) {
 			copyHeader := header
@@ -62,7 +70,7 @@ func TestCProjectionDiscovery(t *testing.T) {
 		Functions: []CFunction{
 			{Name: "sum_buffers", Buffers: []CBuffer{{Pointer: "left", Count: "left_count"}, {Pointer: "right", Count: "right_count", Extent: &extent}}},
 			{Name: "apply_context", Callbacks: []CCallback{{Pointer: "transform", Context: "context", Lifetime: "call"}}},
-			{Name: "optional_pair_sum", Buffers: []CBuffer{{Pointer: "values", Extent: &extent, Nullable: true}}},
+			{Name: "optional_pair_sum", Buffers: []CBuffer{{Pointer: "values", Extent: &extent, Nullable: true, Adapter: CAdapterOptionalRecord}}},
 			{Name: "visit_rows", Buffers: []CBuffer{{Pointer: "bytes", Count: "byte_count", CountUnit: "bytes",
 				Layout: &CBufferLayout{Width: "region.width", Height: "region.height", Stride: "stride",
 					BytesPerUnit: 2, ZeroStrideIsPacked: true, InvalidResult: &invalidResult}}}},

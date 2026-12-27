@@ -1,0 +1,12 @@
+import c { Point, Packet, advance_packet, packet_score } from "packets";
+
+function result(): int64_t {
+  const points: Point[2] = [{x: 4, y: 2}, {x: 6, y: 1}];
+  const grid: int16_t[2][3] = [[2, 3, 4], [5, 6, 7]];
+  const input: Packet = {tag: 3, counter: 1, marker: 5, grid, points, sample: 8, suffix: 9};
+  const output = advance_packet(input);
+  if (input.counter != 1 || input.points[0].y != 2 || input.sample != 8 || input.suffix != 9) { return -1; }
+  if (output.tag != 3 || output.marker != 5 || output.grid[1][2] != 7) { return -2; }
+  if (output.counter != 8 || output.points[0].y != 6 || output.sample != 11 || output.suffix != 12) { return -3; }
+  return int64_t(packet_score(output));
+}
