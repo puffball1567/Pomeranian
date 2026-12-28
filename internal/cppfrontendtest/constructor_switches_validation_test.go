@@ -15,7 +15,7 @@ var constructorSwitchRejections = []string{
 	`switch(this.x){default:{this.x=n;this.y=n;}}`,
 	`switch(n){case this.x:{this.x=n;this.y=n;}break;default:{this.x=n;this.y=n;}}`,
 	`switch(n){case 0:{this.x+=n;this.y=n;}break;default:{this.x=n;this.y=n;}}`,
-	`switch(n){case 0:{this.x=n;this.y=true;}break;default:{this.x=n;this.y=n;}}`,
+	`switch(n){case 0:{this.x=n;this.y="bad";}break;default:{this.x=n;this.y=n;}}`,
 	`switch(n){case 0:{const read=():int64=>n;this.x=read();this.y=n;}break;default:{this.x=n;this.y=n;}}`,
 	`let outer=4;switch(n){case 0:{outer++;this.x=n;this.y=n;}break;default:{this.x=n;this.y=n;}}`,
 	`switch(n){case 0:{const v=later;const later=n;this.x=v;this.y=n;}break;default:{this.x=n;this.y=n;}}`,

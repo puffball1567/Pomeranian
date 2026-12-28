@@ -20,7 +20,7 @@ var nativeFactoryRejections = []struct {
 	{`function result():int64{let p=Create(1);let q=Create(2);const value=Observe(q,boxReadChecked(TakePool(p,1,0)).value);return Read(p)+value;}`, "used after consume", false},
 	{`function result():int64{let p=Create(1);const value=true?TakeBox(p,1,0):ReadBox(p,2,0);return Read(p)+boxRead(value);}`, "used after consume", false},
 	{`function result():int64{const p=Create(1);const value=true?ReadRecord(p,1,0):TakeRecord(p,2,0);return Read(p);}`, "used after consume", false},
-	{`function Symbolic<T>(p:Counter,hint:T):int64{let q=box(1);return BoxObserve(q,boxReadChecked(GenericPool<T>(p,1,hint,2)).value);}function BoxObserve(p:Box<int64>,n:int64):int64{return boxRead(p)+n;}function result():int64{let p=Create(1);return Symbolic<int64>(p,2);}`, "scalar argument trees", false},
+	{`function Symbolic<T>(p:Counter,hint:T):int64{let q:Box<int64>=box(1);return BoxObserve(q,boxReadChecked(GenericPool<T>(p,1,hint,2)).value);}function BoxObserve(p:Box<int64>,n:int64):int64{return boxRead(p)+n;}function result():int64{let p=Create(1);return Symbolic<int64>(p,2);}`, "scalar argument trees", false},
 	{`function result():int64{let p=Create(1);return Observe(p,boxReadChecked(GenericPool<Box<int64>>(p,1,box(2),3)).value);}`, "scalar argument trees", false},
 	{`function result():int64{let p=Create(1);const fn=ReadPool;return Observe(p,boxReadChecked(fn(p,1,2)).value);}`, "ownership signature", true},
 }

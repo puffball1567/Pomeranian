@@ -11,7 +11,7 @@ function Make(x:int64,y:int64=2):{y:int64,x:int64}{return {x,y};}
 function Same(p:{x:int64;y:int64},q:Point):boolean{return p===q;}
 function Evaluate(x:int64):int64{
  const p:Point=Make(x);let copy:{y:int64;x:int64;}=p;copy.x+=1;
- const y=2;const inferred={y,x};
+ const y:int64=2;const inferred={y,x};
  const nested:{point:Point;values:[2]{flag:boolean};empty:{}}={point:p,values:[{flag:x<0},{flag:x>0}],empty:{}};
  let changed=nested;changed.values[0].flag=!changed.values[0].flag;
  const rows:[2]{y:int64,x:int64}=[p,copy];let rowsCopy=rows;rowsCopy[1]=p;

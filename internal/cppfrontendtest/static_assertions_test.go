@@ -14,7 +14,8 @@ function Evaluate(x:int64):int64{
  staticAssert(sizeOf<int64>()==8);
  staticAssert(sizeOf<[4]uint16>()==8 && alignOf<Packet>()>=alignOf<int64>());
  staticAssert(offsetOf<Packet>(count)>=sizeOf<uint8>());
- staticAssert((uint8(255)+uint8(1))==uint8(0));
+ staticAssert(uint8(255)+uint8(1)==256);
+ staticAssert(uint8(uint8(255)+uint8(1))==uint8(0));
  staticAssert(!false && (3*4-2)==10);
  const valid=staticAssert(sizeOf<Packet>()>=sizeOf<int64>());
  return x+(valid?1:0);

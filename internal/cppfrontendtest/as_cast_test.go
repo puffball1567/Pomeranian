@@ -45,7 +45,6 @@ func TestCPPFrontendAsCastDifferential(t *testing.T) {
 
 func TestCPPFrontendAsCastRejections(t *testing.T) {
 	for _, test := range []struct{ expression, diagnostic string }{
-		{`1.25 as int64`, "use tryInteger"},
 		{`true as int64`, "numeric conversion"},
 		{`"1" as int64`, "numeric conversion"},
 		{`1 as boolean`, "numeric conversion"},

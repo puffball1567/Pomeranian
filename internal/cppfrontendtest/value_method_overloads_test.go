@@ -39,7 +39,7 @@ const valueMethodOverloadEvaluate = `function Evaluate(x:int64):int64{
  const forward=(v:Point):int64=>v.Project(2);
  const items:[2]Point=[p,{x:3,y:n}];const mapped=map(items,(v:Point):int64=>v.Project());
  const fields={Project:Identity};
- p.Observe();true.Observe();42.Project();-2.Project();[1,2].Project();
+ p.Observe();true.Observe();42.Project();-2.Project();[int64(1),int64(2)].Project();
  "0123456789abcdef0123456789abcdef".Project();
  const run=():void=>p.Observe();run();
  return captured()+forward(p)+mapped[0]+mapped[1]+n.Project().Project(1)

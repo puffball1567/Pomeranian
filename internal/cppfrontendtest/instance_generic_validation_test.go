@@ -28,7 +28,7 @@ func instanceGenericCompilerInputs() []compilerMemoryCase {
 		`class A<T>{}function result():int64{return 0;}`,
 		`class A{value:int64;F<T>(v:T):T{this.value=1;return v;}}function result():int64{return 0;}`,
 		`class A{F<T>(v:T):T{return v;}}function result():int64{return A.F(42);}`,
-		`class A{F<T>(v:T):T{return v;}}function result():int64{return new A().F<uint8>(256);}`,
+		`class A{F<T>(v:T):T{return v;}}function result():int64{return new A().F<uint8>("wrong");}`,
 		`class A{F<T>(v:T):T{return v;}}function result():int64{const a=new A();const f=a.F;return 0;}`,
 		`class A{F<T extends integer>(v:T):T{return v;}}function result():int64{const a=new A();const f=a.F<boolean>;return 0;}`,
 		`class A{F<T>(v:T):T{return v;}}function result():int64{const a=new A();const f=a.F<int64>;const g=f<int64>;return 0;}`,

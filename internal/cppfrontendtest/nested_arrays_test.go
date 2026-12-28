@@ -89,7 +89,7 @@ func TestCPPFrontendNestedArrayRejections(t *testing.T) {
 	frontend := buildFrontend(t)
 	for _, body := range []string{
 		`let a=[[1],[true]];`, `let a:[1][1]int8=[[128]];`,
-		`let a=[[1]];a[0]=[2,3];`, `let a=[[1]];a[0][0]=true;`,
+		`let a=[[1]];a[0]=[2,3];`, `let a=[[1]];a[0][0]="bad";`,
 		`let a=[[1]];a[0][1]=2;`, `let a=[[1]];a[0][-1]++;`,
 		`let a=[[1]];a[0][false]=2;`, `let a=[[1]];a[0][0][0]=2;`,
 		`const a=[[1]];++a[0][0];`, `let a=[[1]];a[0]+=1;`,

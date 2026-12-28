@@ -65,7 +65,7 @@ func TestCPPFrontendRecordRejections(t *testing.T) {
 		`let p:Point={x:1};return 0;`,
 		`let p:Point={x:1,y:2,z:3};return 0;`,
 		`let p={x:1,x:2};return 0;`,
-		`let p:Point={x:true,y:2};return 0;`,
+		`let p:Point={x:"bad",y:2};return 0;`,
 		`let p={x:1};return p.missing;`,
 		`return 1.x;`,
 		`const p={x:1};p.x=2;return 0;`,
@@ -74,7 +74,7 @@ func TestCPPFrontendRecordRejections(t *testing.T) {
 		`let p={x:1};switch(p){default:return 0;}`,
 		`let p={x:null};return 0;`,
 		`let p={small:uint8(1)};p={small:256};return 0;`,
-		`let p={f:Inc};return p.f(true);`,
+		`let p={f:Inc};return p.f("bad");`,
 		`let p={f:Inc};return p.f();`,
 		`let p={x:1};p.x();return 0;`,
 	} {

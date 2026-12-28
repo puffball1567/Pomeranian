@@ -21,7 +21,7 @@ function Callback(value:float64):boolean {const classify=(x:float64):boolean=>is
 function Discard(value:float64):void {isFinite(value);isNaN(value);isInfinite(value);signBit(value);}
 function Tick(count:Box<int64>):float64 {const old=boxRead(count);boxWrite(count,old+1);return 0.0;}
 function Once():int64 {
- let count=box(0);const finite=isFinite(Tick(count));const nan=isNaN(Tick(count));
+ let count:Box<int64>=box(0);const finite=isFinite(Tick(count));const nan=isNaN(Tick(count));
  const calls=boxRead(count);return calls+(finite?10:0)+(nan?100:0);
 }
 function result():int64{return Classify64(1.25);}`

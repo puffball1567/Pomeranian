@@ -29,7 +29,7 @@ func floatingConstantBadSources() []string {
 		`const A:float64=1e-999;`,
 		`const A:float32=float64(1.0);`,
 		`const A:float64=float32(1.0)+float64(1.0);`,
-		`const A:int64=int64(1.5);`,
+		`const A:int64=int64(9223372036854775808.0);`,
 		`const A:float64=F();function F():float64{return 1.0;}`,
 		`const A:float64=false?F():1.0;function F():float64{return 2.0;}`,
 		`const A:boolean=isFinite(1.0);function isFinite(v:float64):boolean{return true;}`,

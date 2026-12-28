@@ -1,5 +1,11 @@
 import * as console from "std/console";
 
+const Small: int32_t = 17;
+const Truncated: int8_t = int8_t(-127.875);
+const RoundedTowardZero: int64_t = 2.875;
+const UnsignedZero: uint8_t = uint8_t(-0.75);
+const SignedMinimum: int64_t = int64_t(-9223372036854775808.0);
+
 function rank(n: int32_t): int64_t { return 1; }
 function rank(n: uint32_t): int64_t { return 2; }
 function rank(n: int64_t): int64_t { return 3; }
@@ -60,6 +66,27 @@ function result(): int64_t {
   console.log(bytes[0]);
   console.log(bytes[1]);
   console.log(narrow[0]);
+  const divisor: int64_t = 257;
+  bytes[0] /= divisor;
+  bytes[1] %= divisor;
+  bytes[0] += 511;
+  console.log(bytes[0]);
+  console.log(bytes[1]);
+  let signed = { value: int32_t(-1) };
+  signed.value /= uint32_t(3);
+  console.log(signed.value);
+  let fields = { values: [int32_t(-2147483648)] };
+  const minusOne: int64_t = -1;
+  fields.values[0] /= minusOne;
+  console.log(fields.values[0]);
+  const fitted: uint8_t[3] = [uint8_t(253) + uint8_t(1), Small, (1u << 7) + 1];
+  console.log(fitted[0]);
+  console.log(fitted[1]);
+  console.log(fitted[2]);
+  console.log(Truncated);
+  console.log(RoundedTowardZero);
+  console.log(UnsignedZero);
+  console.log(SignedMinimum);
   // An int literal next to a narrow operand need not fit the narrow type.
   const tiny: int8_t = 1;
   console.log(tiny + 128);

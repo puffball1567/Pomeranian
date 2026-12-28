@@ -46,6 +46,8 @@ function result(): int64_t {
   // Calls through a function value convert their arguments too.
   const viaPointer: (n: int32_t) => int64_t = promoted;
   console.log(viaPointer(true) + viaPointer(int64_t(4294967297)));
+  const viaNarrowPointer: (n: int8_t) => int64_t = narrowed;
+  console.log(viaNarrowPointer(128));
 
   // Copy-initialization and assignment.
   const a: int32_t = int64_t(4294967298);
@@ -78,12 +80,12 @@ function result(): int64_t {
   let cell: Cell = { value: 1, scale: 1.0 };
   cell.value = int64_t(65537);
   cell.scale = int32_t(3);
-  let values: [2]uint8_t = [0, 0];
+  let values: uint8_t[2] = [0, 0];
   values[1] = -1.5 + 2.0;
   values[0] = int32_t(511);
   // List-initialization accepts only non-narrowing conversions.
   const listed: Cell = { value: int8_t(-5), scale: float(2.5) };
-  const xs: [2]int64_t = [int32_t(-1), true];
+  const xs: int64_t[2] = [int32_t(-1), true];
   const ys: Array<int64_t> = [uint32_t(4294967295), uint8_t(1)];
   console.log(listed.value + int64_t(listed.scale * 2.0));
   console.log(xs[0] + xs[1]);

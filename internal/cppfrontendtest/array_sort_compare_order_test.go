@@ -83,11 +83,11 @@ func TestCPPFrontendArraySortCompareOrdering(t *testing.T) {
 
 func TestCPPFrontendArraySortCompareCapacity(t *testing.T) {
 	checkScalarLoopDifferential(t, `function Evaluate(x:int64):int64{
-let values=repeat(0,4096);for(let i=0;i<4096;i++){values[i]=i;}
+let values=repeat(int64(0),4096);for(let i=0;i<4096;i++){values[i]=i;}
 const reversed=toSorted(values,(a:int64,b:int64):int64=>1);
 const same=toSorted(values,(a:int64,b:int64):int64=>-1);
 for(let i=0;i<4096;i++){assert(reversed[i]==4095-i);assert(same[i]==i);assert(values[i]==i);}
-const odd=toSorted([1,2,3,4,5],(a:int64,b:int64):int64=>1);assert(odd==[5,4,3,2,1]);
+const candidates:int64[5]=[1,2,3,4,5];const odd=toSorted(candidates,(a:int64,b:int64):int64=>1);assert(odd==[5,4,3,2,1]);
 return x+reversed[0]+same[4095];
 }function result():int64{return Evaluate(5);}`, func(x int64) int64 { return x + 8190 })
 }

@@ -2,9 +2,14 @@ package cppfrontendtest
 
 import (
 	"context"
-	"github.com/puffball1567/pomeranian/internal/sourcecompiler"
+	"math"
+	"math/big"
+	"os/exec"
+	"strconv"
 	"strings"
 	"testing"
+
+	"github.com/puffball1567/pomeranian/internal/sourcecompiler"
 )
 
 func TestCPPFrontendTemplateLiteralRejections(t *testing.T) {
@@ -13,15 +18,35 @@ func TestCPPFrontendTemplateLiteralRejections(t *testing.T) {
 		"§unterminated", "§${1", "§${}§", "§${/*empty*/}§", "§${1 2}§", "§${1;2}§",
 		"§\\q§", "§\\xGG§", "§\\x0§", "§\\", "§${1/*unclosed}§",
 		"§${[1,2]}§", "§${{value:1}}§", "§${(x:int64):int64=>x}§", "§${null}§", "§${Missing}§",
-		"§${Ignore()}§", "§${18446744073709551615}§", "Tag§hello§",
 		"\"\\$\"", "\"\\§\"",
 	} {
-		source := templateSource("function Ignore():void{}function result():int64{const s=" + expression + ";return len(s);}")
+		source := templateSource("function result():int64{const s=" + expression + ";return len(s);}")
 		out, diagnostic, err := invoke(t, frontend, source)
-		if err == nil || len(out) != 0 || diagnostic == "" {
-			t.Fatalf("invalid template accepted: %q (%v %s)", expression, err, diagnostic)
+		exit, ok := err.(*exec.ExitError)
+		if !ok || exit.ExitCode() != 1 || len(out) != 0 || diagnostic == "" {
+			t.Fatalf("invalid template must be rejected with a diagnostic: %q (%v %s)", expression, err, diagnostic)
 		}
 	}
+	maximum := strconv.FormatUint(math.MaxUint64, 10)
+	overflow := new(big.Int).SetUint64(math.MaxUint64)
+	overflow.Add(overflow, big.NewInt(1))
+	for _, test := range []struct{ name, source, diagnostic string }{
+		{"void interpolation", "function Ignore():void{}function result():int64{return len(§${Ignore()}§);}", "void call cannot be used"},
+		{"integer overflow", "function result():int64{return len(§${" + overflow.String() + "}§);}", "integer literal exceeds uint64 magnitude"},
+		{"tagged template", "function Tag():int64{return 1;}function result():int64{const s=Tag§hello§;return len(s);}", "expected ';'"},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			out, diagnostic, err := invoke(t, frontend, templateSource(test.source))
+			exit, ok := err.(*exec.ExitError)
+			if !ok || exit.ExitCode() != 1 || len(out) != 0 || !strings.Contains(diagnostic, test.diagnostic) {
+				t.Fatalf("expected %q, got %v %s", test.diagnostic, err, diagnostic)
+			}
+		})
+	}
+	t.Run("maximum uint64", func(t *testing.T) {
+		source := templateSource("function Evaluate(x:int64):string{return §${" + maximum + "}§;}function result():int64{return len(Evaluate(0));}")
+		checkTemplateOutput(t, source, func(int64) string { return maximum }, false)
+	})
 	for _, source := range []string{
 		"const SIZE:int64=§1§;function result():int64{return 0;}",
 		"function result():string{return §text§;}",

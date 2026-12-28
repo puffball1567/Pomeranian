@@ -18,7 +18,7 @@ const boundedObservationMain = `
 import {Make,Pass,Chosen,Pair,Flags} from "./owners.kirsrc";
 type Checked={ok:boolean,value:int64};
 function Evaluate(seed:int64):[36]int64{
- const n=seed%1000;const flag=n%2==0;let trace=box(0);
+ const n=seed%1000;const flag=n%2==0;let trace:Box<int64>=box(0);
  const first=boxReadChecked(tryBox(n));
  const has=boxHas(tryBox(n+1));
  const lazy=boxHas(Make(trace,1,n))?boxReadChecked(Make(trace,2,n+2)):boxReadChecked(Make(trace,3,n+3));

@@ -9,11 +9,11 @@ const arrayCopySource = `type Row={value:int64,flag:boolean};
 function Plus(x:int64):int64{return x+1;}
 function Minus(x:int64):int64{return x-1;}
 function Evaluate(x:int64):int64{
- const a=[x,2,3];let b=toReversed(a);b[0]=9;
+ const a:int64[3]=[x,2,3];let b=toReversed(a);b[0]=9;
  const c=withElement(a,uint64(x)%uint64(3),x+4);
  const rows:[2]Row=[{value:x,flag:true},{value:7,flag:false}];
  const reversed=toReversed(rows);const replaced=withElement(rows,1,{value:x+1,flag:true});
- const matrix=[[x,2],[3,4]];const changed=withElement(toReversed(matrix),0,[5,x]);
+ const matrix:int64[2][2]=[[x,2],[3,4]];const changed=withElement(toReversed(matrix),0,[5,x]);
  const callbacks:[2](value:int64)=>int64=[Plus,Minus];
  const f=withElement(toReversed(callbacks),0,Plus);
  const empty:[0]int64=[];assert(len(toReversed(empty))==0);

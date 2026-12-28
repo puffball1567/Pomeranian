@@ -9,9 +9,9 @@ function collect<T = string>(...values: Array<T>): Array<T> {
 }
 
 function result(): int64 {
-  const fixed: [2]int64 = [20, 22]
+  const fixed: int64[2] = [20, 22]
   const values = collect(...fixed) // Array<int64>, overriding the string default
-  const empty: [0]int64 = []
+  const empty: int64[0] = []
   const zero = collect(...empty)  // Array<int64>, with no elements
   return arrayRead(values, 0).value + arrayRead(values, 1).value + len(zero)
 }
@@ -32,7 +32,7 @@ without a default requires explicit type arguments.
 
 Non-generic rest overloads accept a fixed spread when its element type exactly
 matches the candidate's rest element type. The fixed array's length, including
-zero, does not change this rule. For example, a `[0]int64` distinguishes
+zero, does not change this rule. For example, an `int64[0]` distinguishes
 `Array<int64>` from `Array<string>` rest overloads. Ordinary ambiguous calls
 remain errors; this adds no numeric conversion, result-context ranking or
 preference for fixed arity over rest. Generic overload groups remain unsupported.

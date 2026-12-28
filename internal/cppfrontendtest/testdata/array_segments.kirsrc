@@ -42,8 +42,9 @@ function Values(): void {
   Report(fixed.chunks(uint64(18446744073709551615)));
   Report(fixed.windows(uint64(18446744073709551615), uint8(1)));
   Report(fixed.windows(2, uint64(18446744073709551615)));
-  Report(fixed.chunks(-9223372036854775808));
-  Report(fixed.windows(1, -9223372036854775808));
+  const minimum: int64 = -9223372036854775808;
+  Report(fixed.chunks(minimum));
+  Report(fixed.windows(1, minimum));
   Report(fixed.windows(9223372036854775807));
   Report(fixed.windows(1, 9223372036854775807));
   const empty: Segments = arrayChunks([], uint32(2));

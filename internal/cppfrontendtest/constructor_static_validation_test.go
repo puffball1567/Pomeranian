@@ -36,7 +36,7 @@ func constructorStaticRejectedSources() []string {
 		`if(n>0){H.value=missing;this.x=n;this.y=n;}else{H.value=0;this.x=n;this.y=n;}`,
 		`if(n>0){H.value=value;const value=n;this.x=n;this.y=n;}else{H.value=0;this.x=n;this.y=n;}`,
 		`while(n>0){H.value=n;this.x=n;this.y=n;n--;}`,
-		`if(n>0){H.value=true;this.x=n;this.y=n;}else{H.value=0;this.x=n;this.y=n;}`,
+		`if(n>0){H.value="bad";this.x=n;this.y=n;}else{H.value=0;this.x=n;this.y=n;}`,
 	}
 	var sources []string
 	for _, body := range bodies {

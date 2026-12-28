@@ -357,9 +357,18 @@ func emitCPPStatementBlock(function Function, statements []Statement, bindings m
 			if cppAggregateAliasResult(function, result) {
 				value = cppType(function.Result) + "{" + value + "}"
 			}
+			var resultLocal string
 			if function.KoichiroOwnsResult && statement.Value.Op != "variable" {
 				// Koichiro tracks the named RAII result through the return.
-				name := fmt.Sprintf("kir_owned_result_%d", *localIndex)
+				resultLocal = "kir_owned_result"
+			} else if result.Op == "record-new" && cppHeapStorageValue(result.Type) && !isMoveOnly(result.Type) {
+				// Clang 14 can fail during constant evaluation of a return
+				// expression containing nested container constructors.
+				// Keep the entire construction in a single initializer.
+				resultLocal = "kir_record_result"
+			}
+			if resultLocal != "" {
+				name := fmt.Sprintf("%s_%d", resultLocal, *localIndex)
 				*localIndex++
 				output.WriteString(padding + cppType(function.Result) + " " + name + " = " + value + ";\n")
 				value = name

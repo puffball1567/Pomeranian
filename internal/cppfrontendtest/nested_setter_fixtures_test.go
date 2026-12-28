@@ -53,7 +53,7 @@ func nestedSetterBadSources() []ownedArrayCrossBadSource {
 	for _, body := range []string{
 		`const p={cell:new Cell(0)};p.cell.value=42;return 0;`,
 		`const p=[new Cell(0)];p[0].value++;return 0;`,
-		`let p=[new Cell(0)];p[0].value=true;return 0;`,
+		`let p=[new Cell(0)];p[0].value="bad";return 0;`,
 		`let p=[new Cell(0)];p[1].value=42;return 0;`,
 		`let p=[new Cell(0)];p[-1].value=42;return 0;`,
 		`let p=[new Cell(0)];p[false].value=42;return 0;`,
@@ -73,7 +73,7 @@ func nestedSetterBadSources() []ownedArrayCrossBadSource {
 	} {
 		out = append(out, ownedArrayCrossBadSource{s, true})
 	}
-	out = append(out, ownedArrayCrossBadSource{nestedSetterCell + `function Take(v:Box<int64>):int64{const own=v;return boxRead(own);}function result():int64{let p={cell:new Cell(0),owner:box(42)};p.cell.value=Take(p.owner);return p.cell.value;}`, false})
-	out = append(out, ownedArrayCrossBadSource{`class Cell{state:int64;set input(v:Box<int64>){const own=v;this.state=boxRead(own);}}function result():int64{let p=[new Cell(0)];const owner=box(42);p[0].input=owner;return boxRead(owner);}`, false})
+	out = append(out, ownedArrayCrossBadSource{nestedSetterCell + `function Take(v:Box<int64>):int64{const own=v;return boxRead(own);}function result():int64{let p={cell:new Cell(0),owner:box(int64(42))};p.cell.value=Take(p.owner);return p.cell.value;}`, false})
+	out = append(out, ownedArrayCrossBadSource{`class Cell{state:int64;set input(v:Box<int64>){const own=v;this.state=boxRead(own);}}function result():int64{let p=[new Cell(0)];const owner:Box<int64>=box(42);p[0].input=owner;return boxRead(owner);}`, false})
 	return out
 }

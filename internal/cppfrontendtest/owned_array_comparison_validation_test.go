@@ -37,7 +37,7 @@ func ownedArrayComparisonBadSources() []ownedArrayCrossBadSource {
 		{`function result():int64{const a:Array<Box<int64>>=[];return a.endsWith(a,0)?42:0;}`, true},
 		{`function result():int64{const a:Array<Box<int64>>=[];return a.sameValues<int64>(a)?42:0;}`, true},
 		{`function result():int64{const a:Array<Box<int64>>=[];const f=a.sameValues;return 0;}`, true},
-		{`function result():int64{const a:Array<Box<int64>>=[];const x:int64=a.sameValues(a);return x;}`, true},
+		{`function result():int64{const a:Array<Box<int64>>=[];const x:string=a.sameValues(a);return len(x);}`, true},
 		{`function result():int64{return arrayBoxEqual([42],[42])?42:0;}`, true},
 		{`function result():int64{const a:Array<Box<int64>>=[];return arrayBoxStartsWith(a)?42:0;}`, true},
 	}

@@ -31,7 +31,7 @@ func genericOptionalCompilerInputs() []compilerMemoryCase {
 		`function F<T>(xs:Array<T>=[]):void{}function result():int64{F?.();return 0;}`,
 		`function F<T>(v:T,copy:T=v):void{}function result():int64{F?.(1,true);return 0;}`,
 		`function F<T>(v:T,copy:T=v):void{}function result():int64{F?.(1,2,3);return 0;}`,
-		`function F<T>(v:T,copy:T=v):void{}function result():int64{F<uint8>?.(256);return 0;}`,
+		`function F<T>(v:T,copy:T=v):void{}function result():int64{F<uint8>?.("wrong");return 0;}`,
 		`function F<T extends integer>(v:T,copy:T=v):void{}function result():int64{F?.(true);return 0;}`,
 		`function F<T extends signedInteger>(v:T,copy:T=v):void{}function result():int64{F<uint8>?.(1);return 0;}`,
 		`function F<T>(v:T,copy:T=v):void{}function result():int64{F<int64,boolean>?.(1);return 0;}`,

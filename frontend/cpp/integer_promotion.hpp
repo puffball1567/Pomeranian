@@ -19,13 +19,16 @@ void convert_conditional_arithmetic(Expression& left, Expression& right, const s
 // Rejects an integer operation whose operands are all constants when its
 // evaluation has undefined behavior in C++ (for example 1 << 40 on int).
 void diagnose_constant_integer_operation(const Expression& expression);
+// Tests whether an integral constant expression can be represented by a
+// fixed-width integer destination without narrowing.
+bool integral_constant_fits(const Expression& value, const std::string& target);
 // Converts the result of a compound assignment back to the target type
 // ([expr.ass]/6).
 // Converts an integer module constant initializer to the declared integer
 // or floating type, as copy-initialization does.
 void convert_module_constant_initializer(Expression& value, const std::string& target);
 void convert_compound_result(Expression& value, const std::string& target);
-// Converts the operand of an element or field compound update when updating
-// at the element width gives the C++ result; rejects the update otherwise.
+// Converts the RHS to the operation type of an element or field update.
+// The backend converts the computed result to the stored element type.
 void convert_compound_update_operand(Expression& value, const std::string& element, const std::string& op);
 }

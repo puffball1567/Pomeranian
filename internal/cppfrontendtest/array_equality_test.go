@@ -99,7 +99,7 @@ func TestCPPFrontendArrayEqualityRejections(t *testing.T) {
 }
 
 func TestCPPFrontendArrayEqualityTraps(t *testing.T) {
-	for _, expression := range []string{`[0,Crash()]==[1,2]`, `[0,1]!=[2,Crash()]`} {
+	for _, expression := range []string{`[int64(0),Crash()]==[int64(1),int64(2)]`, `[int64(0),int64(1)]!=[int64(2),Crash()]`} {
 		t.Run(expression, func(t *testing.T) {
 			checkCPPFrontendTrap(t, `function Crash():int64{return 1/0;}function result():int64{return (`+expression+`)?1:0;}`)
 		})

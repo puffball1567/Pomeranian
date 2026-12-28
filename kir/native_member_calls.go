@@ -17,11 +17,11 @@ func cppNativeMemberCall(f *ForeignCPP, class, receiver string, args []string) s
 	return receiver + "." + member + "(" + arguments + ")"
 }
 
-// An inherited member selected from a base class is called through a
-// reference to that base, which keeps the base member visible even when the
-// derived class declares a member with the same name.
-func cppNativeBaseReceiver(base, qualifier, receiver string) string {
-	reference := base + "&"
+// Set the static type and value category used for direct overload selection.
+// Casting to a base reference also preserves the selected declaring class
+// when a derived class declares a member with the same name.
+func cppNativeQualifiedReceiver(class, qualifier, receiver string) string {
+	reference := class + "&"
 	if strings.Contains(qualifier, "const") {
 		reference = "const " + reference
 	}

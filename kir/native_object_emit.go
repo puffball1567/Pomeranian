@@ -53,7 +53,12 @@ func cppNativeObjectBody(function Function) string {
 		declaringClass = "::" + f.DeclaringClass
 		baseCheck = "  static_assert(std::is_convertible_v<" + symbol + "*, " + declaringClass +
 			"*>, \"native receiver must have an accessible unambiguous base\");\n"
-		receiver = cppNativeBaseReceiver(declaringClass, qualifier, receiver)
+		receiver = cppNativeQualifiedReceiver(declaringClass, qualifier, receiver)
+	} else if cppStandardLibraryName(declaringClass) && f.ObjectOperation == "const-method" {
+		// Direct standard-library calls select overloads from the effective
+		// receiver type. In particular, a by-value owner must not turn const &&
+		// into && when its stored object is moved into the call.
+		receiver = cppNativeQualifiedReceiver(declaringClass, qualifier, receiver)
 	}
 	invocation := cppNativeMemberCall(f, declaringClass, receiver, args)
 	call := invocation

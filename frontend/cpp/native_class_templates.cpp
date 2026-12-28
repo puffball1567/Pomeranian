@@ -26,7 +26,10 @@ std::string native_class_template_literal(const std::vector<Token>& tokens, std:
   if (negative) ++position;
   const auto text = tokens.at(position).text;
   if (!negative && (text == "true" || text == "false")) { ++position; return text; }
-  const auto magnitude = normalize_integer_literal(text);
+  // CppValue supplies the destination type, so only the canonical
+  // magnitude participates in its representability check and identity.
+  std::string category;
+  const auto magnitude = split_integer_literal_category(normalize_integer_literal(text), category);
   ++position;
   return negative && magnitude != "0" ? "-" + magnitude : magnitude;
 }

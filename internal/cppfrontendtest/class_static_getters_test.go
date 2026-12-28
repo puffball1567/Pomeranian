@@ -9,7 +9,7 @@ function Choose(v:boolean):int64{return v?17:19;}
 class Point{constructor(readonly id:int64,public text:string){}get total():int64{return this.id+len(this.text);}}
 class Catalog{
  public static get label():string{return "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789\0\xff";}
- static get rows():[2]string{return [Catalog.label+"left",Catalog.label+"right"];}
+ static get rows():string[2]{return [Catalog.label+"left",Catalog.label+"right"];}
  static get info():Info{return {count:3,text:Catalog.label+"meta"};}
  static get point():Point{return new Point(7,Catalog.label);}
  static get action():Fn{return Choose;}
@@ -27,8 +27,8 @@ function Evaluate(x:int64):int64{
  const n=x%31;let rows=Alias.rows;const saved=rows;rows[0]+="changed";
  let info=Catalog.info;const original=info;info.text+="changed";info.count++;
  let point=Alias.point;const old=point;point.text+="changed";
- const call:Fn=Catalog.action;const calls:[2]Fn=[Catalog.action,Alias["action"]];
- const record:{call:Fn}={call:Alias.action};const mapped=map([n,2],Catalog.action);
+ const call:Fn=Catalog.action;const calls:Fn[2]=[Catalog.action,Alias["action"]];
+ const record:{call:Fn}={call:Alias.action};const mapped=map([n,int64(2)],Catalog.action);
  const local=(v:int64=Catalog.action(n)):int64=>v+Alias.Read(2);
  const selected:Fn=Catalog.missing??Catalog.action;Catalog.missing?.(n);
  const instance=new Catalog();

@@ -57,6 +57,9 @@ int main() {
     std::int64_t (*viaPointer)(std::int32_t) = promoted;
     std::int64_t wrapped = 4294967297;
     std::cout << viaPointer(true) + viaPointer(wrapped) << '\n';
+    std::int64_t (*viaNarrowPointer)(std::int8_t) = narrowed;
+    std::int32_t aboveInt8 = 128;
+    std::cout << viaNarrowPointer(aboveInt8) << '\n';
 
     std::int64_t big = 4294967298;
     std::int32_t minus = -1;

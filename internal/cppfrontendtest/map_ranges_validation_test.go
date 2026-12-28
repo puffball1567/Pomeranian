@@ -33,7 +33,7 @@ func mapRangesOwnershipRejections() []string {
 		`let sum=0;for(const entry of Consume(owner)){sum+=entry.value;}return sum+boxRead(owner);`,
 		`const view=boxRef(owner);let sum=0;for(const entry of new Map<int64,int64>(Mutate(owner))){sum+=entry.value;}return sum+refRead(view).value;`,
 	} {
-		sources = append(sources, valueCollectionsOwnershipHelpers+`function result():int64{let owner=box(1);`+body+`}`)
+		sources = append(sources, valueCollectionsOwnershipHelpers+`function result():int64{let owner:Box<int64>=box(1);`+body+`}`)
 	}
 	return sources
 }
@@ -57,7 +57,7 @@ func testMapRangesRejections(t *testing.T) {
 		`let sum=0;for(const entry of Consume(owner)){sum+=entry.value;}return sum;`,
 		`const table=new Map<int64,int64>(Mutate(owner));const view=boxRef(owner);let sum=0;for(const entry of table){sum+=entry.value;}return sum+refRead(view).value;`,
 	} {
-		out, err := generateCPPImport(t, valueCollectionsOwnershipHelpers+`function result():int64{let owner=box(1);`+body+`}`, sourcecompiler.Options{Emit: "cpp"})
+		out, err := generateCPPImport(t, valueCollectionsOwnershipHelpers+`function result():int64{let owner:Box<int64>=box(1);`+body+`}`, sourcecompiler.Options{Emit: "cpp"})
 		if err != nil || len(out) == 0 {
 			t.Fatal("invalid ownership positive control", err)
 		}

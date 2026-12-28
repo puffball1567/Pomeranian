@@ -57,7 +57,7 @@ func TestCPPFrontendArraySpliceNormalStops(t *testing.T) {
 	for _, body := range []string{
 		`const a=toSpliced([Bad()],0,1);`, `toSpliced([Bad()],0,1);`,
 		`const empty:[0]int64=[];const a=toSpliced(empty,0,0,Bad());`,
-		`const a=toSpliced([1],0,1,2,Bad());`,
+		`const a=toSpliced([int64(1)],0,1,2,Bad());`,
 	} {
 		checkCPPFrontendTrap(t, `function Bad():int64{return 1/0;}function result():int64{`+body+`return 0;}`)
 	}
@@ -65,7 +65,7 @@ func TestCPPFrontendArraySpliceNormalStops(t *testing.T) {
 
 func TestCPPFrontendArraySpliceWidths(t *testing.T) {
 	var source strings.Builder
-	source.WriteString(`function Evaluate(x:int64):int64{let total=0;`)
+	source.WriteString(`function Evaluate(x:int64):int64{let total:int64=0;`)
 	for i, width := range []string{"int8", "uint8", "int16", "uint16", "int32", "uint32", "int64", "uint64"} {
 		fmt.Fprintf(&source, `const a%d=toSpliced([%s(x),%s(0)],1,1,%s(x+1),%s(x+2));total+=int64(a%d[0])+int64(a%d[1])+int64(a%d[2]);`, i, width, width, width, width, i, i, i)
 	}

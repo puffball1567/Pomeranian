@@ -10,7 +10,7 @@ import (
 const conditionActionsValidSource = `function UnusedInitializer():int64{return 1000007;}
 function Ignore(x:int64):void{return;}
 function Evaluate(x:int64):int64{
- let n=x;let total=0;
+ let n=x;let total:int64=0;
  if(n+=1;n<0){total+=n;}else if(n*=2;n==0){total+=7;}else{total+=n+3;}
  let row=[x,x+1];let p={a:x,b:x+2};
  if([n,row[0]]=[n+1,row[0]+2];true){total+=row[0];}
@@ -85,7 +85,7 @@ func TestCPPFrontendConditionActionsRejections(t *testing.T) {
 	frontend := buildFrontend(t)
 	for _, body := range []string{
 		`if(x=1;true){}`, `const x=1;if(x=2;true){}`, `let x=0;if(x=1;){}`,
-		`let x=0;if(x=true;true){}`, `let x=0;if(x=1,x){}`,
+		`let x=0;if(x="text";true){}`, `let x=0;if(x=1,x){}`,
 		`let x=0;if(x=1;[1]){}`, `let x=0;if(x=1,;true){}`,
 		`let x=0;let row=[0];if([x,row[1]]=[1,2];true){}`,
 		`let x=0;switch(x=1;[x]){default:break;}`,

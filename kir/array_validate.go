@@ -99,8 +99,9 @@ func validateCompoundUpdate(function Function, element Type, operator string, ri
 	if element == TypeString && operator == "+" && right.Type == TypeString {
 		return nil
 	}
-	left := Expression{Op: "variable", Type: element}
-	binary := Expression{Op: "binary", Type: element, Operator: operator, Arguments: []Expression{left, right}}
+	operation := compoundUpdateType(element, right.Type, operator)
+	left := Expression{Op: "variable", Type: operation}
+	binary := Expression{Op: "binary", Type: operation, Operator: operator, Arguments: []Expression{left, right}}
 	constraint := typeParameterConstraint(function, element)
 	genericNumeric := integerParameterConstraint(constraint) || numericParameterConstraint(constraint)
 	if (!genericNumeric && !isRuntimeInteger(element) && !isFloating(element) && !isComplex(element)) || !validBinaryForFunction(function, binary) {
@@ -115,5 +116,22 @@ func validateCompoundUpdate(function Function, element Type, operator string, ri
 		}
 		return nil
 	}
-	return validateArrayElement(element, right)
+	return validateArrayElement(operation, right)
+}
+
+// A C++ frontend update can carry the promoted operation type in the RHS.
+// Equal operand types retain the fixed-width update used by existing KIR.
+func compoundUpdateType(element, right Type, operator string) Type {
+	if operator == "<<" || operator == ">>" || !isRuntimeInteger(element) || !isRuntimeInteger(right) {
+		return element
+	}
+	leftWidth, leftSigned := integerTypeWidth(element)
+	rightWidth, rightSigned := integerTypeWidth(right)
+	if leftWidth < 32 {
+		leftWidth, leftSigned = 32, true
+	}
+	if rightWidth > leftWidth || rightWidth == leftWidth && (leftSigned || !rightSigned) {
+		return right
+	}
+	return element
 }

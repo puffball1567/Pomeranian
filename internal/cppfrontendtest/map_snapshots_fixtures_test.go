@@ -137,9 +137,9 @@ function Discard(n:int64,flag:boolean):int64{
  const drop=(m:Map<string,string>):void=>mapValues(m);drop(table);flag?mapKeys(table):mapValues(table);flag&&mapHas(table,"");return len(table);
 }
 function OwnerInput(owner:Box<int64>):Map<int64,int64>{boxWrite(owner,boxRead(owner)+1);let table=new Map<int64,int64>();return mapSet(table,7,boxRead(owner));}
-function Owner():int64{let owner=box(0);const keys=mapKeys(OwnerInput(owner));const values=mapValues(OwnerInput(owner));return boxRead(owner)*100+arrayRead(keys,0).value*10+arrayRead(values,0).value;}
+function Owner():int64{let owner:Box<int64>=box(0);const keys=mapKeys(OwnerInput(owner));const values=mapValues(OwnerInput(owner));return boxRead(owner)*100+arrayRead(keys,0).value*10+arrayRead(values,0).value;}
 function ConsumeInput(owner:Box<int64>):Map<int64,int64>{let taken=owner;let table=new Map<int64,int64>();return mapSet(table,7,boxRead(taken));}
-function Consume():int64{let owner=box(9);const values=mapValues(ConsumeInput(owner));return arrayRead(values,0).value;}
+function Consume():int64{let owner:Box<int64>=box(9);const values=mapValues(ConsumeInput(owner));return arrayRead(values,0).value;}
 function Apply(table:Map<string,string>,f:(m:Map<string,string>)=>Array<string>):Array<string>{return f(table);}
 function Callback(n:int64):int64{const collect=(m:Map<string,string>):Array<string> => mapValues(m);const values=Apply(Input(n),collect);return values.length;}
 function result():int64{return 0;}`

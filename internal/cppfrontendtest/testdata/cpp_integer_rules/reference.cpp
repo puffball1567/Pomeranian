@@ -4,6 +4,12 @@
 #include <cstdint>
 #include <iostream>
 
+constexpr std::int32_t small = 17;
+constexpr auto truncated = static_cast<std::int8_t>(-127.875);
+constexpr auto rounded_toward_zero = static_cast<std::int64_t>(2.875);
+constexpr auto unsigned_zero = static_cast<std::uint8_t>(-0.75);
+constexpr auto signed_minimum = static_cast<std::int64_t>(-9223372036854775808.0);
+
 int rank(std::int32_t) { return 1; }
 int rank(std::uint32_t) { return 2; }
 int rank(std::int64_t) { return 3; }
@@ -58,6 +64,22 @@ int main() {
   int nine = 9;
   narrow[0] >>= nine;
   std::cout << int(bytes[0]) << '\n' << int(bytes[1]) << '\n' << int(narrow[0]) << '\n';
+  const std::int64_t divisor = 257;
+  bytes[0] /= divisor;
+  bytes[1] %= divisor;
+  bytes[0] += 511;
+  std::cout << int(bytes[0]) << '\n' << int(bytes[1]) << '\n';
+  struct { std::int32_t value; } sign_mix{-1};
+  sign_mix.value /= std::uint32_t(3);
+  std::cout << sign_mix.value << '\n';
+  struct { std::int32_t values[1]; } fields{{-2147483647 - 1}};
+  const std::int64_t minus_one = -1;
+  fields.values[0] /= minus_one;
+  std::cout << fields.values[0] << '\n';
+  const std::uint8_t fitted[] = {std::uint8_t(253) + std::uint8_t(1), small, (1u << 7) + 1};
+  std::cout << int(fitted[0]) << '\n' << int(fitted[1]) << '\n' << int(fitted[2]) << '\n';
+  std::cout << int(truncated) << '\n' << rounded_toward_zero << '\n'
+            << int(unsigned_zero) << '\n' << signed_minimum << '\n';
   const std::int8_t tiny = 1;
   const std::uint8_t unit = 1;
   std::cout << tiny + 128 << '\n' << unit + -1 << '\n';

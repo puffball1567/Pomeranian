@@ -38,7 +38,7 @@ function Inspect32(bits:uint32):View32 {
 function Byte64(bits:uint64,index:int64):uint8 {return bitCast<Byte8>(bitCast<Real>(bits))[index];}
 function Byte32(bits:uint32,index:int64):uint8 {return bitCast<Byte4>(bitCast<float32>(bits))[index];}
 function Next(count:Box<int64>):float64{const old=boxRead(count);boxWrite(count,old+1);return 1.0;}
-function Once():int64{let count=box(0);const bits=bitCast<uint64>(Next(count));const calls=boxRead(count);return calls+(bits==uint64(4607182418800017408)?10:0);}
+function Once():int64{let count:Box<int64>=box(0);const bits=bitCast<uint64>(Next(count));const calls=boxRead(count);return calls+(bits==uint64(4607182418800017408)?10:0);}
 function Layout():int64 {
  staticAssert(sizeOf<float32>()==4 && sizeOf<Real>()==8);
  return sizeOf<float32>()+alignOf<float32>()+sizeOf<Real>()+alignOf<Real>()

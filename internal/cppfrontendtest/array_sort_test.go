@@ -9,7 +9,7 @@ import (
 
 const arraySortSource = `function Sorted(a:[5]int64):[5]int64{return toSorted(a);}
 function Evaluate(x:int64):int64{
- const input=[x,2,-3,x+1,x];let ordered=Sorted(input);
+ const input:int64[5]=[x,2,-3,x+1,x];let ordered=Sorted(input);
  for(let i=1;i<len(ordered);i++){assert(ordered[i-1]<=ordered[i]);}
  assert(input[0]==x);assert(input[1]==2);assert(input[2]==-3);
  const descending=toReversed(toSorted(input));assert(descending[0]==ordered[4]);

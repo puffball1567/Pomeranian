@@ -60,7 +60,7 @@ func TestCPPFrontendBoundCaptureRejections(t *testing.T) {
 		`const base=1;const f=():int64=>base;let array=[f];return 0;`,
 		`const base=1;const f:Callback=():int64=>base;return 0;`,
 		`const base=1;const f=(x:int64):int64=>base+x;return f();`,
-		`const base=1;const f=(x:int64):int64=>base+x;return f(true);`,
+		`const base=1;const f=(x:int64):int64=>base+x;return f("text");`,
 		`const base=1;const f=():int64=>base;f=null;return 0;`,
 		`const base=1;const f=():int64=>f()+base;return f();`,
 	} {

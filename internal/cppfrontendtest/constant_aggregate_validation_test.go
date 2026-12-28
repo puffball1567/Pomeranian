@@ -8,27 +8,27 @@ import (
 
 func TestCPPFrontendConstantAggregatesRejections(t *testing.T) {
 	for _, source := range []string{
-		`const A:[2]int64=[1];`, `const A:[1]uint8=[256];`, `const A:[1]int64=[true];`,
+		`const A:int64[2]=[1];`, `const A:uint8[1]=[256];`, `const A:int64[1]=["wrong"];`,
 		`const A:{a:int64}={b:1};`, `const A:{a:uint8}={a:256};`, `const A:{a:int64}={a:1,a:2};`,
 		`const A:int64=({a:1}).missing;`, `const A:int64=[1][-1];`,
 		`const N:int64=2;const A:int64=[1][N+1];`, `const A:int64=[][0];`,
-		`const A:[1]int64=withElement([1],uint64(18446744073709551615),0);`,
-		`const A:[1]int64=slice([1],1,0);`, `const A:[1]int64=repeat(1,4097);`,
+		`const A:int64[1]=withElement([1],uint64(18446744073709551615),0);`,
+		`const A:int64[1]=slice([1],1,0);`, `const A:int64[1]=repeat(1,4097);`,
 		`const A:[2]{a:int64}=toSorted([{a:1},{a:2}]);`,
-		`const A:[1]int64=toSorted([1],(a:int64,b:int64):boolean=>a<b);`,
-		`const A:[1]int64=map([1],(v:int64):int64=>v);`,
-		`const A:[1]int64=F();function F():[1]int64{return [1];}`,
-		`const A:[1]int64=repeat(1,1);function repeat(a:int64,b:int64):[1]int64{return [a];}`,
-		`const A:[1]int64=[B];const B:int64=A[0];`,
-		`const A:[1]int64=false?A:[1];`, `const A:[1]int64=false?[UNKNOWN]:[1];`,
-		`const A:[1]int64=false?[true]:[1];`,
+		`const A:int64[1]=toSorted([1],(a:int64,b:int64):boolean=>a<b);`,
+		`const A:int64[1]=map([1],(v:int64):int64=>v);`,
+		`const A:int64[1]=F();function F():int64[1]{return [1];}`,
+		`const A:int64[1]=repeat(1,1);function repeat(a:int64,b:int64):int64[1]{return [a];}`,
+		`const A:int64[1]=[B];const B:int64=A[0];`,
+		`const A:int64[1]=false?A:[1];`, `const A:int64[1]=false?[UNKNOWN]:[1];`,
+		`const A:int64[1]=false?["wrong"]:[1];`,
 		`const A:[1](x:int64)=>int64=[F];function F(x:int64):int64{return x;}`,
 		`const A:{f:(x:int64)=>int64}={f:F};function F(x:int64):int64{return x;}`,
-		`const A:[1]int64=[1];function Change():void{A[0]=2;}`,
+		`const A:int64[1]=[1];function Change():void{A[0]=2;}`,
 		`const A:{a:int64}={a:1};function Change():void{A.a=2;}`,
-		`export const A:[1]int64=[1];`,
-		`const N:int64=2;const A:[N]int64=[1];`,
-		`type A=[N]int64;const N:int64=2;const V:A=[1];`,
+		`export const A:int64[1]=[1];`,
+		`const N:int64=2;const A:int64[N]=[1];`,
+		`type A=int64[N];const N:int64=2;const V:A=[1];`,
 	} {
 		out, d, err := invoke(t, buildFrontend(t), source+`function result():int64{return 0;}`)
 		if err == nil || len(out) != 0 || d == "" {
@@ -39,17 +39,17 @@ func TestCPPFrontendConstantAggregatesRejections(t *testing.T) {
 
 func TestCPPFrontendConstantAggregatesLimits(t *testing.T) {
 	for _, source := range []string{
-		`const A:[4096]int64=repeat(7,4096);function result():int64{return A[4095];}`,
-		`const S:string="` + strings.Repeat("a", 32768) + `";const A:[2]string=repeat(S,2);function result():int64{return len(A[1]);}`,
+		`const A:int64[4096]=repeat(7,4096);function result():int64{return A[4095];}`,
+		`const S:string="` + strings.Repeat("a", 32768) + `";const A:string[2]=repeat(S,2);function result():int64{return len(A[1]);}`,
 	} {
 		if _, d, err := invoke(t, buildFrontend(t), source); err != nil {
 			t.Fatalf("limit: %v %s", err, d)
 		}
 	}
 	for _, source := range []string{
-		`const S:string="` + strings.Repeat("a", 32769) + `";const A:[2]string=repeat(S,2);`,
+		`const S:string="` + strings.Repeat("a", 32769) + `";const A:string[2]=repeat(S,2);`,
 		`const S:string="` + strings.Repeat("a", 32769) + `";const A:{x:string;y:string}={x:S,y:S};`,
-		`const S:string="` + strings.Repeat("a", 32769) + `";const A:[1]string=slice(repeat(S,2),0,1);`,
+		`const S:string="` + strings.Repeat("a", 32769) + `";const A:string[1]=slice(repeat(S,2),0,1);`,
 	} {
 		out, d, err := invoke(t, buildFrontend(t), source+`function result():int64{return 0;}`)
 		if err == nil || len(out) != 0 || !strings.Contains(d, "65536") {
@@ -70,9 +70,9 @@ func TestCPPFrontendConstantAggregatesLimits(t *testing.T) {
 func TestCPPFrontendConstantAggregatesCompilerMemory(t *testing.T) {
 	checkFrontendCompilerMemoryCases(t, []compilerMemoryCase{
 		{templateSource(aggregateConstantsFixture), false},
-		{`const A:[1]int64=[B];const B:int64=A[0];function result():int64{return 0;}`, true},
-		{`const N:int64=9;const A:[1]int64=withElement([1],N+1,0);function result():int64{return 0;}`, true},
-		{`const S:string="` + strings.Repeat("x", 32769) + `";const A:[2]string=repeat(S,2);function result():int64{return 0;}`, true},
+		{`const A:int64[1]=[B];const B:int64=A[0];function result():int64{return 0;}`, true},
+		{`const N:int64=9;const A:int64[1]=withElement([1],N+1,0);function result():int64{return 0;}`, true},
+		{`const S:string="` + strings.Repeat("x", 32769) + `";const A:string[2]=repeat(S,2);function result():int64{return 0;}`, true},
 	})
 }
 

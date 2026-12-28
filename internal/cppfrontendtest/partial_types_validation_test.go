@@ -27,7 +27,7 @@ func partialTypesBadSources() []string {
 		`function F<P,V>(head:P,a:V,b:V):V{return a;}function result():int64{return F<int8>(7,1,true);}`,
 		`function F<P,V extends integer>(head:P,value:V):V{return value;}function result():int64{return F<int8>(7,true)?1:0;}`,
 		`function F<P extends unsignedInteger,V>(head:P,value:V):V{return value;}function result():int64{return F<int8>(7,1);}`,
-		`function F<P,V=uint8>(head:P,value:V):V{return value;}function result():int64{return int64(F<int8>(7,256));}`,
+		`function F<P,V=uint8>(head:P,value:V):V{return value;}function result():int64{return int64(F<int8>(7,"bad"));}`,
 		`function F<P,V=uint8>(head:P,value:V):V{return value;}function result():int64{const f:(head:int8,value:int64)=>int64=F<int8>;return 0;}`,
 		pick+`function Host<V>(value:V):V{const f:(head:int8,value:V)=>V=Pick<int8>;return f(7,value);}function result():int64{return 0;}`,
 		`function F<P,V>(head:P,...values:Array<V>):Array<V>{return values;}function result():int64{return len(F<int8>(7));}`,

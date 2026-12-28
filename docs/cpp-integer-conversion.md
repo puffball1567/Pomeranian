@@ -75,7 +75,7 @@ existing floating KIR operations remain separate.
 
 Module constants and fixed array bounds can use checked integer and
 floating-point conversion or saturating conversion of integer inputs.
-For example, `type Table = [tryInteger<uint8>(7.75).value]int64` defines a
+For example, `type Table = int64[tryInteger<uint8>(7.75).value]` defines a
 seven-element array. NaN, infinity and values outside the destination range
 produce the ordinary checked failure value. [Compile-time verification](verification/integer-layout-constants.md)
 
@@ -146,12 +146,11 @@ A compound assignment `x op= y` computes `x op y` in the promoted operation
 type and converts the result to the type of `x`
 ([expr.ass](https://timsong-cpp.github.io/cppwp/n4861/expr.ass)). For
 `let c: uint8_t = 250`, `c += 10` stores 4. `x++` and `x--` behave as
-`x += 1` and `x -= 1`. An array element or record field compound update
-is performed at the element width. That gives the C++ result whenever the
-operation type is the element type, for `&`, `|` and `^`, and for `+`, `-`
-and `*` on narrow or unsigned elements. Other combinations, such as
-`bytes[i] /= wide` with an `int64_t` operand, are rejected with a request
-to convert the operand or write the assignment explicitly.
+`x += 1` and `x -= 1`. Integer array elements and record fields use the
+same promotion and conversion rules. For example, `bytes[i] /= wide`
+computes the quotient in `int64_t` when `wide` has that type, then
+converts that quotient to the byte type. Each selector and the right-hand
+operand are evaluated once.
 
 ### Integer literal types
 
@@ -313,12 +312,11 @@ value against the destination range and traps instead of executing it.
 Elements of typed array literals and fields of record literals with a
 known record type are list-initialized, as in C++ aggregate initialization:
 a conversion applies only if it is not narrowing ([dcl.init.list]/7).
-`const xs: [2]int64_t = [int32_t(1), true]` is accepted, while
-`[int64_t(1)]` or `[1.5]` for `[1]int32_t` is rejected. An integer literal
-takes its element type from the context and is checked against that
-type's range. Other constant expressions are judged by their type alone,
-so a constant whose value would fit is still rejected when its type
-narrows.
+`const xs: int64_t[2] = [int32_t(1), true]` is accepted. Integer
+constant expressions can also initialize a narrower integer element when
+their values fit. A runtime `int64_t` expression or a floating-point
+expression requires an explicit conversion to initialize an `int32_t`
+element.
 
 A compound assignment converts the result of its operation, as described
 in [integral promotion](#integral-promotion-and-the-usual-arithmetic-conversions).

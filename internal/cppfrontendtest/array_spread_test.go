@@ -9,7 +9,7 @@ const arraySpreadSource = `function Plus(v:int64):int64{return v+1;}
 function concat(v:int64):int64{return v+99;}
 function Copy(a:[2]int64):[2]int64{return [...a];}
 function Evaluate(x:int64):int64{
- const source=[x,x+1];let a=[0,...source,x+2,...Copy(source)];
+ const source=[x,x+1];let a:int64[6]=[0,...source,x+2,...Copy(source)];
  assert(a==[0,x,x+1,x+2,x,x+1]);a[1]=7;assert(source[0]==x);
  const empty:[0]int64=[];assert([...empty,...source,...empty]==source);
  const zero:[0]int64=[...[]];assert(len(zero)==0);assert(len([...empty])==0);
@@ -19,10 +19,10 @@ function Evaluate(x:int64):int64{
  const functions=[Plus];const callbacks=[...functions,Plus];assert(callbacks[0](x)==x+1);
  const flags=[true,false];assert([false,...flags]==[false,true,false]);
  const words=["a","bb"];const suffix="!";assert(["",...words,suffix]==["","a","bb","!"]);
- const build=(v:int64):[3]int64=>[v,...source];const expanded=flatMap([1,2],build);
+ const build=(v:int64):[3]int64=>[v,...source];const numbers:int64[2]=[1,2];const expanded=flatMap(numbers,build);
  const combined=[...[...source],...map(source,(v:int64):int64=>v+1)];
  const [first,...rest]=[...source,x+2];assert(first==x);assert(rest==[x+1,x+2]);
- let sum=0;for(const v of [...source,3]){sum+=v;}
+ let sum:int64=0;for(const v of [...source,3]){sum+=v;}
  return a[2]+a[3]+a[4]+a[5]+expanded[2]+expanded[5]+combined[3]+sum;
 }function result():int64{return Evaluate(5);}`
 

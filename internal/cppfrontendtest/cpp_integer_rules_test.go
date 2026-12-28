@@ -15,6 +15,50 @@ func TestCPPFrontendCPPIntegerRules(t *testing.T) {
 	checkScalarParity(t, "cpp_integer_rules")
 }
 
+func TestCPPFrontendIntegerListNarrowing(t *testing.T) {
+	frontend := buildFrontend(t)
+	for _, source := range []string{
+		`function result():int64{const a:uint8[1]=[uint8(255)+uint8(1)];return a[0];}`,
+		`function result():int64{const a:uint8[1]=[int64(-2)+1];return a[0];}`,
+		`function result():int64{let n:int32=7;const a:uint8[1]=[n];return a[0];}`,
+	} {
+		out, diagnostic, err := invoke(t, frontend, source)
+		if err == nil || len(out) != 0 || !strings.Contains(diagnostic, "array element type mismatch") {
+			t.Errorf("narrowing initializer was accepted or misdiagnosed: %s (%v %s)", source, err, diagnostic)
+		}
+	}
+}
+
+func TestCPPFrontendConstantFloatingIntegerRange(t *testing.T) {
+	frontend := buildFrontend(t)
+	for _, declaration := range []string{
+		`const Value:int8=int8(128.0);`,
+		`const Value:int64=9223372036854775808.0;`,
+		`const Value:uint64=uint64(18446744073709551616.0);`,
+		`const Value:uint8=uint8(-1.0);`,
+		`const Value:int32=int32(0.0/0.0);`,
+		`const Value:int32=int32(1.0/0.0);`,
+	} {
+		out, diagnostic, err := invoke(t, frontend, declaration+`function result():int64{return 0;}`)
+		if err == nil || len(out) != 0 || !strings.Contains(diagnostic, "floating value is not representable") {
+			t.Errorf("out-of-range constant conversion was accepted or misdiagnosed: %s (%v %s)", declaration, err, diagnostic)
+		}
+	}
+	source := `const Value:int8=int8(-127.875);function result():int8{return Value;}`
+	out, diagnostic, err := invoke(t, frontend, source)
+	if err != nil {
+		t.Fatalf("in-range conversion: %v %s", err, diagnostic)
+	}
+	module, err := kir.Decode(out)
+	if err != nil {
+		t.Fatal(err)
+	}
+	value := module.Functions[0].Body[0].Value
+	if value.Op != "constant" || value.Type != kir.TypeI8 || value.Value != "-127" {
+		t.Fatalf("constant conversion did not fold into the result type: %+v", value)
+	}
+}
+
 // [lex.icon]: an integer literal has the first type in its candidate list
 // that can represent the value. The widths come from the selected data
 // model; no data model selects the hosted LP64 target.
@@ -110,8 +154,7 @@ func TestCPPFrontendIntegerUndefinedConstants(t *testing.T) {
 		{`function result(): int64_t { switch (1) { case 2147483647 + 1: return 1; } return 0; }`, "signed overflow"},
 		{`function result(): int64_t { switch (1) { case 1 / 0: return 1; } return 0; }`, "division by zero"},
 		{`function result(): int64_t { const a: uint8_t = 200; switch (a) { case 1: return 1; case 0 + 1: return 2; } return 0; }`, "duplicate switch constant"},
-		{`function result(): int64_t { let a: [1]uint8_t = [1]; const d: int64_t = 3; a[0] /= d; return 0; }`, "compound update computes in i64"},
-		{`function result(): int64_t { let a: [1]uint8_t = [1]; a[0] <<= 32; return 0; }`, "shift count 32"},
+		{`function result(): int64_t { let a: uint8_t[1] = [1]; a[0] <<= 32; return 0; }`, "shift count 32"},
 		{`function result(): int64_t { let x: int64_t = 3; return x << 64; }`, "shift count 64"},
 		{`function result(): int64_t { let x: int32_t = 3; x <<= -1; return x; }`, "shift count is negative"},
 	} {
@@ -126,7 +169,7 @@ func TestCPPFrontendIntegerUndefinedConstants(t *testing.T) {
 		`function result(): int64_t { return 2147483647 + 1u; }`,
 		`function result(): int64_t { return 1 << 31; }`,
 		`function result(): int64_t { return false ? 1 / 0 : 2; }`,
-		`function result(): int64_t { let a: [1]uint8_t = [250]; const d: int32_t = 10; a[0] += d; return int64_t(a[0]); }`,
+		`function result(): int64_t { let a: uint8_t[1] = [250]; const d: int32_t = 10; a[0] += d; return int64_t(a[0]); }`,
 	} {
 		if _, diagnostic, err := invoke(t, frontend, source); err != nil {
 			t.Errorf("%s: %v %s", source, err, diagnostic)

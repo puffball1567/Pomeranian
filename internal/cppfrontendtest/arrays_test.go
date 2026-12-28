@@ -5,7 +5,7 @@ import "testing"
 const arraysSource = `function Change(a:int64[3]):int64[3]{a[0]=a[0]+7;return a;}
 function Evaluate(x:int64):int64{
  let a:int64[3]=[x,x+1,x+2];let b=a;b[1]=x*2;
- const c=Change(b);let total=0;
+ const c=Change(b);let total:int64=0;
  for(let i=0;i<len(a);i++){total+=a[i]+b[i]+c[i];}
  return total;
 }function result():int64{return Evaluate(5);}`
@@ -49,7 +49,7 @@ func TestCPPFrontendArrayTraps(t *testing.T) {
 	for _, body := range []string{
 		`let a=[1];let i=1;return a[i];`,
 		`let a=[1];let i=-1;a[i]=2;return 0;`,
-		`let a=[1,Crash()];return len(a);`,
+		`let a:int64[2]=[1,Crash()];return len(a);`,
 	} {
 		t.Run(body, func(t *testing.T) {
 			checkCPPFrontendTrap(t, "function result():int64{"+body+"}function Crash():int64{return 1/0;}")

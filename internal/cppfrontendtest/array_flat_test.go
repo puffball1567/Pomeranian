@@ -90,9 +90,9 @@ func TestCPPFrontendArrayFlatEvaluation(t *testing.T) {
 
 func TestCPPFrontendArrayFlatTraps(t *testing.T) {
 	for _, body := range []string{
-		`flat([[1],[1/0]]);`, `const cb:(v:int64)=>[0]int64=null;flatMap([1],cb);`,
-		`flatMap([1,0],(v:int64):[0]int64=>{assert(v!=0);return [];});`,
-		`flatMap([1,0],(v:int64):[1]int64=>[1/v]);`,
+		`flat([[1],[1/0]]);`, `const cb:(v:int64)=>[0]int64=null;flatMap([int64(1)],cb);`,
+		`const values:int64[2]=[1,0];flatMap(values,(v:int64):[0]int64=>{assert(v!=0);return [];});`,
+		`const values:int64[2]=[1,0];flatMap(values,(v:int64):[1]int64=>[1/v]);`,
 		`const empty:[0]int64=[];const cbs:[0](v:int64)=>[1]int64=[];let i=0;flatMap(empty,cbs[i]);`,
 	} {
 		t.Run(body, func(t *testing.T) { checkCPPFrontendTrap(t, `function result():int64{`+body+`return 0;}`) })

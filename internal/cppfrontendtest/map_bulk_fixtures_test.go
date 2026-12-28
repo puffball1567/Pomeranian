@@ -101,9 +101,9 @@ function Independent():int64{
 function Discard(flag:boolean):int64{const keys:Array<int64> = [1,1,2];const values:Array<int64> = [3,4,5];const made=mapFromArrays(keys,values).value;mapFromArrays(keys,values);mapMerge(made,made);flag?mapMerge(made,made):mapMerge(made,new Map<int64,int64>());const drop=(xs:Array<int64>):void=>mapFromArrays(xs,values);drop(keys);return len(made);}
 function OwnerKeys(owner:Box<int64>):Array<int64>{boxWrite(owner,boxRead(owner)+1);const xs:Array<int64> = [boxRead(owner)];return xs;}
 function OwnerValues(owner:Box<int64>):Array<int64>{boxWrite(owner,boxRead(owner)+1);const xs:Array<int64> = [boxRead(owner)];return xs;}
-function Owner():int64{let keyOwner=box(0);let valueOwner=box(1);const table=mapFromArrays(OwnerKeys(keyOwner),OwnerValues(valueOwner)).value;return boxRead(keyOwner)*100+boxRead(valueOwner)*10+mapGet(table,1).value;}
+function Owner():int64{let keyOwner:Box<int64>=box(0);let valueOwner:Box<int64>=box(1);const table=mapFromArrays(OwnerKeys(keyOwner),OwnerValues(valueOwner)).value;return boxRead(keyOwner)*100+boxRead(valueOwner)*10+mapGet(table,1).value;}
 function Consume(owner:Box<int64>):Array<int64>{let taken=owner;const xs:Array<int64> = [boxRead(taken)];return xs;}
-function Taken():int64{let owner=box(9);const keys:Array<int64> = [1];const table=mapFromArrays(keys,Consume(owner)).value;return mapGet(table,1).value;}
+function Taken():int64{let owner:Box<int64>=box(9);const keys:Array<int64> = [1];const table=mapFromArrays(keys,Consume(owner)).value;return mapGet(table,1).value;}
 function Apply(left:Map<string,string>,right:Map<string,string>,f:(a:Map<string,string>,b:Map<string,string>)=>Map<string,string>):Map<string,string>{return f(left,right);}
 function Callback(n:int64):int64{const join=(a:Map<string,string>,b:Map<string,string>):Map<string,string> => mapMerge(a,b);return len(Apply(Input(n,1),Input(3,2),join));}
 function result():int64{return 0;}`

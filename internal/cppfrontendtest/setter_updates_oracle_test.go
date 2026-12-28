@@ -2,6 +2,7 @@ package cppfrontendtest
 
 import (
 	"math"
+	"reflect"
 	"strconv"
 )
 
@@ -29,9 +30,11 @@ func handwrittenSetterInteger[T fixedInteger](seed uint64) []collectionValue {
 	save()
 	value ^= T(0x3f)
 	save()
-	value <<= seed % 67
+	// C++ promotes narrow integers to int before either shift.
+	width := uint64(max(32, reflect.TypeOf(value).Bits()))
+	value <<= seed % width
 	save()
-	value >>= seed
+	value >>= (seed >> 6) % width
 	save()
 	value++
 	save()

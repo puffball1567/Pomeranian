@@ -1147,7 +1147,10 @@ function result(): int64 {
 Use `value as int32` or `int32(value)` for an explicit numeric conversion.
 Both spellings have the same type checks and result. The source value is
 evaluated once. Integer narrowing retains the low destination-width bits, and
-widening follows the source signedness.
+widening follows the source signedness. A floating-to-integer cast truncates
+toward zero. A module constant whose truncated value is out of range fails
+compilation. The same conversion on a runtime value stops the program when
+the conversion would be undefined in C++.
 
 ```ts
 type Byte = uint8
@@ -1173,11 +1176,11 @@ Thus `uint64(18446744073709551615)` is accepted, while magnitudes beyond uint64
 are rejected. These constructors apply fixed-width value-conversion semantics,
 not Go's compile-time rejection rules for narrowing an unrepresentable constant.
 
-Uncontextualized literals and inferred literal locals remain int64. This is not
-a general untyped-constant engine: for an inferred `uint8` variable `x`, write
-`uint8(1 + 2) + x` if the literal-only left subtree has already been inferred
-as int64. There is no arbitrary-precision constant arithmetic. Typed arithmetic
-uses the selected width even when its operands happen to be literals.
+An integer literal without a type context follows the selected target's C++
+literal rules. `const x = 7` infers `int32` when the target's `int` has 32 bits.
+The base, suffix and magnitude determine the candidate type for larger
+literals. An arithmetic expression uses the promoted operand types, so
+`uint8(255) + uint8(1)` produces the `int32` value 256 on that target.
 
 `fixed_width_test.go` tests all 64 source/destination conversion pairs and eight
 typed arithmetic/update workloads using 229 inputs per case, including signed
@@ -1512,7 +1515,10 @@ Lengths may use checked constant expressions. The limit guards frontend
 storage. Empty literals require an annotation.
 Unannotated nonempty literals require matching element types and do not perform
 general bidirectional type inference. Annotated literals contextually check
-every element and require the exact declared length.
+every element and require the exact declared length. When an integral
+constant expression fits the declared element type, it can initialize an
+element even if that conversion would narrow a runtime value. For example,
+`const bytes: uint8[1] = [uint8(250) + 4]` stores 254.
 
 Arrays are values: declarations, whole-array assignments, function arguments
 and results copy their elements. `const` arrays reject element writes in this
@@ -1758,10 +1764,11 @@ The scalar result requirement on executable entry remains unchanged.
 ### Named function overloads
 
 Module-level `function` declarations may share a name when their canonical
-parameter types or arities differ. Direct calls use the same exact-type,
-left-to-right candidate selection as source value methods. Omitted trailing
-defaults participate in arity checking; ambiguous defaults are rejected.
-There is no implicit conversion ranking or result-type ranking.
+parameter types or arities differ. Direct calls use the same scalar
+conversion ranking as source value methods. Exact matches outrank
+promotions, and promotions outrank other implicit arithmetic conversions.
+Trailing defaults determine which candidates accept the argument count.
+The required result type does not break ties.
 
 ```ts
 type Callback = (value: int64) => int64;
@@ -1787,8 +1794,9 @@ They do not capture a stack environment. Their calls require full explicit
 arity and do not carry declaration defaults.
 
 Earlier arguments can narrow later contextual types, including empty arrays
-and nullable callbacks. Without an agreed context, integer literals use
-`int64`, and a contextless `null` cannot select different callback types.
+and nullable callbacks. Integer literals retain their C++ literal type
+during scalar overload selection. A contextless `null` cannot select
+different callback types.
 Lexical bindings take precedence over module groups, including temporal
 dead-zone checks. The chosen direct call retains the ordinary evaluation
 order, default adapters, recursion and automatic value cleanup.
@@ -1797,8 +1805,8 @@ Identical canonical parameter lists are duplicates even when results or
 defaults differ. Module constants, top-level `const` arrows and imported
 binding aliases cannot be mixed into a function overload group. Executable
 entry and direct public overload names are rejected; use separately named
-entry/export wrappers. These source overloads do not implement C++ implicit
-conversion ranking or automatic overloaded native-header discovery.
+entry/export wrappers. Native overload discovery is handled separately
+from source overload selection.
 
 ### Capture-free local arrows
 
@@ -1852,7 +1860,8 @@ value on every normal exit. Every `return` in an inferred block uses its own
 expression type, and the results must agree. A bare `return` cannot be mixed
 with value returns. Nested arrows infer their own results.
 
-Without result context, integer literals use `int64`. If other branches
+Without result context, integer literals use the target's C++ literal
+rules. If other branches
 return `uint8`, use `return 0 as uint8` or declare the arrow result as `uint8`.
 An annotation can also supply the type of an empty collection, as in
 `(): Array<int64> => []`. See the verification for [expression bodies](verification/arrow-results.md)

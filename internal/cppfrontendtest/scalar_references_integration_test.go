@@ -15,7 +15,7 @@ import (
 func TestCPPFrontendScalarReferencesModules(t *testing.T) {
 	dir := writeSourceModules(t, map[string]string{
 		"refs.kirsrc": `export function read(r:Ref<int64>):int64{const n=refRead(r);if(n.ok){return n.value;}return -1;}export function equal(a:Ref<int64>,b:Ref<int64>):boolean{return refEqual(a,b);}`,
-		"main.kirsrc": `import {read as lookup,equal} from "./refs.kirsrc";function result():int64{let p=box(7);let score=lookup(null);{const r=boxRef(p);const s=r;score+=lookup(r)+(equal(r,s)?11:0);}boxWrite(p,19);return score+lookup(boxRef(p));}`,
+		"main.kirsrc": `import {read as lookup,equal} from "./refs.kirsrc";function result():int64{let p:Box<int64>=box(7);let score=lookup(null);{const r=boxRef(p);const s=r;score+=lookup(r)+(equal(r,s)?11:0);}boxWrite(p,19);return score+lookup(boxRef(p));}`,
 	})
 	data, err := sourcecompiler.Generate(context.Background(), sourcecompiler.Options{Frontend: buildFrontend(t), SourceFile: filepath.Join(dir, "main.kirsrc"), Emit: "kir"}, nil)
 	if err != nil {

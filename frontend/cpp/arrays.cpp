@@ -136,7 +136,9 @@ void check_array_update(const Statement& statement) {
     if (!integer_type(statement.value.type)) throw std::runtime_error("shift count requires an integer");
     if (statement.value.kind == "literal" && statement.value.text.front() == '-' && statement.value.text != "-0")
       throw std::runtime_error("negative constant shift count");
-  } else if (statement.value.type != element) throw std::runtime_error("array update type mismatch");
+  } else if (statement.value.type != element &&
+      (!integer_type(statement.value.type) || integer_parameter_type(element) || integer_parameter_type(statement.value.type)))
+    throw std::runtime_error("array update type mismatch");
 }
 }
 

@@ -57,7 +57,7 @@ func ownedMethodBadSources() []ownedArrayCrossBadSource {
 	for _, s := range []string{
 		`class Cell{readonly owner:Box<int64>;Put(v:int64):void{this.owner=box(v);}}function result():int64{return 0;}`,
 		`class Cell{owner:Box<int64>;readonly n:int64=0;Put(v:int64):void{this.n=v;}}function result():int64{return 0;}`,
-		ownedMethodCell + `function result():int64{let p=new Cell(box(0));p.Put(true);return 0;}`,
+		ownedMethodCell + `function result():int64{let p=new Cell(box(0));p.Put("bad");return 0;}`,
 	} {
 		out = append(out, ownedArrayCrossBadSource{s, true})
 	}
@@ -71,7 +71,7 @@ func ownedMethodBadSources() []ownedArrayCrossBadSource {
 		`class Cell{owner:Box<int64>;Put():void{boxWrite(this.owner,1);}get value():int64{this.Put();return 0;}}function result():int64{return 0;}`,
 		ownedMethodCell + `function result():int64{let p=new Cell(box(0));let next=p;p.Put(1);return next.Read();}`,
 		ownedMethodCell + `function Change(p:Cell,n:int64):int64{p.Put(n);return p.Read();}function result():int64{let p=new Cell(box(0));return Change(p,p.Read());}`,
-		`class Cell{owner:Box<int64>;Replace(v:Box<int64>):void{this.owner=v;}}function result():int64{let p=new Cell(box(0));const v=box(1);p.Replace(v);return boxRead(v);}`,
+		`class Cell{owner:Box<int64>;Replace(v:Box<int64>):void{this.owner=v;}}function result():int64{let p=new Cell(box(0));const v:Box<int64>=box(1);p.Replace(v);return boxRead(v);}`,
 		`class Cell{owner:Box<int64>;Replace(v:Box<int64>):void{this.owner=v;}}function result():int64{let p=new Cell(box(0));let q=new Cell(box(1));p.Replace(q.owner);return 0;}`,
 	} {
 		out = append(out, ownedArrayCrossBadSource{s, false})

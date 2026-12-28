@@ -112,9 +112,9 @@ func TestCPPFrontendVariadicsRejections(t *testing.T) {
 		{`function count(n:int64,...xs:Array<int64>):int64{return n;}function result():int64{return count();}`, "missing fixed argument"},
 		{`function count(n:int64,...xs:Array<int64>):int64{return n;}function result():int64{const xs:Array<int64> = [1];return count(...xs);}`, "spread may only supply rest"},
 		{`function fixed(n:int64):int64{return n;}function result():int64{const xs:Array<int64> = [1];return fixed(...xs);}`, "direct rest-parameter function"},
-		{`function count(...xs:Array<int64>):int64{return len(xs);}function result():int64{return count("invalid");}`, "dynamic array element type mismatch"},
+		{`function count(...xs:Array<int64>):int64{return len(xs);}function result():int64{return count("invalid");}`, "rest argument type mismatch"},
 		{`function count(...xs:Array<int64>):int64{return len(xs);}function result():int64{const flags:Array<boolean> = [true];return count(...flags);}`, "array element type mismatch"},
-		{`function count(...xs:Array<int64>):int64{return len(xs);}function result():int64{const xs:Array<int64> = [1];return count(xs);}`, "dynamic array element type mismatch"},
+		{`function count(...xs:Array<int64>):int64{return len(xs);}function result():int64{const xs:Array<int64> = [1];return count(xs);}`, "rest argument type mismatch"},
 		{`function count(...xs:Array<uint8>):int64{return len(xs);}function result():int64{return count(256);}`, "out of range"},
 	}
 	for _, c := range cases {

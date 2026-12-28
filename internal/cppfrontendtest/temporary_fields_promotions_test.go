@@ -16,7 +16,7 @@ func temporaryFieldPromotions() []string {
 		fieldArgumentPrelude + `function Generic<T>(p:Box<int64>,n:T):T{boxRead(p);return n;}` + `function result():int64{let r=Fresh();return Generic<int64>(Fresh().left,Step(1,2));}`,
 		genericOwnerPrelude + `function result():int64{return Read<int64>(Fresh().owner,Step(1,2));}`,
 		boundedSnapshotPrelude + `function result():int64{return Borrow(Fresh().owner,boxReadChecked(tryBox(2)).value);}`,
-		strings.ReplaceAll(ownerFactoryHelpers, "export function", "function") + `function result():int64{let p=box(1);return Observe(p,boxReadChecked(FromBox(Fresh(2).owner,1,0)).value);}`,
+		strings.ReplaceAll(ownerFactoryHelpers, "export function", "function") + `function result():int64{let p:Box<int64>=box(1);return Observe(p,boxReadChecked(FromBox(Fresh(2).owner,1,0)).value);}`,
 		mutableOwnerFieldPrelude + `function result():int64{Add(Fresh().owner,4);return 0;}`,
 		mutableOwnerFieldPrelude + `function result():int64{let r=Fresh();let s=Fresh();Add((true?r:s).owner,4);return 0;}`,
 	}

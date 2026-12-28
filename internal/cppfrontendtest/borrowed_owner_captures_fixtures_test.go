@@ -14,11 +14,11 @@ func borrowedOwnerCaptureShapes() []string {
 		prefix + `function result():int64{const before=Make(0).Before;const f=(n:int64=42):int64=>before(n);f();return f(0);}`,
 		prefix + `function result():int64{const before=Make(0).Before;const f=(n:int64):int64=>before(n);f?.(42);return before(0);}`,
 		prefix + `function result():int64{const before=Make(0).Before;const f:(n:int64)=>int64=(n:int64):int64=>before(n);const alias:(n:int64)=>int64=f;alias(42);return f(0);}`,
-		prefix + `function Forward<T extends number>(value:T):T{const generic=Make(0).Generic<T>;return ((v:T):T=>{let out=box(0);return generic(0,out,v);})(value);}function result():int64{return Forward<int64>(42);}`,
+		prefix + `function Forward<T extends number>(value:T):T{const generic=Make(0).Generic<T>;return ((v:T):T=>{let out:Box<int64>=box(0);return generic(0,out,v);})(value);}function result():int64{return Forward<int64>(42);}`,
 		prefix + `function result():int64{const before=Make(0).Before;((n:int64):int64=>before(n))?.(42);return before(0);}`,
 		prefix + `function result():int64{const sum=Make(0).Rest;const f=(...xs:Array<int64>):int64=>sum(...xs);f(...[20,22]);return f();}`,
 		prefix + `function result():int64{const sum=Make(0).Rest;const f=(...xs:Array<int64>):int64=>sum(...xs);f?.(20,22);return f();}`,
-		prefix + `function result():int64{const method=Make(0).Generic<int64>;const f=(n:int64):int64=>method(n,box(0),42);return f(0);}`,
+		prefix + `function result():int64{const method=Make(0).Generic<int64>;const f=(n:int64):int64=>method(n,box(int64(0)),42);return f(0);}`,
 		prefix + `function result():int64{const before=Make(0).Before;const n=42;const f=():int64=>before(n);f();{const n=99;return before(0);}}`,
 		prefix + `function result():int64{const a=Make(0).Before;const b=Make(0).Before;const f=(n:int64):int64=>a(n)+b(n);f(21);return f(0);}`,
 		prefix + `function result():int64{const before=Make(0).Before;const f=(n:int64):int64=>before(n);const g=(n:int64):int64=>{const h=(v:int64):int64=>f(v);return h(n);};g(42);return before(0);}`,
@@ -63,7 +63,7 @@ const borrowedOwnerCaptureScalar = `class Counter{owner:Box<int64>;writes:int64=
 function Exercise(seed:int64):[4]int64{const update=(new Counter(box(seed))).Update;const call=(n:int64):[3]int64=>update(n);const alias=call;const nested=(n:int64):[3]int64=>call(n);let value=seed;for(let i=0;i<64;i++){value=call(value+1)[1];value=alias(value+1)[1];value=nested(value-1)[1];}const before=value;const last=nested(value+3);return [before,last[0],last[1],last[2]];}function result():int64{return 0;}`
 
 const borrowedOwnerCaptureBounded = `class Host{owner:Box<int64>;Use(token:BoundedBox<int64>,n:int64):BoundedBox<int64>{boxWriteChecked(token,n);boxWrite(this.owner,n);return token;}}
-function result():int64{const use=(new Host(box(0))).Use;const f=(token:BoundedBox<int64>,n:int64):BoundedBox<int64>=>use(token,n);const token=tryBox(0);f?.(token,42);const last=tryBox(42);return boxHas(last)&&boxReadChecked(last).value==42?42:0;}`
+function result():int64{const use=(new Host(box(0))).Use;const f=(token:BoundedBox<int64>,n:int64):BoundedBox<int64>=>use(token,n);const token:BoundedBox<int64>=tryBox(0);f?.(token,42);const last=tryBox(42);return boxHas(last)&&boxReadChecked(last).value==42?42:0;}`
 
 const borrowedOwnerCaptureNative = `import cpp {Create,Read as NativeRead,Add} from "counter";import cpp {Live,Released} from "native_stats";type Native=CppObject<"native_counter.hpp","native_fixture::Counter">;
 class Host{owner:Box<int64>;Use(native:Native,n:int64):Native{Add(native,n);boxWrite(this.owner,NativeRead(native));return native;}}

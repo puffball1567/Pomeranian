@@ -15,12 +15,12 @@ func constructorSwitchEffectShapes() []string {
 		`class A{base:int64=40;x:int64;constructor(n:int64){if(n>0){switch(n){case 1:if(n==1){this.base++;break;}this.base+=9;default:this.base++;}this.x=this.base+1;}else{this.x=42;}}}function result():int64{return new A(1).x;}`,
 		`class A{x:int64;constructor(n:int64){if(n>0){let total=38;let i=0;while(i<3){i++;switch(i){case 1:total++;continue;case 2:total+=2;break;default:total++;}}this.x=total;}else{this.x=42;}}}function result():int64{return new A(1).x;}`,
 		`class A{x:int64;constructor(n:int64){if(n>0){let total=39;switch(n){case 0:total+=9;break;default:total++;case 2:total+=2;}this.x=total;}else{this.x=42;}}}function result():int64{return new A(3).x;}`,
-		`function Case(p:Box<int64>,value:int64):int64{boxWrite(p,boxRead(p)+1);return value;}class A{x:int64;constructor(n:int64){if(n>0){let p=box(0);switch(n){case Case(p,0):break;case Case(p,1):break;default:boxWrite(p,100);}this.x=40+boxRead(p);}else{this.x=42;}}}function result():int64{return new A(1).x;}`,
+		`function Case(p:Box<int64>,value:int64):int64{boxWrite(p,boxRead(p)+1);return value;}class A{x:int64;constructor(n:int64){if(n>0){let p:Box<int64>=box(0);switch(n){case Case(p,0):break;case Case(p,1):break;default:boxWrite(p,100);}this.x=40+boxRead(p);}else{this.x=42;}}}function result():int64{return new A(1).x;}`,
 		`class A{x:int64;constructor(n:int64){if(n>0){let total=0;switch("a\0"){case "a\0":{const n=42;total=n;}break;default:total=1;}this.x=total;}else{this.x=42;}}}function result():int64{return new A(1).x;}`,
 		`class A{x:int64;constructor(n:int64){if(n>0){let total=40;outer:for(let i=0;i<4;i++){switch(i){case 0:total++;continue outer;case 1:total++;break outer;default:total+=10;}}this.x=total;}else{this.x=42;}}}function result():int64{return new A(1).x;}`,
 		`function Finish(v:int64):void{}class A{x:int64;constructor(n:int64){if(n>0){let total=40;let i=0;do{defer Finish(i);switch(i){case 0:total++;break;default:total++;}i++;}while(i<2);this.x=total;}else{this.x=42;}}}function result():int64{return new A(1).x;}`,
 		`class A{x:int64;constructor(n:int64){if(n>0){let total=40;for(let i=0;i<2;i++){switch(i){case 0:switch(n){case 1:total++;break;default:total+=10;}break;default:total++;}}this.x=total;}else{this.x=42;}}}function result():int64{return new A(1).x;}`,
-		`class H{static set increment(p:Box<int64>){boxWrite(p,boxRead(p)+1);}}class A{x:int64;constructor(n:int64){if(n>0){let p=box(41);switch(n){case 1:H.increment=p;break;default:boxWrite(p,0);}this.x=boxRead(p);}else{this.x=42;}}}function result():int64{return new A(1).x;}`,
+		`class H{static set increment(p:Box<int64>){boxWrite(p,boxRead(p)+1);}}class A{x:int64;constructor(n:int64){if(n>0){let p:Box<int64>=box(41);switch(n){case 1:H.increment=p;break;default:boxWrite(p,0);}this.x=boxRead(p);}else{this.x=42;}}}function result():int64{return new A(1).x;}`,
 		`class A{rows:[2]int64=[20,21];x:int64;constructor(n:int64){if(n>0){switch(n){case 1:this.rows[1]++;break;default:this.rows[0]++;}this.x=this.rows[0]+this.rows[1];}else{this.x=42;}}}function result():int64{return new A(1).x;}`,
 		`class A{x:int64;constructor(n:int64){if(n>0){let total=40;switch(n){case 1:break;default:total=0;}switch(n){case 1:total+=2;}this.x=total;}else{this.x=42;}}}function result():int64{return new A(1).x;}`,
 	}
@@ -80,7 +80,7 @@ func TestCPPFrontendConstructorSwitchEffectsCompilerMemory(t *testing.T) {
 	t.Logf("%d constructor-switch inputs preserve output/diagnostics under ASan/UBSan and Valgrind", len(cases))
 }
 func TestCPPFrontendConstructorSwitchEffectsOwnershipRejection(t *testing.T) {
-	s := `class H{static set take(p:Box<int64>){const owned=p;}}class A{x:int64;constructor(n:int64){if(n>0){const p=box(42);switch(n){default:H.take=p;break;}this.x=boxRead(p);}else{this.x=42;}}}function result():int64{return new A(1).x;}`
+	s := `class H{static set take(p:Box<int64>){const owned=p;}}class A{x:int64;constructor(n:int64){if(n>0){const p:Box<int64>=box(42);switch(n){default:H.take=p;break;}this.x=boxRead(p);}else{this.x=42;}}}function result():int64{return new A(1).x;}`
 	out, err := sourcecompiler.Generate(context.Background(), sourcecompiler.Options{Frontend: buildFrontend(t), Emit: "cpp"}, strings.NewReader(s))
 	if err == nil || len(out) != 0 || !strings.Contains(err.Error(), "after consume") {
 		t.Fatal("constructor switch reused consumed owner", err)

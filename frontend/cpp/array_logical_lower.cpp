@@ -22,6 +22,11 @@ Statement lower_array_logical(Statement update, std::size_t ordinal) {
   Statement condition; condition.kind = "if";
   condition.value = update.operation == "||" ? Expression{"unary", "!", {read}} : read;
   if (update.operation == "??") condition.value = Expression{"binary", "==", {read, Expression{"function-nil", "", {}}}};
+  else {
+    Expression operand{"logical-assignment-value", "", {}};
+    operand.arguments.push_back(std::move(update.value));
+    update.value = std::move(operand);
+  }
   update.kind = "array-set"; update.operation.clear();
   condition.body.push_back(update);
   block.body.push_back(condition);

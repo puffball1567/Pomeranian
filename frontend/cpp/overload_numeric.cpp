@@ -108,7 +108,8 @@ bool convert_implicitly(Expression& value, const std::string& target) {
 
 bool convert_list_element(Expression& value, const std::string& target) {
   if (value.type == target) return true;
-  if (target.empty() || !non_narrowing(value.type, target)) return false;
+  if (target.empty() || (!non_narrowing(value.type, target) && !integral_constant_fits(value, target)))
+    return false;
   return convert_implicitly(value, target);
 }
 }

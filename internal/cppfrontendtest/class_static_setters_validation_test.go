@@ -12,8 +12,8 @@ func classStaticSetterShapes() []string {
 	return []string{
 		`type Alias=A;class A{public static set value(v:int64){if(v==42){return;}}}function result():int64{Alias["value"]=42;return 42;}`,
 		`class A{static get value():int64{return 41;}static set value(v:int64){if(v!=42){throw 1;}}}function result():int64{try{A.value++;++A.value;}catch(error){return error;}return 42;}`,
-		`class A{static set input(v:Box<int64>){boxWrite(v,boxRead(v)+1);}}function result():int64{let v=box(41);A.input=v;return boxRead(v);}`,
-		`class A{static set input(v:Box<int64>){const owner=v;}}function result():int64{const v=box(41);A.input=v;return 42;}`,
+		`class A{static set input(v:Box<int64>){boxWrite(v,boxRead(v)+1);}}function result():int64{let v:Box<int64>=box(41);A.input=v;return boxRead(v);}`,
+		`class A{static set input(v:Box<int64>){const owner=v;}}function result():int64{const v:Box<int64>=box(41);A.input=v;return 42;}`,
 		`class A{static set value(v:int64){const fn=(x:int64):int64=>{return x+1;};if(fn(v)!=42){throw 1;}}}function result():int64{const fn=():int64=>{try{A.value=41;}catch(error){return error;}return 42;};return fn();}`,
 		`class A{static get value():uint8{return 255;}static set value(v:uint8){if(v!=uint8(0)){throw 1;}}}function result():int64{try{A.value++;}catch(error){return error;}return 42;}`,
 		`class A{static get yes():boolean{return true;}static set yes(v:boolean){if(v){throw 1;}}static get no():boolean{return false;}static set no(v:boolean){if(!v){throw 1;}}}function result():int64{try{A.yes&&=false;A.no||=true;A.yes||=false;A.no&&=true;}catch(error){return error;}return 42;}`,

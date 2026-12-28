@@ -43,7 +43,9 @@ void check_value_update(const Statement& statement, const std::string& element) 
     if (!integer_type(statement.value.type)) throw std::runtime_error("shift count requires an integer");
     if (statement.value.kind == "literal" && statement.value.text.front() == '-' && statement.value.text != "-0")
       throw std::runtime_error("negative constant shift count");
-  } else if (statement.value.type != element) throw std::runtime_error("field update type mismatch");
+  } else if (statement.value.type != element &&
+      (!integer_type(statement.value.type) || integer_parameter_type(element) || integer_parameter_type(statement.value.type)))
+    throw std::runtime_error("field update type mismatch");
 }
 }
 

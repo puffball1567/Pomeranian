@@ -42,6 +42,8 @@ int main() {
   std::cout << +(true ? static_cast<std::int8_t>(regular) : std::int8_t{0}) << '\n';
   std::cout << std::bit_cast<std::uint32_t>(static_cast<float>(16777217)) << '\n';
   std::cout << std::bit_cast<std::uint64_t>(static_cast<double>(static_cast<float>(42.875))) << '\n';
+  std::cout << static_cast<std::int64_t>(1.25) << '\n';
+  std::cout << static_cast<std::int32_t>(-1.25) << '\n';
   const auto narrow = static_cast<std::int8_t>(step());
   std::cout << "identifier\n";
   static_cast<void>(static_cast<std::int8_t>(regular));

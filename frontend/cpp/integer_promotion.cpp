@@ -177,6 +177,17 @@ bool closed_integer_constant(const Expression& e) {
 }
 }
 
+bool integral_constant_fits(const Expression& value, const std::string& target) {
+  if (!concrete_integer(value.type) || !concrete_integer(target) || !closed_integer_constant(value))
+    return false;
+  try {
+    const auto folded = fold_module_constant(value);
+    return folded.kind == "literal" && literal_fits(folded.text, target);
+  } catch (const std::runtime_error&) {
+    return false;
+  }
+}
+
 void diagnose_constant_integer_operation(const Expression& expression) {
   if (expression.kind == "binary" && (expression.text == "<<" || expression.text == ">>") &&
       expression.arguments.size() == 2 && concrete_integer(expression.type) &&
@@ -225,20 +236,10 @@ void convert_compound_update_operand(Expression& value, const std::string& eleme
     const auto promoted = promoted_type(Expression{"", "", {}, element});
     diagnose_constant_integer_operation(Expression{"binary", op, {Expression{"", "", {}, promoted}, value}, promoted});
   }
-  if (value.type == element || op == "<<" || op == ">>") return;
+  if (op == "<<" || op == ">>" || !concrete_integer(element)) return;
   const auto a = promoted_type(Expression{"", "", {}, element});
   const auto b = promoted_type(value);
-  if (a.empty() || b.empty() || native_enum_type(element)) return;
-  const auto operation = common_type(a, b);
-  // The element is updated at its own width. Converting the operand first
-  // gives the C++ result whenever the operation type is the element type,
-  // and for modular operations whose result is truncated to the element.
-  const bool exact = operation == element || op == "&" || op == "|" || op == "^" ||
-      ((op == "+" || op == "-" || op == "*") && (promotes_to_int(element) || unsigned_integer_type(element)));
-  if (!exact)
-    throw std::runtime_error("compound update computes in " + operation + " but stores " + element +
-                             "; convert the operand or write the assignment explicitly");
-  convert_operand(value, element);
+  if (!a.empty() && !b.empty()) convert_operand(value, common_type(a, b));
 }
 
 void convert_module_constant_initializer(Expression& value, const std::string& target) {
@@ -246,9 +247,10 @@ void convert_module_constant_initializer(Expression& value, const std::string& t
   // expression applies an integral conversion ([conv.integral]).
   if (value.type != target && concrete_integer(target) && concrete_integer(value.type))
     convert_operand(value, target);
-  // [conv.fpint]/2: an integer initializer of a floating constant is
-  // evaluated with its own type and only the result is converted.
-  else if (value.type != target && floating_type(target) && concrete_integer(value.type))
+  // [conv.fpint]: mixed integer and floating initializers are evaluated with
+  // their original type before converting the result.
+  else if ((floating_type(target) && concrete_integer(value.type)) ||
+           (concrete_integer(target) && floating_type(value.type)))
     convert_implicitly(value, target);
 }
 }

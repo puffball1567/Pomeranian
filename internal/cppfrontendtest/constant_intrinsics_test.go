@@ -89,9 +89,9 @@ func TestCPPFrontendConstantIntrinsicRejections(t *testing.T) {
 
 func TestCPPFrontendConstantIntrinsicExtents(t *testing.T) {
 	source := strings.NewReplacer(
-		"WIDTH:Count=BASE+1", "WIDTH:Count=min(BASE+1,Count(3))",
+		"WIDTH:Count=BASE+1", "WIDTH:Count=min(Count(BASE+1),Count(3))",
 		"ROWS:uint8=true?2:0", "ROWS:uint8=bitCeil(uint8(2))",
-		"ZERO:int64=DELTA-3", "ZERO:int64=saturatingSub(DELTA,3)",
+		"ZERO:int64=DELTA-3", "ZERO:int64=saturatingSub(DELTA,int64(3))",
 		"DELTA:int64=3", "DELTA:int64=max(1,3)",
 		"return Evaluate(5);", "staticAssert(WIDTH==uint16(3));return Evaluate(5);").Replace(constantExtentsSource)
 	checkConstantExtentsDifferential(t, source)

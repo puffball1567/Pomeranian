@@ -234,6 +234,13 @@ void check_expression(Expression& expr, const Scope& parameters,
     expr = std::move(value);
     return;
   }
+  if (expr.kind == "logical-assignment-value") {
+    auto value = std::move(expr.arguments.at(0));
+    check_expression(value, parameters, signatures, "bool");
+    if (value.type != "bool") throw std::runtime_error("logical assignment requires a boolean value");
+    expr = std::move(value);
+    return;
+  }
   if (expr.kind == "bound-capture") { expr.kind = "name"; return; }
   if (expr.kind == "discarded-owner-call") {
     if (expr.arguments.size() != 1 || expr.arguments.front().kind != "call")
@@ -248,6 +255,17 @@ void check_expression(Expression& expr, const Scope& parameters,
     const auto type = expected.empty() ? infer_rest_array_type(expr, [&](Expression& value) {
       check_expression(value, parameters, signatures);
     }) : expected;
+    const auto element = dynamic_array_element(type);
+    for (auto& item : expr.arguments) {
+      if (item.kind == "array-spread") continue;
+      // A rest parameter requires its selected element type. The lowered
+      // array literal would otherwise apply aggregate list conversions.
+      check_expression(item, parameters, signatures, element);
+      if (item.type != element) throw std::runtime_error("rest argument type mismatch");
+      Expression checked{"checked-value", "", {}, element};
+      checked.arguments.push_back(std::move(item));
+      item = std::move(checked);
+    }
     expr.kind = "array-new";
     check_expression(expr, parameters, signatures, type);
     return;
@@ -1309,7 +1327,8 @@ bool check_statements(std::vector<Statement>& body, Scope scope,
         }
       }
       const bool shift = s.operation == "<<" || s.operation == ">>";
-      check_expression(s.value, scope, signatures, shift ? "" : element);
+      check_expression(s.value, scope, signatures,
+          shift ? "" : s.kind == "value-update" ? copy_argument_context(s.value, element) : element);
       if (s.kind == "value-update") {
         convert_compound_update_operand(s.value, element, s.operation);
         check_value_update(s, element);
@@ -1330,7 +1349,8 @@ bool check_statements(std::vector<Statement>& body, Scope scope,
         element = array_element(element);
       }
       const bool shift = s.operation == "<<" || s.operation == ">>";
-      check_expression(s.value, scope, signatures, shift ? "" : element);
+      check_expression(s.value, scope, signatures,
+          shift ? "" : s.kind == "array-update" ? copy_argument_context(s.value, element) : element);
       s.type = binding.type;
       if (binding.c_array && element.starts_with("array:"))
         throw std::runtime_error("C array rows cannot be assigned as a whole");

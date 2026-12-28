@@ -12,9 +12,7 @@ Expression convert_overload_argument(Expression argument, const std::string& tar
 // Returns false, leaving the value unchanged, when no such sequence exists.
 bool convert_implicitly(Expression& value, const std::string& target);
 // Applies an implicit conversion allowed in list-initialization: it must not
-// be narrowing ([dcl.init.list]/7). Integer literals are typed from their
-// element context before this check, so the constant-expression exception
-// for literals that fit is handled by literal typing. Other constant
-// expressions are judged by type alone.
+// be narrowing ([dcl.init.list]/7). An integral constant expression may
+// convert even if not every value of its type fits the destination.
 bool convert_list_element(Expression& value, const std::string& target);
 }

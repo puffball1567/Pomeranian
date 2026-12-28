@@ -23,7 +23,7 @@ func TestCPPFrontendModuleResolutionRejections(t *testing.T) {
 		`type A=int64[N];const N:int64=len([1]);function len(a:int64[1]):int64{return 2;}`,
 		`type A=int64[N];const N:int64=F();function F():int64{return 1;}`,
 		`type A=int64[N];function F():void{const N=1;}`,
-		`type A=int64[N];const N:int64=1;const V:A=[true];`,
+		`type A=int64[N];const N:int64=1;const V:A=["bad"];`,
 		`type A=int64[N];const N:int64=1;export const V:A=[1];`,
 	} {
 		out, d, err := invoke(t, buildFrontend(t), source+`function result():int64{return 0;}`)

@@ -38,6 +38,25 @@ func TestArrayUpdateRoundtripAndTargets(t *testing.T) {
 	runGeneratedCPP(t, cpp, "42")
 }
 
+func TestArrayUpdatePromotedDivision(t *testing.T) {
+	m := scalarArrayModule()
+	body := m.Functions[0].Body
+	update := body[1]
+	divisor := Expression{Op: "constant", Type: TypeI64, Value: "4294967299"}
+	update.Op, update.Operator, update.Value = "array-update", "/", &divisor
+	m.Functions[0].Body = []Statement{body[0], body[1], update, body[2]}
+	goCode, err := EmitGo(m, "generated")
+	if err != nil {
+		t.Fatal(err)
+	}
+	cpp, err := EmitCPP(m)
+	if err != nil {
+		t.Fatal(err)
+	}
+	runGeneratedGo(t, goCode, "0")
+	runGeneratedCPP(t, cpp, "0")
+}
+
 func TestArrayUpdateValidationBoundaries(t *testing.T) {
 	for _, tc := range []struct {
 		name string

@@ -49,7 +49,7 @@ func TestCPPFrontendRangeLoopsDifferential(t *testing.T) {
 func TestCPPFrontendRangeControlDifferential(t *testing.T) {
 	source := `function First(a:[2]int8):int64{for(const value of a){return int64(value);}return 0;}
  function Evaluate(x:int64):int64{
- let a=[[x,x+1],[x+2,x+3]];let total=0;let value=7;
+ let a=[[x,x+1],[x+2,x+3]];let total:int64=0;let value:int64=7;
  for(let row of a){row[0]+=5;for(const value of row){total+=value;break;}}
  for(const value of [value,x]){if(value==7){continue;}total+=value;}
  for(let i=0;i<3;i++){for(const n of [1,2]){if(n==1){continue;}total+=n;}if(i==1){break;}}
@@ -103,5 +103,5 @@ func TestCPPFrontendRangeRejections(t *testing.T) {
 }
 
 func TestCPPFrontendRangeSourceTrap(t *testing.T) {
-	checkCPPFrontendTrap(t, `function Crash():int64{return 1/0;}function result():int64{for(const n of [1,Crash()]){break;}return 0;}`)
+	checkCPPFrontendTrap(t, `function Crash():int64{return 1/0;}function result():int64{for(const n of [int64(1),Crash()]){break;}return 0;}`)
 }

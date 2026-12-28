@@ -8,27 +8,27 @@ import (
 
 func fixedFilterCompilerInputs() []compilerMemoryCase {
 	inputs := []compilerMemoryCase{
-		{`function result():int64{return len(filter([1,2],(v:int64):boolean=>v>1));}`, false},
+		{`function result():int64{const xs:int64[2]=[1,2];return len(filter(xs,(v:int64):boolean=>v>1));}`, false},
 		{`function result():int64{const xs:[0]string=[];return len(filter(xs,(v:string):boolean=>true));}`, false},
 		{fixedFilterCompositionSource, false},
 		{fixedFilterEffectsSource, false},
 		{strings.ReplaceAll(fixedFilterHelpers, "export ", "") + `function result():int64{return len(All(["a","b","b","a"]));}`, false},
 	}
 	for _, body := range []string{
-		`return filter([1,2],(v:int64):boolean=>true);`,
-		`return len(filter([1,2],(v:int64):int64=>v));`,
-		`return len(filter([1,2],(v:uint8):boolean=>true));`,
-		`return len(filter([1,2],(v:int64,i:uint32):boolean=>true));`,
-		`return len(filter([1,2]));`,
-		`return len(filter([1,2],(v:int64):boolean=>true,1));`,
-		`return len(filter<int64>([1,2],(v:int64):boolean=>true));`,
-		`const cb:(v:int64)=>boolean=null;return len(filter([1,2],cb));`,
-		`const xs:[0]int64=[];const cb:(v:int64)=>boolean=null;return len(filter(xs,cb));`,
-		`const cb:(v:int64)=>boolean=null;return len(filter([1,2],cb??null));`,
-		`let limit=1;return len(filter([1,2],(v:int64):boolean=>v==limit));`,
-		`const owner=box(1);return len(filter([1,2],(v:int64):boolean=>v==boxRead(owner)));`,
+		`return filter(xs,(v:int64):boolean=>true);`,
+		`return len(filter(xs,(v:int64):int64=>v));`,
+		`return len(filter(xs,(v:uint8):boolean=>true));`,
+		`return len(filter(xs,(v:int64,i:uint32):boolean=>true));`,
+		`return len(filter(xs));`,
+		`return len(filter(xs,(v:int64):boolean=>true,1));`,
+		`return len(filter<int64>(xs,(v:int64):boolean=>true));`,
+		`const cb:(v:int64)=>boolean=null;return len(filter(xs,cb));`,
+		`const empty:int64[0]=[];const cb:(v:int64)=>boolean=null;return len(filter(empty,cb));`,
+		`const cb:(v:int64)=>boolean=null;return len(filter(xs,cb??null));`,
+		`let limit:int64=1;return len(filter(xs,(v:int64):boolean=>v==limit));`,
+		`const owner=box(1);return len(filter(xs,(v:int64):boolean=>v==boxRead(owner)));`,
 	} {
-		inputs = append(inputs, compilerMemoryCase{`function result():int64{` + body + `}`, true})
+		inputs = append(inputs, compilerMemoryCase{`function result():int64{const xs:int64[2]=[1,2];` + body + `}`, true})
 	}
 	for _, source := range []string{
 		`function F<T>(xs:[0]T):Array<T>{return filter(xs,(v:T):boolean=>true);}`,
@@ -52,7 +52,7 @@ func testFixedFilterRejections(t *testing.T) {
 		}
 	}
 	for _, source := range []string{
-		`function result():int64{return len(filter([1,2],(v:int64):boolean=>true));}`,
+		`function result():int64{const xs:int64[2]=[1,2];return len(filter(xs,(v:int64):boolean=>true));}`,
 		`function result():int64{const xs:[0]int64=[];return len(filter(xs,(v:int64):boolean=>true));}`,
 	} {
 		out, err := generateCPPImport(t, source, sourcecompiler.Options{Emit: "cpp", Freestanding: true, FreestandingMaxArrayElements: 8})

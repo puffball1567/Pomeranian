@@ -45,6 +45,8 @@ function result(): int64 {
   line(formatInteger(true ? regular as int8 : 0 as int8))
   line(formatInteger(bitCast<uint32>(16777217 as float32)))
   line(formatInteger(bitCast<uint64>(42.875 as float32 as float64)))
+  line(formatInteger(1.25 as int64))
+  line(formatInteger(int32(-1.25)))
   const narrow = step() as int8
   as()
   regular as int8

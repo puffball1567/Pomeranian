@@ -9,7 +9,7 @@ func constructorAbandonedRejections() []string {
 	bodies := []string{
 		`if(n<=0){this.x=this.y;throw n;}else{this.x=40;}`,
 		`if(n<=0){this.x=40;Inspect(this);throw n;}else{this.x=40;}`,
-		`if(n<=0){this.x=true;throw n;}else{this.x=40;}`,
+		`if(n<=0){this.x="wrong";throw n;}else{this.x=40;}`,
 		`if(n<=0){this.missing=40;throw n;}else{this.x=40;}`,
 		`if(n<=0){const scoped=40;this.x=scoped;throw n;}else{this.x=40;}Finish(scoped);`,
 		`if(n<=0){this.x=40;throw n;}else{this.x=40;}`,
