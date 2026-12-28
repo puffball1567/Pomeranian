@@ -23,19 +23,19 @@ export function RunWhile(r:Resource,trace:Box<int64>,count:int64):int64{
 }
 function FreshLocal(n:int64):Resource{const lookup:Map<string,int64>=new Map<string,int64>();return {owner:box(n),second:box(n+1),gate:box(n>=0),tag:n+2,label:"local\0",data:[n,n],meta:{ok:true,text:"local\0"},items:[n],lookup:lookup};}
 export function RunFor(r:Resource,count:int64):int64{
- let total=0;for(let i=0;i<count;i++){
+ let total=0;for(let i:int64=0;i<count;i++){
   const local=box(i+3);{const view=boxRef(local);total+=ReadView(view);}
   if(i==1){continue;}total+=ConsumeBox(local);boxWrite(r.second,boxRead(r.second)+i);if(i==3){break;}
  }return total;
 }
 export function RunDo(r:Resource,count:int64):int64{
- let i=0;let total=0;do{
+ let i:int64=0;let total=0;do{
   const q=box(i);{const view=boxRef(q);total+=ReadView(view);}
   r.tag++;i++;if(i==2){continue;}boxWrite(r.second,boxRead(r.second)+1);
  }while(i<count);return total;
 }
 export function Nested(r:Resource):int64{
- let total=0;for(let i=0;i<3;i++){
+ let total=0;for(let i:int64=0;i<3;i++){
   let local=FreshLocal(i);let j=0;while(j<2){const view=boxRef(local.owner);total+=ReadView(view);j++;}
   local.owner=box(i+10);const moved={...local};total+=boxRead(moved.owner);
  }return total+boxRead(r.owner);
@@ -52,7 +52,7 @@ import {Fresh} from "./resources.kirsrc";
 import {RunWhile,RunFor,RunDo,Nested,Early,ObserveLoop,ProduceLoop} from "./loops.kirsrc";
 function EvaluateLoop(seed:int64):string{
  const n=seed%1000;const remainder=seed%6;const count=remainder<0?-remainder:remainder;
- let r=Fresh(n);let trace=box(0);const whileSum=RunWhile(r,trace,count);
+ let r=Fresh(n);let trace:Box<int64>=box(0);const whileSum=RunWhile(r,trace,count);
  const traceCount=boxRead(trace);const whileOwner=boxRead(r.owner);const whileSecond=boxRead(r.second);const whileTag=r.tag;
  const forSum=RunFor(r,count);const forSecond=boxRead(r.second);const doSum=RunDo(r,count);const doTag=r.tag;const doSecond=boxRead(r.second);
  const nested=Nested(r);const early=Early(r,seed);let observed=0;let emptyObserved=0;

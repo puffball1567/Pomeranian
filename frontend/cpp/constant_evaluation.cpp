@@ -103,29 +103,27 @@ Bits evaluate(const Expression& expression) {
     if (negative(right, second.type)) undefined("shift count is negative");
     if (right >= width(type)) undefined("shift count " + std::to_string(right) + " is not less than the width of " + type);
     const bool arithmetic = op == ">>" && negative(left, type);
-    if (right >= width(type)) return arithmetic ? limit : 0;
     if (op == "<<") return (left << right) & limit;
     const auto fill = arithmetic && right != 0 ? limit ^ (limit >> right) : 0;
     return (left >> right) | fill;
   }
   throw std::runtime_error("unsupported checked constant operator: " + op);
 }
-}
-Expression fold_module_constant(const Expression& expression) {
-  if (expression.kind == "enum-member") return expression;
+
+Expression fold_owned_constant(Expression folded) {
+  if (folded.kind == "enum-member") return folded;
   // Type checking has already visited every branch. Fold only selected lazy
   // operands so invalid operations in an unevaluated branch remain dormant.
-  if (expression.kind == "select") {
-    const auto condition = fold_module_constant(expression.arguments.at(0));
-    return fold_module_constant(expression.arguments.at(condition.text == "true" ? 1 : 2));
+  if (folded.kind == "select") {
+    const auto condition = fold_owned_constant(std::move(folded.arguments.at(0)));
+    return fold_owned_constant(std::move(folded.arguments.at(condition.text == "true" ? 1 : 2)));
   }
-  Expression folded = expression;
-  folded.arguments.clear();
-  for (const auto& argument : expression.arguments) {
-    folded.arguments.push_back(fold_module_constant(argument));
-    if (folded.arguments.size() == 1 && expression.kind == "binary" &&
-        ((expression.text == "&&" && folded.arguments.front().text == "false") ||
-         (expression.text == "||" && folded.arguments.front().text == "true"))) return folded.arguments.front();
+  for (std::size_t i = 0; i < folded.arguments.size(); ++i) {
+    auto& argument = folded.arguments[i];
+    argument = fold_owned_constant(std::move(argument));
+    if (i == 0 && folded.kind == "binary" &&
+        ((folded.text == "&&" && argument.text == "false") ||
+         (folded.text == "||" && argument.text == "true"))) return std::move(argument);
   }
   if (constant_floating_operation(folded)) return fold_floating_constant(folded);
   if (constant_tuple_operation(folded.kind)) return fold_tuple_constant(folded);
@@ -138,10 +136,15 @@ Expression fold_module_constant(const Expression& expression) {
   if (folded.kind.rfind("string-", 0) == 0) return fold_string_constant(folded);
   if (constant_aggregate_operation(folded)) return fold_aggregate_constant(folded);
   const auto value = evaluate(folded);
-  if (expression.type == "bool") return Expression{"boolean", value ? "true" : "false", {}, "bool"};
-  const auto text = expression.type.front() == 'i'
-      ? std::to_string(signed_value(value, expression.type)) : std::to_string(value);
-  return Expression{"literal", text, {}, expression.type};
+  if (folded.type == "bool") return Expression{"boolean", value ? "true" : "false", {}, "bool"};
+  const auto text = folded.type.front() == 'i'
+      ? std::to_string(signed_value(value, folded.type)) : std::to_string(value);
+  return Expression{"literal", text, {}, folded.type};
+}
+}
+
+Expression fold_module_constant(const Expression& expression) {
+  return fold_owned_constant(expression);
 }
 }
 

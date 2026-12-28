@@ -15,10 +15,7 @@ func TestCPPFrontendFieldReplacement(t *testing.T) {
 	effects := t.Run("Effects", testFieldReplacementEffects)
 	bounded := t.Run("Bounded", testFieldReplacementBounded)
 	library := t.Run("Library", testFieldReplacementLibrary)
-	metadata := t.Run("Metadata", testOwnedMetadataEffects)
-	metadataInputs := t.Run("MetadataRejections", testOwnedMetadataInputs)
 	fieldInputs := t.Run("MutableFieldRejections", func(t *testing.T) { testMutableOwnerFieldInputs(t) })
-	owners := t.Run("OwnedRecordRejections", TestCPPFrontendOwnedRecordsRejections)
 	example := t.Run("Example", func(t *testing.T) {
 		data, err := os.ReadFile("../../examples/owner-field-replacement.kirsrc")
 		if err != nil {
@@ -31,7 +28,7 @@ func TestCPPFrontendFieldReplacement(t *testing.T) {
 		}
 		checkMapNativeModes(t, cpp, "", "42\n", []string{"O2", "asan", "valgrind"})
 	})
-	if inputs && effects && bounded && library && metadata && metadataInputs && fieldInputs && owners && example {
+	if inputs && effects && bounded && library && fieldInputs && example {
 		t.Run("CompilerMemory", func(t *testing.T) { checkFrontendModuleMemoryCases(t, fieldReplacementCompilerCases(t)) })
 	}
 }

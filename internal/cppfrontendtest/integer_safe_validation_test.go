@@ -44,7 +44,7 @@ func integerSafeCompilerInputs(t *testing.T) []standardTextCompilerInput {
 		`function F<T extends unsignedInteger>(a:T):T{return saturatingAbs(a);}function result():int64{return int64(F(uint64(42)));}`,
 		`const Half=(x:int64):int64=>tryDiv(x,2).value;function result():int64{const xs:[1]int64=[84];return xs.map(Half)[0];}`,
 		`class Number{value:int64;}function result():int64{const p=new Number(tryNeg(-42).value);return p.value;}`,
-		`function result():int64{const xs:Array<{ok:boolean,value:int64}>=[tryAbs(-42)];return xs.at(0).value.value;}`,
+		`function result():int64{const xs:Array<{ok:boolean,value:int64}>=[tryAbs(int64(-42))];return xs.at(0).value.value;}`,
 	} {
 		add(source, false)
 	}

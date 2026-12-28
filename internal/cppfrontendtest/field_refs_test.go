@@ -16,7 +16,6 @@ func TestCPPFrontendFieldReferences(t *testing.T) {
 	bounded := t.Run("Bounded", testFieldRefBounded)
 	library := t.Run("Library", testFieldRefLibrary)
 	previous := t.Run("ScalarReferences", TestCPPFrontendScalarReferencesDifferential)
-	rejected := t.Run("ScalarReferenceRejections", TestCPPFrontendScalarReferencesRejections)
 	compatibility := t.Run("KoichiroVerifiedImportCLI", TestCPPFrontendVerifiedImportModulesAndCLI)
 	example := t.Run("Example", func(t *testing.T) {
 		data, err := os.ReadFile("../../examples/record-field-references.kirsrc")
@@ -30,7 +29,7 @@ func TestCPPFrontendFieldReferences(t *testing.T) {
 		}
 		checkMapNativeModes(t, cpp, "", "42\n", []string{"O2", "asan", "valgrind"})
 	})
-	if inputs && effects && bounded && library && previous && rejected && compatibility && example {
+	if inputs && effects && bounded && library && previous && compatibility && example {
 		t.Run("CompilerMemory", func(t *testing.T) { checkFrontendModuleMemoryCases(t, fieldRefCompilerCases(t)) })
 	}
 }

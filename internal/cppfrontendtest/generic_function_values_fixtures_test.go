@@ -80,7 +80,7 @@ func genericFunctionValueBadSources() []string {
 		`const f:(a:int64,b:boolean)=>boolean=API.Same;return 0;`,
 		`const f:(a:int64)=>int64=API.First;return 0;`,
 		`const f=API.Default<int64>;return f();`,
-		`const f=API.Copy<int64>;return f(true);`,
+		`const f=API.Copy<int64>;return f("invalid");`,
 		`const f=API.Copy<int64>;const g=f<int64>;return 0;`,
 		`const f=API.Copy<int64>;return f<int64>(1);`,
 		`const f=API.Word<int64>;return 0;`,

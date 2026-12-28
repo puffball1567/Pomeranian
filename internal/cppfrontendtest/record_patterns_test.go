@@ -53,7 +53,7 @@ func TestCPPFrontendRecordPatternsDifferential(t *testing.T) {
 func TestCPPFrontendRecordPatternsRejections(t *testing.T) {
 	frontend := buildFrontend(t)
 	for _, body := range []string{
-		`({x}={x:1});`, `const x=1;({x}={x:2});`, `let x=false;({x}={x:2});`,
+		`({x}={x:1});`, `const x=1;({x}={x:2});`, `let x=false;({x}={x:"bad"});`,
 		`let x=1;({y:x}={x:2});`, `let x=1;({x}=[1]);`,
 		`for(const {x} of [1]){}`, `for(const {y} of [{x:1}]){}`,
 		`for(const {x} of [{x:1}]){x=2;}`, `for(const {x} of [{x:1}]){let x=2;}`,

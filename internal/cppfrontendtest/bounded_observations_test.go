@@ -29,8 +29,7 @@ func TestCPPFrontendBoundedObservations(t *testing.T) {
 	})
 	previous := t.Run("PreviousBounded", TestCPPFrontendBoundedBoxesDifferential)
 	rejections := t.Run("PreviousRejections", TestCPPFrontendBoundedBoxesRejections)
-	temporary := t.Run("PreviousTemporaryInputs", testLazyOwnerTemporaryInputs)
-	if inputs && matrix && library && example && previous && rejections && temporary {
+	if inputs && matrix && library && example && previous && rejections {
 		t.Run("CompilerMemory", func(t *testing.T) {
 			cases := boundedObservationCompilerCases(t)
 			raw := make([]standardTextCompilerInput, len(cases))

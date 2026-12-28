@@ -13,7 +13,6 @@ func cppMethodOverloadInferenceEvidence() []backendEvidence {
 		{"internal/cppfrontendtest/method_overload_inference_validation_test.go", "TestCPPFrontendMethodOverloadInferenceRejections"},
 		{"internal/cppfrontendtest/method_overload_inference_validation_test.go", "TestCPPFrontendMethodOverloadInferenceAllocations"},
 		{"internal/cppfrontendtest/method_overload_inference_validation_test.go", "TestCPPFrontendMethodOverloadInferenceCompilerMemory"},
-		{"internal/cppfrontendtest/method_overload_inference_validation_test.go", "TestCPPFrontendMethodOverloadInferenceLegacyInputs"},
 		{"internal/cppfrontendtest/method_overload_inference_cli_test.go", "TestCPPFrontendMethodOverloadInferenceCLI"},
 	}
 }

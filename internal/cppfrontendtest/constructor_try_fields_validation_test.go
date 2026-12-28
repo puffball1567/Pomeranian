@@ -38,7 +38,7 @@ func constructorTryFieldRejections() []string {
 		`try{this.x=n;Raise(n);this.y=n;}catch(e){this.y=this.x;this.x=e;}`,
 		`try{Finish(this.x);this.x=n;this.y=n;}catch(e){this.x=e;this.y=e;}`,
 		`try{this.x=n;Inspect(this);this.y=n;}catch(e){this.x=e;this.y=e;}`,
-		`try{this.x=n;this.y=n;}catch(e){this.x=true;this.y=e;}`,
+		`try{this.x=n;this.y=n;}catch(e){this.x="bad";this.y=e;}`,
 		`try{this.x=n;this.y=n;}catch(e){throw e;}`,
 		`try{this.x=n;this.y=n;return;}catch(e){this.x=e;this.y=e;}`,
 		`try{continue;this.x=n;this.y=n;}catch(e){this.x=e;this.y=e;}`,

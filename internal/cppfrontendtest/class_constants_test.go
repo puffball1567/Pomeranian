@@ -29,7 +29,7 @@ function Evaluate(x:int64):int64{
  let info=Alias.info;const original=info;info.rows[1]+=n;info.text+="changed";info.count++;
  let p=new Alias(n);const old=p;p.values[0]+=n;
  const read=(i:int64):int64=>Config.rows[i]+TOTAL;
- const mapped=map([0,2],read);const choice=x<0?Alias.info:Config.info;
+ const indices:int64[2]=[0,2];const mapped=map(indices,read);const choice=x<0?Alias.info:Config.info;
  let out=rows[0]+rows[1]+rows[2]+saved[0]+saved[1]+saved[2]+info.rows[1]+original.rows[1];
  out+=info.count+original.count+len(info.text)+len(original.text)+p.total+old.total+new Config().total;
  out+=mapped[0]+mapped[1]+choice.rows[2]+Alias.Read()+Alias.Read(n)+len(Config.text);

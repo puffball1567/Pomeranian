@@ -13,7 +13,7 @@ func TestCPPFrontendOwnedRecordsRejections(t *testing.T) {
 	prelude := `type R={p:Box<int64>,n:int64};function make():R{return {p:box(3),n:7};}function read(r:R):int64{return boxRead(r.p);}function pass(r:R):R{return r;}function take(p:Box<int64>):int64{const q=p;return boxRead(q);}`
 	for i, c := range []struct{ code, diagnostic string }{
 		{`const a=make();const b=a;return read(a);`, "used after consume"},
-		{`const p=box(1);const a:R={p:p,n:0};return boxRead(p);`, "used after consume"},
+		{`const p:Box<int64>=box(1);const a:R={p:p,n:0};return boxRead(p);`, "used after consume"},
 		{`const p=box(1);const a={p:p,q:p};return 0;`, "incompatible within one expression"},
 		{`const a=make();return take(a.p);`, "partial moves"},
 		{`const a=make();const p=a.p;return boxRead(p);`, "partial moves"},

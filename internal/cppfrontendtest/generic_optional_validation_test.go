@@ -48,7 +48,7 @@ func genericOptionalCompilerInputs() []compilerMemoryCase {
 	} {
 		cases = append(cases, compilerMemoryCase{source: source, reject: true})
 	}
-	return append(cases, capturedOptionalCompilerInputs()...)
+	return cases
 }
 
 func testGenericOptionalInputs(t *testing.T) {

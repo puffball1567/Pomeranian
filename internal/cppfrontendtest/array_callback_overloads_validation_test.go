@@ -43,8 +43,6 @@ func TestCPPFrontendArrayCallbackOverloadsLegacy(t *testing.T) {
 	files := moduleOverloadFiles(false)
 	files["main.kirsrc"] = `import * as API from "./core.kirsrc";function result():int64{const f:(value:int64)=>int64=API.Pick;return f();}`
 	standardTextModule(t, files, "main.kirsrc", sourcecompiler.Options{})
-	TestCPPFrontendArrayCallbackInferenceLegacy(t)
-	TestCPPFrontendArrayCallbackInferenceRejections(t)
 	testModuleOverloadRejections(t)
 }
 func TestCPPFrontendArrayCallbackOverloadsCompilerMemory(t *testing.T) {

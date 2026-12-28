@@ -1,6 +1,7 @@
 // @koichiro file
 // @spatial file
 // @initcheck file
+#include <array>
 #include <cstdint>
 #include <functional>
 #include <iostream>
@@ -19,6 +20,10 @@ int main() {
     const std::int64_t wide = -1;
     const std::uint64_t top = UINT64_MAX;
     const bool pick = small < 0;
+    const std::int64_t mixed = pick ? -1 : one;
+    const std::array<std::uint64_t, 2> flags{
+        pick ? std::uint64_t{0} : std::uint64_t{1},
+        pick ? std::uint64_t{42} : std::uint64_t{0}};
     std::cout << rank(small + word) << '\n' << rank(negative + one) << '\n'
               << rank(one + wide) << '\n' << rank(wide + top) << '\n'
               << small + word << '\n' << word - small << '\n' << word * small << '\n'
@@ -26,8 +31,10 @@ int main() {
               << ((word & small) ^ (small | word)) << '\n'
               << std::less<>{}(negative, one) << '\n' << (wide < one) << '\n'
               << std::equal_to<>{}(top, wide) << '\n'
+              << (true == std::int32_t{1}) << '\n'
               << one + negative << '\n' << top + std::int32_t{1} << '\n'
               << rank(pick ? small : word) << '\n' << rank(pick ? small : small) << '\n'
               << rank(pick ? negative : one) << '\n' << (pick ? negative : one) << '\n'
+              << mixed << '\n' << flags[0] << ' ' << flags[1] << '\n'
               << rank((one + negative) + wide) << '\n';
 }

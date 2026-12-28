@@ -9,7 +9,7 @@ import (
 
 func recordSlot(index int) string { return fmt.Sprintf("F%d", index) }
 func cppRecordBaseName(typ Type) string {
-	fields, _ := RecordInfo(typ)
+	fields, _ := recordFields(typ)
 	names := make([]string, len(fields))
 	for i, field := range fields {
 		names[i] = field.Name
@@ -19,7 +19,7 @@ func cppRecordBaseName(typ Type) string {
 
 func cppRecordName(typ Type) string {
 	name := cppRecordBaseName(typ)
-	fields, _ := RecordInfo(typ)
+	fields, _ := recordFields(typ)
 	parameters := make([]string, len(fields))
 	for i, field := range fields {
 		parameters[i] = cppType(field.Type)
@@ -31,13 +31,18 @@ func cppRecordName(typ Type) string {
 }
 
 func recordTypeParameters(typ Type) []string {
-	fields, ok := RecordInfo(typ)
+	fields, ok := recordFields(typ)
 	if !ok {
 		return nil
 	}
 	found := map[string]bool{}
+	seen := map[Type]bool{}
 	var visit func(Type)
 	visit = func(current Type) {
+		if !strings.Contains(string(current), "parameter:") || seen[current] {
+			return
+		}
+		seen[current] = true
 		if key, value, ok := MapInfo(current); ok {
 			visit(key)
 			visit(value)
@@ -52,7 +57,7 @@ func recordTypeParameters(typ Type) []string {
 		if _, element, ok := ArrayInfo(current); ok {
 			visit(element)
 		}
-		if nested, ok := RecordInfo(current); ok {
+		if nested, ok := recordFields(current); ok {
 			for _, field := range nested {
 				visit(field.Type)
 			}

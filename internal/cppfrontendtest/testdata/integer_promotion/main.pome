@@ -26,6 +26,7 @@ function result(): int64_t {
   console.log(negative < one ? 1 : 0);
   console.log(wide < one ? 1 : 0);
   console.log(top == wide ? 1 : 0);
+  console.log(true == int32_t(1) ? 1 : 0);
   console.log(one + negative);
   console.log(top + int32_t(1));
   const pick = small < 0;
@@ -33,5 +34,9 @@ function result(): int64_t {
   console.log(rank(pick ? small : small));
   console.log(rank(pick ? negative : one));
   console.log(pick ? negative : one);
+  const mixed: int64_t = pick ? -1 : one;
+  const flags: uint64_t[2] = [pick ? 0 : 1, pick ? 42 : 0];
+  console.log(mixed);
+  console.log(flags[0], flags[1]);
   return rank((one + negative) + wide);
 }

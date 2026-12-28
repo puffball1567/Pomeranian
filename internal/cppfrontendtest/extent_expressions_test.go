@@ -30,7 +30,7 @@ func TestCPPFrontendExtentExpressionsForms(t *testing.T) {
 		`N + 1`, `2 * 2 - 1`, `(7 - 1) / 2`, `7 % 4`,
 		`0b100 - 0o1`, `0x000f & 0b0011`, `1 | 2`, `7 ^ 4`,
 		`12 >> 2`, `~(-4)`, `-(-3)`, `+(3)`,
-		`uint8(255) + uint8(4)`, `int8(127) + int8(4) + int8(-128)`,
+		`uint8(uint8(255) + uint8(4))`, `int8(127) + int8(4) + int8(-128)`,
 		`N > 1 ? 3 : 1 / 0`, `(true || false) ? 3 : 1 / 0`,
 		`(false && 1 / 0 == 0) ? 4 : 3`,
 		`len(TEXT)`, `len([1, 2, 3])`, `len(toBytesLE(uint16(7))) + 1`,
@@ -134,7 +134,7 @@ func TestCPPFrontendExtentExpressionsCompilerMemory(t *testing.T) {
 
 const extentExpressionStringsSource = `
 type Bytes=[len(WORD)]uint8;
-type Strings=[uint8(255)+uint8(3)]string;
+type Strings=[uint8(uint8(255)+uint8(3))]string;
 type Matrix=[len(toBytesLE(uint16(7)))][WIDTH-1]int64;
 const WORD:string="abc";const WIDTH:uint16=3;
 const TABLE:[checkedAdd(1,1).value]int64=[7,9];

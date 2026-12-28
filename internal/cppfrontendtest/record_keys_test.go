@@ -47,7 +47,7 @@ func TestCPPFrontendRecordKeysRejections(t *testing.T) {
 		`let r={value:1};const key="value";const v=r[key];`,
 		`let r={value:1};const key="value";r[key]=2;`,
 		`let r={value:1};r["missing"]=2;`, `const r={value:1};r["value"]++;`,
-		`let r={value:1};r["value"]=true;`, `let r={value:1};const v=r["value"+""];`,
+		`let r={value:1};r["value"]="bad";`, `let r={value:1};const v=r["value"+""];`,
 		`let r={value:1};const v=r["bad-key"];`, `let r={value:1};const v=r["value\0"];`,
 		`let r=[1];r["value"]=2;`, `const v="text"["value"];`,
 	} {

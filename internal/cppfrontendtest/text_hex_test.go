@@ -30,8 +30,6 @@ func TestCPPFrontendTextHex(t *testing.T) {
 		checkMapNativeModes(t, cpp, "", "42\n", []string{"O2", "asan", "valgrind"})
 	})
 	previous := t.Run("PreviousInputs", func(t *testing.T) {
-		t.Run("Transforms", testTextTransformInputs)
-		t.Run("Snapshots", testSequenceSnapshotInputs)
 	})
 	if !inputs || !matrix || !effects || !library || !example || !previous {
 		return

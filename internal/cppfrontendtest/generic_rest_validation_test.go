@@ -12,11 +12,11 @@ func genericRestFrontendRejections() []string {
 	var sources []string
 	for _, expression := range []string{
 		`Gather()`, `Gather(...[])`, `Gather(...[],...[])`,
-		`Gather(1,true)`, `Gather<int8>(128)`, `Gather<uint8>(-1)`,
-		`Gather<int64>(true)`, `Gather(1,...flags)`, `Gather(...fixed, true)`, `Gather(...1)`,
-		`Fixed(1,true)`, `Fixed(int8(1),128)`, `Fixed(...values)`,
-		`Different(1)`, `Different<int64>(1,2,true)`, `Gather<int64,boolean>(1)`,
-		`Matches<boolean>(1,true)`,
+		`Gather(1,"invalid")`, `Gather<int8>(128)`, `Gather<uint8>(-1)`,
+		`Gather<int64>("invalid")`, `Gather(1,...flags)`, `Gather(...fixed,"invalid")`, `Gather(...1)`,
+		`Fixed(1,"invalid")`, `Fixed(int8(1),128)`, `Fixed(...values)`,
+		`Different(1)`, `Different<int64>(1,2,"invalid")`, `Gather<int64,boolean>(1)`,
+		`Matches<boolean>("invalid",true)`,
 	} {
 		sources = append(sources, genericRestHelpers+`function result():int64{const flags:Array<boolean> = [true];const values:Array<int64> = [1];const fixed:[2]int64=[1,2];`+expression+`;return 0;}`)
 	}

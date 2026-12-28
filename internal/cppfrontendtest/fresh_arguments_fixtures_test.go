@@ -52,10 +52,10 @@ func freshArgumentsShapes() []string {
 		`class Value{owner:Box<int64>;}class Cell{owner:Box<int64>;Read():int64{return boxRead(this.owner);}Set(v:Value):void{boxWrite(v.owner,42);boxWrite(this.owner,boxRead(v.owner));}}function result():int64{let p=new Cell(box(40));p.Set(new Value(box(p.Read())));return p.Read();}`,
 		`class Queue{items:Array<Box<int64>>;Replace(v:Array<Box<int64>>):void{this.items=v;}Total():int64{return arrayBoxRead(this.items,0).value+arrayBoxRead(this.items,1).value;}}function result():int64{let p=new Queue([box(20),box(22)]);p.Replace(arrayBoxClone(p.items));return p.Total();}`,
 		`class Cell{owner:Box<int64>;Read():int64{return boxRead(this.owner);}Take(v:Array<Box<int64>>):void{const values=v;boxWrite(this.owner,arrayBoxRead(values,0).value+arrayBoxRead(values,1).value);}}function result():int64{let p=new Cell(box(20));p.Take([box(p.Read()),box(22)]);return p.Read();}`,
-		freshArgumentsCell + `function result():int64{let p=new Cell(box(0));const other=box(42);const view=boxRef(other);p.Replace(box(refRead(view).value));return p.Read();}`,
-		`class Cell{owner:Box<int64>;Read():int64{return boxRead(this.owner);}Replace(v:Box<int64>):void{this.owner=v;}}function result():int64{let p=new Cell(box(0));const other=box(42);p.Replace(true?other:box(p.Read()));return p.Read();}`,
-		`class Cell{owner:Box<int64>;Read():int64{return boxRead(this.owner);}Replace(v:Box<int64>):void{this.owner=v;}}function Make(v:Box<int64>):Box<int64>{return v;}function result():int64{let p=new Cell(box(0));const other=box(42);p.Replace(Make(other));return p.Read();}`,
-		freshArgumentsCell + `function result():int64{let p=new Cell(box(0));const named=box(42);p.Replace(named);return p.Read();}`,
+		freshArgumentsCell + `function result():int64{let p=new Cell(box(0));const other:Box<int64>=box(42);const view=boxRef(other);p.Replace(box(refRead(view).value));return p.Read();}`,
+		`class Cell{owner:Box<int64>;Read():int64{return boxRead(this.owner);}Replace(v:Box<int64>):void{this.owner=v;}}function result():int64{let p=new Cell(box(0));const other:Box<int64>=box(42);p.Replace(true?other:box(p.Read()));return p.Read();}`,
+		`class Cell{owner:Box<int64>;Read():int64{return boxRead(this.owner);}Replace(v:Box<int64>):void{this.owner=v;}}function Make(v:Box<int64>):Box<int64>{return v;}function result():int64{let p=new Cell(box(0));const other:Box<int64>=box(42);p.Replace(Make(other));return p.Read();}`,
+		freshArgumentsCell + `function result():int64{let p=new Cell(box(0));const named:Box<int64>=box(42);p.Replace(named);return p.Read();}`,
 		`class Cell{owner:Box<int64>;Read():int64{return boxRead(this.owner);}Inspect(v:Box<int64>):int64{return boxRead(v);}get value():int64{return this.Inspect(box(this.Read()));}}function result():int64{const p=new Cell(box(42));return p.value;}`,
 	}
 }
@@ -75,8 +75,8 @@ func freshArgumentsBadSources() []string {
 		`class Cell{owner:Box<int64>;Read():int64{return boxRead(this.owner);}Step(v:Box<int64>):int64{this.owner=v;return this.Read();}}function result():int64{let p=new Cell(box(1));const view=boxRef(p.owner);return p.Step(box(p.Read()))+p.Read();}`,
 		freshArgumentsCell + `function result():int64{let p=new Cell(box(0));let other=new Cell(box(42));p.Replace(other.owner);return 0;}`,
 		freshArgumentsCell + `function result():int64{let p=new Cell(box(0));let next=p;p.Replace(box(42));return next.Read();}`,
-		freshArgumentsCell + `function result():int64{let p=new Cell(box(0));const old=box(42);p.Replace(true?old:box(p.Read()));return boxRead(old);}`,
-		freshArgumentsCell + `function Pass(v:Box<int64>):Box<int64>{return v;}function result():int64{let p=new Cell(box(0));const old=box(42);p.Replace(Pass(old));return boxRead(old);}`,
+		freshArgumentsCell + `function result():int64{let p=new Cell(box(0));const old:Box<int64>=box(42);p.Replace(true?old:box(p.Read()));return boxRead(old);}`,
+		freshArgumentsCell + `function Pass(v:Box<int64>):Box<int64>{return v;}function result():int64{let p=new Cell(box(0));const old:Box<int64>=box(42);p.Replace(Pass(old));return boxRead(old);}`,
 		`class Cell{owner:Box<int64>;Read():int64{return boxRead(this.owner);}Replace(v:Box<int64>):void{this.owner=v;}get value():int64{this.Replace(box(this.Read()));return 0;}}function result():int64{return 0;}`,
 		`class Cell{owner:Box<int64>;Read():int64{return boxRead(this.owner);}Step():int64{boxWrite(this.owner,1);return this.Read();}Replace(v:Box<int64>):void{this.owner=v;}}function result():int64{const p=new Cell(box(0));p.Replace(box(p.Step()+p.Read()));return 0;}`,
 	}

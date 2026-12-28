@@ -4,7 +4,6 @@ const cppPartialTypesScope = " A leading explicit type-argument prefix may retai
 
 func cppPartialTypesEvidence() []backendEvidence {
 	return []backendEvidence{
-		{"internal/cppfrontendtest/partial_types_integration_test.go", "TestCPPFrontendPartialTypesAlgorithms"},
 		{"internal/cppfrontendtest/partial_types_integration_test.go", "TestCPPFrontendPartialTypesPrefix"},
 		{"internal/cppfrontendtest/partial_types_test.go", "TestCPPFrontendPartialTypes"},
 		{"internal/cppfrontendtest/partial_types_integration_test.go", "TestCPPFrontendPartialTypesEffects"},

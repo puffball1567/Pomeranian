@@ -97,7 +97,7 @@ func TestCPPFrontendRecordValueRejections(t *testing.T) {
 		`let p={x};let x=1;return 0;`,
 		`let x=1;let p={x,x};return 0;`,
 		`let p={x:1};return p=={y:1}?1:0;`,
-		`let p={x:1};return p=={x:true}?1:0;`,
+		`let p={x:1};return p=={x:"bad"}?1:0;`,
 		`let p={x:1};return p+{x:2};`,
 		`let p={x:1};return p<{x:2}?1:0;`,
 		`let p={f:Fn};return p==p?1:0;`,

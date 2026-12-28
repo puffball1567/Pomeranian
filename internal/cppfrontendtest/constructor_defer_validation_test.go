@@ -33,7 +33,7 @@ func constructorDeferRejectedSources() []string {
 		`if(n>0){defer Finish(value);const value=n;this.x=n;this.y=n;}else{defer Finish();this.x=n;this.y=n;}`,
 		`if(n>0){defer Finish();this.x=n;}else{defer Finish();this.y=n;}`,
 		`while(n>0){defer Finish(n);this.x=n;this.y=n;n--;}`,
-		`if(n>0){defer Finish(true);this.x=n;this.y=n;}else{defer Finish();this.x=n;this.y=n;}`,
+		`if(n>0){defer Finish("bad");this.x=n;this.y=n;}else{defer Finish();this.x=n;this.y=n;}`,
 		`if(n>0){defer Missing();this.x=n;this.y=n;}else{defer Finish();this.x=n;this.y=n;}`,
 		`if(n>0){defer Returns();this.x=n;this.y=n;}else{defer Finish();this.x=n;this.y=n;}`,
 		`if(n>0){defer Takes(box(n));this.x=n;this.y=n;}else{defer Finish();this.x=n;this.y=n;}`,

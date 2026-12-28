@@ -1,8 +1,6 @@
 package cppfrontendtest
 
 import (
-	"context"
-	"fmt"
 	"github.com/puffball1567/pomeranian/internal/sourcecompiler"
 	"path/filepath"
 	"testing"
@@ -17,9 +15,9 @@ func ownedArrayValueAccessShapes() []string {
 		`function result():int64{const nan=bitCast<float64>(uint64(9221120237041090561));const xs:Array<Box<float64>>=[box(nan),box(-0.0),box(0.0)];return !xs.includes(nan)&&xs.indexOf(nan)==-1&&xs.lastIndexOf(0.0)==2&&xs.indexOf(0.0)==1&&bitCast<uint64>(xs.at(-2).value)==9223372036854775808?42:0;}`,
 		`function result():int64{const xs:Array<Box<int64>>=[box(42)];return xs.at(int8(-1)).value==42&&xs.at(int16(-1)).value==42&&xs.at(int32(-1)).value==42&&xs.at(int64(-1)).value==42&&xs.at(uint8(0)).value==42&&xs.at(uint16(0)).value==42&&xs.at(uint32(0)).value==42&&xs.at(uint64(0)).value==42&&!xs.at(-9223372036854775808).ok&&!xs.at(uint64(18446744073709551615)).ok?42:0;}`,
 		`function Locate(xs:Array<Box<int64>>,needle:int64):int64{return xs.indexOf(needle);}function Locate(xs:Array<Box<string>>,needle:string):int64{return xs.indexOf(needle);}function result():int64{const a:Array<Box<int64>>=[box(42)];const b:Array<Box<string>>=[box("x")];return Locate(a,42)==0&&Locate(b,"x")==0&&a.read(0).value==42?42:0;}`,
-		`function Input(c:Box<int64>):Array<Box<int64>>{boxWrite(c,boxRead(c)*10+1);return [box(42)];}function Needle(c:Box<int64>):int64{boxWrite(c,boxRead(c)*10+2);return 42;}function Start(c:Box<int64>):int64{boxWrite(c,boxRead(c)*10+3);return 0;}function result():int64{let c=box(0);const a=Input(c).indexOf(Needle(c),Start(c));return a==0&&boxRead(c)==123?42:0;}`,
-		`function Input(c:Box<int64>):Array<Box<int64>>{boxWrite(c,boxRead(c)*10+1);return [box(42)];}function Index(c:Box<int64>):int64{boxWrite(c,boxRead(c)*10+2);return -1;}function result():int64{let c=box(0);const a=Input(c).at(Index(c));return boxRead(c)==12&&a.ok?a.value:0;}`,
-		`function Input(c:Box<int64>):Array<Box<int64>>{boxWrite(c,boxRead(c)*10+1);return [box(42)];}function Index(c:Box<int64>):int64{boxWrite(c,boxRead(c)*10+2);return 0;}function result():int64{let c=box(0);const a=Input(c).read(Index(c));return boxRead(c)==12&&a.ok?a.value:0;}`,
+		`function Input(c:Box<int64>):Array<Box<int64>>{boxWrite(c,boxRead(c)*10+1);return [box(42)];}function Needle(c:Box<int64>):int64{boxWrite(c,boxRead(c)*10+2);return 42;}function Start(c:Box<int64>):int64{boxWrite(c,boxRead(c)*10+3);return 0;}function result():int64{let c:Box<int64>=box(0);const a=Input(c).indexOf(Needle(c),Start(c));return a==0&&boxRead(c)==123?42:0;}`,
+		`function Input(c:Box<int64>):Array<Box<int64>>{boxWrite(c,boxRead(c)*10+1);return [box(42)];}function Index(c:Box<int64>):int64{boxWrite(c,boxRead(c)*10+2);return -1;}function result():int64{let c:Box<int64>=box(0);const a=Input(c).at(Index(c));return boxRead(c)==12&&a.ok?a.value:0;}`,
+		`function Input(c:Box<int64>):Array<Box<int64>>{boxWrite(c,boxRead(c)*10+1);return [box(42)];}function Index(c:Box<int64>):int64{boxWrite(c,boxRead(c)*10+2);return 0;}function result():int64{let c:Box<int64>=box(0);const a=Input(c).read(Index(c));return boxRead(c)==12&&a.ok?a.value:0;}`,
 		`function result():int64{const xs:Array<Box<int64>>=[];return !xs.at(-1).ok&&!xs.read(0).ok&&xs.indexOf(42,9223372036854775807)==-1&&xs.lastIndexOf(42,-9223372036854775808)==-1&&!xs.includes(42,-1)?42:0;}`,
 	}
 }
@@ -50,21 +48,9 @@ func ownedArrayValueAccessBadSources() []ownedArrayCrossBadSource {
 }
 
 func TestCPPFrontendOwnedArrayValueAccessShapes(t *testing.T) {
-	graphs := []map[string]string{ownedArrayValueAccessModules()}
-	for _, s := range ownedArrayValueAccessShapes() {
-		graphs = append(graphs, map[string]string{"main.kirsrc": s})
-	}
-	for i, files := range graphs {
-		t.Run(fmt.Sprint(i), func(t *testing.T) {
-			dir := writeSourceModules(t, files)
-			cpp, err := sourcecompiler.Generate(context.Background(), sourcecompiler.Options{Frontend: buildFrontend(t), SourceFile: filepath.Join(dir, "main.kirsrc"), Emit: "cpp", Executable: true}, nil)
-			if err != nil {
-				t.Fatal(err)
-			}
-			checkMapNativeModes(t, enumMapKeyChecked(cpp), "", "42\n", []string{"O0", "O2", "asan", "valgrind"})
-		})
-	}
+	checkNativeShapePrograms(t, ownedArrayValueAccessModules(), ownedArrayValueAccessShapes())
 }
+
 func TestCPPFrontendOwnedArrayValueAccessRejections(t *testing.T) {
 	for i, c := range ownedArrayValueAccessBadSources() {
 		out, err := generateCPPImport(t, c.source, sourcecompiler.Options{Emit: "cpp"})

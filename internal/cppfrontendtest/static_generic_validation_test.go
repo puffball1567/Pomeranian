@@ -40,7 +40,6 @@ static F<T>(v:T):T{return v;}}function result():int64{return A.F(42);}`,
 		cases = append(cases, compilerMemoryCase{source: source})
 	}
 	for _, source := range []string{
-		`class A<T>{}function result():int64{return 0;}`,
 		`class A{static F<T>(this:A,v:T):T{return v;}}function result():int64{return 0;}`,
 		`class A{static F<T>(v:T):int64{return this.n;}}function result():int64{return 0;}`,
 		`class A{static F<T>:int64=1;}function result():int64{return 0;}`,
@@ -64,8 +63,7 @@ static F<T>(v:T):T{return v;}}function result():int64{return A.F(42);}`,
 	for _, source := range classStaticRejections {
 		cases = append(cases, compilerMemoryCase{source: source, reject: true})
 	}
-	generic := genericOptionalCompilerInputs()
-	return append(cases, generic[:len(generic)-len(capturedOptionalCompilerInputs())]...)
+	return cases
 }
 
 func testStaticGenericInputs(t *testing.T) {

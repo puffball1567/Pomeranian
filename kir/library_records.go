@@ -142,8 +142,9 @@ func cppLibraryRecordAdapters(m Module, namespace string) string {
 			if direction == "public" {
 				input, output = output, input
 			}
-			fmt.Fprintf(&out, "[[maybe_unused]] static %s kir_library_to_%s(%s value [[maybe_unused]]) noexcept {\n  %s result{};\n", output, direction, input, output)
+			fmt.Fprintf(&out, "[[maybe_unused]] static %s kir_library_to_%s(%s value [[maybe_unused]]) noexcept {\n", output, direction, input)
 			if fields, ok := RecordInfo(t); ok {
+				fmt.Fprintf(&out, "  %s result{};\n", output)
 				for i, f := range fields {
 					from, to := f.Name, recordSlot(i)
 					if direction == "public" {
@@ -152,6 +153,10 @@ func cppLibraryRecordAdapters(m Module, namespace string) string {
 					fmt.Fprintf(&out, "  result.%s = %s;\n", to, cppLibraryTransfer(f.Type, "value."+from, direction))
 				}
 			} else if _, element, ok := ArrayInfo(t); ok {
+				// These arrays have record leaves with default member initializers.
+				// Default initialization constructs those leaves before assignment.
+				// Clang 14 can crash while forming a nested aggregate's empty list.
+				fmt.Fprintf(&out, "  %s result;\n", output)
 				fmt.Fprintf(&out, "  for (std::size_t i = 0; i < value.size(); ++i) result[i] = %s;\n", cppLibraryTransfer(element, "value[i]", direction))
 			}
 			out.WriteString("  return result;\n}\n")

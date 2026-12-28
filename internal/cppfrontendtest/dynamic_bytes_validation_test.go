@@ -38,7 +38,6 @@ func TestCPPFrontendDynamicBytesRejections(t *testing.T) {
 			t.Fatal("invalid dynamic byte program emitted C++", i, err)
 		}
 	}
-	TestCPPFrontendStringBytesRejections(t)
 	for _, s := range []string{
 		`function result():int64{return len(stringToBytes(""));}`,
 		`function result():int64{const bytes:Array<uint8>=[];return len(stringFromBytes(bytes));}`,

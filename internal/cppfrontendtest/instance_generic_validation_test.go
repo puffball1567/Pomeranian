@@ -48,7 +48,7 @@ func instanceGenericCompilerInputs() []compilerMemoryCase {
 	} {
 		cases = append(cases, compilerMemoryCase{source: source, reject: true})
 	}
-	return append(cases, staticGenericCompilerInputs()...)
+	return cases
 }
 
 func testInstanceGenericInputs(t *testing.T) {

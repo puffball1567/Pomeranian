@@ -62,10 +62,7 @@ func optionalSourceCompilerInputs() []compilerMemoryCase {
 	} {
 		cases = append(cases, compilerMemoryCase{source: source, reject: true})
 	}
-	cases = append(cases, restMethodCompilerInputs()...)
-	cases = append(cases, optionalKnownCompilerInputs()...)
-	all := genericOptionalCompilerInputs()
-	return append(cases, all[:len(all)-len(capturedOptionalCompilerInputs())]...)
+	return cases
 }
 
 func testOptionalSourceInputs(t *testing.T) {

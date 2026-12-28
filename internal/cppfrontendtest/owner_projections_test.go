@@ -27,9 +27,7 @@ func TestCPPFrontendOwnerProjections(t *testing.T) {
 		}
 		checkMapNativeModes(t, cpp, "", "42\n", []string{"O2", "asan", "valgrind"})
 	})
-	previous := t.Run("OwnedRecords", TestCPPFrontendOwnedRecordsDifferential)
-	rejections := t.Run("OwnedRecordRejections", TestCPPFrontendOwnedRecordsRejections)
-	if inputs && effects && bounded && library && example && previous && rejections {
+	if inputs && effects && bounded && library && example {
 		t.Run("CompilerMemory", func(t *testing.T) {
 			cases := ownerProjectionCompilerCases(t)
 			raw := make([]standardTextCompilerInput, len(cases))

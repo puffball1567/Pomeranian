@@ -1350,11 +1350,15 @@ and Valgrind passed; separate LSan and focused switch results are recorded in
 ## Strict equality and logical assignment
 
 The scalar frontend accepts `===` and `!==` with the same precedence as
-`==` and `!=`. All four spellings require matching operand types after the
-existing contextual integer-literal checks. In this statically typed scalar
-profile, `==` already performs no implicit coercion, so strict spellings lower
-to the same KIR equality operations. This does not implement JavaScript loose
-equality, object identity, or comparison between unrelated types.
+`==` and `!=`. Strict equality requires matching operand types after contextual
+integer-literal checks. Ordinary scalar `==` and `!=` apply C++ integral
+promotions and usual arithmetic conversions for integer operands. Both forms
+lower to typed KIR equality operations.
+
+In a conditional expression with a known integer destination, an unsuffixed
+decimal literal can take the destination type if it fits and both branches
+can use that type directly. Mixed typed branches use the common C++ arithmetic
+type before conversion to the destination.
 
 ```ts
 function enabled(value: int64, allowed: boolean): boolean {

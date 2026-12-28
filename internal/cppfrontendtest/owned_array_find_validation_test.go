@@ -1,8 +1,6 @@
 package cppfrontendtest
 
 import (
-	"context"
-	"fmt"
 	"github.com/puffball1567/pomeranian/internal/sourcecompiler"
 	"path/filepath"
 	"strings"
@@ -27,7 +25,7 @@ func ownedArrayFindShapes() []string {
 			if empty {
 				values = input.empty
 			}
-			sources = append(sources, strings.NewReplacer("$TYPE", input.typ, "$VALUES", values).Replace(`type Context={index:int64};function Input(c:Box<int64>):$TYPE{boxWrite(c,boxRead(c)*10+1);return $VALUES;}function Predicate(c:Box<int64>):Context{boxWrite(c,boxRead(c)*10+2);return {index:0};}function Fallback(c:Box<int64>):int64{boxWrite(c,boxRead(c)*10+3);return 42;}function Pick(this:Context,v:int64,i:int64):boolean{return i==this.index;}function result():int64{let c=box(0);const a=findOr(Input(c),Predicate(c).Pick,Fallback(c));return boxRead(c)==123?a:0;}`))
+			sources = append(sources, strings.NewReplacer("$TYPE", input.typ, "$VALUES", values).Replace(`type Context={index:int64};function Input(c:Box<int64>):$TYPE{boxWrite(c,boxRead(c)*10+1);return $VALUES;}function Predicate(c:Box<int64>):Context{boxWrite(c,boxRead(c)*10+2);return {index:0};}function Fallback(c:Box<int64>):int64{boxWrite(c,boxRead(c)*10+3);return 42;}function Pick(this:Context,v:int64,i:int64):boolean{return i==this.index;}function result():int64{let c:Box<int64>=box(0);const a=findOr(Input(c),Predicate(c).Pick,Fallback(c));return boxRead(c)==123?a:0;}`))
 		}
 	}
 	return sources
@@ -60,20 +58,7 @@ func ownedArrayFindBadSources() []ownedArrayCrossBadSource {
 }
 
 func TestCPPFrontendOwnedArrayFindShapes(t *testing.T) {
-	graphs := []map[string]string{ownedArrayFindModules()}
-	for _, s := range ownedArrayFindShapes() {
-		graphs = append(graphs, map[string]string{"main.kirsrc": s})
-	}
-	for i, files := range graphs {
-		t.Run(fmt.Sprint(i), func(t *testing.T) {
-			dir := writeSourceModules(t, files)
-			cpp, err := sourcecompiler.Generate(context.Background(), sourcecompiler.Options{Frontend: buildFrontend(t), SourceFile: filepath.Join(dir, "main.kirsrc"), Emit: "cpp", Executable: true}, nil)
-			if err != nil {
-				t.Fatal(err)
-			}
-			checkMapNativeModes(t, enumMapKeyChecked(cpp), "", "42\n", []string{"O0", "O2", "asan", "valgrind"})
-		})
-	}
+	checkNativeShapePrograms(t, ownedArrayFindModules(), ownedArrayFindShapes())
 }
 
 func TestCPPFrontendOwnedArrayFindRejections(t *testing.T) {

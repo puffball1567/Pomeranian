@@ -52,7 +52,7 @@ func TestCPPFrontendArrayAlgorithmsDifferential(t *testing.T) {
 func TestCPPFrontendArrayAlgorithmsShortCircuit(t *testing.T) {
 	source := `function Predicate(v:int64):boolean{if(v==0){return false;}return 1/0==0;}
  function Match(v:int64):boolean{if(v==1){return true;}return 1/0==0;}
- function Evaluate(x:int64):int64{return x+(every([0,1],Predicate)?10:2)+(some([1,0],Match)?3:10);}
+ function Evaluate(x:int64):int64{const ascend:int64[2]=[0,1];const descend:int64[2]=[1,0];return x+(every(ascend,Predicate)?10:2)+(some(descend,Match)?3:10);}
  function result():int64{return Evaluate(5);}`
 	checkScalarLoopDifferential(t, source, func(x int64) int64 { return x + 5 })
 }
@@ -88,12 +88,12 @@ func TestCPPFrontendArrayAlgorithmsSingleEvaluation(t *testing.T) {
 
 func TestCPPFrontendArrayAlgorithmsTraps(t *testing.T) {
 	for _, body := range []string{
-		`const cb:(v:int64)=>int64=null;map([1],cb);`,
-		`const cb:(v:int64)=>boolean=null;every([1],cb);`,
-		`const cb:(a:int64,v:int64)=>int64=null;reduce([1],cb,0);`,
-		`map([1],(v:int64):int64=>1/0);`,
-		`every([0,1/0],(v:int64):boolean=>false);`,
-		`const empty:[0]int64=[];reduce(empty,(a:int64,v:int64):int64=>a,1/0);`,
+		`const cb:(v:int64)=>int64=null;map([int64(1)],cb);`,
+		`const cb:(v:int64)=>boolean=null;every([int64(1)],cb);`,
+		`const cb:(a:int64,v:int64)=>int64=null;reduce([int64(1)],cb,0);`,
+		`map([int64(1)],(v:int64):int64=>1/0);`,
+		`every([int64(0),int64(1)/0],(v:int64):boolean=>false);`,
+		`const empty:[0]int64=[];reduce(empty,(a:int64,v:int64):int64=>a,int64(1)/0);`,
 	} {
 		t.Run(body, func(t *testing.T) { checkCPPFrontendTrap(t, `function result():int64{`+body+`return 0;}`) })
 	}

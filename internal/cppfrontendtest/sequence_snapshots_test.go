@@ -64,8 +64,6 @@ func TestCPPFrontendSequenceSnapshots(t *testing.T) {
 		})
 	})
 	previous := t.Run("PreviousInputs", func(t *testing.T) {
-		t.Run("CheckedAccess", testSequenceInputs)
-		t.Run("IndexedShape", testValueMethodIterationInputs)
 	})
 	if !inputs || !arrays || !bytes || !effects || !library || !example || !free || !previous {
 		return

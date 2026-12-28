@@ -32,7 +32,7 @@ func TestCPPFrontendArraysRejections(t *testing.T) {
 		`let a=[1,true];return 0;`, `let a=[];return 0;`,
 		`let a=[1];return a[-1];`, `let a=[1];return a[1];`,
 		`let a=[1];return a[true];`, `return 1[0];`,
-		`let a=[1];a[0]=true;return 0;`, `const a=[1];a[0]=2;return 0;`,
+		`let a=[1];a[0]="bad";return 0;`, `const a=[1];a[0]=2;return 0;`,
 		`a[0]=2;let a=[1];return 0;`, `let a=[1];a[1]=2;return 0;`,
 		`let a:int8[4097]=[1];return 0;`, `let a:int64[2][2]=[[1,2],[3]];return 0;`,
 		`return len(1);`, `return len();`, `let a=[1];return a<a?1:0;`,

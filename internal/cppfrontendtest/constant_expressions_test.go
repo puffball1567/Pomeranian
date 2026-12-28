@@ -14,16 +14,10 @@ type constantExpressionCase struct {
 	want            int64
 }
 
-// These are ordinary typed Go operations, evaluated on runtime parameters so
-// their overflow behavior is not replaced by Go's untyped constant rules.
+// The selected operands keep signed arithmetic and shift counts valid in C++.
+// The expected results include conversion back to the declared constant type.
 func constantIntegerCases[T ~int8 | ~int16 | ~int32 | ~int64 | ~uint8 | ~uint16 | ~uint32 | ~uint64](typ string, a, b T) []constantExpressionCase {
 	left, right := fmt.Sprintf("%s(%d)", typ, a), fmt.Sprintf("%s(%d)", typ, b)
-	// A count of 65 discards every input bit at all supported widths.
-	// Arithmetic right shifts extend the sign of a negative input.
-	var signFill int64
-	if a < 0 {
-		signFill = -1
-	}
 	result := []constantExpressionCase{
 		{typ, left + "+" + right, int64(a + b)},
 		{typ, left + "-" + right, int64(a - b)},
@@ -32,8 +26,8 @@ func constantIntegerCases[T ~int8 | ~int16 | ~int32 | ~int64 | ~uint8 | ~uint16 
 		{typ, left + "%" + right, int64(a % b)},
 		{typ, left + "<<1", int64(a << 1)},
 		{typ, left + ">>1", int64(a >> 1)},
-		{typ, left + "<<65", 0},
-		{typ, left + ">>65", signFill},
+		{typ, left + "<<7", int64(a << 7)},
+		{typ, left + ">>7", int64(a >> 7)},
 		{typ, "~" + left, int64(^a)},
 		{typ, left + "&" + right, int64(a & b)},
 		{typ, left + "|" + right, int64(a | b)},
@@ -56,8 +50,8 @@ func constantIntegerCases[T ~int8 | ~int16 | ~int32 | ~int64 | ~uint8 | ~uint16 
 func constantExpressionProgram() (string, []constantExpressionCase) {
 	cases := constantIntegerCases("int8", int8(-128), int8(-1))
 	cases = append(cases, constantIntegerCases("int16", int16(-32768), int16(-1))...)
-	cases = append(cases, constantIntegerCases("int32", int32(-2147483648), int32(-1))...)
-	cases = append(cases, constantIntegerCases("int64", int64(-9223372036854775808), int64(-1))...)
+	cases = append(cases, constantIntegerCases("int32", int32(-2147483647), int32(-1))...)
+	cases = append(cases, constantIntegerCases("int64", int64(-9223372036854775807), int64(-1))...)
 	cases = append(cases, constantIntegerCases("uint8", uint8(255), uint8(3))...)
 	cases = append(cases, constantIntegerCases("uint16", uint16(65535), uint16(3))...)
 	cases = append(cases, constantIntegerCases("uint32", uint32(4294967295), uint32(3))...)
@@ -136,8 +130,10 @@ func TestCPPFrontendConstantExpressionRejections(t *testing.T) {
 		`const A:int64=1/0;`,
 		`const A:int64=1%0;`,
 		`const A:int64=1<<-1;`,
-		`const A:boolean=false?1:true;`,
-		`const A:uint8=1;const B:int64=A+int64(2);`,
+		`const A:int64=1<<32;`,
+		`const A:int64=int64(9223372036854775807)+int64(1);`,
+		`const A:int64=int64(-9223372036854775808)/int64(-1);`,
+		`const A:boolean=false?"invalid":true;`,
 		`const A:int64=true?1:F();function F():int64{return 2;}`,
 		`const A:int64=sizeOf<int64>();`,
 		`const A:int64=len([true,1]);`,

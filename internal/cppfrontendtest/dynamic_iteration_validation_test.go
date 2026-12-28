@@ -47,11 +47,11 @@ func TestCPPFrontendDynamicIterationRejections(t *testing.T) {
 		}
 	}
 	for _, body := range []string{
-		`let owner=box(0);const values=concat(DropSegment(owner),Segment(owner));return values.length;`,
-		`let owner=box(0);const values=concat(DropSegment(owner),DropSegment(owner));return values.length;`,
-		`const owner=box(0);const values=concat(Segment(owner),Segment(owner));return values.length;`,
-		`let owner=box(0);const view=boxRef(owner);const values=concat(Segment(owner),Segment(owner));return values.length;`,
-		`let owner=box(0);return concat(Segment(owner),Segment(owner)).length+boxRead(owner);`,
+		`let owner:Box<int64>=box(0);const values=concat(DropSegment(owner),Segment(owner));return values.length;`,
+		`let owner:Box<int64>=box(0);const values=concat(DropSegment(owner),DropSegment(owner));return values.length;`,
+		`const owner:Box<int64>=box(0);const values=concat(Segment(owner),Segment(owner));return values.length;`,
+		`let owner:Box<int64>=box(0);const view=boxRef(owner);const values=concat(Segment(owner),Segment(owner));return values.length;`,
+		`let owner:Box<int64>=box(0);return concat(Segment(owner),Segment(owner)).length+boxRead(owner);`,
 	} {
 		out, err := generateCPPImport(t, dynamicIterationEffectsSource+`function result():int64{`+body+`}`, sourcecompiler.Options{Emit: "cpp"})
 		if err == nil || len(out) != 0 {

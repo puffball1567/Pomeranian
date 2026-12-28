@@ -15,10 +15,7 @@ func TestCPPFrontendOwnedMetadata(t *testing.T) {
 	effects := t.Run("Effects", testOwnedMetadataEffects)
 	bounded := t.Run("Bounded", testOwnedMetadataBounded)
 	library := t.Run("Library", testOwnedMetadataLibrary)
-	previous := t.Run("BoxFields", testMutableOwnerFieldEffects)
 	previousRejected := t.Run("BoxFieldRejections", func(t *testing.T) { testMutableOwnerFieldInputs(t) })
-	owners := t.Run("OwnedRecords", TestCPPFrontendOwnedRecordsDifferential)
-	rejected := t.Run("OwnedRecordRejections", TestCPPFrontendOwnedRecordsRejections)
 	example := t.Run("Example", func(t *testing.T) {
 		data, err := os.ReadFile("../../examples/owned-record-metadata.kirsrc")
 		if err != nil {
@@ -31,7 +28,7 @@ func TestCPPFrontendOwnedMetadata(t *testing.T) {
 		}
 		checkMapNativeModes(t, cpp, "", "42\n", []string{"O2", "asan", "valgrind"})
 	})
-	if inputs && effects && bounded && library && previous && previousRejected && owners && rejected && example {
+	if inputs && effects && bounded && library && previousRejected && example {
 		t.Run("CompilerMemory", func(t *testing.T) { checkFrontendModuleMemoryCases(t, ownedMetadataCompilerCases(t)) })
 	}
 }

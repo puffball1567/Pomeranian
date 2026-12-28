@@ -27,9 +27,7 @@ func TestCPPFrontendLazyOwnerTemporaries(t *testing.T) {
 		}
 		checkMapNativeModes(t, cpp, "", "42\n", []string{"O2", "asan", "valgrind"})
 	})
-	previous := t.Run("PreviousInputs", testLazyOwnerInputs)
-	selection := t.Run("PreviousSelectionInputs", testOwnerSelectionInputs)
-	if inputs && effects && bounded && library && example && previous && selection {
+	if inputs && effects && bounded && library && example {
 		t.Run("CompilerMemory", func(t *testing.T) {
 			cases := lazyOwnerTemporaryCompilerCases(t)
 			raw := make([]standardTextCompilerInput, len(cases))

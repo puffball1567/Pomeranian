@@ -28,12 +28,7 @@ func TestCPPFrontendNativeFactories(t *testing.T) {
 		}
 		checkMapNativeModes(t, cpp, "", "42\n", []string{"O2", "asan", "valgrind"}, "-Itestdata")
 	})
-	snapshots := t.Run("SnapshotInputs", testBoundedSnapshotInputs)
-	generics := t.Run("GenericInputs", testGenericOwnerInputs)
-	fields := t.Run("FieldInputs", testFieldArgumentInputs)
-	previous := t.Run("OwnerFactoryInputs", testOwnerFactoryInputs)
-	native := t.Run("NativeInputs", testNativeControlInputs)
-	if inputs && matrix && library && allocation && example && snapshots && generics && fields && previous && native {
+	if inputs && matrix && library && allocation && example {
 		t.Run("CompilerMemory", func(t *testing.T) {
 			catalog := ownerArgumentCatalog(t)
 			checkFrontendModuleMemoryCases(t, nativeFactoryCompilerCases(t), "--cpp-prelude", nativeControlPrelude(t, catalog))

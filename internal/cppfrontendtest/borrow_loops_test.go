@@ -15,10 +15,6 @@ func TestCPPFrontendBorrowLoops(t *testing.T) {
 	effects := t.Run("Effects", testBorrowLoopEffects)
 	bounded := t.Run("Bounded", testBorrowLoopBounded)
 	library := t.Run("Library", testBorrowLoopLibrary)
-	previous := t.Run("ReferenceSelection", testRefSelectionEffects)
-	refs := t.Run("ReferenceRejections", TestCPPFrontendScalarReferencesRejections)
-	records := t.Run("RecordRejections", TestCPPFrontendOwnedRecordsRejections)
-	owners := t.Run("OwnerRejections", TestCPPFrontendOwnedValuesRejections)
 	example := t.Run("Example", func(t *testing.T) {
 		data, err := os.ReadFile("../../examples/borrow-loops.kirsrc")
 		if err != nil {
@@ -31,7 +27,7 @@ func TestCPPFrontendBorrowLoops(t *testing.T) {
 		}
 		checkMapNativeModes(t, cpp, "", "42\n", []string{"O2", "asan", "valgrind"})
 	})
-	if inputs && effects && bounded && library && previous && refs && records && owners && example {
+	if inputs && effects && bounded && library && example {
 		t.Run("CompilerMemory", func(t *testing.T) { checkFrontendModuleMemoryCases(t, borrowLoopCompilerCases(t)) })
 	}
 }

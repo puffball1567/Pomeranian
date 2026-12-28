@@ -72,8 +72,4 @@ func TestCPPFrontendPartialTypesLegacy(t *testing.T) {
 			t.Fatal("valid retained callable/partial pack rejected", err)
 		}
 	}
-	testTypeParameterDefaultRejections(t)
-	testGenericFunctionValueRejections(t)
-	testGenericRestRejections(t)
-	TestCPPFrontendFixedRestRejections(t)
 }

@@ -33,9 +33,9 @@ function Combined%[1]s(values:Array<%[1]s>,needle:%[1]s):Array<%[1]s>{const orig
 const dynamicIterationEffectsSource = `
 function Segment(count:Box<int64>):Array<int64>{boxWrite(count,boxRead(count)+1);return [boxRead(count)];}
 function DropSegment(count:Box<int64>):Array<int64>{let taken=count;return [boxRead(taken)+10];}
-function ConcatOrder():int64{let count=box(0);const values=concat(Segment(count),Segment(count),DropSegment(count));let sum=0;for(const value of values){sum+=value;}return sum*100+values.length;}
+function ConcatOrder():int64{let count:Box<int64>=box(0);const values=concat(Segment(count),Segment(count),DropSegment(count));let sum=0;for(const value of values){sum+=value;}return sum*100+values.length;}
 function RangeSource(count:Box<int64>):Array<int64>{boxWrite(count,boxRead(count)+1);return [3,4];}
-function RangeOnce():int64{let count=box(0);let sum=0;for(const value of RangeSource(count)){sum+=value;}for(const [i,value] of RangeSource(count).entries()){sum+=i+value;}return boxRead(count)*100+sum;}
+function RangeOnce():int64{let count:Box<int64>=box(0);let sum=0;for(const value of RangeSource(count)){sum+=value;}for(const [i,value] of RangeSource(count).entries()){sum+=i+value;}return boxRead(count)*100+sum;}
 function LiteralConcat():Array<int64>{return concat([], [1,2], []);}
 `
 

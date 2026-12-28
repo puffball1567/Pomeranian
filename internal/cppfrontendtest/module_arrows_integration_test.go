@@ -37,9 +37,6 @@ func TestCPPFrontendModuleArrowsEquivalentIR(t *testing.T) {
 	}
 }
 func TestCPPFrontendModuleArrowsLegacyDeclarations(t *testing.T) {
-	testModuleGenericTransport(t)
-	testModuleGenericRejections(t)
-	testGenericArrowsRejections(t)
 	// Ordinary const arrows keep their existing scalar, void and default forms.
 	for _, s := range []string{`const Id=(v:int64):int64=>v;`, `const Id=(v:int64=42):int64=>{return v;};`, `function Void():void{}const V=():void=>Void();const Id=(v:int64):int64=>{V();return v;};`} {
 		b, err := generateCPPImport(t, s+`function result():int64{return Id(42);}`, sourcecompiler.Options{Emit: "cpp"})

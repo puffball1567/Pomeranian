@@ -57,8 +57,7 @@ func TestCPPFrontendIntegerNumberTheory(t *testing.T) {
 			return int64(middle) + int64(g) + 1
 		})
 	})
-	previous := t.Run("PreviousInputs", testIntegerSafeInputs)
-	if !inputs || !matrix || !effects || !library || !example || !free || !previous {
+	if !inputs || !matrix || !effects || !library || !example || !free {
 		return
 	}
 	t.Run("CompilerMemory", func(t *testing.T) {

@@ -45,7 +45,9 @@ func emitCPPCheckedArrayAccess(e Expression, args []string) string {
 	if write {
 		fmt.Fprintf(&b, "auto kir_checked_replacement = %s; (void)kir_checked_replacement; ", args[2])
 	}
-	fmt.Fprintf(&b, "%s kir_checked_result{}; ", cppType(e.Type))
+	// The result record initializes every field. Its default constructor
+	// avoids a second aggregate empty-list expansion for nested arrays.
+	fmt.Fprintf(&b, "%s kir_checked_result; ", cppType(e.Type))
 	if n != 0 {
 		b.WriteString("kir_checked_result.F0 = kir_array_in_range(kir_checked_array, kir_checked_index); ")
 		if write {

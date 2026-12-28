@@ -55,7 +55,7 @@ func localClassAliasCompilerInputs() []compilerMemoryCase {
 		compilerMemoryCase{source: prefix + `function result():int64{const A=1;return A.Read();}`, reject: true},
 		compilerMemoryCase{source: localClassAliasLimit(256), reject: true},
 	)
-	return append(cases, localAliasCompilerInputs()...)
+	return cases
 }
 
 func testLocalClassAliasRejections(t *testing.T) {

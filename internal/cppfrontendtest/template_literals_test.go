@@ -161,9 +161,22 @@ func checkTemplateOutput(t *testing.T, source string, oracle func(int64) string,
 			command.Env = append(os.Environ(), "ASAN_OPTIONS=detect_leaks=0:halt_on_error=1", "UBSAN_OPTIONS=halt_on_error=1", "LSAN_OPTIONS=exitcode=23")
 			command.Stdin = strings.NewReader(input.String())
 			out, err := command.CombinedOutput()
-			if err != nil || string(out) != want.String() {
-				t.Fatalf("template byte comparison: %v\ngot %s\nwant %s", err, out, want.String())
+			if err != nil {
+				t.Fatalf("template runtime: %v\n%s", err, out)
 			}
+			actual, expected := string(out), want.String()
+			if actual == expected {
+				return
+			}
+			for _, x := range values {
+				line, rest, terminated := strings.Cut(actual, "\n")
+				wantLine, wantRest, _ := strings.Cut(expected, "\n")
+				if !terminated || line != wantLine {
+					t.Fatalf("template bytes for input %d: got %q, want %q", x, line, wantLine)
+				}
+				actual, expected = rest, wantRest
+			}
+			t.Fatalf("template returned unexpected trailing bytes: %q", actual)
 		})
 	}
 	t.Logf("%d complete byte strings compared with handwritten Go in five modes", len(values))

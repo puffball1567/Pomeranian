@@ -66,7 +66,7 @@ func genericExtensionCompilerInputs() []compilerMemoryCase {
 	} {
 		cases = append(cases, compilerMemoryCase{source: source, reject: true})
 	}
-	return append(cases, restConstructionCompilerInputs()...)
+	return cases
 }
 
 func testGenericExtensionInputs(t *testing.T) {

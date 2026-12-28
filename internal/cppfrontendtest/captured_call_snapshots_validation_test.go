@@ -10,17 +10,9 @@ import (
 )
 
 func TestCPPFrontendCapturedCallSnapshotsShapes(t *testing.T) {
-	for i, source := range capturedCallSnapshotShapes() {
-		t.Run(fmt.Sprint(i), func(t *testing.T) {
-			m := standardTextModule(t, map[string]string{"main.kirsrc": source}, "main.kirsrc", sourcecompiler.Options{})
-			cpp, err := kir.EmitExecutable(m, kir.BackendCPP)
-			if err != nil {
-				t.Fatal(err)
-			}
-			checkMapNativeModes(t, enumMapKeyChecked(cpp), "", "42\n", []string{"O0", "O2", "gcc", "asan", "valgrind"})
-		})
-	}
+	checkSharedNativeShapePrograms(t, optionalOwnerCell, capturedCallSnapshotShapes(), []string{"O0", "O2", "gcc", "asan", "valgrind"})
 }
+
 func TestCPPFrontendCapturedCallSnapshotsRejections(t *testing.T) {
 	for i, s := range capturedCallSnapshotBadSources() {
 		out, err := generateCPPImport(t, s, sourcecompiler.Options{Emit: "cpp"})

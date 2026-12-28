@@ -7,12 +7,12 @@ function Make(n:int64):Cell{return new Cell(box(n));}`
 
 func boundOwnerMethodsShapes() []string {
 	return []string{
-		`class Cell{owner:Box<int64>;Write(n:int64,out:Box<int64>):void{boxWrite(this.owner,n);boxWrite(out,boxRead(this.owner));}}function result():int64{let output=box(0);const write=(new Cell(box(0))).Write;write(42,output);return boxRead(output);}`,
+		`class Cell{owner:Box<int64>;Write(n:int64,out:Box<int64>):void{boxWrite(this.owner,n);boxWrite(out,boxRead(this.owner));}}function result():int64{let output:Box<int64>=box(0);const write=(new Cell(box(0))).Write;write(42,output);return boxRead(output);}`,
 
-		boundOwnerCell + `function MakeFrom(v:Box<int64>):Cell{boxWrite(v,boxRead(v)+1);return Make(boxRead(v));}function result():int64{let seed=box(20);const update=MakeFrom(seed).Update;update(1);const n=update(42);return boxRead(seed)==21&&n==42?42:0;}`,
+		boundOwnerCell + `function MakeFrom(v:Box<int64>):Cell{boxWrite(v,boxRead(v)+1);return Make(boxRead(v));}function result():int64{let seed:Box<int64>=box(20);const update=MakeFrom(seed).Update;update(1);const n=update(42);return boxRead(seed)==21&&n==42?42:0;}`,
 		boundOwnerCell + `function result():int64{let source=Make(20);const read=source.Read;source=Make(22);return read()+source.Read();}`,
 		boundOwnerCell + `function result():int64{const update=Make(20).Update;const alias=update;{const update=Make(100).Update;update(1);}return alias(42);}`,
-		boundOwnerCell + `function result():int64{const copy=Make(20).Copy;const source={owner:box(22)};return copy(source.owner,20);}`,
+		boundOwnerCell + `function result():int64{const copy=Make(20).Copy;const source:{owner:Box<int64>}={owner:box(22)};return copy(source.owner,20);}`,
 		boundOwnerCell + `function Fresh():{owner:Box<int64>,spare:Box<int64>}{return {owner:box(22),spare:box(99)};}function result():int64{const adopt=Make(0).Adopt;return adopt(Fresh().owner,20);}`,
 		`class Cell{items:Array<Box<int64>>;Update(n:int64=arrayBoxRead(this.items,0).value+2):int64{arrayBoxWrite(this.items,0,n);return arrayBoxRead(this.items,0).value;}}function result():int64{const update=(new Cell([box(40)])).Update;return update();}`,
 		`class Cell{owner:Box<int64>;Update(n:int64):int64{boxWrite(this.owner,n);return boxRead(this.owner);}Update(n:boolean):int64{return n?42:0;}}function result():int64{const update:(n:int64)=>int64=(new Cell(box(0))).Update;return update(42);}`,
@@ -23,8 +23,8 @@ func boundOwnerMethodsShapes() []string {
 		boundOwnerCell + `function result():int64{const update=Make(20).Update;update(21);return update(42);}`,
 		boundOwnerCell + `function result():int64{const update=Make(20).Update;const alias=update;alias(21);return update(42);}`,
 		boundOwnerCell + `function result():int64{const update:(n:int64)=>int64=Make(20).Update;return update(42);}`,
-		boundOwnerCell + `function result():int64{const copy=Make(20).Copy;const source=box(22);return copy(source,20);}`,
-		boundOwnerCell + `function result():int64{const adopt=Make(20).Adopt;const source=box(22);return adopt(source,20);}`,
+		boundOwnerCell + `function result():int64{const copy=Make(20).Copy;const source:Box<int64>=box(22);return copy(source,20);}`,
+		boundOwnerCell + `function result():int64{const adopt=Make(20).Adopt;const source:Box<int64>=box(22);return adopt(source,20);}`,
 		boundOwnerCell + `function result():int64{const clone=Make(20).Clone;const owned=clone(22);return boxRead(owned);}`,
 		boundOwnerCell + `function result():int64{const update=Make(40).Default;return update();}`,
 		boundOwnerCell + `function result():int64{const echo=Make(20).Echo<int64>;return echo(21,42);}`,
@@ -79,8 +79,8 @@ func boundOwnerMethodsBadSources() []string {
 		boundOwnerCell + `function result():int64{const p=Make(0);const read=p.Read;const again=p.Update;return again(42);}`,
 		boundOwnerCell + `function result():int64{const p=Make(0);const view=boxRef(p.owner);const read=p.Read;return read()+refRead(view).value;}`,
 		`class Cell{owner:Box<int64>;Update(n:int64):int64{boxWrite(this.owner,n);return n;}Save():int64{const update=this.Update;return update(42);}}function result():int64{let p=new Cell(box(0));return p.Save();}`,
-		boundOwnerCell + `function result():int64{const adopt=Make(0).Adopt;const v=box(22);adopt(v,20);return boxRead(v);}`,
-		`class Cell{owner:Box<int64>;Pair(a:Box<int64>,b:Box<int64>):int64{this.owner=a;return boxRead(b);}}function result():int64{const pair=(new Cell(box(0))).Pair;const v=box(42);return pair(v,v);}`,
+		boundOwnerCell + `function result():int64{const adopt=Make(0).Adopt;const v:Box<int64>=box(22);adopt(v,20);return boxRead(v);}`,
+		`class Cell{owner:Box<int64>;Pair(a:Box<int64>,b:Box<int64>):int64{this.owner=a;return boxRead(b);}}function result():int64{const pair=(new Cell(box(0))).Pair;const v:Box<int64>=box(42);return pair(v,v);}`,
 		boundOwnerCell + `function Bad():()=>int64{const read=Make(42).Read;const nested=():int64=>read();return nested;}function result():int64{return Bad()();}`,
 		boundOwnerCell + `function Bad():(n:int64)=>int64{const update=Make(0).Update;return update;}function result():int64{return Bad()(42);}`,
 		boundOwnerCell + `function result():int64{const update=Make(0).Update;const callbacks:Array<(n:int64)=>int64>=[update];return 0;}`,

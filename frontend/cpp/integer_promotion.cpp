@@ -87,7 +87,21 @@ void convert_operand(Expression& value, const std::string& target) {
 }
 }
 
-void convert_conditional_arithmetic(Expression& left, Expression& right) {
+void convert_conditional_arithmetic(Expression& left, Expression& right, const std::string& expected) {
+  // A typed value context can give unsuffixed decimal literals their width
+  // when both arms fit without a conversion of a computed value. Inferred
+  // conditionals and mixed typed operands still use the C++ common type.
+  if (concrete_integer(expected)) {
+    const auto accepts_context = [&](const Expression& arm) {
+      return arm.type == expected || (arm.kind == "literal" && arm.literal_category.empty() &&
+          signed_integer_type(arm.type) && literal_fits(arm.text, expected));
+    };
+    if (accepts_context(left) && accepts_context(right)) {
+      left.type = expected;
+      right.type = expected;
+      return;
+    }
+  }
   if (left.type == right.type) return;
   if (native_enum_type(left.type) && native_enum_type(right.type)) return;
   const auto left_integer = promoted_type(left);

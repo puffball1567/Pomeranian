@@ -31,7 +31,7 @@ func constructorTryGuardRejections() []string {
 		`if(n>0){this.x=42;}else{throw n;}Finish(scoped);`,
 		`if(n>0){const scoped=42;this.x=scoped;}else{throw n;}this.x=scoped;`,
 		`if(n>0){Finish(this.x);this.x=42;}else{throw n;}`,
-		`if(n>0){this.x=true;}else{throw n;}`,
+		`if(n>0){this.x="bad";}else{throw n;}`,
 		`if(n>0){this.x=42;}else{this.x=41;throw n;}Finish(this.x);`,
 	}
 	var sources []string

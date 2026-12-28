@@ -7,6 +7,24 @@ import (
 	"testing"
 )
 
+func TestCPPRecordSignatureAliasesReuseNestedRecords(t *testing.T) {
+	child := RecordType([]RecordField{{Name: "value", Type: TypeI64}})
+	for range 7 {
+		child = RecordType([]RecordField{{Name: "left", Type: child}, {Name: "right", Type: child}})
+	}
+	parent := RecordType([]RecordField{{Name: "left", Type: child}, {Name: "right", Type: child}})
+	aliases, declarations := cppRecordSignatureAliases([]Function{{Result: parent}})
+	name := strings.TrimPrefix(aliases[parent], "kir_records::")
+	childName := aliases[child]
+	want := "using " + name + " = " + cppRecordBaseName(parent) + "<" + childName + ", " + childName + ">;"
+	if name == "" || childName == "" || !strings.Contains(declarations, want) {
+		t.Fatalf("shared child expansion missing: %s", declarations)
+	}
+	if strings.Index(declarations, "using "+strings.TrimPrefix(childName, "kir_records::")+" =") >= strings.Index(declarations, want) {
+		t.Fatal("child alias must precede its use")
+	}
+}
+
 func TestGenericRecordSignaturesAndTransport(t *testing.T) {
 	p := ParameterType("T")
 	record := RecordType([]RecordField{{"value", p}})

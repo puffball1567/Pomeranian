@@ -10,7 +10,6 @@ func cppRestArrowEvidence() []backendEvidence {
 		{"internal/cppfrontendtest/rest_arrows_integration_test.go", "TestCPPFrontendRestArrowsCLI"},
 		{"internal/cppfrontendtest/rest_arrows_integration_test.go", "TestCPPFrontendRestArrowsEquivalentIR"},
 		{"internal/cppfrontendtest/rest_arrows_integration_test.go", "TestCPPFrontendRestArrowsEffects"},
-		{"internal/cppfrontendtest/rest_arrows_integration_test.go", "TestCPPFrontendRestArrowsLegacyDeclarations"},
 		{"internal/cppfrontendtest/rest_arrows_library_test.go", "TestCPPFrontendRestArrowsLibrary"},
 		{"internal/cppfrontendtest/rest_arrows_validation_test.go", "TestCPPFrontendRestArrowsRejections"},
 		{"internal/cppfrontendtest/rest_arrows_validation_test.go", "TestCPPFrontendRestArrowsBoundaries"},

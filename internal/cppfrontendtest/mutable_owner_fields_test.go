@@ -17,8 +17,6 @@ func TestCPPFrontendMutableOwnerFields(t *testing.T) {
 	library := t.Run("Library", testMutableOwnerFieldLibrary)
 	previous := t.Run("ScalarBorrows", TestCPPFrontendOwnedBorrowsDifferential)
 	scalarRejected := t.Run("ScalarBorrowRejections", TestCPPFrontendOwnedBorrowsRejections)
-	owners := t.Run("OwnedRecords", TestCPPFrontendOwnedRecordsDifferential)
-	rejected := t.Run("OwnedRecordRejections", TestCPPFrontendOwnedRecordsRejections)
 	example := t.Run("Example", func(t *testing.T) {
 		src, err := os.ReadFile("../../examples/mutable-owner-fields.kirsrc")
 		if err != nil {
@@ -31,7 +29,7 @@ func TestCPPFrontendMutableOwnerFields(t *testing.T) {
 		}
 		checkMapNativeModes(t, cpp, "", "42\n", []string{"O2", "asan", "valgrind"})
 	})
-	if inputs && effects && bounded && library && previous && scalarRejected && owners && rejected && example {
+	if inputs && effects && bounded && library && previous && scalarRejected && example {
 		t.Run("CompilerMemory", func(t *testing.T) { checkFrontendModuleMemoryCases(t, mutableOwnerFieldCompilerCases(t)) })
 	}
 }

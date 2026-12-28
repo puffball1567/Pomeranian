@@ -26,13 +26,13 @@ func restArrowBadSources() []string {
 		`function result():int64{let saved=1;const F=(...xs:Array<int64>):int64=>len(xs)+saved;return 0;}`,
 		`const F=<T extends unsignedInteger>(...xs:Array<T>):Array<T>=>xs;function result():int64{return len(F(int64(1)));}`,
 		`const F=<T>(...xs:Array<T>):Array<T>=>xs;function result():int64{return len(F());}`,
-		`const F=<T>(...xs:Array<T>):Array<T>=>xs;function result():int64{return len(F(1,true));}`,
+		`const F=<T>(...xs:Array<T>):Array<T>=>xs;function result():int64{return len(F(1,"invalid"));}`,
 		`const F=(head:int64,...xs:Array<int64>):int64=>head;function result():int64{const xs:Array<int64>=[1];return F(...xs);}`,
-		`const F=<T>(...xs:Array<T>):Array<T>=>xs;function result():int64{const xs:[2]int64=[1,2];return len(F(...xs,true));}`,
+		`const F=<T>(...xs:Array<T>):Array<T>=>xs;function result():int64{const xs:[2]int64=[1,2];return len(F(...xs,"invalid"));}`,
 		`const F=<T>(...xs:Array<T>):Array<T>=>xs;function result():int64{const f:(xs:Array<int64>)=>Array<int64>=F;return 0;}`,
 		`const F=<T>(...xs:Array<T>):Array<T>=>xs;function result():int64{let f=F<int64>;return 0;}`,
 		`const F=<T>(...xs:Array<T>):Array<T>=>xs;function result():int64{const f=F<uint8>;return len(f(256));}`,
-		`const F=<T>(...xs:Array<T>):Array<T>=>xs;function result():int64{const f=F<int64>;return len(f(true));}`,
+		`const F=<T>(...xs:Array<T>):Array<T>=>xs;function result():int64{const f=F<int64>;return len(f("invalid"));}`,
 		`const F=(...xs:Array<int64>):int64=>len(xs);function F(x:int64):int64{return x;}function result():int64{return 0;}`,
 	}
 	sources = append(sources, `const F=(...xs:Array<int64>):int64=>len(xs);function result():int64{return F(`+strings.TrimSuffix(strings.Repeat("1,", 65), ",")+`);}`)

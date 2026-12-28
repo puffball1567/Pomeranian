@@ -43,7 +43,7 @@ func capturedOptionalCompilerInputs() []compilerMemoryCase {
 	} {
 		cases = append(cases, compilerMemoryCase{source: source, reject: true})
 	}
-	return append(cases, optionalKnownCompilerInputs()...)
+	return cases
 }
 
 func testCapturedOptionalInputs(t *testing.T) {

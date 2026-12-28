@@ -16,9 +16,7 @@ func TestCPPFrontendSharedControls(t *testing.T) {
 	allocation := t.Run("Allocation", testSharedControlAllocation)
 	library := t.Run("Library", testSharedControlLibrary)
 	previous := t.Run("SharedRejections", TestCPPFrontendSharedBoxesRejections)
-	loops := t.Run("LoopRejections", testLoopJoinInputs)
-	switches := t.Run("SwitchRejections", testSwitchJoinInputs)
-	if inputs && effects && allocation && library && previous && loops && switches {
+	if inputs && effects && allocation && library && previous {
 		t.Run("CompilerMemory", func(t *testing.T) { checkFrontendModuleMemoryCases(t, sharedControlCompilerCases(t)) })
 	}
 }

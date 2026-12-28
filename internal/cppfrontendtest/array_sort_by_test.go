@@ -19,9 +19,11 @@ function Evaluate(x:int64):int64{
  {const base=999;assert(toSortedBy(rows,key)==saved);}
  const ties=toSortedBy(rows,(r:Row):boolean=>true);assert(ties==rows);
  const reversed=toSortedBy(rows,(r:Row,i:int64):int64=>3-i);assert(reversed[0].id==3);assert(reversed[3].id==0);
- const names=toSortedBy([{name:"bb",id:0},{name:"a",id:1},{name:"a",id:2}],(r:{name:string,id:int64}):string=>r.name);
+ const words:{name:string,id:int64}[3]=[{name:"bb",id:0},{name:"a",id:1},{name:"a",id:2}];
+ const names=toSortedBy(words,(r:{name:string,id:int64}):string=>r.name);
  assert(names[0].id==1);assert(names[1].id==2);assert(names[2].id==0);
- const nested=toSortedBy([[2,0],[1,1],[2,2]],(r:[2]int64):int64=>r[0]);assert(nested==[[1,1],[2,0],[2,2]]);
+ const pairs:int64[3][2]=[[2,0],[1,1],[2,2]];
+ const nested=toSortedBy(pairs,(r:[2]int64):int64=>r[0]);assert(nested==[[1,1],[2,0],[2,2]]);
  const fns=toSortedBy([Plus,Minus],(f:(v:int64)=>int64):int64=>f(0));assert(fns[0](5)==4);
  const suffix="!";const text=toSortedBy(["\xff","a","\x00","\x80"],(s:string):string=>s+suffix);
  assert(text==["\x00","a","\x80","\xff"]);
@@ -54,7 +56,7 @@ func TestCPPFrontendArraySortByWidths(t *testing.T) {
 			}
 			t.Run(name, func(t *testing.T) {
 				source := fmt.Sprintf(`function Evaluate(x:int64):int64{const base=x;
- const a=toSortedBy([0,1,2,3],(v:int64):%s=>%s(base+v));
+ const input:int64[4]=[0,1,2,3];const a=toSortedBy(input,(v:int64):%s=>%s(base+v));
  return a[0]+a[1]*5+a[2]*25+a[3]*125;
 }function result():int64{return Evaluate(5);}`, name, name)
 				checkScalarLoopDifferential(t, source, func(x int64) int64 {
@@ -103,9 +105,9 @@ func TestCPPFrontendArraySortByEvaluation(t *testing.T) {
 
 func TestCPPFrontendArraySortByTraps(t *testing.T) {
 	for _, body := range []string{
-		`const cb:(v:int64)=>int64=null;toSortedBy([1],cb);`,
-		`toSortedBy([1,2,0],(v:int64):int64=>10/v);`,
-		`toSortedBy([1/0],(v:int64):int64=>v);`,
+		`const cb:(v:int64)=>int64=null;toSortedBy([int64(1)],cb);`,
+		`const values:int64[3]=[1,2,0];toSortedBy(values,(v:int64):int64=>10/v);`,
+		`toSortedBy([int64(1)/0],(v:int64):int64=>v);`,
 		`const empty:[0]int64=[];const cbs:[0](v:int64)=>int64=[];let i=0;toSortedBy(empty,cbs[i]);`,
 	} {
 		t.Run(body, func(t *testing.T) { checkCPPFrontendTrap(t, `function result():int64{`+body+`return 0;}`) })
@@ -113,7 +115,7 @@ func TestCPPFrontendArraySortByTraps(t *testing.T) {
 }
 
 func TestCPPFrontendArraySortByCapacity(t *testing.T) {
-	checkScalarLoopDifferential(t, `function Evaluate(x:int64):int64{let a=repeat(0,4096);
+	checkScalarLoopDifferential(t, `function Evaluate(x:int64):int64{let a=repeat(int64(0),4096);
  for(let i=0;i<4096;i++){a[i]=i;}const sorted=toSortedBy(a,(v:int64):int64=>-v);
  for(let i=0;i<4096;i++){assert(sorted[i]==4095-i);}assert(a[0]==0);return sorted[0]+x;
 }function result():int64{return Evaluate(5);}`, func(x int64) int64 { return x + 4095 })

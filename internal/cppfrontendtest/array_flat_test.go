@@ -12,8 +12,8 @@ function Evaluate(x:int64):int64{
  const input=[[x,x+1],[x+2,x+3]];let plain=flat(input);
  assert(plain==[x,x+1,x+2,x+3]);plain[0]=99;assert(input[0][0]==x);
  const base=x;const expand=(v:int64,i:int64):[2]int64=>[v+base,v+i];
- const expanded=flatMap([1,2],expand);
- {const base=999;assert(flatMap([1,2],expand)==expanded);}
+ const numbers:int64[2]=[1,2];const expanded=flatMap(numbers,expand);
+ {const base=999;assert(flatMap(numbers,expand)==expanded);}
  const records=flatMap([x,x+1],(v:int64):[2]Row=>[{value:v},{value:v+1}]);
  let copied=records;copied[0].value=7;assert(records[0].value==x);
  const cube=[[[1,2],[3,4]],[[5,6],[7,8]]];const rows=flat(cube);
@@ -26,8 +26,8 @@ function Evaluate(x:int64):int64{
  const empty:[0][2]int64=[];assert(len(flat(empty))==0);
  const zero:[2][0]int64=[[],[]];assert(len(flat(zero))==0);
  const values:[0]int64=[];const missing:(v:int64)=>[2]int64=null;assert(len(flatMap(values,missing))==0);
- assert(len(flatMap([1,2],(v:int64):[0]int64=>{assert(v>0);return [];}))==0);
- flat(input);flatMap([1,2],expand);
+ assert(len(flatMap(numbers,(v:int64):[0]int64=>{assert(v>0);return [];}))==0);
+ flat(input);flatMap(numbers,expand);
  const discard=(a:[2][2]int64):void=>flat(a);discard(input);
  let total=0;for(const value of expanded){total+=value;}for(const r of records){total+=r.value;}
  return total+plain[1]+plain[2]+plain[3];

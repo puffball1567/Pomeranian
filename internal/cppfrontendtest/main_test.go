@@ -29,6 +29,10 @@ func TestMain(m *testing.M) {
 }
 
 func runFrontendTests(run func() int) int {
+	if err := configureNativeTestJobs(); err != nil {
+		fmt.Fprintln(os.Stderr, err)
+		return 1
+	}
 	if err := koichirotest.Configure("../.."); err != nil {
 		fmt.Fprintln(os.Stderr, "C++ pre-compilation gate:", err)
 		return 1

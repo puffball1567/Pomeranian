@@ -73,8 +73,3 @@ function result():int64{const value=Keep<string,uint16>("owned-prefix-0123456789
 	want := fmt.Sprintln(handwrittenPartialPrefix[string, uint16]("owned-prefix-012345678901234567890", 65535, int64(42)))
 	checkMapNativeModes(t, enumMapKeyChecked(cpp), "", want, []string{"O0", "O2", "gcc", "asan", "valgrind"})
 }
-
-func TestCPPFrontendPartialTypesAlgorithms(t *testing.T) {
-	t.Run("Values", testDynamicAlgorithmsDifferential)
-	t.Run("Effects", testDynamicAlgorithmsEffects)
-}

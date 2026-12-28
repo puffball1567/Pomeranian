@@ -590,13 +590,16 @@ class Parser {
       if (cast) {
         const auto target = primary_type(0);
         local_types.check_expansion(target);
-        left = Expression{"convert", target, {left}, target};
+        std::vector<Expression> arguments;
+        arguments.push_back(std::move(left));
+        left = Expression{"convert", target, std::move(arguments), target};
       } else {
         auto right = expression(precedence + 1);
-        // The scalar profile never coerces equality operands. Both spellings
-        // therefore share the same typed KIR equality operation.
-        const auto canonical = token.text == "===" ? "==" : token.text == "!==" ? "!=" : token.text;
-        left = Expression{"binary", canonical, {left, right}};
+        std::vector<Expression> arguments;
+        arguments.reserve(2);
+        arguments.push_back(std::move(left));
+        arguments.push_back(std::move(right));
+        left = Expression{"binary", token.text, std::move(arguments)};
       }
       // Bound left-associated trees as well as recursive parser calls.
       if (++nodes > 128) fail("expression size limit exceeded");

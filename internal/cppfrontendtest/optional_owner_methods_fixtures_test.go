@@ -81,7 +81,7 @@ func optionalOwnerMethodsBadSources() []string {
 		optionalOwnerCell + `function result():int64{const update=Make(0).Before;const value=update?.(42);return value;}`,
 		optionalOwnerCell + `function result():int64{let p=Make(0);return p.Update?.(42);}`,
 		optionalOwnerCell + `function result():int64{const update=Make(0).Before;return update?.(42)+0;}`,
-		optionalOwnerCell + `function result():int64{const update=Make(0).Before;update?.(true);return 0;}`,
+		optionalOwnerCell + `function result():int64{const update=Make(0).Before;update?.("42");return 0;}`,
 		optionalOwnerCell + `function result():int64{const update=Make(0).Generic<int64>;let out:Box<int64>=box(0);update<int64>?.(42,out,0);return 0;}`,
 		`class Cell{owner:Box<int64>;Only<T extends integer>(v:T):T{return v;}}function result():int64{let p=new Cell(box(0));p.Only<string>?.("x");return 0;}`,
 	}

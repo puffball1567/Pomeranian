@@ -16,17 +16,9 @@ class Host{owner:Box<int64>;Use(native:Native,n:int64):Native{Add(native,n);boxW
 function result():int64{const freed=Released();const use=(new Host(box(0))).Use;const native=Create(40);use?.(native,2);return Released()-freed==1&&Live()==0?42:0;}`
 
 func TestCPPFrontendOptionalOwnerMethodsShapes(t *testing.T) {
-	for i, source := range optionalOwnerMethodsShapes() {
-		t.Run(fmt.Sprint(i), func(t *testing.T) {
-			m := standardTextModule(t, map[string]string{"main.kirsrc": source}, "main.kirsrc", sourcecompiler.Options{})
-			cpp, err := kir.EmitExecutable(m, kir.BackendCPP)
-			if err != nil {
-				t.Fatal(err)
-			}
-			checkMapNativeModes(t, enumMapKeyChecked(cpp), "", "42\n", []string{"O0", "O2", "gcc", "asan", "valgrind"})
-		})
-	}
+	checkSharedNativeShapePrograms(t, optionalOwnerCell, optionalOwnerMethodsShapes(), []string{"O0", "O2", "gcc", "asan", "valgrind"})
 }
+
 func TestCPPFrontendOptionalOwnerMethodsRejections(t *testing.T) {
 	for i, source := range optionalOwnerMethodsBadSources() {
 		out, err := generateCPPImport(t, source, sourcecompiler.Options{Emit: "cpp"})

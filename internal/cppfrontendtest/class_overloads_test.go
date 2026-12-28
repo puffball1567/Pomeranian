@@ -34,7 +34,8 @@ type EnvelopeAlias=Envelope;
 const classOverloadsEvaluate = `function Evaluate(x:int64):int64{
  const n=x%31;const seed="0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef\0\xff"+formatInteger(n);
  const a=new Envelope(n);const b=new Envelope(seed);const c=new Envelope(seed,5);
- const d=new Envelope([n,4]);const e=new Envelope(n<0);const f=new Envelope({x:n,y:2});
+ const rows:int64[2]=[n,4];const point:Point={x:n,y:2};
+ const d=new Envelope(rows);const e=new Envelope(n<0);const f=new Envelope(point);
  const g=new Envelope(int32(n));const fallback=new EnvelopeAlias();
  const saved=a.Score();let changed=a;changed.data="changed";changed.rows[0]=999;assert(a.Score()==saved);
  const numeric:(v:int64)=>int64=a.Score;const narrow:(v:int32)=>int64=a.Score;
@@ -42,12 +43,12 @@ const classOverloadsEvaluate = `function Evaluate(x:int64):int64{
  const alias=numeric;const captured=():int64=>alias(n)+plain()+text("!");
  const items=[a,b];const mapped=map(items,(p:Envelope):int64=>p.Score("!"));
  return a.Score()+b.Score()+c.Score()+d.Score()+e.Score()+f.Score()+g.Score()+fallback.Score()
-  +a.Score(4)+a.Score(int32(4))+a.Score(n<0)+a.Score([4,2])+b.Score("!",3)
+  +a.Score(int64(4))+a.Score(4)+a.Score(n<0)+a.Score([int64(4),int64(2)])+b.Score("!",3)
   +numeric(2)+narrow(int32(2))+text("!",2)+captured()+mapped[0]+mapped[1];
 }`
 
 const classOverloadsSource = classOverloadsDeclarations + classOverloadsEvaluate +
-	`function result():int64{let total=0;for(let i=0;i<512;i++){total+=Evaluate(i-256);}return total;}`
+	`function result():int64{let total:int64=0;for(let i=0;i<512;i++){total+=Evaluate(i-256);}return total;}`
 
 type overloadedEnvelope struct {
 	data string

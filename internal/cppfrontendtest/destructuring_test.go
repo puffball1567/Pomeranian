@@ -98,7 +98,7 @@ func TestCPPFrontendDestructuringRejections(t *testing.T) {
 		`let [a,a]=[1,2];`, `let a=0;let [a]=[1];`, `let [a,b]=[a,1];`,
 		`let a=9;{let [a]=[a];}`, `const [a]=[1];a=2;`,
 		`const [row]=[[1]];row[0]=2;`, `let [a]:[1]int8=[128];`,
-		`[a]=[1];`, `const a=1;[a]=[2];`, `let a=false;[a]=[1];`,
+		`[a]=[1];`, `const a=1;[a]=[2];`, `let a=false;[a]=["bad"];`,
 		`let [[a]]=[1];`, `let [a=1]=[2];`, `let [...a,b]=[1];`,
 	} {
 		out, diagnostic, err := invoke(t, frontend, `function result():int64{`+body+`return 0;}`)

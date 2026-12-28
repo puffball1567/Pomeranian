@@ -255,7 +255,7 @@ func TestCPPFrontendCPPImportRejections(t *testing.T) {
 		`import cpp {Add as result} from "demo";`,
 		`import cpp {Add} from "demo";function Add():int64{return 0;}function result():int64{return 0;}`,
 		`import cpp {Add} from "demo";function result():int64{return int64(Add(1));}`,
-		`import cpp {Add} from "demo";function result():int64{return int64(Add(true,2));}`,
+		`import cpp {Add} from "demo";function result():int64{return int64(Add("bad",2));}`,
 		`import cpp {Change} from "demo";function result():int64{Change([uint64(1)],2);return 0;}`,
 		`import cpp {SumView} from "demo";function result():int64{SumView([uint64(1)]);return 0;}`,
 		`import cpp {TextBytes} from "demo";function result():int64{TextBytes(1);return 0;}`,

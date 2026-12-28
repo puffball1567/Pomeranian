@@ -72,7 +72,7 @@ function result():int64{const freed=Released();const use=(new Host(box(0))).Use;
 func borrowedOwnerCaptureBadSources() []string {
 	return []string{
 		optionalOwnerCell + `function result():int64{const p=Make(0);const before=p.Before;const f=(n:int64):int64=>before(n);f(42);return p.Read();}`,
-		optionalOwnerCell + `function result():int64{const adopt=Make(0).Adopt;const f=(v:Box<int64>):int64=>adopt(v,0);const v=box(42);f(v);return boxRead(v);}`,
+		optionalOwnerCell + `function result():int64{const adopt=Make(0).Adopt;const f=(v:Box<int64>):int64=>adopt(v,0);const v:Box<int64>=box(42);f(v);return boxRead(v);}`,
 		`class Cell{owner:Box<int64>;Bad():Box<int64>{return this.owner;}}function result():int64{const bad=(new Cell(box(0))).Bad;const f=():Box<int64>=>bad();return boxRead(f());}`,
 		`class Cell{owner:Box<int64>;Bad():int64{this=new Cell(box(42));return 42;}}function result():int64{const bad=(new Cell(box(0))).Bad;const f=():int64=>bad();return f();}`,
 		optionalOwnerCell + `function Bad():(n:int64)=>int64{const before=Make(0).Before;const f=(n:int64):int64=>before(n);return f;}function result():int64{return Bad()(42);}`,
@@ -80,7 +80,7 @@ func borrowedOwnerCaptureBadSources() []string {
 		optionalOwnerCell + `function Invoke(f:(n:int64)=>int64):int64{return f(42);}function result():int64{const before=Make(0).Before;const f=(n:int64):int64=>before(n);return Invoke(f);}`,
 		optionalOwnerCell + `function result():int64{const before=Make(0).Before;const values=[1,2];const out=values.toSorted((a:int64,b:int64):uint64=>uint64(before(a)-b));return 0;}`,
 		optionalOwnerCell + `function result():int64{const before=Make(0).Before;let f=(n:int64):int64=>before(n);return f(42);}`,
-		optionalOwnerCell + `function result():int64{const before=Make(0).Before;const f=(n:int64):int64=>before(n);return f(true);}`,
+		optionalOwnerCell + `function result():int64{const before=Make(0).Before;const f=(n:int64):int64=>before(n);return f("42");}`,
 		optionalOwnerCell + `function result():int64{const before=Make(0).Before;const f=(n:int64):int64=>before(n);const n=f?.(42);return n;}`,
 		optionalOwnerCell + `function result():int64{const before=Make(0).Before;const f=(n:int64):int64=>before(n);const g=(n:int64):int64=>f(n);return g<int64>(42);}`,
 	}

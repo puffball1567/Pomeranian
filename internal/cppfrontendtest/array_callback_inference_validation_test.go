@@ -38,7 +38,6 @@ func TestCPPFrontendArrayCallbackInferenceRejections(t *testing.T) {
 }
 
 func TestCPPFrontendArrayCallbackInferenceLegacy(t *testing.T) {
-	TestCPPFrontendPartialTypesLegacy(t)
 	for i, c := range genericCollectionCompilerInputs(t) {
 		out, diag, err := invoke(t, buildFrontend(t), "", "--source-file", c.path)
 		if c.reject {

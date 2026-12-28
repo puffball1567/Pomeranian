@@ -71,8 +71,8 @@ func TestCPPFrontendInOutLibrary(t *testing.T) {
 func TestCPPFrontendInOutRejections(t *testing.T) {
 	catalog := writeOutCatalog(t, inoutBindings())
 	for _, source := range []string{
-		`cValueu8(true,uint8(17));`, `cValueu8(uint16(1),uint8(17));`,
-		`cValueu8(uint8(1),uint16(17));`, `cValueu8([uint8(1)],uint8(17));`,
+		`cValueu8("bad",uint8(17));`, `cValueu8(uint8(1),"bad");`,
+		`cValueu8([uint8(1)],uint8(17));`,
 		`cBufferu8(uint8(1),uint8(17));`, `cBufferu8([uint8(1),uint8(2)],uint8(17));`,
 		`cBufferu8([uint16(1),uint16(2),uint16(3)],uint8(17));`,
 		`cSize0([uint8(1)],uint8(17));`, `cSize4096(repeat(uint8(1),4095),uint8(17));`,

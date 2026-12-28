@@ -42,16 +42,9 @@ func floatingConstantBadSources() []string {
 	}
 }
 func TestCPPFrontendFloatingConstantShapes(t *testing.T) {
-	for i, source := range floatingConstantShapes() {
-		t.Run(fmt.Sprint(i), func(t *testing.T) {
-			cpp, err := generateCPPImport(t, source, sourcecompiler.Options{Emit: "cpp", Executable: true})
-			if err != nil {
-				t.Fatal(err)
-			}
-			checkMapNativeModes(t, enumMapKeyChecked(cpp), "", "42\n", []string{"O0", "O2", "asan", "valgrind"})
-		})
-	}
+	checkNativeShapePrograms(t, nil, floatingConstantShapes())
 }
+
 func TestCPPFrontendFloatingConstantRejections(t *testing.T) {
 	for i, source := range floatingConstantBadSources() {
 		out, err := generateCPPImport(t, source+`function result():int64{return 0;}`, sourcecompiler.Options{Emit: "cpp"})

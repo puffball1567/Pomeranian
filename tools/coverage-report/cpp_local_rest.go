@@ -9,7 +9,6 @@ func cppLocalRestEvidence() []backendEvidence {
 		{"internal/cppfrontendtest/local_rest_test.go", "TestCPPFrontendLocalRest"},
 		{"internal/cppfrontendtest/local_rest_integration_test.go", "TestCPPFrontendLocalRestCLI"},
 		{"internal/cppfrontendtest/local_rest_integration_test.go", "TestCPPFrontendLocalRestEffects"},
-		{"internal/cppfrontendtest/local_rest_integration_test.go", "TestCPPFrontendLocalRestLegacy"},
 		{"internal/cppfrontendtest/local_rest_library_test.go", "TestCPPFrontendLocalRestLibrary"},
 		{"internal/cppfrontendtest/local_rest_validation_test.go", "TestCPPFrontendLocalRestRejections"},
 		{"internal/cppfrontendtest/local_rest_validation_test.go", "TestCPPFrontendLocalRestCompilerMemory"},

@@ -144,6 +144,8 @@ void check_expression(Expression& expr, const Scope& parameters,
                       Signatures& signatures, const std::string& expected = "",
                       const FlatMapExpressionContext* flat_map = nullptr) {
   if (check_pointer_read(expr, parameters)) return;
+  const bool strict_equality = expr.kind == "binary" && (expr.text == "===" || expr.text == "!==");
+  if (strict_equality) expr.text = expr.text == "===" ? "==" : "!=";
   const std::string no_element;
   const auto& flat_map_element = flat_map ? flat_map->element : no_element;
   const bool flat_map_owning_fallback = flat_map && flat_map->owning_fallback;
@@ -815,7 +817,8 @@ void check_expression(Expression& expr, const Scope& parameters,
       if (integer_binary(expr.text) && !integer_type(expected) &&
           !(argument.kind == "literal" && floating_type(expected))) context = expected;
       if (i == 1 && expr.text != "<<" && expr.text != ">>") context = expr.arguments.at(0).type;
-      if (i == 1 && integer_type(context) && !integer_parameter_type(context) && argument.kind != "update-unit")
+      if (i == 1 && integer_type(context) && !integer_parameter_type(context) &&
+          argument.kind != "update-unit" && !(strict_equality && argument.kind == "literal"))
         context.clear();
       if (i == 1 && (expr.text == "<<" || expr.text == ">>")) context.clear();
     }
@@ -839,6 +842,15 @@ void check_expression(Expression& expr, const Scope& parameters,
   }
   if (expr.kind == "array-len" && expr.arguments.size() == 1 && positional_tuple_type(expr.arguments.front().type))
     expr.kind = "tuple-length";
+  if (strict_equality) {
+    auto& left = expr.arguments.at(0);
+    const auto& right = expr.arguments.at(1);
+    if (left.kind == "literal" && left.type != right.type && integer_type(right.type) && !integer_parameter_type(right.type)) {
+      check_integer_literal(left.text, right.type);
+      left.type = right.type;
+    }
+    if (left.type != right.type) throw std::runtime_error("strict equality requires matching operand types");
+  }
   if (check_tuple_sequence(expr) || check_tuple_transform(expr)) return;
   if (lower_owned_array_comparison(expr) || lower_owned_array_value_access(expr) || lower_map_constructor(expr) || lower_range_snapshot(expr) || lower_range_access(expr) || lower_dynamic_collection(expr) || check_dynamic_extract(expr) || lower_checked_array_access(expr)) return;
   if ((expr.kind == "array-len" || expr.kind == "array-index" || expr.kind == "array-slice") &&
@@ -1034,7 +1046,7 @@ void check_expression(Expression& expr, const Scope& parameters,
     check_numeric_conversion(expr);
   } else if (expr.kind == "select") {
     if (expr.arguments.at(0).type != "bool") throw std::runtime_error("conditional expression requires a boolean condition");
-    convert_conditional_arithmetic(expr.arguments.at(1), expr.arguments.at(2));
+    convert_conditional_arithmetic(expr.arguments.at(1), expr.arguments.at(2), expected);
     if (flat_map_selection && flat_map->infer_element &&
         flat_map_array_operand(expr.arguments.at(1)) && flat_map_array_operand(expr.arguments.at(2))) {
       expr.type.clear();
@@ -1091,7 +1103,7 @@ void check_expression(Expression& expr, const Scope& parameters,
       throw std::runtime_error("invalid unary operand");
     diagnose_constant_integer_operation(expr);
   } else if (expr.kind == "binary") {
-    promote_integer_operands(expr);
+    if (!strict_equality) promote_integer_operands(expr);
     auto& lhs = expr.arguments.at(0);
     const auto right = expr.arguments.at(1).type;
     const bool shift = expr.text == "<<" || expr.text == ">>";

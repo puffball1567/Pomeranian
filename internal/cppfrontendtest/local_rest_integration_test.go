@@ -52,11 +52,3 @@ function result():int64{return 42;}`
 
 	checkMapNativeModes(t, enumMapKeyChecked(append(cpp, []byte(harness)...)), "", want.String(), []string{"O0", "O2", "gcc", "asan", "valgrind"})
 }
-func TestCPPFrontendLocalRestLegacy(t *testing.T) {
-	TestCPPFrontendVariadicsRejections(t)
-	TestCPPFrontendRestArrowsRejections(t)
-	TestCPPFrontendModuleArrowsRejections(t)
-	testGenericRestRejections(t)
-	testGenericArrowsRejections(t)
-	testModuleGenericTransport(t)
-}
