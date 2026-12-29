@@ -11,17 +11,24 @@ import (
 )
 
 func TestPackageChecksConfiguredUnitBeforeBuild(t *testing.T) {
-	for _, mode := range []string{"accepted", "red", "checker-mutates"} {
+	for _, mode := range []string{"accepted", "parallel", "red", "checker-mutates"} {
 		t.Run(mode, func(t *testing.T) {
 			o, calls := fixture(t)
 			o.Source.Library = "sample"
+			if mode == "parallel" {
+				o.Jobs = 3
+			}
 			tools := PackageTools{CMake: o.CXX, Ninja: o.CXX}
 			t.Setenv("POMEC_NATIVE_CASE", mode)
 			var log bytes.Buffer
 			err := Package(context.Background(), o, tools, &log)
 			want := []string{"frontend", "configure", "control", "check"}
-			if mode == "accepted" {
-				want = append(want, "build", "install")
+			if mode == "accepted" || mode == "parallel" {
+				phase := "build"
+				if mode == "parallel" {
+					phase = "parallel-3"
+				}
+				want = append(want, phase, "install")
 				if err != nil {
 					t.Fatal(err, log.String())
 				}

@@ -25,11 +25,7 @@ func TestCPPFrontendOwnerSelection(t *testing.T) {
 		}
 		checkMapNativeModes(t, cpp, "", "42\n", []string{"O2", "asan", "valgrind"})
 	})
-	previous := t.Run("LazyOwners", testLazyOwnerEffects)
-	recordValues := t.Run("OwnedRecords", TestCPPFrontendOwnedRecordsDifferential)
-	values := t.Run("OwnedValuesRejections", TestCPPFrontendOwnedValuesRejections)
-	records := t.Run("OwnedRecordsRejections", TestCPPFrontendOwnedRecordsRejections)
-	if !inputs || !effects || !bounded || !library || !example || !previous || !recordValues || !values || !records {
+	if !inputs || !effects || !bounded || !library || !example {
 		return
 	}
 	t.Run("CompilerMemory", func(t *testing.T) {

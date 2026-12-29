@@ -14,7 +14,7 @@ import (
 func TestCPPFrontendChannelsModules(t *testing.T) {
 	dir := writeSourceModules(t, map[string]string{
 		"workers.kirsrc": `function Read(c:Channel<int64>):int64{let sum=0;while(true){const r=channelReceive(c);if(!r.ok){break;}sum+=r.value;}return sum;}export function Start(c:Channel<int64>):Task<int64>{return startTask(Read,c);}export function Make():Channel<int64>{return new Channel<int64>(2);}`,
-		"main.kirsrc":    `import {Start,Make} from "./workers.kirsrc";function result():int64{const c=Make();const job=Start(c);if(!taskHas(job)){channelClose(c);return -1;}for(let i=1;i<=12;i++){channelSend(c,i);}channelClose(c);return taskJoin(job).value;}`,
+		"main.kirsrc":    `import {Start,Make} from "./workers.kirsrc";function result():int64{const c=Make();const job=Start(c);if(!taskHas(job)){channelClose(c);return -1;}for(let i:int64=1;i<=12;i++){channelSend(c,i);}channelClose(c);return taskJoin(job).value;}`,
 	})
 	data, err := sourcecompiler.Generate(context.Background(), sourcecompiler.Options{Frontend: buildFrontend(t), SourceFile: filepath.Join(dir, "main.kirsrc"), Emit: "kir"}, nil)
 	if err != nil {
@@ -83,7 +83,7 @@ func TestCPPFrontendChannelsSequencing(t *testing.T) {
 }
 
 func TestCPPFrontendChannelsMultipleConsumers(t *testing.T) {
-	source := `function Sum(c:Channel<int64>):int64{let sum=0;while(true){const r=channelReceive(c);if(!r.ok){break;}sum+=r.value;}return sum;}function result():int64{const c=new Channel<int64>(1);const a=startTask(Sum,c);const b=startTask(Sum,c);if(!taskHas(a)||!taskHas(b)){channelClose(c);return -1;}for(let i=1;i<=32;i++){channelSend(c,i);}channelClose(c);return taskJoin(a).value+taskJoin(b).value;}`
+	source := `function Sum(c:Channel<int64>):int64{let sum=0;while(true){const r=channelReceive(c);if(!r.ok){break;}sum+=r.value;}return sum;}function result():int64{const c=new Channel<int64>(1);const a=startTask(Sum,c);const b=startTask(Sum,c);if(!taskHas(a)||!taskHas(b)){channelClose(c);return -1;}for(let i:int64=1;i<=32;i++){channelSend(c,i);}channelClose(c);return taskJoin(a).value+taskJoin(b).value;}`
 	m, cpp := channelNativeProgram(t, source)
 	cpp = append(cpp, []byte(fmt.Sprintf("\n#include <iostream>\nint main(){for(int i=0;i<32;++i)std::cout<<%s()<<'\\n';}\n", m.Entry))...)
 	checkNativeOwnerProgram(t, cpp)

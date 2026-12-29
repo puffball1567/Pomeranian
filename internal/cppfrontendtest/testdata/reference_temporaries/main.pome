@@ -31,7 +31,7 @@ function Evaluate(x: int64_t, bits: uint64_t): int64_t {
     cell.count += 4;
     const j = bits % 2;
     cells[j].count += value;
-    let extra = 0;
+    let extra: int64_t = 0;
     {
         const part: CppRef<int64_t> = Add(value, 1);
         extra = part + row[1];
@@ -40,7 +40,7 @@ function Evaluate(x: int64_t, bits: uint64_t): int64_t {
 }
 
 function result(): int64_t {
-    let x = 39;
+    let x: int64_t = 39;
     const snapshot: CppRef<int64_t> = x + 3;
     x++;
     return snapshot;

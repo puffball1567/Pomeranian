@@ -118,6 +118,7 @@ struct kir_box_slot {
 };
 static_assert(std::atomic<bool>::is_always_lock_free);
 std::array<kir_box_slot, kir_box_capacity> kir_box_slots{};
+// @valid_after_move
 template<class T> class kir_bounded_box {
   static_assert(sizeof(T) <= sizeof(std::uint64_t));
   using representation = std::array<unsigned char, sizeof(T)>;
@@ -151,7 +152,7 @@ public:
   kir_bounded_box& operator=(const kir_bounded_box&) = delete;
   kir_bounded_box(kir_bounded_box&& other) noexcept : slot(std::exchange(other.slot, kir_box_capacity)) {}
   kir_bounded_box& operator=(kir_bounded_box&& other) noexcept {
-    if (this != &other) { release(); slot = std::exchange(other.slot, kir_box_capacity); }
+    if (&slot != &other.slot) { release(); slot = std::exchange(other.slot, kir_box_capacity); }
     return *this;
   }
   ~kir_bounded_box() noexcept { release(); }

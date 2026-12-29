@@ -11,7 +11,7 @@ type Row={text:string
 function Evaluate(x:int64):string{
  const row:Row={text:WORD,count:x%31}
  const capture=(v:int64):string=>row.text+formatInteger(v)
- const values=map([row.count,2],capture)
+ const values=map([row.count,int64(2)],capture)
  let text=values[0]
  text+=values[1]
  return text+§first

@@ -14,8 +14,8 @@ class Counter {
   }
 }
 function result(): int64 {
-  let counter = new Counter(box(40));
-  const replacement = box(0);
+  let counter = new Counter(box(int64(40)));
+  const replacement: Box<int64> = box(0);
   return counter.Adopt(replacement, counter.Read() + 2);
 }
 ```

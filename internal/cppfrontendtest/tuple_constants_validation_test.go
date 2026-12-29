@@ -1,7 +1,6 @@
 package cppfrontendtest
 
 import (
-	"fmt"
 	"github.com/puffball1567/pomeranian/internal/sourcecompiler"
 	"path/filepath"
 	"strings"
@@ -46,16 +45,9 @@ func tupleConstantBudgetPrograms() []string {
 	}
 }
 func TestCPPFrontendTupleConstantShapes(t *testing.T) {
-	for i, source := range tupleConstantShapes() {
-		t.Run(fmt.Sprint(i), func(t *testing.T) {
-			cpp, err := generateCPPImport(t, source, sourcecompiler.Options{Emit: "cpp", Executable: true})
-			if err != nil {
-				t.Fatal(err)
-			}
-			checkMapNativeModes(t, enumMapKeyChecked(cpp), "", "42\n", []string{"O0", "O2", "asan", "valgrind"})
-		})
-	}
+	checkNativeShapePrograms(t, nil, tupleConstantShapes())
 }
+
 func TestCPPFrontendTupleConstantRejections(t *testing.T) {
 	for i, source := range tupleConstantBadSources() {
 		cpp, err := generateCPPImport(t, source, sourcecompiler.Options{Emit: "cpp"})

@@ -6,6 +6,8 @@ package kir
 func fuseCPPConcat(expression Expression) Expression {
 	var element Type
 	switch expression.Op {
+	case "string-concat":
+		element = TypeString
 	case "array-concat":
 		_, element, _ = ArrayInfo(expression.Type)
 	case "dynamic-concat":
@@ -19,7 +21,7 @@ func fuseCPPConcat(expression Expression) Expression {
 
 	remaining := 64 - len(expression.Arguments)
 	canExpand := func(operand Expression) bool {
-		return (operand.Op == "array-concat" || operand.Op == expression.Op) &&
+		return (operand.Op == expression.Op || expression.Op == "dynamic-concat" && operand.Op == "array-concat") &&
 			len(operand.Arguments)-1 <= remaining
 	}
 	var operands []Expression

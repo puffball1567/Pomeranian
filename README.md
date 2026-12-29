@@ -77,9 +77,11 @@ pomec run examples/quickstart/main.pome
 pomec versions
 ```
 
-Use `pomec self update --check` to look for compiler updates and
-`pomec use --offline v0.3.1` to select an installed version. Preview removal with
-`pomec self uninstall --dry-run` and run `pomec self uninstall` to confirm.
+Use `pomec versions --remote` to list releases and `pomec use X.Y.Z` to select
+one by number. This also works for releases marked as prereleases. Add
+`--offline` before the version to select an already installed compiler.
+Preview removal with `pomec self uninstall --dry-run` and run
+`pomec self uninstall` to confirm.
 
 ## Build a standalone bundle
 
@@ -141,8 +143,10 @@ atomically. The source-generation interface also supports custom native
 workflows. See the
 [native build guide](docs/native-build.md) for options and initial host limits.
 
-The current experimental source release is **0.3.0**. See the
-[v0.3 release scope](docs/release-v0.3.md) for supported platforms and language features.
+See the [published releases](https://github.com/puffball1567/Pomeranian/releases)
+for available versions and the [changelog](CHANGELOG.md) for changes between
+versions. When upgrading, keep `pomec` and `pomeranian-frontend` from the same
+release and regenerate saved KIR from source.
 
 ## Usable scope
 
@@ -173,6 +177,9 @@ header/template discovery are not implemented. This is not TypeScript, npm or
 whole-C++ compatibility. New source files use `.pome`. Existing `.kirsrc`
 files and imports remain supported.
 
+The [feature progress dashboard](docs/cpp-feature-milestones.md) shows
+completed and open items within each family, changes since the first snapshot
+and the tests behind each completed item.
 The [source capability checklist](docs/cpp-source-progress.md) and
 [C++/Pomeranian correspondence](docs/cpp-pomeranian-correspondence.md) record
 accepted scopes and test evidence. Their counts are selected work inventories,

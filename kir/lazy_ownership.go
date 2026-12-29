@@ -23,6 +23,11 @@ func conditionalHasBox(e Expression) bool {
 // arguments. Ordinary call/type validation and ownership flow check the complete
 // tree; admission here grants no borrow or consume exemption.
 func conditionalBoxArgument(e Expression) bool {
+	// Reading a scalar member of a named native struct leaves the aggregate
+	// in place. The selected branch can use that scalar by value.
+	if e.Op == "native-struct-read" && isRuntimeType(e.Type) && plainNativeMemberPath(e) {
+		return true
+	}
 	if checkedSequenceArgument(e, false, true) {
 		return true
 	}

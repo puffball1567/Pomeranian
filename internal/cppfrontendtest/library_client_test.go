@@ -21,7 +21,7 @@ func checkNativeLibraryClient(t *testing.T, dir, input, want string, extraFlags 
 			ctx, cancel := context.WithTimeout(context.Background(), time.Minute)
 			defer cancel()
 			flags := []string{"-std=c++20", "-fno-pie", "-gdwarf-4"}
-			flags = append(flags, extraFlags...)
+			flags = appendNativeTestFlags(flags, mode, extraFlags)
 			switch mode {
 			case "O0", "O2":
 				flags = append(flags, "-"+mode, "-fsanitize=undefined", "-fno-sanitize-recover=all")

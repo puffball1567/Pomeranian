@@ -24,7 +24,7 @@ function Edit(grid: CArrayRRef<int64_t[2][3]>, i: int64_t, j: uint64_t): int64_t
 }
 
 function Evaluate(x: int64_t, bits: uint64_t): int64_t {
-    let calls = 0;
+    let calls: int64_t = 0;
     let i = (bits % 2) as int64_t;
     const j = bits % 3;
     const a = Mix(Make(calls, x).grid[i], Make(calls, x).grid[Next(i)], j, Next(i));
@@ -34,6 +34,6 @@ function Evaluate(x: int64_t, bits: uint64_t): int64_t {
 }
 
 function result(): int64_t {
-    let calls = 0;
+    let calls: int64_t = 0;
     return Read(Make(calls, 40).grid[0]);
 }

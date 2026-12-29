@@ -65,7 +65,7 @@ func TestCPPFrontendRecordRejections(t *testing.T) {
 		`let p:Point={x:1};return 0;`,
 		`let p:Point={x:1,y:2,z:3};return 0;`,
 		`let p={x:1,x:2};return 0;`,
-		`let p:Point={x:true,y:2};return 0;`,
+		`let p:Point={x:"bad",y:2};return 0;`,
 		`let p={x:1};return p.missing;`,
 		`return 1.x;`,
 		`const p={x:1};p.x=2;return 0;`,
@@ -74,7 +74,7 @@ func TestCPPFrontendRecordRejections(t *testing.T) {
 		`let p={x:1};switch(p){default:return 0;}`,
 		`let p={x:null};return 0;`,
 		`let p={small:uint8(1)};p={small:256};return 0;`,
-		`let p={f:Inc};return p.f(true);`,
+		`let p={f:Inc};return p.f("bad");`,
 		`let p={f:Inc};return p.f();`,
 		`let p={x:1};p.x();return 0;`,
 	} {
@@ -131,7 +131,25 @@ func TestCPPFrontendRecordLimits(t *testing.T) {
 		fmt.Fprintf(&source, "type R%d={x:R%d};", i, i-1)
 	}
 	source.WriteString("function result():int64{return 0;}")
-	if out, diagnostic, err := invoke(t, frontend, source.String()); err == nil || len(out) != 0 || !strings.Contains(diagnostic, "encoding limit") {
-		t.Fatalf("record encoding limit not enforced: %v %s", err, diagnostic)
+	if _, diagnostic, err := invoke(t, frontend, source.String()); err != nil {
+		t.Fatalf("compact nested record rejected: %v %s", err, diagnostic)
+	}
+	// A deep, narrow type no longer grows through repeated JSON escaping.
+	// Exercise the byte limit independently of the 4096 storage-unit limit.
+	for _, rows := range []int{32, 64} {
+		source.Reset()
+		source.WriteString("type Row = {")
+		for i := 0; i < 64; i++ {
+			fmt.Fprintf(&source, "f%02d: int64_t;", i)
+		}
+		source.WriteString("}; type Table = {")
+		for i := 0; i < rows; i++ {
+			fmt.Fprintf(&source, "r%02d: Row;", i)
+		}
+		source.WriteString("}; function result(): int64_t { return 0; }")
+		out, diagnostic, err := invoke(t, frontend, source.String())
+		if rows == 32 && err != nil || rows == 64 && (err == nil || len(out) != 0 || !strings.Contains(diagnostic, "encoding limit")) {
+			t.Fatalf("record encoding boundary at %d rows: %v %s", rows, err, diagnostic)
+		}
 	}
 }

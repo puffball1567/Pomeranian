@@ -35,7 +35,7 @@ func integerMapGenericFiles() map[string]string {
 		}
 		text := strings.NewReplacer("$NARROW", narrow, "$T", p.source, "$N", p.name).Replace(`
 export function Run$N(x:uint64,y:uint64):[40]uint64{
- const a=$T(x);const b=$T(y);let c=a+$T(1);if(c==b){c+=$T(1);}
+ const a=$T(x);const b=$T(y);let c:$T=a+$T(1);if(c==b){c+=$T(1);}
  const text="\0owned-012345678901234567890"+formatInteger(x);const other="second"+formatInteger(y);
  const put:(m:Map<$T,string>,k:$T,v:string)=>Map<$T,string>=API.Put;
  const first=put(API.Empty<$T,string>(),a,text);const table=API.Put(first,b,other);const saved=table;

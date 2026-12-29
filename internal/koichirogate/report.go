@@ -29,6 +29,19 @@ type Finding struct {
 	Severity string `json:"severity"`
 	Message  string `json:"message"`
 }
+
+// FindingsError preserves checker findings in translation-unit coordinates.
+type FindingsError struct {
+	Cause    error
+	Findings []Finding
+	Vouches  []any
+}
+
+func (e *FindingsError) Error() string {
+	return fmt.Sprintf("koichiro findings/unchecked overrides: %v; findings=%+v %s",
+		e.Cause, e.Findings, unsafeVouchSummary(e.Vouches))
+}
+
 type Coverage struct {
 	MemoryFunctions  int                     `json:"memoryFunctions"`
 	Verified         int                     `json:"verified"`

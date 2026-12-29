@@ -1,13 +1,69 @@
 # Changelog
 
+## Unreleased
+
+## 0.3.8
+
+- Apply [C++20 integer promotions, literal types and implicit conversions](docs/cpp-integer-conversion.md#integer-operators-promotions-and-literals).
+  Small untyped integer literals now infer a 32-bit signed type on the
+  supported targets. Narrow integer operands promote before arithmetic.
+  Existing code that relies on the previous width can specify its type.
+- Apply the same numeric conversion rules to calls with one or more
+  overload candidates. Rank exact matches, promotions and conversions,
+  and reject ambiguous calls. Check integral switch case ranges after
+  promotion.
+- Preserve C field declaration order and emit C `_Bool`/`bool` in
+  [C ABI exports](docs/cpp-source-cabi.md#native-abi-compatibility).
+  Use named `struct` declarations for exported aggregates and rebuild
+  existing native clients against the regenerated headers.
+- Allow ordinary source imports of [`export c` declarations](docs/cpp-source-cabi.md).
+  A separately built C library still exposes the selected functions through its generated header.
+- Add `-g` for [.pome source locations in native diagnostics and debugging](docs/native-build.md#debugging-source-locations).
+- Start editor diagnostics for standalone buffers through
+  [`pomec lsp --stdio`](docs/editor-language-server.md).
+- Import [qualified and fixed-width C bit-fields](docs/c-imports.md#bit-fields-in-c-records)
+  in nested by-value records and fixed arrays.
+- Avoid copying entire arrays for eligible record field updates and appends
+  that call a helper. Reduce copies of read-only record arguments and returned
+  records (#25–#27). See the [measurements](docs/verification/record-storage-and-conversions.md).
+- Exclude source imports and re-exports from per-file limits on local export
+  and native import clauses.
+- Append strings in place for locals, arrays and record fields. Reserve a
+  single result buffer for chained concatenations and pass read-only strings
+  by reference in eligible private C++ helpers. Public signatures stay
+  unchanged. See the [allocation measurements](docs/verification/performance.md).
+- Keep a borrowed temporary alive across short-circuit expressions and
+  share a single Box transfer across matching return paths.
+- Reuse the parsed Clang declaration index during C++ import discovery.
+  The shared 64 MiB input limit still applies to the original queries.
+- Preserve `@arena` and `@arena_alloc` on empty and constant numeric arrays
+  during C++ literal optimization.
+- Lend mutable fixed and dynamic arrays to synchronous C functions. Check
+  element counts, byte lengths and row layouts before writing in place.
+- Query lock freedom for individual scalar bindings and shared atomic handles
+  with `atomicIsLockFree(storage)`.
+- Import read-only fixed C buffers that accept null through an explicit
+  `nullable` contract in `cHeaders`.
+- Derive byte counts for C buffer imports and validate strided reads against
+  the array before calling C, returning the configured status for invalid layouts.
+- Import retained C event callbacks through bounded queues. Poll copied scalar
+  fields and detect dropped events without exposing native callback pointers.
+- Declare parent handles for C allocators and reject early parent release,
+  replacement or transfers of dependent children out of their local scope.
+- Guide version switches through `pomec versions --remote` and `pomec use X.Y.Z`,
+  including for published releases marked as prereleases.
+- Build checked frontend snapshots once per Linux CI profile and share
+  them across regression shards. Use a consistent GCC 11 header search
+  path for Clang 14 and Koichiro's libclang 14 in those jobs.
+
 ## 0.3.7
 
 - Use the Go-based [Koichiro v0.6.0](docs/verification/koichiro-v0.6.0.md)
   for new installations and native tests.
 - Verify both Koichiro executables during installation. Include the C/C++
   frontend in build manifests and checked-object cache keys.
-- Use the [v0.3.7 installer](docs/compiler-installation.md#upgrade-to-pomeranian-v037)
-  for new source installs.
+- Use the [versioned launcher](docs/compiler-installation.md#updating-across-koichiro-versions)
+  to upgrade from a release that pins an older checker.
 
 ## 0.3.6
 
@@ -25,9 +81,7 @@
   installations and native tests. The checker verifies more ownership and
   exception contracts against function bodies.
 - Describe task arguments as by-value inputs, including copied shared handles.
-- Require the pinned checker version when building a release bundle. Use the
-  [versioned launcher](docs/compiler-installation.md#upgrade-to-pomeranian-v035)
-  when upgrading from a release that pins an older checker.
+- Require the pinned checker version when building a release bundle.
 
 ## 0.3.4
 

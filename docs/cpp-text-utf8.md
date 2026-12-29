@@ -52,9 +52,9 @@ text when later position expressions can change its storage.
 
 ```typescript
 const text = "A\0🐱日本語";
-const cat = text.utf8CodePointAt(2);           // {ok:true,value:0x1f431}
-const part = text.sliceUtf8CodePoints(2, 4);    // {ok:true,value:"🐱日"}
-const empty = text.sliceUtf8CodePoints(6, 6);   // {ok:true,value:""}
+const cat = text.utf8CodePointAt(int64(2));                     // {ok:true,value:0x1f431}
+const part = text.sliceUtf8CodePoints(int64(2), int64(4));      // {ok:true,value:"🐱日"}
+const empty = text.sliceUtf8CodePoints(int64(6), int64(6));     // {ok:true,value:""}
 ```
 
 Search requires valid UTF-8 throughout both operands, including bytes beyond a
@@ -88,7 +88,7 @@ bytes. The compiler evaluates the text, separator and limit in that order.
 ```typescript
 const fields = "A🐱B🐱".splitUtf8("🐱");       // {ok:true,value:["A","B",""]}
 const scalars = "A🐱B".splitUtf8("");         // {ok:true,value:["A","🐱","B"]}
-const prefix = "A🐱B".splitNUtf8("", 2);      // {ok:true,value:["A","🐱B"]}
+const prefix = "A🐱B".splitNUtf8("", int64(2)); // {ok:true,value:["A","🐱B"]}
 ```
 
 Replacement validates the entire text, needle and replacement before output

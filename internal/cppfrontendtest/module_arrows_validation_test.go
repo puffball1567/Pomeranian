@@ -14,7 +14,7 @@ func moduleArrowBadSources() []string {
 		`const F=<T,T>(v:T):T=>v;function result():int64{return 0;}`,
 		`const F=<T=string,U>(v:T):T=>v;function result():int64{return 0;}`,
 		`const F=<T extends integer>(v:T):T=>v;function result():boolean{return F(true);}`,
-		`const F=<T>(v:T):T=>v;function result():int64{return F<boolean>(1);}`,
+		`const F=<T>(v:T):T=>v;function result():int64{return F<boolean>("invalid");}`,
 		`const F=<T>(v:T):T=>v;function result():int64{return F<int64,boolean>(1);}`,
 		`const F=<T>(v:T=1):T=>v;function result():int64{return 0;}`,
 		`const F=<T>(v:T):T=>v;function result():int64{const bad:(v:int64)=>boolean=F;return 0;}`,

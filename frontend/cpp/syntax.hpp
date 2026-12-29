@@ -1,4 +1,5 @@
 #pragma once
+#include "source_locations.hpp"
 #include <cstddef>
 #include <map>
 #include <string>
@@ -35,9 +36,14 @@ struct Expression {
   bool snapshot_arguments = false;
   // Statically selected synchronous callback; never a callable value ABI.
   std::string borrowed_array_target = {};
+  // Integer literal base and suffix category ("" for an unsuffixed decimal
+  // literal, "x" for another base, followed by u/l/ul/ll/ull). It selects
+  // the C++ [lex.icon] type and never enters KIR.
+  std::string literal_category = {};
 };
 struct SwitchCase;
 struct ValueStep { std::string field; Expression index; };
+enum class ClassInitializerKind { none, base, delegation };
 struct Statement {
   std::string kind;
   std::string name;
@@ -71,6 +77,8 @@ struct Statement {
   bool koichiro_arena_alloc = false;
   bool koichiro_goto_backward = false;
   std::vector<Expression> koichiro_call_targets = {};
+  SourceLocation source_location = {};
+  ClassInitializerKind class_initializer = ClassInitializerKind::none;
 };
 struct SwitchCase {
   Expression value;
@@ -167,7 +175,7 @@ struct Function {
   std::string function_overload_name = {};
   bool class_member = false;
   bool class_constructor = false;
-  // Canonical base identity on an implicit derived factory, before record erasure.
+  // Canonical base identity on a derived factory, before record erasure.
   std::string class_base_type = {};
   std::vector<Parameter> class_fields = {};
   bool constructor_snapshot = false;
@@ -177,6 +185,9 @@ struct Function {
   std::vector<std::string> class_readonly_fields = {};
   // Frontend-only module visibility; no source module names enter KIR types.
   std::string source_module = {};
+  std::string source_file = {};
+  std::string source_name = {};
+  SourceLocation source_location = {};
   std::set<std::string> source_imports = {};
   bool rest_parameter = false;
   bool throws_source_error = false;
@@ -218,8 +229,8 @@ Statement lower_for(std::vector<Statement> initializer, Expression condition,
 Statement lower_for_decision(std::vector<Statement> initializer, std::vector<Statement> decision,
                              Expression condition, std::vector<Statement> update,
                              std::vector<Statement> body, std::size_t ordinal);
-void check(std::vector<Function>& functions, const std::string& entry);
-void check_library_exports(const std::vector<Function>& functions, bool library);
+void check(std::vector<Function>& functions, const std::string& entry, bool require_exports);
+void check_library_exports(const std::vector<Function>& functions, bool library, bool require_exports);
 Statement lower_do(Expression condition, std::vector<Statement> body,
                    std::size_t ordinal);
 Statement lower_range(const std::string& kind, const std::string& name,
@@ -233,4 +244,5 @@ std::vector<Statement> lower_destructuring(const std::string& kind,
     const Expression& pattern, Expression value,
     const std::string& type, std::size_t ordinal);
 std::string lower(std::vector<Function> functions, const std::string& entry, unsigned pointer_bits = 0, const std::string& data_model = "");
+void check_buffer(std::vector<Function>& functions);
 }

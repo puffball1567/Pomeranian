@@ -40,6 +40,7 @@ func (x discoveryIndex) automaticEnumNames(bindings discoveredBindings) map[kir.
 type enumTypeKey struct {
 	symbol     string
 	underlying kir.Type
+	unscoped   bool
 }
 
 func (c *Catalog) unifyAutomaticEnums(ctx context.Context, entries []ImportRequest, names map[kir.Type]string, explicit *Catalog, options DiscoveryOptions) error {
@@ -79,7 +80,7 @@ func automaticEnumCanonicalTypes(ctx context.Context, names map[kir.Type]string,
 	counts := make(map[enumTypeKey]int)
 	for t := range names {
 		_, symbol, underlying, _ := kir.NativeEnumInfo(t)
-		counts[enumTypeKey{symbol, underlying}]++
+		counts[enumTypeKey{symbol, underlying, kir.IsUnscopedNativeEnum(t)}]++
 	}
 	if len(counts) == len(names) {
 		return nil, nil
@@ -97,7 +98,7 @@ func automaticEnumCanonicalTypes(ctx context.Context, names map[kir.Type]string,
 	var observations []observedEnumType
 	for _, t := range slices.Sorted(maps.Keys(names)) {
 		header, symbol, underlying, _ := kir.NativeEnumInfo(t)
-		key := enumTypeKey{symbol, underlying}
+		key := enumTypeKey{symbol, underlying, kir.IsUnscopedNativeEnum(t)}
 		if counts[key] < 2 {
 			continue
 		}

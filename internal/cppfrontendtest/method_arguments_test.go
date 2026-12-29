@@ -14,28 +14,28 @@ function Pick(this:int64,v:int64=this%3):int64{return this+v;}
 function Pick(this:int64,v:int32):int64{return this-int64(v);}
 function Pick(this:int64,v:boolean):int64{return v?this+7:this-7;}
 function Pick(this:int64,v:string):int64{return this+len(v);}
-function Pick(this:int64,v:[2]int64):int64{v[0]+=this;return v[0]-v[1];}
+function Pick(this:int64,v:int64[2]):int64{v[0]+=this;return v[0]-v[1];}
 function Pick(this:int64,v:Point):int64{v.x+=this;return v.x+v.y;}
 function Pick(this:int64,v:NumberCall):int64{return v(this)+2;}
 function Pick(this:int64,a:int64,b:int64):int64{return this+a-b;}
 function Pick(this:string,v:string="!\x00"):int64{return len(this+v);}
 function Walk(this:int64):int64{return this<=0?0:(this-1).Walk()+1;}
 function Walk(this:int64,v:boolean):int64{return v?this.Walk():0;}
-function Context(this:int64,kind:boolean,values:[0]int64):int64{return this+len(values);}
-function Context(this:int64,kind:string,values:[0]string):int64{return this+len(values);}
+function Context(this:int64,kind:boolean,values:int64[0]):int64{return this+len(values);}
+function Context(this:int64,kind:string,values:string[0]):int64{return this+len(values);}
 function Nullable(this:int64,kind:boolean,f:NumberCall):int64{return f==null?this:f(this);}
 function Nullable(this:int64,kind:string,f:TextCall):int64{return f==null?this+1:f(kind);}
 function Apply(v:NumberCall,n:int64):int64{return v(n);}
 `
 
 const methodArgumentEvaluate = `function Evaluate(x:int64):int64{
- const n=x%31;const pair:[2]int64=[n,3];const point:Point={x:n,y:4};
- let total=n.Pick()+n.Pick(2)+n.Pick(int32(3))+n.Pick(n<0)+n.Pick("a\x00\xff");
+ const n=x%31;const pair:int64[2]=[n,3];const point:Point={x:n,y:4};
+ let total=n.Pick()+n.Pick(int64(2))+n.Pick(int32(3))+n.Pick(n<0)+n.Pick("a\x00\xff");
  total+=n.Pick(pair)+n.Pick(point)+n.Pick(Identity)+n.Pick(7,2);
- total+=n.Pick([2,4])+n.Pick({x:3,y:6})+n.Pick((v:int64):int64=>v+5);
+ const items:int64[2]=[2,4];const other:Point={x:3,y:6};total+=n.Pick(items)+n.Pick(other)+n.Pick((v:int64):int64=>v+5);
  let receiver=n;const f:NumberCall=receiver.Pick;const alias=f;receiver=999;
  const text:TextCall=n.Pick;const g=(v:int64=f()):int64=>alias(v)+text("z");
- const mapped=map([1,2],f);total+=g()+g(4)+mapped[0]+mapped[1]+alias(2)+receiver;
+ const inputs:int64[2]=[1,2];const mapped=map(inputs,f);total+=g()+g(4)+mapped[0]+mapped[1]+alias(2)+receiver;
  const fields={Pick:Identity};{const Pick=0;total+=fields.Pick(8)+Pick;}
  total+="abc".Pick()+"abc".Pick("x")+(n%5).Walk()+(n%5).Walk(true);
  total+=n.Context(true,[])+n.Context("X",[])+n.Nullable(true,null)+n.Nullable("X",null);

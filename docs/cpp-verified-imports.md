@@ -307,8 +307,12 @@ order applies whenever the two locks are held together.
 a sibling `pthread_mutex_t` first field. The adapter defines the struct locally,
 starts its brace initializer with `PTHREAD_MUTEX_INITIALIZER` and uses direct
 `pthread_mutex_lock(&instance.mutex)` and `pthread_mutex_unlock` calls.
-The checker verifies reads and writes of the guarded field. The guarded
-field and lock order can also be checked separately.
+Koichiro can identify the local instance as unshared. To check the declared
+guard even in that case, the verifier also analyzes a copy with static storage
+for the instance. The copy must pass with the locks present. Removing the
+lock and unlock must then produce an unguarded access on the named field.
+Only the checker sees these copies. The executable retains automatic storage.
+The guarded field and lock order can also be checked separately.
 
 The hosted adapter uses the native POSIX header and the compiler enables
 `-pthread` when building it. Koichiro checks the frozen native adapter and the
@@ -337,7 +341,9 @@ that helper's parameter and the record's mutex field. The record is defined
 in the adapter header and contains a `pthread_mutex_t` first field followed
 by fixed-width scalar fields. The adapter creates a local instance with
 `PTHREAD_MUTEX_INITIALIZER`, binds a const pointer to that instance and passes
-it directly to all three helpers.
+it directly to all three helpers. This profile binds each scalar payload field
+to the record's single mutex. The checked snapshot carries one
+`@guarded_by` annotation per field, including when imports reuse the adapter.
 
 Koichiro checks that the acquisition and release helpers fulfill their contracts
 on return and that the protected call occurs with the same mutex held. This

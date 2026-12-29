@@ -9,7 +9,7 @@ import (
 const patternRangeSource = `function Rows(x:int64):[2][2]int64{return [[x,x+1],[x+2,x+3]];}
 function First(x:int64):int64{for(const [a,b] of Rows(x)){return a+b;}return 0;}
 function Evaluate(x:int64):int64{
- let rows=Rows(x);let total=0;
+ let rows=Rows(x);let total:int64=0;
  for(let [a,b] of rows){rows[1][0]=77;a++;total+=a+b;}
  for(const [,last,] of rows){total+=last;}
  for(let [i,[a,b]] of Rows(x).entries()){i+=2;a++;total+=i+a+b;}

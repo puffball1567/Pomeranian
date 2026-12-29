@@ -41,7 +41,7 @@ func TestCPPFrontendArrayConcatDifferential(t *testing.T) {
 }
 
 func TestCPPFrontendArrayConcatRejections(t *testing.T) {
-	for _, body := range []string{`const a=concat();`, `const a=concat([1]);`, `const a=concat(1,[2]);`, `const a=concat([1],[true]);`, `const a=concat([[1]],[[1,2]]);`, `const a=concat([],[]);`, `const a:[2]uint8=concat([256],[0]);`, `const a:[3]int64=concat([1],[2]);`, `const a=concat([{x:1}],[{y:2}]);`, `const a=concat([1],[2]);a[0]=3;`} {
+	for _, body := range []string{`const a=concat();`, `const a=concat([1]);`, `const a=concat(1,[2]);`, `const a=[1];const b=[true];const c=concat(a,b);`, `const a=concat([[1]],[[1,2]]);`, `const a=concat([],[]);`, `const a:[2]uint8=concat([256],[0]);`, `const a:[3]int64=concat([1],[2]);`, `const a=concat([{x:1}],[{y:2}]);`, `const a=concat([1],[2]);a[0]=3;`} {
 		out, d, e := invoke(t, buildFrontend(t), `function result():int64{`+body+`return 0;}`)
 		if e == nil || len(out) != 0 || d == "" {
 			t.Fatalf("invalid concat: %s", body)

@@ -22,12 +22,7 @@ func testSharedControlAllocation(t *testing.T) {
 	h := fmt.Sprintf(`
 #include <cstdlib>
 #include <cstdio>
-static std::size_t allocations=0,releases=0;
-void* operator new(std::size_t size){if(void* p=std::malloc(size?size:1)){++allocations;return p;}throw std::bad_alloc();}
-// @frees(p)
-void operator delete(void* p) noexcept {if(p)++releases;std::free(p);}
-// @frees(p)
-void operator delete(void* p,std::size_t) noexcept {::operator delete(p);}
+`+nativeAllocationCounterCPP+`
 int main(){for(int i=0;i<128;++i){const auto before=allocations,freed=releases;
  auto a=kir_make_shared<std::int64_t>(i);if(!a)return 1;
  auto w=std::weak_ptr<const std::int64_t>(a);auto b=%s(a,64);auto c=%s(a,i%%2==0);

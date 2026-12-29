@@ -1,0 +1,71 @@
+import c { select_locale, isalnum, isalpha, isblank, iscntrl, isdigit, isgraph, islower, isprint, ispunct, isspace,
+  isupper, isxdigit, tolower, toupper, iswalpha, iswdigit, iswlower, iswpunct, iswspace, iswupper, towlower,
+  towupper, strcoll, LC_ALL, LC_COLLATE, LC_CTYPE, EOF, WEOF } from "ctext";
+import * as console from "std/console";
+
+function bit(value: int32, shift: int32): int32 {
+  return value != 0 ? 1 << shift : 0;
+}
+
+function narrow(): void {
+  for (let c = EOF(); c < 256; c++) {
+    const mask = bit(isalnum(c), 0) | bit(isalpha(c), 1) | bit(isblank(c), 2) | bit(iscntrl(c), 3) |
+      bit(isdigit(c), 4) | bit(isgraph(c), 5) | bit(islower(c), 6) | bit(isprint(c), 7) | bit(ispunct(c), 8) |
+      bit(isspace(c), 9) | bit(isupper(c), 10) | bit(isxdigit(c), 11);
+    console.log("c", c, mask, toupper(c), tolower(c));
+  }
+}
+
+function wide(): void {
+  const points: uint32[14] = [0x41, 0x61, 0x35, 0xe9, 0xc9, 0xdf, 0x3b1, 0x391, 0x3042, 0x30a2, 0xff21, 0x3000, 0x2028, WEOF()];
+  for (let i = 0; i < 14; i++) {
+    const w = points[i];
+    const mask = bit(iswalpha(w), 0) | bit(iswdigit(w), 1) | bit(iswlower(w), 2) | bit(iswpunct(w), 3) |
+      bit(iswspace(w), 4) | bit(iswupper(w), 5);
+    console.log("w", w, mask, towupper(w), towlower(w));
+  }
+}
+
+function sign(value: int32): int32 {
+  return value < 0 ? -1 : value > 0 ? 1 : 0;
+}
+
+function collate(words: string[16], n: int32): void {
+  for (let i = 0; i < n; i++) {
+    let row = "";
+    for (let j = 0; j < n; j++) {
+      const s = sign(strcoll(words[i], words[j]));
+      row = row + (s < 0 ? "<" : s > 0 ? ">" : "=");
+    }
+    console.log("s", row);
+  }
+}
+
+function main(): void {
+  let words: string[16] = ["", "", "", "", "", "", "", "", "", "", "", "", "", "", "", ""];
+  let n = 0;
+  while (n < 16) {
+    const line = console.readLine();
+    if (!line.ok) { break; }
+    words[n] = line.value;
+    n++;
+  }
+  const names: string[6] = ["C", "POSIX", "C.UTF-8", "en_US.UTF-8", "ja_JP.UTF-8", "xx_NONE.UTF-8"];
+  for (let i = 0; i < 6; i++) {
+    const selected = select_locale(LC_ALL(), names[i]);
+    console.log("locale", names[i], selected.present);
+    if (selected.present) {
+      narrow();
+      wide();
+      collate(words, n);
+    }
+  }
+  const ctype = select_locale(LC_CTYPE(), "C");
+  const order = select_locale(LC_COLLATE(), "en_US.UTF-8");
+  console.log("split", ctype.present, order.present);
+  if (order.present) {
+    wide();
+    collate(words, n);
+  }
+  select_locale(LC_ALL(), "C");
+}

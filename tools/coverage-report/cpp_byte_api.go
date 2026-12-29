@@ -24,7 +24,7 @@ func connectCPPSourceByteAPI(rows []backendCapability) {
 		}
 		rows[i].Scope += cppByteAPIScope
 		rows[i].Scope += " A 320-input handwritten-Go matrix compares six complete byte arrays, seven strings and two metrics per input through methods, standard functions and typed function values, with a source diamond, literal selectors, every byte value and 65536-byte payloads. Traces, extension priority, callbacks/captures, records, a CLI example, separate scalar clients and normal compiler failure paths provide additional evidence."
-		rows[i].Implementation = append(rows[i].Implementation, "frontend/cpp/collection_methods.cpp", "frontend/cpp/source_stdlib_text_bytes.cpp", "frontend/cpp/source_stdlib_text.cpp", "frontend/cpp/source_stdlib.hpp", "frontend/cpp/CMakeLists.txt")
+		rows[i].Implementation = append(rows[i].Implementation, "frontend/cpp/collection_methods.cpp", "frontend/cpp/source_stdlib_text.cpp", "frontend/cpp/source_stdlib.hpp", "frontend/cpp/CMakeLists.txt")
 		rows[i].Evidence = append(rows[i].Evidence, cppByteAPIEvidence()...)
 	}
 }

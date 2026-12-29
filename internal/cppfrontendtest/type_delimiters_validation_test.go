@@ -16,7 +16,7 @@ func typeDelimiterRejections() []string {
 		`let values=[n];values[0]>> =1;return values[0];`, `let value={n};value.n>> =1;return value.n;`,
 		`const xs:Array<int64>>=[];return xs.length;`, `const xs:Array<int64>==[];return xs.length;`,
 		`const xs:Array<Array<Box<int64>>>=[];return xs.length;`, `return Identity<Array<int64>>(n);`,
-		`let xs:Array<int64>=[n];xs[0]>>=1;return 0;`, `return n>>true;`,
+		`let xs:Array<int64>=[n];xs[0]>>=1;return 0;`, `return n>>"wrong";`,
 	} {
 		sources = append(sources, `function Identity<T>(value:T):T{return value;}function Evaluate(n:int64):int64{`+strings.ReplaceAll(body, `\n`, "\n")+`}function result():int64{return Evaluate(1);}`)
 	}

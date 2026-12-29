@@ -147,7 +147,8 @@ function Add(this:int64,v:boolean):int64{return this+(v?7:-7);}
 function Evaluate(x:int64):int64{
  const n=x%31;const f:(v:int64)=>int64=n.Add;
  const nested=(v:int64=f()):int64=>Pick(v)+Pick(v<0);
- return Pick()+Pick(n)+Pick([1,4])+Pick({x:2,y:5})+nested()+nested(2)+n.Add(true);
+ const pair:int64[2]=[1,4];const point:Point={x:2,y:5};
+ return Pick()+Pick(n)+Pick(pair)+Pick(point)+nested()+nested(2)+n.Add(true);
 }function result():int64{return Evaluate(5);}`
 	options := sourcecompiler.Options{Frontend: buildFrontend(t), Emit: "kir", Freestanding: true, FreestandingMaxArrayElements: 2, FreestandingMaxRecordFields: 2, FreestandingMaxCallDepth: 16}
 	data, err := sourcecompiler.Generate(context.Background(), options, strings.NewReader(source))

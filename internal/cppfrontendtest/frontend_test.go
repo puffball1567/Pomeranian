@@ -5,10 +5,14 @@ import (
 	"context"
 	"crypto/sha256"
 	"fmt"
+	"github.com/puffball1567/pomeranian/internal/bootstrap"
 	"github.com/puffball1567/pomeranian/kir"
+	"io"
 	"os"
 	"os/exec"
 	"path/filepath"
+	"runtime"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -30,6 +34,16 @@ func buildFrontend(t *testing.T, flags ...string) string {
 	if binary, ok := frontendBuilds[key]; ok {
 		return binary
 	}
+	if bundle := os.Getenv("KIR_CPP_FRONTEND_SNAPSHOT_BUNDLE"); bundle != "" {
+		if profile := frontendSnapshotProfile(flags); profile != "" {
+			binary, err := readFrontendSnapshot(filepath.Join(bundle, profile), "../../frontend/cpp", compiler, flags...)
+			if err != nil {
+				t.Fatalf("frontend snapshot %s: %v", profile, err)
+			}
+			frontendBuilds[key] = binary
+			return binary
+		}
+	}
 	if snapshot := os.Getenv("KIR_CPP_FRONTEND_SNAPSHOT"); snapshot != "" && len(flags) == 0 {
 		binary, err := readFrontendSnapshot(snapshot, "../../frontend/cpp", compiler)
 		if err != nil {
@@ -41,19 +55,33 @@ func buildFrontend(t *testing.T, flags ...string) string {
 	binary := filepath.Join(frontendBuildDir, fmt.Sprintf("frontend-%x", sha256.Sum256([]byte(key))))
 	args := frontendBaseFlags()
 	args = append(args, flags...)
-	args = append(args, files...)
-	args = append(args, "-o", binary)
 	// The complete frontend inventory is compiled with debug information.
 	// Allow slow shared hosts enough build time without changing the separate
 	// execution deadlines for the compiler or generated programs.
-	budget := 10 * time.Minute
+	budget := 20 * time.Minute
 	for _, flag := range flags {
 		if strings.HasPrefix(flag, "-fsanitize=") {
-			budget = 15 * time.Minute
+			budget = 40 * time.Minute
 		}
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), budget)
 	defer cancel()
+	// TestMain has checked the complete source set. Keep link-only flags
+	// out of individual compilation commands under -Werror.
+	var log bytes.Buffer
+	var progress io.Writer = &log
+	if testing.Verbose() {
+		progress = io.MultiWriter(&log, os.Stderr)
+	}
+	compileFlags := slices.DeleteFunc(slices.Clone(args), func(flag string) bool { return flag == "-no-pie" })
+	opts := bootstrap.Options{CXX: compiler, Jobs: min(4, runtime.GOMAXPROCS(0))}
+	scratch := t.TempDir()
+	objects, err := bootstrap.CompileVerifiedObjects(ctx, opts, ".", scratch, files, compileFlags, progress)
+	if err != nil {
+		t.Fatalf("compile frontend objects: %v\n%s", err, log.String())
+	}
+	args = append(args, objects...)
+	args = append(args, "-o", binary)
 	if out, err := exec.CommandContext(ctx, compiler, args...).CombinedOutput(); err != nil {
 		if ctx.Err() != nil {
 			t.Fatalf("frontend build exceeded %s deadline: %v\n%s", budget, ctx.Err(), out)
@@ -85,7 +113,7 @@ func invoke(t *testing.T, binary, source string, args ...string) ([]byte, string
 func TestCPPFrontendPipeline(t *testing.T) {
 	binary := buildFrontend(t)
 	for _, tc := range []struct{ name, source, want string }{
-		{"array conditional lazy", `function Crash():[1]int64{return [1/0];}function result():int64{const a:[1]int64=true?[7]:Crash();return a[0];}`, "7\n"},
+		{"array conditional lazy", `function Crash():[1]int64{return [int64(1)/0];}function result():int64{const a:[1]int64=true?[7]:Crash();return a[0];}`, "7\n"},
 		{"array boolean", `function result():boolean{let a:[2]boolean=[true,false];a[1]=a[0];return a[1];}`, "true\n"},
 		{"array empty", `function result():int64{const a:[0]int64=[];return len(a);}`, "0\n"},
 		{"array narrow", `function result():int64{let a:[2]int8=[-128,127];a[0]=3;return int64(a[0])+int64(a[1]);}`, "130\n"},
@@ -115,7 +143,7 @@ func TestCPPFrontendPipeline(t *testing.T) {
 		{"precedence", `function result():int64{return 2+3*4-1;}`, "13\n"},
 		{"calls", `function result():int64{return add(20,22);}function add(x:int64,y:int64):int64{return x+y;}`, "42\n"},
 		{"unary", `/* source */ function result():int64{return -(2+3)*-4;}`, "20\n"},
-		{"overflow", `function result():int64{return add(9223372036854775807);}function add(x:int64):int64{return x+1;}`, "-9223372036854775808\n"},
+		{"explicit modular addition", `function result():int64{return add(9223372036854775807);}function add(x:int64):int64{return int64(uint64(x)+1u);}`, "-9223372036854775808\n"},
 		{"names", `function result():int64{return alignas(21);}function alignas(thread_local:int64):int64{return thread_local*2;}`, "42\n"},
 		{"minimum literal", `function result():int64{return -9223372036854775808;}`, "-9223372036854775808\n"},
 		{"inferred locals", `function result():int64{let x=20;const flag=true;x=x+2;if(flag){return x*2;}else{return 0;}}`, "44\n"},
@@ -129,7 +157,7 @@ func TestCPPFrontendPipeline(t *testing.T) {
 		{"for zero trip", `function result():int64{let i=0;for(;false;i++){}return i;}`, "0\n"},
 		{"for omitted clauses", `function result():int64{let i=3;for(;;){i--;if(i==0){break;}}let n=2;n*=4;n-=1;return n;}`, "7\n"},
 		{"integer associativity", `function result():int64{return 64/4/2+3*5%4;}`, "11\n"},
-		{"short circuit traps", `function result():boolean{return (false && 1/0==0) || (true || 1<<-1==0);}`, "true\n"},
+		{"short circuit traps", `function result():boolean{let n=-1;return (false && 1/0==0) || (true || 1<<n==0);}`, "true\n"},
 		{"division and comments", `function result():int64{return 12/* divide *//3%/* remainder */3;}`, "1\n"},
 		{"void fallthrough", `function result():int64{Empty();Branch(false);return 42;}function Empty():void{}function Branch(x:boolean):void{if(x){return;}Empty();}`, "42\n"},
 		{"void early return", `function result():int64{Guard(true);return 7;}function Guard(ok:boolean):void{if(ok){return;}Crash();}function Crash():int64{return 1/0;}`, "7\n"},
@@ -155,7 +183,7 @@ func TestCPPFrontendPipeline(t *testing.T) {
 		{"typed conditional", `function result():uint16{let x:uint16=65535;return true?x:0;}`, "65535\n"},
 		{"typed constant expression", `function result():int32{let x:int32=1+2*3;return x;}`, "7\n"},
 		{"small integer loops", `function result():uint8{let n:uint8=0;for(let i:uint8=0;i<3;i++){n+=2;}return n;}`, "6\n"},
-		{"wide shift count", `function result():uint8{let x:uint8=255;return x<<300;}`, "0\n"},
+		{"wide shift count", `function result():uint8{let x:uint8=255;return uint8(x<<31);}`, "0\n"},
 		{"radix arithmetic", `function result():int64{return 0x10+0b10+0o10+1_000;}`, "1026\n"},
 		{"negative hex minimum", `function result():int64{return -0x8000_0000_0000_0000;}`, "-9223372036854775808\n"},
 		{"hex uint64 maximum", `function result():uint64{return 0xFFFF_FFFF_FFFF_FFFF;}`, "18446744073709551615\n"},
@@ -170,9 +198,10 @@ func TestCPPFrontendPipeline(t *testing.T) {
 		{"nested declaration lists", `function result():int64{let x=2,y=x;{let x=5,y=x+1;}return x+y;}`, "4\n"},
 		{"switch all paths return", `function result():int64{switch(1){case 0:return 3;default:return 7;}}`, "7\n"},
 		{"switch grouped labels", `function result():int64{switch(1){case 0:case 1:return 9;default:return 3;}}`, "9\n"},
-		{"switch lazy labels", `function result():int64{switch(1){case 1:return 7;case Crash():return 3;default:return 0;}}function Crash():int64{return 1/0;}`, "7\n"},
-		{"switch fallthrough skips label", `function result():int64{let n=0;switch(1){case 1:n=3;case Crash():n+=4;}return n;}function Crash():int64{return 1/0;}`, "7\n"},
+		{"switch lazy labels", `function result():int64{switch(int64(1)){case 1:return 7;case Crash():return 3;default:return 0;}}function Crash():int64{return 1/0;}`, "7\n"},
+		{"switch fallthrough skips label", `function result():int64{let n=0;switch(int64(1)){case 1:n=3;case Crash():n+=4;}return n;}function Crash():int64{return 1/0;}`, "7\n"},
 		{"switch boolean", `function result():int64{switch(true){case false:return 3;default:return 8;}}`, "8\n"},
+		{"switch promoted lazy label", `function result():int64_t{switch(uint8_t(1)){case 1:return 7;case int32_t(Crash()):return 3;default:return 0;}}function Crash():int64{return 1/0;}`, "7\n"},
 		{"empty switch subject", `function result():int64{switch(7){}return 2;}`, "2\n"},
 		{"switch loop break", `function result():int64{let n=0;switch(1){case 1:while(true){++n;break;}++n;break;default:--n;}return n;}`, "2\n"},
 	} {

@@ -13,8 +13,8 @@ func TestCPPFrontendBoundedBoxesRejections(t *testing.T) {
 	for i, test := range []struct{ body, want string }{
 		{`tryBox();return 0;`, "requires one scalar"}, {`tryBox(1,2);return 0;`, "requires one scalar"},
 		{`const p=tryBox(1);boxWriteChecked(p,2);return 0;`, "read-only local"},
-		{`const p=tryBox(1);change(p);return 0;`, "read-only local"},
-		{`let p=tryBox(1);const q=take(p);boxHas(p);return 0;`, "used after consume"},
+		{`const p:BoundedBox<int64>=tryBox(1);change(p);return 0;`, "read-only local"},
+		{`let p:BoundedBox<int64>=tryBox(1);const q=take(p);boxHas(p);return 0;`, "used after consume"},
 		{`let p:BoundedBox<int64>;return 0;`, "expected '='"},
 		{`let p=tryBox(1);const r={p:p};return 0;`, "aggregate storage"},
 		{`let p=tryBox(1);const r=[p];return 0;`, "array requires"},

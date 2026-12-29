@@ -13,6 +13,8 @@ import (
 )
 
 type Options struct {
+	DryRun, RequireHosted            bool
+	Compatibility                    settingsMap
 	Project, Action, Entry, Registry string
 	Arguments                        []string
 }
@@ -28,24 +30,35 @@ func Manage(ctx context.Context, o Options, log io.Writer) error {
 		return err
 	}
 	directory := filepath.Dir(project)
-	state, err := packageState(directory, true)
-	if err != nil {
-		return err
-	}
-	guard, err := acquire(ctx, filepath.Join(state, "guard"), true)
-	if err != nil {
-		return err
-	}
-	defer guard.Close()
-	store := filepath.Join(state, "packages")
-	if err = ensureDirectory(store, true); err != nil {
-		return err
+	var store string
+	if o.DryRun {
+		// Read the atomically published lock and keep all fetches isolated.
+		store, err = os.MkdirTemp("", "pomec-dependency-preview-")
+		if err != nil {
+			return err
+		}
+		defer os.RemoveAll(store)
+	} else {
+		state, err := packageState(directory, true)
+		if err != nil {
+			return err
+		}
+		guard, err := acquire(ctx, filepath.Join(state, "guard"), true)
+		if err != nil {
+			return err
+		}
+		defer guard.Close()
+		store = filepath.Join(state, "packages")
+		if err = ensureDirectory(store, true); err != nil {
+			return err
+		}
 	}
 	current, err := readLock(directory)
 	if err != nil {
 		return err
 	}
-	next := lockFile{Version: 1, Packages: maps.Clone(current.Packages)}
+	next := current
+	next.Packages = maps.Clone(current.Packages)
 	requests, err := applyRequest(ctx, o, directory, next.Packages)
 	if err != nil {
 		return err
@@ -66,15 +79,50 @@ func Manage(ctx context.Context, o Options, log io.Writer) error {
 	}()
 	for _, name := range slices.Sorted(maps.Keys(requests)) {
 		request := requests[name]
-		dep, err := resolver.resolve(directory, next.Packages[name], request.resolve, 1)
+		candidate := next.Packages[name]
+		if o.Action == "upgrade" {
+			candidate.Requirement = "*"
+		}
+		dep, err := resolver.resolve(directory, candidate, request.resolve, 1)
 		if err != nil {
 			return fmt.Errorf("source package %s: %w", name, err)
+		}
+		if o.Action == "upgrade" {
+			dep.Requirement = upgradeRequirement(current.Packages[name], dep.Version)
 		}
 		if request.saveCaret {
 			precedence, _, _ := strings.Cut(dep.Version, "+")
 			dep.Requirement = "^" + precedence
 		}
+		if err = selectPackage(name, &dep, o.Compatibility, log); err != nil {
+			return err
+		}
 		next.Packages[name] = dep
+	}
+	if o.DryRun {
+		if err = validateLock(directory, next); err != nil {
+			return err
+		}
+		before, after := map[string]dependency{}, map[string]dependency{}
+		for name := range requests {
+			before[name], after[name] = current.Packages[name], next.Packages[name]
+		}
+		if _, err = encodeLock(next); err != nil {
+			return err
+		}
+		if err = previewChanges(log, "", before, after); err != nil {
+			return err
+		}
+	}
+	if o.RequireHosted {
+		for _, name := range slices.Sorted(maps.Keys(requests)) {
+			if err = checkPackage(name, next.Packages[name], hostedTarget, o.Compatibility); err != nil {
+				return fmt.Errorf("hosted dependency check failed: %w", err)
+			}
+		}
+	}
+	if o.DryRun {
+		return nil
 	}
 	if !reflect.DeepEqual(current.Packages, next.Packages) {
 		if err = validateLock(directory, next); err != nil {
@@ -117,9 +165,9 @@ func applyRequest(ctx context.Context, o Options, directory string, packages map
 	switch o.Action {
 	case "install":
 		return installRequests(ctx, o, directory, packages)
-	case "update", "uninstall":
+	case "update", "upgrade", "uninstall":
 		names := o.Arguments
-		if len(names) == 0 && o.Action == "update" {
+		if len(names) == 0 && o.Action != "uninstall" {
 			names = slices.Sorted(maps.Keys(packages))
 		}
 		if len(names) == 0 && o.Action == "uninstall" {
@@ -141,32 +189,4 @@ func applyRequest(ctx context.Context, o Options, directory string, packages map
 		return nil, fmt.Errorf("unknown source package operation %q", o.Action)
 	}
 	return requests, nil
-}
-
-func materialize(ctx context.Context, repository, store string, dep dependency, resolve bool) (dependency, bool, error) {
-	var selected release
-	if resolve {
-		var err error
-		selected, err = selectRelease(ctx, repository, dep.Requirement)
-		if err != nil {
-			return dep, false, err
-		}
-		if pinned, ok := parseVersion(dep.Version); ok && pinned.compare(selected.version) >= 0 {
-			selected = release{}
-		}
-	}
-	if selected.tag == "" {
-		snapshot := filepath.Join(store, dep.Tree)
-		if _, err := os.Lstat(snapshot); err == nil {
-			if verifySnapshot(snapshot, dep) == nil {
-				return dep, false, nil
-			}
-		} else if !os.IsNotExist(err) {
-			return dep, false, err
-		}
-	} else {
-		// A newer version has its own commit and snapshot checksum.
-		dep.Version, dep.Commit, dep.Tree, dep.Manifest = "", "", "", ""
-	}
-	return fetchPackage(ctx, store, repository, dep, selected)
 }

@@ -15,7 +15,7 @@ function main(): void {
   console.log((x => x + 1)(41))
   const base = 40
   const sum = (increment => base + increment)(2)
-  const wrapped = ((left: uint8, right) => left + right)(255, 2 as uint8)
+  const wrapped = ((left: uint8, right) => uint8(left + right))(255, 2 as uint8)
   const point = (({left, right}) => left + right)({left: 19, right: 23})
   console.log(sum, wrapped, point)
 

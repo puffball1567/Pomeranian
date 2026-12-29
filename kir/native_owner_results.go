@@ -15,8 +15,14 @@ func nativeOwnerCallReplacement(e Expression, functions map[string]Function) boo
 
 // Direct prvalue initialization preserves C++17 result elision. This callable
 // is a synchronous stack lambda, not an erased or heap-allocated closure.
+// The factory lambda shares the adapter's exception specification so a
+// native exception from the call passes through unchanged.
 func cppNativeOwnerResult(result Type, call string) string {
-	return cppType(result) + "::from_result([&]() noexcept -> " + cppNativeObjectName(result) + " { return " + call + "; })"
+	return cppNativeOwnerResultSpec(result, call, " noexcept")
+}
+
+func cppNativeOwnerResultSpec(result Type, call, spec string) string {
+	return cppType(result) + "::from_result([&]()" + spec + " -> " + cppNativeObjectName(result) + " { return " + call + "; })"
 }
 
 func cppNativeFreeBody(function Function, types, args []string) string {
@@ -26,14 +32,19 @@ func cppNativeFreeBody(function Function, types, args []string) string {
 		result = cppNativeObjectName(function.Result)
 	}
 	result = cppNativeReferenceResult(function, result)
-	invocation := "native_function(" + strings.Join(args, ", ") + ")"
+	target := "native_function"
+	standard := cppStandardLibraryName(f.Symbol)
+	if standard {
+		target = "::" + strings.TrimPrefix(cppForeignTarget(f), "::")
+	}
+	invocation := target + "(" + strings.Join(args, ", ") + ")"
 	call := invocation
 	stringType, stringBody, stringResult := cppNativeStringResult(function, call)
 	if stringResult {
 		result = stringType
 	}
 	if isNativeObject(function.Result) {
-		call = "return " + cppNativeOwnerResult(function.Result, call)
+		call = "return " + cppNativeOwnerResultSpec(function.Result, call, cppNativeLambdaSpec(function))
 	} else if function.Result != TypeVoid {
 		call = "return " + call
 	}
@@ -44,10 +55,16 @@ func cppNativeFreeBody(function Function, types, args []string) string {
 	if stringResult {
 		body = stringBody
 	}
+	if standard {
+		return cppStandardFreeCallChecks(f, result, types) + body
+	}
 	pointerType := result + " (*)(" + strings.Join(types, ", ") + ")"
 	address := "&" + cppForeignTarget(f)
-	return "  using native_function_type = " + pointerType + " noexcept;\n" +
+	check := ""
+	if f.NoThrow {
+		check = cppNativeNoexceptCheck(pointerType, address, "native_function")
+	}
+	return "  using native_function_type = " + pointerType + cppNativeExceptionSpec(f) + ";\n" +
 		"  constexpr auto native_function = static_cast<native_function_type>(" + address + ");\n" +
-		cppNativeNoexceptCheck(pointerType, address, "native_function") +
-		body
+		check + body
 }

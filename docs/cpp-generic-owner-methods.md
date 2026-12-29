@@ -13,7 +13,7 @@ class Counter {
   }
 }
 function result(): int64 {
-  let counter = new Counter(box(41));
+  let counter = new Counter(box(int64(41)));
   const before = counter.Update<int64>(counter.Read() + 1, counter.Read());
   return before + counter.Read() - 41;
 }

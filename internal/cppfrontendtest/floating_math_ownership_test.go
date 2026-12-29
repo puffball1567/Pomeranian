@@ -14,9 +14,9 @@ function Pair(left:Box<int64>,right:Box<int64>):float64{boxWrite(left,1);return 
 
 func TestCPPFrontendFloatingMathOwnershipSequencing(t *testing.T) {
 	source := floatingMathOwnerHelpers + `
-function Last():float64{let owner=box(9);return min(float64(boxRead(owner)),Drop(owner));}
-function First():float64{let owner=box(9);return max(Drop(owner),2.0);}
-function Nested():float64{let owner=box(0);return min(min(Tick(owner),Tick(owner)),Tick(owner));}
+function Last():float64{let owner:Box<int64>=box(9);return min(float64(boxRead(owner)),Drop(owner));}
+function First():float64{let owner:Box<int64>=box(9);return max(Drop(owner),2.0);}
+function Nested():float64{let owner:Box<int64>=box(0);return min(min(Tick(owner),Tick(owner)),Tick(owner));}
 function result():int64{return tryInteger<int64>(Last()+First()+Nested()).value;}`
 	cpp, err := generateCPPImport(t, source, sourcecompiler.Options{Emit: "cpp", Executable: true})
 	if err != nil {
@@ -29,12 +29,12 @@ function result():int64{return tryInteger<int64>(Last()+First()+Nested()).value;
 	nested := min(min(tick(), tick()), tick())
 	checkMapNativeModes(t, cpp, "", fmt.Sprintln(int64(last+first+nested)), []string{"O0", "O2", "gcc", "asan", "lsan", "valgrind"})
 	for _, body := range []string{
-		`let owner=box(9);return min(Drop(owner),float64(boxRead(owner)));`,
-		`let owner=box(9);return max(Drop(owner),Drop(owner));`,
-		`let owner=box(9);return min(Pair(owner,owner),0.0);`,
-		`let owner=box(9);return min(Tick(owner),Tick(owner))+Tick(owner);`,
-		`let owner=box(9);const view=boxRef(owner);return min(Tick(owner),0.0);`,
-		`const owner=box(9);return min(Tick(owner),Tick(owner));`,
+		`let owner:Box<int64>=box(9);return min(Drop(owner),float64(boxRead(owner)));`,
+		`let owner:Box<int64>=box(9);return max(Drop(owner),Drop(owner));`,
+		`let owner:Box<int64>=box(9);return min(Pair(owner,owner),0.0);`,
+		`let owner:Box<int64>=box(9);return min(Tick(owner),Tick(owner))+Tick(owner);`,
+		`let owner:Box<int64>=box(9);const view=boxRef(owner);return min(Tick(owner),0.0);`,
+		`const owner:Box<int64>=box(9);return min(Tick(owner),Tick(owner));`,
 	} {
 		out, err := generateCPPImport(t, floatingMathOwnerHelpers+`function result():float64{`+body+`}`, sourcecompiler.Options{Emit: "cpp"})
 		if err == nil || len(out) != 0 {

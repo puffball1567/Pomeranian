@@ -32,6 +32,6 @@ function Evaluate(x: int64_t, bits: uint64_t): int64_t {
 
 function result(): int64_t {
     let values: int64_t[2] = [38, 7];
-    let i = 0;
+    let i: int64_t = 0;
     return Adjust(values[i], Flip(i));
 }

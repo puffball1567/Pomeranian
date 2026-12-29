@@ -67,7 +67,7 @@ func TestCPPFrontendFixedFlatMapOwningContextRejections(t *testing.T) {
 		{`const out: Array<uint8> = xs.flatMap((v: int64): Array<uint8> => v > 0 ? small : large);`, "conditional expression branch type mismatch"},
 		{`const out: Array<uint8> = xs.flatMap(v => { if (v > 0) { return small; } });`, "may exit without returning"},
 	} {
-		const prefix = `function result(): int64 { const xs = [1]; const small: [1]uint8 = [9]; const large: Array<uint8> = [7, 8];`
+		const prefix = `function result(): int64 { const xs: int64[1] = [1]; const small: [1]uint8 = [9]; const large: Array<uint8> = [7, 8];`
 		source := prefix + test.statement + `return 0;}`
 		_, err := sourcecompiler.Generate(context.Background(), sourcecompiler.Options{Frontend: buildFrontend(t), Emit: "kir"}, strings.NewReader(source))
 		if err == nil || !strings.Contains(err.Error(), test.diagnostic) {

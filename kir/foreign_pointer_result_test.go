@@ -85,6 +85,14 @@ func TestForeignPointerResultRejections(t *testing.T) {
 				t.Run(linkage+"/"+mode+"/"+name, func(t *testing.T) {
 					m := pointerResultModule(linkage, mode, 3, TypeU8)
 					edit(&m.Functions[1])
+					if name == "throwing" && linkage != "c" {
+						// A C++ declaration without noexcept is a valid potentially
+						// throwing contract; only C linkage requires nonthrowing.
+						if _, err := EmitCPP(m); err != nil {
+							t.Fatal(err)
+						}
+						return
+					}
 					if _, err := EmitCPP(m); err == nil {
 						t.Fatal("invalid pointer contract accepted")
 					}

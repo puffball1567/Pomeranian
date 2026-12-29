@@ -19,7 +19,7 @@ export function LoopCopy(p:Owner,count:int64):Owner{let result=p;for(let i=0;i<c
 const sharedControlMain = `
 import {Retain,Rebind,Expired,Early,Label,Probe,TextKeep} from "./handles.kirsrc";
 function EvaluateSharedControl(seed:int64):string{
- const n=seed%1000;const rem=seed%4;const count=rem<0?-rem:rem;const flag=seed%2==0;let trace=box(0);
+ const n=seed%1000;const rem=seed%4;const count=rem<0?-rem:rem;const flag=seed%2==0;let trace:Box<int64>=box(0);
  let p=sharedBox(n);let alias=Retain(p,flag);const original=weakBox(p);const same=original;
  switch(seed%3){case 0:{const local=p;p=null;sharedRead(local);boxWrite(trace,boxRead(trace)*11+1);}
  case Label(original,trace):{alias=null;boxWrite(trace,boxRead(trace)*11+2);}break;

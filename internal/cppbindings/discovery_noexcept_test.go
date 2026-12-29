@@ -21,7 +21,7 @@ func TestComputedNoexceptSuffix(t *testing.T) {
 	}
 }
 
-func TestComputedNoexceptMemberQualifiers(t *testing.T) {
+func TestDiscoveryMemberExceptionSpecifications(t *testing.T) {
 	for _, tc := range []struct {
 		spelling, result, qualifier string
 		readonly                    bool
@@ -29,15 +29,21 @@ func TestComputedNoexceptMemberQualifiers(t *testing.T) {
 		{"long (long) const & noexcept(policy)", "long", "&", true},
 		{"void () && noexcept(policy)", "void", "&&", false},
 	} {
-		result, nothrow, readonly, qualifier, err := discoveryMemberType(tc.spelling, true)
-		if err != nil || !nothrow || result != tc.result || readonly != tc.readonly || qualifier != tc.qualifier {
+		// A computed specification is recorded as potentially throwing.
+		result, nothrow, readonly, qualifier, err := discoveryMemberType(tc.spelling)
+		if err != nil || nothrow || result != tc.result || readonly != tc.readonly || qualifier != tc.qualifier {
 			t.Errorf("wrong member signature for %q: %q, %t, %t, %q, %v", tc.spelling, result, nothrow, readonly, qualifier, err)
 		}
-		if _, _, _, _, err := discoveryMemberType(tc.spelling, false); err == nil {
-			t.Errorf("accepted %q without a live signature check", tc.spelling)
+	}
+	for spelling, want := range map[string]bool{
+		"void ()": false, "void () noexcept": true, "void () const noexcept(true)": true,
+		"void () & noexcept(false)": false, "void () && noexcept(0)": false,
+	} {
+		if _, nothrow, _, _, err := discoveryMemberType(spelling); err != nil || nothrow != want {
+			t.Errorf("exception specification of %q = %t, %v; want %t", spelling, nothrow, err, want)
 		}
 	}
-	if _, _, _, _, err := discoveryMemberType("void () volatile & noexcept(policy)", true); err == nil {
+	if _, _, _, _, err := discoveryMemberType("void () volatile & noexcept(policy)"); err == nil {
 		t.Error("accepted an unsupported volatile receiver")
 	}
 }

@@ -62,8 +62,8 @@ function Ordered(n:int64):uint64{Reset();const xs=mapEntries(Input(n));const m=m
 function Visit(n:int64):int64{let m=Input(n);let total=0;for(const {key,value} of mapEntries(m)){total+=len(key)+len(value);m=mapDelete(m,key);}return total+len(m)*100;}
 function Drop(n:int64,flag:boolean):int64{const m=Input(n);const xs=mapEntries(m);mapEntries(m);mapFromEntries(xs);const drop=(x:Array<{key:string,value:string}>):void=>mapFromEntries(x);drop(xs);flag?mapEntries(m):mapEntries(m);return len(mapFromEntries(xs));}
 function Owned(owner:Box<int64>):Array<{key:int64,value:int64}>{boxWrite(owner,boxRead(owner)+1);return [{key:1,value:boxRead(owner)}];}
-function Owner():int64{let owner=box(0);const m=mapFromEntries(Owned(owner));return boxRead(owner)*10+mapGet(m,1).value;}
+function Owner():int64{let owner:Box<int64>=box(0);const m=mapFromEntries(Owned(owner));return boxRead(owner)*10+mapGet(m,1).value;}
 function Taken(owner:Box<int64>):Map<int64,int64>{let taken=owner;let m=new Map<int64,int64>();return mapSet(m,1,boxRead(taken));}
-function Consume():int64{let owner=box(9);const xs=mapEntries(Taken(owner));return arrayRead(xs,0).value.value;}
+function Consume():int64{let owner:Box<int64>=box(9);const xs=mapEntries(Taken(owner));return arrayRead(xs,0).value.value;}
 function Shadow():int64{const mapEntries=(n:int64):int64=>n+1;const mapFromEntries=(n:int64):int64=>n+2;return mapEntries(3)+mapFromEntries(4);}
 function result():int64{return 0;}`

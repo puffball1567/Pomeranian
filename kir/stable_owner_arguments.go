@@ -58,6 +58,13 @@ func needsCPPStableOwnerCallArguments(e Expression, functions map[string]Functio
 	if !cppStableOwnerCallArguments(e, functions) {
 		return false
 	}
+	// A single temporary bound to const T& lives through the enclosing
+	// full expression. A staging lambda would release its pool slot before
+	// the right operand of && or ||. Mutable borrows still need an lvalue.
+	if len(e.Arguments) == 1 && functions[e.Target].Parameters[0].Ownership == OwnershipBorrow &&
+		ownerCallRValue(e.Arguments[0]) {
+		return false
+	}
 	if needsCPPSequencing(e, effects) {
 		return true
 	}

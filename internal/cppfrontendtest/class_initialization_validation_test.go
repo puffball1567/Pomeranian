@@ -16,7 +16,7 @@ var constructorBranchRejections = []string{
 	`if(n>0){this.x+=n;this.y=n;}else{this.x=n;this.y=n;}`,
 	`if(n>0){this.x=v;const v=n;this.y=n;}else{this.x=n;this.y=n;}`,
 	`if(n>0){this.x=n;return;}else{this.x=n;this.y=n;}`,
-	`if(n>0){this.x=true;this.y=n;}else{this.x=n;this.y=n;}`,
+	`if(n>0){this.x="x";this.y=n;}else{this.x=n;this.y=n;}`,
 	`if(n>0){this.x=n;this.missing=n;}else{this.x=n;this.missing=n;}`,
 	`if(n>0){if(n>1){this.x=n;this.y=n;}}else{this.x=n;this.y=n;}`,
 	`while(n>0){if(n>1){this.x=n;this.y=n;}else{this.x=n;this.y=n;}n--;}`,

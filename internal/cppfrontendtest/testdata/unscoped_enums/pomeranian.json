@@ -1,0 +1,9 @@
+{
+  "version": 1,
+  "entry": "main.pome",
+  "includeDirs": ["."],
+  "cppHeaders": [
+    {"name": "device", "header": "device.hpp", "namespace": "device", "trustReason": "Fixed-base device states and by-value accessors."},
+    {"name": "view", "header": "view.hpp", "namespace": "view", "trustReason": "Re-export of the device state and a by-value echo function."}
+  ]
+}

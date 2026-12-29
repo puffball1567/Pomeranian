@@ -1,0 +1,13 @@
+import c { edit_rows } from "rows";
+
+function result(): int64_t {
+  let matrix: int32_t[2][3] = [[2, -3, 1], [7, 11, 4]];
+  const original = matrix;
+  const status = edit_rows(matrix, 6);
+  if (status != 0 || matrix[0][1] != 6 || matrix[1][2] != -3) { return -1; }
+  const failed = edit_rows(matrix, 9);
+  if (failed != -7 || matrix[0][1] != 9 || matrix[1][2] != 6) { return -2; }
+  if (matrix[0][0] != 2 || matrix[0][2] != 1 || matrix[1][0] != 7 || matrix[1][1] != 11 ||
+      original[0][1] != -3 || original[1][2] != 4) { return -3; }
+  return 42;
+}

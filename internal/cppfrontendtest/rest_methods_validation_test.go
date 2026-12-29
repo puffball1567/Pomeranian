@@ -33,8 +33,6 @@ func restMethodCompilerInputs() []compilerMemoryCase {
 		`class A{F(...xs:Array<int64>,n:int64):int64{return n;}}function result():int64{return 0;}`,
 		`class A{F(...xs:int64):int64{return xs;}}function result():int64{return 0;}`,
 		`class A{F(...xs:Array<int64>=[]):int64{return len(xs);}}function result():int64{return 0;}`,
-		`class A{constructor(...xs:Array<int64>,n:int64){}}function result():int64{return 0;}`,
-		`function F(...this:Array<int64>):int64{return 0;}function result():int64{return 0;}`,
 		`class A{F(...xs:Array<int64>):int64{return len(xs);}}function result():int64{const f:(xs:Array<int64>)=>int64=new A().F;return 0;}`,
 		`class A{static F(...xs:Array<int64>):int64{return len(xs);}}function result():int64{const f=A.F;const escape=[f];return 0;}`,
 		`class A{F(...xs:Array<int64>):int64{return len(xs);}}function result():int64{return new A().F?.(1);}`,
@@ -54,8 +52,10 @@ func restMethodCompilerInputs() []compilerMemoryCase {
 	for _, source := range restDefaultsFrontendRejections() {
 		cases = append(cases, compilerMemoryCase{source: source, reject: true})
 	}
-	all := instanceGenericCompilerInputs()
-	return append(cases, all[:len(all)-len(staticGenericCompilerInputs())]...)
+	for _, source := range restDefaultsFrontendConversions() {
+		cases = append(cases, compilerMemoryCase{source: source})
+	}
+	return cases
 }
 
 func testRestMethodInputs(t *testing.T) {

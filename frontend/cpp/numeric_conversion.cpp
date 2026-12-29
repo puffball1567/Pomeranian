@@ -21,8 +21,11 @@ void check_numeric_conversion(Expression& expression) {
   const bool floating_conversion = (floating_type(target) || floating_parameter_type(target)) && (numeric_type(input) || numeric_parameter_type(input));
   const bool number_target = target.rfind("parameter-number:", 0) == 0;
   const bool common_conversion = number_target && (integer_type(input) || target == input);
-  if (!integer_conversion && !floating_conversion && !common_conversion)
-    throw std::runtime_error("numeric conversion lacks sufficient source/target constraints; use tryInteger for floating-to-integer conversion");
+  // A floating-integral conversion truncates toward zero ([conv.fpint]).
+  // tryInteger remains the checked alternative for values that may not fit.
+  const bool truncating_conversion = integer_type(target) && !integer_parameter_type(target) && floating_type(input);
+  if (!integer_conversion && !floating_conversion && !common_conversion && !truncating_conversion)
+    throw std::runtime_error("numeric conversion lacks sufficient source/target constraints");
   expression.type = target;
 }
 }

@@ -43,7 +43,7 @@ func TestCPPFrontendDestructuringScopeAndCopies(t *testing.T) {
  let original=[[x,x+1],[x+2,x+3]];let [a,b]=original;[a,b]=[b,a];a[0]+=5;
  let total=0;for(const row of original){const [first,second,]=row;total+=first+second;}
  let same=0;[same,same]=[x,x+1];let outer=x;{let [outer]=[x+7];total+=outer;}
- let i=0;while(i<2){let [a,b]=[i,x];total+=a+b;i++;}
+ let i:int64=0;while(i<2){let [a,b]=[i,x];total+=a+b;i++;}
  return total+original[0][0]+a[0]+b[0]+same+outer;
  }function result():int64{return Evaluate(5);}`
 	checkScalarLoopDifferential(t, source, func(x int64) int64 {
@@ -98,7 +98,7 @@ func TestCPPFrontendDestructuringRejections(t *testing.T) {
 		`let [a,a]=[1,2];`, `let a=0;let [a]=[1];`, `let [a,b]=[a,1];`,
 		`let a=9;{let [a]=[a];}`, `const [a]=[1];a=2;`,
 		`const [row]=[[1]];row[0]=2;`, `let [a]:[1]int8=[128];`,
-		`[a]=[1];`, `const a=1;[a]=[2];`, `let a=false;[a]=[1];`,
+		`[a]=[1];`, `const a=1;[a]=[2];`, `let a=false;[a]=["bad"];`,
 		`let [[a]]=[1];`, `let [a=1]=[2];`, `let [...a,b]=[1];`,
 	} {
 		out, diagnostic, err := invoke(t, frontend, `function result():int64{`+body+`return 0;}`)
@@ -109,7 +109,7 @@ func TestCPPFrontendDestructuringRejections(t *testing.T) {
 }
 
 func TestCPPFrontendDestructuringTraps(t *testing.T) {
-	for _, body := range []string{`const [a]=[1,Crash()];`, `const []=[Crash()];`, `let a=0;[a]=[Crash()];`} {
+	for _, body := range []string{`const [a]=[int64(1),Crash()];`, `const []=[Crash()];`, `let a:int64=0;[a]=[Crash()];`} {
 		t.Run(body, func(t *testing.T) {
 			checkCPPFrontendTrap(t, `function Crash():int64{return 1/0;}function result():int64{`+body+`return 0;}`)
 		})

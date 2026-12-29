@@ -93,7 +93,7 @@ func TestCPPFrontendEnumLifetimeRejections(t *testing.T) {
 	for _, typ := range []string{"SharedBox<E>", "WeakBox<E>", "BoundedBox<E>"} {
 		source := enumFlagAlias + `export c function Pass(p:` + typ + `):` + typ + `{return p;}`
 		out, diagnostic, err := invokeLibrary(t, buildFrontend(t), source)
-		if err == nil || len(out) != 0 || !strings.Contains(diagnostic, "public library") {
+		if err == nil || len(out) != 0 || !strings.Contains(diagnostic, "C ABI export result") {
 			t.Fatal("undefined native enum handle ABI", typ, err, diagnostic)
 		}
 	}

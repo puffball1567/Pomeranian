@@ -23,7 +23,7 @@ func TestCPPFrontendDefaultParametersRejections(t *testing.T) {
 		`function F(x:int64=x):int64{return x;}function result():int64{return F(2);}`,
 		`function F(x:int64=missing):int64{return x;}function result():int64{return F(2);}`,
 		`function F(x:uint8=256):uint8{return x;}function result():int64{return 0;}`,
-		`function F(x:boolean=1):boolean{return x;}function result():int64{return 0;}`,
+		`function F(x:boolean="bad"):boolean{return x;}function result():int64{return 0;}`,
 		`function F(x:int64,y:int64=2):int64{return x+y;}function result():int64{return F();}`,
 		`function F(x:int64=1):int64{return x;}function result():int64{return F(1,2);}`,
 		`function F(x:int64=1):int64{return x;}function result():int64{let F=2;return F();}`,

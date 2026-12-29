@@ -36,8 +36,8 @@ func nestedSetterShapes() []string {
 		nestedSetterCell + `function result():int64{let p={cell:new Cell(0)};p.cell.value=42;return p.cell.value;}`,
 		nestedSetterCell + `function result():int64{let p=[new Cell(41)];p[0].value++;return p[0].value;}`,
 		`class Cell{state:int64;get value():int64{return this.state;}set value(v:int64){this.state=v+1;}}class Parent{child:Cell;set total(v:int64){this.child.value=v;}}function result():int64{let p=new Parent(new Cell(0));p.total=41;return p.child.value;}`,
-		`class Cell{state:int64;set input(v:Box<int64>){this.state=boxRead(v);}}function result():int64{let p={cell:new Cell(0)};const owner=box(21);p.cell.input=owner;return p.cell.state+boxRead(owner);}`,
-		`class Cell{state:int64;set input(v:BoundedBox<int64>){const own=v;this.state=boxReadChecked(own).value;}}function result():int64{let p=[new Cell(0)];const owner=tryBox(42);p[0].input=owner;const next=tryBox(7);return boxHas(next)?p[0].state:0;}`,
+		`class Cell{state:int64;set input(v:Box<int64>){this.state=boxRead(v);}}function result():int64{let p={cell:new Cell(0)};const owner:Box<int64>=box(21);p.cell.input=owner;return p.cell.state+boxRead(owner);}`,
+		`class Cell{state:int64;set input(v:BoundedBox<int64>){const own=v;this.state=boxReadChecked(own).value;}}function result():int64{let p=[new Cell(0)];const owner:BoundedBox<int64>=tryBox(42);p[0].input=owner;const next=tryBox(7);return boxHas(next)?p[0].state:0;}`,
 		`class Cell{state:{n:int64,text:string};get value():{n:int64,text:string}{return this.state;}set value(v:{n:int64,text:string}){this.state=v;}}function result():int64{let p=[new Cell({n:0,text:"old-owned-long-abcdefghijklmnopqrstuvwxyz"})];const old=p;p[0].value={n:42,text:"new-owned-long-abcdefghijklmnopqrstuvwxyz"};return old[0].value.n==0&&old[0].value.text=="old-owned-long-abcdefghijklmnopqrstuvwxyz"&&p[0].value.text=="new-owned-long-abcdefghijklmnopqrstuvwxyz"?p[0].value.n:0;}`,
 		`class Cell{state:Array<string>;get value():Array<string>{return this.state;}set value(v:Array<string>){this.state=append(v,"tail");}}function result():int64{let p=[new Cell(["old"])];const old=p;p[0].value=["hello"];return len(old[0].value)==1&&len(p[0].value)==2&&old[0].value.read(0).value=="old"&&p[0].value.read(0).value=="hello"&&p[0].value.read(1).value=="tail"?42:0;}`,
 		`type Fn=(v:int64)=>int64;function Plus(v:int64):int64{return v+1;}function Minus(v:int64):int64{return v-1;}class Cell{state:Fn;get action():Fn{return this.state;}set action(v:Fn){this.state=v;}}function result():int64{let p:[Cell,int64]=[new Cell(null),0];p[0].action??=Plus;p[0].action??=Minus;return (p[0].action??Minus)(41);}`,
@@ -53,7 +53,7 @@ func nestedSetterBadSources() []ownedArrayCrossBadSource {
 	for _, body := range []string{
 		`const p={cell:new Cell(0)};p.cell.value=42;return 0;`,
 		`const p=[new Cell(0)];p[0].value++;return 0;`,
-		`let p=[new Cell(0)];p[0].value=true;return 0;`,
+		`let p=[new Cell(0)];p[0].value="bad";return 0;`,
 		`let p=[new Cell(0)];p[1].value=42;return 0;`,
 		`let p=[new Cell(0)];p[-1].value=42;return 0;`,
 		`let p=[new Cell(0)];p[false].value=42;return 0;`,
@@ -73,7 +73,7 @@ func nestedSetterBadSources() []ownedArrayCrossBadSource {
 	} {
 		out = append(out, ownedArrayCrossBadSource{s, true})
 	}
-	out = append(out, ownedArrayCrossBadSource{nestedSetterCell + `function Take(v:Box<int64>):int64{const own=v;return boxRead(own);}function result():int64{let p={cell:new Cell(0),owner:box(42)};p.cell.value=Take(p.owner);return p.cell.value;}`, false})
-	out = append(out, ownedArrayCrossBadSource{`class Cell{state:int64;set input(v:Box<int64>){const own=v;this.state=boxRead(own);}}function result():int64{let p=[new Cell(0)];const owner=box(42);p[0].input=owner;return boxRead(owner);}`, false})
+	out = append(out, ownedArrayCrossBadSource{nestedSetterCell + `function Take(v:Box<int64>):int64{const own=v;return boxRead(own);}function result():int64{let p={cell:new Cell(0),owner:box(int64(42))};p.cell.value=Take(p.owner);return p.cell.value;}`, false})
+	out = append(out, ownedArrayCrossBadSource{`class Cell{state:int64;set input(v:Box<int64>){const own=v;this.state=boxRead(own);}}function result():int64{let p=[new Cell(0)];const owner:Box<int64>=box(42);p[0].input=owner;return boxRead(owner);}`, false})
 	return out
 }

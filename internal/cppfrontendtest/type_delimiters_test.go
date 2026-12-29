@@ -4,10 +4,12 @@ import (
 	"bytes"
 	"context"
 	"fmt"
-	"github.com/puffball1567/pomeranian/internal/sourcecompiler"
-	"github.com/puffball1567/pomeranian/kir"
+	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/puffball1567/pomeranian/internal/sourcecompiler"
+	"github.com/puffball1567/pomeranian/kir"
 )
 
 func TestCPPFrontendTypeDelimiters(t *testing.T) {
@@ -109,10 +111,14 @@ func testTypeDelimiterOperatorMatrix(t *testing.T) {
 	}
 	var harness strings.Builder
 	harness.WriteString(writer)
-	harness.WriteString("int main(){std::uint64_t seed;unsigned count;while(std::cin>>seed>>count){")
+	harness.WriteString("int main(){std::uint64_t seed=0;unsigned count32=0,count64=0;while(std::cin>>seed>>count32>>count64){")
 	for _, p := range collectionFixtures()[:8] {
 		f := functions["Shift"+p.name]
-		fmt.Fprintf(&harness, "{const auto value=%s(seed,static_cast<std::uint8_t>(count));", f.Symbol)
+		count := "count32"
+		if strings.HasSuffix(p.name, "64") {
+			count = "count64"
+		}
+		fmt.Fprintf(&harness, "{const auto value=%s(seed,static_cast<std::uint8_t>(%s));", f.Symbol, count)
 		for _, field := range []string{"scalar", "element", "field", "nested", "binary", "comparison", "precedence"} {
 			index, _, ok := kir.RecordFieldInfo(f.Result, field)
 			if !ok {
@@ -124,13 +130,17 @@ func testTypeDelimiterOperatorMatrix(t *testing.T) {
 	}
 	harness.WriteString("std::cout<<'\\n';}}\n")
 	cpp = append(cpp, []byte(harness.String())...)
-	var input, want strings.Builder
+	var input strings.Builder
 	for _, row := range typeDelimiterOperatorInputs() {
-		fmt.Fprintln(&input, row.seed, row.count)
-		typeDelimiterOperatorsExpected(&want, row)
+		// The precedence probe shifts by count+1. Keep both counts below
+		// the width of their respective promoted left operands.
+		fmt.Fprintln(&input, row.seed, row.count%31, row.count%63)
 	}
-	checkMapNativeModes(t, cpp, input.String(), want.String(), []string{"O0", "O2", "gcc", "asan", "lsan", "valgrind"})
-	t.Log("256 distinct seed/count tuples × eight integer widths × seven results: >=, >>, >>= at scalar/indexed/record/mixed targets and precedence, including width-exceeding unsigned counts")
+	reference := filepath.Join(t.TempDir(), "reference")
+	buildBinaryConsoleFixture(t, "testdata/type_delimiter_shifts_reference.cpp", reference)
+	want := runBinaryConsoleFixture(t, reference, strings.NewReader(input.String()), nil)
+	checkMapNativeModes(t, cpp, input.String(), string(want), []string{"O0", "O2", "gcc", "asan", "lsan", "valgrind"})
+	t.Log("256 input tuples × eight integer types × seven C++ observations, including shift counts at the promoted width boundary")
 }
 
 func testTypeDelimiterFreestanding(t *testing.T) {

@@ -14,15 +14,15 @@ var genericOwnerRejections = []struct {
 	source, diagnostic string
 	frontend           bool
 }{
-	{`function result():int64{let p=box(1);return Update<int64>(p,Step(1,2),Read<int64>(p,3));}`, "incompatible within one expression", false},
-	{`function result():int64{const p=box(1);return Update<int64>(p,Step(1,2),3);}`, "read-only", false},
-	{`function result():int64{let p=box(1);const ref=boxRef(p);return Update<int64>(p,Step(1,2),3);}`, "live read-only reference", false},
-	{`function result():int64{let p=box(1);const value=Drop<int64>(p,Step(1,2));return boxRead(p);}`, "used after consume", false},
+	{`function result():int64{let p:Box<int64>=box(1);return Update<int64>(p,Step(1,2),Read<int64>(p,3));}`, "incompatible within one expression", false},
+	{`function result():int64{const p:Box<int64>=box(1);return Update<int64>(p,Step(1,2),3);}`, "read-only", false},
+	{`function result():int64{let p:Box<int64>=box(1);const ref=boxRef(p);return Update<int64>(p,Step(1,2),3);}`, "live read-only reference", false},
+	{`function result():int64{let p:Box<int64>=box(1);const value=Drop<int64>(p,Step(1,2));return boxRead(p);}`, "used after consume", false},
 	{`function result():int64{let r=Fresh();return Drop<int64>(r.owner,Step(1,2));}`, "scalar argument trees", false},
 	{`function result():int64{let r=Fresh();return Update<int64>(r.owner,Step(1,2),Read<int64>(r.other,3));}`, "incompatible within one expression", false},
-	{`function Side<T>(value:T):T{Step(1,2);return value;}function Symbolic<T>(p:Box<int64>,value:T):T{return Read<T>(p,Side<T>(value));}function result():int64{let p=box(1);return Symbolic<int64>(p,2);}`, "scalar argument trees", false},
-	{`function result():int64{let p=box(1);const value=Read<Box<int64>>(p,box(2));return boxRead(value);}`, "generic specialization", false},
-	{`function result():int64{let p=box(1);const fn=Read<int64>;return fn(p,Step(1,2));}`, "ownership signature", true},
+	{`function Side<T>(value:T):T{Step(1,2);return value;}function Symbolic<T>(p:Box<int64>,value:T):T{return Read<T>(p,Side<T>(value));}function result():int64{let p:Box<int64>=box(1);return Symbolic<int64>(p,2);}`, "scalar argument trees", false},
+	{`function result():int64{let p:Box<int64>=box(1);const value=Read<Box<int64>>(p,box(2));return boxRead(value);}`, "generic specialization", false},
+	{`function result():int64{let p:Box<int64>=box(1);const fn=Read<int64>;return fn(p,Step(1,2));}`, "ownership signature", true},
 	{`function result():int64{const r=Fresh();return Update<int64>(r.owner,Step(1,2),3);}`, "read-only local", false},
 }
 

@@ -58,7 +58,7 @@ function add(counter: Box<int64>, amount: int64): void {
 }
 
 function result(): int64 {
-  let counter = box(40)
+  let counter: Box<int64> = box(40)
   add(counter, 2)
   return boxRead(counter) // 42: the caller's original storage was updated
 }
@@ -107,8 +107,8 @@ function read(view: Ref<int64>): int64 {
 }
 
 function result(): int64 {
-  let counter = box(40)
-  let before = 0
+  let counter: Box<int64> = box(40)
+  let before: int64 = 0
   {
     const view = boxRef(counter)
     const alias = view

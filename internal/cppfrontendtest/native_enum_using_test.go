@@ -47,7 +47,7 @@ func TestCPPFrontendNativeEnumUsingRejections(t *testing.T) {
 	source := automaticEnumSource(t, filepath.Join("testdata", "automatic_enum_using"))
 	source.ModuleRoot = t.TempDir()
 	for _, tc := range []struct{ name, program, want string }{
-		{"unscoped", `import cpp { Legacy } from "service"; function result(): int64 { return 0; }`, "requires a scoped declaration"},
+		{"distinct identities", `import cpp { Legacy, next } from "service"; function result(): int64 { return enumValue(next(Legacy.LegacyReady)); }`, "call argument type mismatch"},
 		{"unknown member", `import cpp { Mode } from "service"; function result(): int64 { return int64(enumValue(Mode.Missing)); }`, "unknown scoped C++ enum member: Missing"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {

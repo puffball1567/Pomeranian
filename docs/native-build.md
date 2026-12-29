@@ -55,6 +55,7 @@ not run the resulting executable or emit generated C++ to stdout.
 | `-frontend <file>` | Checked frontend override; otherwise select the sibling `pomeranian-frontend`. |
 | `-cxx <file>` | Host C++20 compiler override. |
 | `-O <0..3>` | Optimization level; default 2. |
+| `-g` | Include original source locations and DWARF debug information. |
 | `-I <directory>` | Repeatable native include directory, shared with Koichiro. |
 | `-D NAME[=TOKEN]` | Repeatable C++ preprocessor definition, shared with Koichiro. Definitions can also come from project `cppDefines`; each name may be supplied once. |
 | `-L <directory>` | Repeatable native library search directory. |
@@ -62,6 +63,7 @@ not run the resulting executable or emit generated C++ to stdout.
 | `-cpp-bindings <file>` | Reviewed native binding catalog. |
 | `-module-root <directory>` | Allowed source module root. |
 | `-box-slots <0..4096>` | Optional scalar-owner pool capacity; not a total-heap limit. |
+| `-max-kir-mib <0..256>` | Frontend KIR output budget in MiB. Zero selects the 64 MiB default. |
 | `-timeout <duration>` | Complete generation/check/compile deadline; default `2m`. |
 
 See [tool selection precedence](project-files.md#fields-and-precedence) for
@@ -75,6 +77,34 @@ build/pomeranian/pomec build \
   -cpp-bindings build/strings.bindings.json -I examples/native-string-arrays \
   -o build/strings examples/native-string-arrays/main.kirsrc
 ```
+
+## Debugging source locations
+
+```sh
+pomec build -g -O 0 -o build/app main.pome
+gdb build/app
+```
+
+`-g` carries source locations for functions and statements through KIR.
+The generated C++ uses `#line` for the file and starting line of each mapped
+statement. Native builds with `-g` also include DWARF 4 information for GDB
+and runtime report symbolization. `pomec emit -g -emit cpp` includes the same
+directives. Private executable function names can include the source name
+after a unique numeric prefix. Parameter declarations show the source name
+beside the generated name when both can be represented as C++ identifiers.
+The recorded locations may contain absolute source paths.
+
+Koichiro checks the generated translation unit in its original coordinates.
+When printing a rejected finding, Pomeranian adds the original source file,
+line and starting byte column if it has a matching statement. Compiler-created
+operations can have generated locations, and several C++ lines can implement
+one statement. Local variables and parameters still use generated C++ names.
+See the [debug location verification](verification/debug-locations.md).
+
+The C++ emitter gives wide concrete record signatures type aliases and wraps
+wide template parameter lists. Private record definitions show the source
+field name beside each generated slot. These definitions use the same C++
+record layout and function types at either optimization level.
 
 Catalog lifetime/effect contracts remain reviewed external assumptions. Linking
 a prebuilt library does not verify that library's implementation. This command

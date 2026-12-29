@@ -101,21 +101,22 @@ func TestEmitCABIHeader(t *testing.T) {
 	}
 }
 
-func TestCABILowerBoolAsByte(t *testing.T) {
+func TestCABINativeBool(t *testing.T) {
 	m := targetModule(TargetCommon)
 	m.Functions = append(m.Functions, Function{Name: "flag", Symbol: "flag", ExportC: true, ExportSymbol: "sample_flag", Parameters: []Value{{Name: "flag", Type: TypeBool, Ownership: OwnershipValue}}, Result: TypeBool, Body: []Statement{{Op: "return", Value: &Expression{Op: "constant", Type: TypeBool, Value: "true"}}}})
 	header, err := EmitCABIHeader(m)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !strings.Contains(string(header), "uint8_t sample_flag(uint8_t p0)\n") {
-		t.Fatalf("bool C ABI was not normalized: %s", header)
+	// <stdbool.h> spells C11/C17 _Bool as bool; C++ uses its native bool.
+	if !strings.Contains(string(header), "#include <stdbool.h>") || !strings.Contains(string(header), "bool sample_flag(bool p0)\n") {
+		t.Fatalf("bool C ABI does not use the native boolean type: %s", header)
 	}
 	cppFunction := m.Functions[1]
 	cppFunction.Symbol = cppFunction.ExportSymbol
 	cppFunction.ExportSymbol = ""
 	cpp, err := cppFunctionHeader(cppFunction)
-	if err != nil || !strings.Contains(string(cpp), "std::uint8_t sample_flag(std::uint8_t p0") {
-		t.Fatalf("C++ bool C ABI was not normalized: %v\n%s", err, cpp)
+	if err != nil || !strings.Contains(string(cpp), "bool sample_flag(bool p0") || strings.Contains(string(cpp), "uint8_t") {
+		t.Fatalf("C++ bool C ABI does not use the native boolean type: %v\n%s", err, cpp)
 	}
 }

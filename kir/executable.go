@@ -3,6 +3,7 @@ package kir
 import (
 	"bytes"
 	"fmt"
+	"strings"
 )
 
 // EmitExecutable emits a hosted command that calls the entry and prints
@@ -43,8 +44,16 @@ func EmitExecutable(module Module, backend Backend) ([]byte, error) {
 		// calls as well to reserve the native main symbol without rejecting a valid
 		// library module that used that symbol.
 		symbols := map[string]string{}
-		for i, f := range executable.Functions {
-			symbols[f.Symbol] = fmt.Sprintf("kir_executable_%d", i)
+		for i, f := range module.Functions {
+			name := fmt.Sprintf("kir_executable_%d", i)
+			original := f.SourceName
+			if original == "" {
+				original = f.Name
+			}
+			if f.SourceFile != "" && isCIdentifier(original) && original[0] != '_' && !strings.Contains(original, "__") {
+				name += "_" + original
+			}
+			symbols[f.Symbol] = name
 		}
 		executable = renameExecutableSymbols(executable, symbols)
 		code, err := emitCPPModule(executable, false)

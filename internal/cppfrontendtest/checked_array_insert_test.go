@@ -71,13 +71,13 @@ func TestCPPFrontendCheckedArrayInsertRejections(t *testing.T) {
 		{`values.insertAllAt(0)`, "one array segment"},
 		{`values.insertAllAt(0, fixed, fixed)`, "one array segment"},
 		{`values.insertAllAt(0, 42)`, "segment must be an array of the same element type"},
-		{`values.insertAllAt(0, [true])`, "element"},
+		{`values.insertAllAt(0, flags)`, "element"},
 		{`values.insertAllAt(false, fixed)`, "index must be a fixed-width integer"},
 		{`fixed.insertAllAt(0, fixed)`, "requires an Array<T>"},
 		{`arrayInsertAllAt<int64>(values, 0, fixed)`, "without type arguments"},
 	} {
 		t.Run(tc.diagnostic+"/"+tc.expression, func(t *testing.T) {
-			const prefix = `function result():int64{const values:Array<int64>=[42];const fixed:[1]int64=[42];const owners:Array<Box<int64>>=[box(42)];`
+			const prefix = `function result():int64{const values:Array<int64>=[42];const fixed:[1]int64=[42];const owners:Array<Box<int64>>=[box(42)];const flags:boolean[1]=[true];`
 			data, diagnostic, err := invoke(t, buildFrontend(t), prefix+tc.expression+`;return 42;}`)
 			if err == nil || len(data) != 0 || !strings.Contains(diagnostic, tc.diagnostic) {
 				t.Fatalf("invalid insertion accepted or misdiagnosed: %v %s %s", err, diagnostic, data)

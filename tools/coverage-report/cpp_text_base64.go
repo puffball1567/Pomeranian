@@ -10,7 +10,7 @@ func connectCPPSourceTextBase64(rows []backendCapability) {
 			continue
 		}
 		rows[i].Scope += cppTextBase64Scope
-		rows[i].Implementation = append(rows[i].Implementation, "frontend/cpp/text_base64.cpp", "frontend/cpp/source_stdlib_text_base64.cpp", "frontend/cpp/strings.cpp", "frontend/cpp/collection_methods.cpp", "frontend/cpp/call_expressions.hpp")
+		rows[i].Implementation = append(rows[i].Implementation, "frontend/cpp/text_base64.cpp", "frontend/cpp/source_stdlib_text.cpp", "frontend/cpp/strings.cpp", "frontend/cpp/collection_methods.cpp", "frontend/cpp/call_expressions.hpp")
 		rows[i].Evidence = append(rows[i].Evidence, backendEvidence{"internal/cppfrontendtest/text_base64_test.go", "TestCPPFrontendTextBase64"})
 	}
 }

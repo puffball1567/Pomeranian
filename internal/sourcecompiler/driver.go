@@ -20,10 +20,12 @@ type Options struct {
 	MaxKIRMiB                     int
 	Frontend                      string
 	SourceFile                    string
+	DebugLocations                bool
 	ModuleRoot                    string
 	Emit                          string
 	Library                       string
 	PackageProject                string
+	HostedTarget                  string
 	Header                        bool
 	CABIHeader                    bool
 	Executable                    bool
@@ -50,6 +52,9 @@ type Options struct {
 }
 
 func (o Options) Validate() error {
+	if o.DebugLocations && o.SourceFile == "" {
+		return fmt.Errorf("-g requires a source filename")
+	}
 	if !kir.ValidFrontendKIRLimit(o.MaxKIRMiB) {
 		return fmt.Errorf("-max-kir-mib must be 0..%d", kir.FrontendKIRMaxMiB)
 	}
@@ -149,6 +154,7 @@ func GenerateChecked(ctx context.Context, o Options, input io.Reader) ([]byte, e
 
 type Implementation struct {
 	CPP                        []byte
+	DebugLocations             bool
 	Checks                     koichirochecks.Set
 	ReviewNotes                []string
 	LockOrders                 []koichirochecks.LockOrder
@@ -246,7 +252,7 @@ func nativeImplementation(o Options, module kir.Module) (Implementation, error) 
 		}
 	}
 	moves, owns := module.KoichiroOwnershipContractCounts()
-	return Implementation{CPP: cpp, Checks: checks, ReviewNotes: module.KoichiroReviewNotes(), LockOrders: module.KoichiroLockOrders(),
+	return Implementation{CPP: cpp, DebugLocations: o.DebugLocations, Checks: checks, ReviewNotes: module.KoichiroReviewNotes(), LockOrders: module.KoichiroLockOrders(),
 		NativeThreads: module.RequiresNativeThreads(), LockRequirements: module.KoichiroLockRequirements(),
 		FreestandingAtomics:        o.Freestanding && module.UsesAtomics(),
 		FreestandingAggregateAudit: freestandingAggregateAudit(module, o.Freestanding),

@@ -16,8 +16,8 @@ function Apply<T extends number>(a:T,b:T):[2]T{let xs:[2][2]T=[[a,a],[a,a]];xs[I
 function Mixed<T extends number>(a:T,b:T):[2]T{let state={values:[[a,a],[a,a]]};state.values[Index(1)][Index(2)]+=Right(b);return state.values[0];}
 function Checked<T extends integer>(a:T,b:T):T{return checkedAdd(a,b).value;}
 function Saturated<T extends integer>(a:T,b:T):T{return saturatingAdd(a,b);}
-function ObserveApply(flag:boolean):[2]int64{if(flag){return Apply(10,20);}return [0,0];}
-function ObserveMixed(flag:boolean):[2]int64{if(flag){return Mixed(10,20);}return [0,0];}
+function ObserveApply(flag:boolean):[2]int64{if(flag){return Apply<int64>(10,20);}return [0,0];}
+function ObserveMixed(flag:boolean):[2]int64{if(flag){return Mixed<int64>(10,20);}return [0,0];}
 function ObserveChecked(flag:boolean):int64{return flag?Checked(Mark(1),Mark(2)):0;}
 function ObserveSaturated(flag:boolean):int64{return flag?Saturated(Mark(1),Mark(2)):0;}
 function result():int64{return ObserveChecked(true);}`

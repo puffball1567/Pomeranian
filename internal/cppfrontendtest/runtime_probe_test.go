@@ -64,13 +64,11 @@ func TestCPPFrontendRuntimeProbe(t *testing.T) {
 	driverText := strings.NewReplacer("PROBE_INTEGER", symbols["EvaluateInteger"], "PROBE_TEXT", symbols["EvaluateText"]).Replace(string(driver))
 	code = append(code, []byte(driverText)...)
 	generated := filepath.Join(dir, "generated.cpp")
-	if err := os.WriteFile(generated, code, 0600); err != nil {
+	if err := os.WriteFile(generated, append([]byte("// @koichiro\n"), code...), 0600); err != nil {
 		t.Fatal(err)
 	}
-	check := exec.Command(os.Getenv("KIR_KOICHIRO"), "--format=json", "testdata/runtime_probe_native.cpp", "--", "-std=c++20", "-Itestdata")
-	if out, err := check.CombinedOutput(); err != nil {
-		t.Fatalf("native reference static check: %v %s", err, out)
-	}
+	checkNativeOwnerKoichiroFlags(t, []string{"-Itestdata"}, "testdata/runtime_probe_native.cpp")
+	checkNativeOwnerKoichiro(t, generated)
 	for _, name := range []string{"generated", "native", "go"} {
 		ctx, cancel := context.WithTimeout(context.Background(), time.Minute)
 		var cmd *exec.Cmd

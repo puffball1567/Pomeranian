@@ -19,10 +19,10 @@ func TestCPPSurfaceCorrespondence(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if r.Version != 13 || len(r.Rows) != 56 || len(r.Summary) != 2 || r.Fingerprint != "be9eb7d8dda5f7805a26a5eb804240a3a1e10ab6184db35aad0863484ba308d4" {
+	if r.Version != 14 || len(r.Rows) != 121 || len(r.Summary) != 2 || r.Fingerprint != "1befe2297a99a09f8be5d524624d8924dd32af6b3288e94a9089d9a107822916" {
 		t.Fatal("review versioned correspondence denominator change", r.Version, len(r.Rows), r.Summary, r.Fingerprint)
 	}
-	if r.Summary[0] != (cppSurfaceSummary{Layer: "low-level", Supported: 6, Partial: 31}) || r.Summary[1] != (cppSurfaceSummary{Layer: "high-level", Partial: 19}) {
+	if r.Summary[0] != (cppSurfaceSummary{Layer: "low-level", Supported: 6, Partial: 38, Unsupported: 58}) || r.Summary[1] != (cppSurfaceSummary{Layer: "high-level", Partial: 19}) {
 		t.Fatal("review scope/status change", r.Summary)
 	}
 	if r.SourcePlan != (cppSourcePlanSummary{Inventory: "cpp-source-capability-plan", CatalogVersion: 2, Total: 48, Usable: 48, Supported: 2, Partial: 46}) {
@@ -32,10 +32,14 @@ func TestCPPSurfaceCorrespondence(t *testing.T) {
 		t.Fatal("language/runtime boundary missing")
 	}
 	previous := r.PreviousCatalog
-	if previous == nil || previous.Version != 12 || previous.Total != len(r.Rows) {
+	if previous == nil || previous.Version != 13 || previous.Total != 56 {
 		t.Fatal("missing correspondence comparison baseline", previous)
 	}
-	version12Rows := slices.Clone(r.Rows)
+	if previous.Summary[0] != (cppSurfaceSummary{Layer: "low-level", Supported: 6, Partial: 31}) || cppSurfaceFingerprint(r.Rows[:previous.Total]) != previous.Fingerprint {
+		t.Fatal("standards expansion altered version 13 goals")
+	}
+	v12 := cppSurfaceVersion12Baseline()
+	version12Rows := slices.Clone(r.Rows[:v12.Total])
 	for i, row := range version12Rows {
 		if row.ID == "inheritance" {
 			if row.Status != syntaxPartial || len(row.Evidence) < 2 {
@@ -44,7 +48,7 @@ func TestCPPSurfaceCorrespondence(t *testing.T) {
 			version12Rows[i].Source = "Not specified"
 		}
 	}
-	if cppSurfaceFingerprint(version12Rows) != previous.Fingerprint {
+	if cppSurfaceFingerprint(version12Rows) != v12.Fingerprint {
 		t.Fatal("inheritance syntax changed unrelated version 12 goals")
 	}
 	version11Rows := slices.Clone(version12Rows)
@@ -166,8 +170,8 @@ func TestCPPSurfaceCorrespondence(t *testing.T) {
 	if cppSurfaceFingerprint(priorRows) != cppSurfaceVersion1Baseline().Fingerprint {
 		t.Fatal("historical version 1 denominator changed")
 	}
-	if previous.Summary[0] != (cppSurfaceSummary{Layer: "low-level", Supported: 6, Partial: 30, Unsupported: 1}) {
-		t.Fatal("incorrect previous baseline", previous.Summary)
+	if v12.Summary[0] != (cppSurfaceSummary{Layer: "low-level", Supported: 6, Partial: 30, Unsupported: 1}) {
+		t.Fatal("incorrect version 12 baseline", v12.Summary)
 	}
 
 	for _, scope := range r.Excluded {
@@ -206,8 +210,8 @@ func TestCPPSurfaceCorrespondence(t *testing.T) {
 	}
 	for _, required := range []string{
 		"Original source capability plan", "48 / 48 | 2 | 46 | 0",
-		"Selected C++ correspondence: low-level", "37 / 37 | 6 | 31 | 0",
-		"Selected C++ correspondence: high-level", "19 / 19 | 0 | 19 | 0",
+		"Selected C/C++ correspondence: low-level", "44 / 102 | 6 | 38 | 58",
+		"Selected C/C++ correspondence: high-level", "19 / 19 | 0 | 19 | 0",
 		"The two inventories measure different goals",
 	} {
 		if !bytes.Contains(markdown, []byte(required)) {

@@ -141,13 +141,13 @@ func TestCPPFrontendOwnedValuesRejections(t *testing.T) {
 		{`type Box=int64;function result():int64{return 0;}`, "invalid type alias name"},
 		{`function peek(x:Box<int64>):int64{return boxRead(x);}function result():int64{const f=peek;return 0;}`, "ownership signature"},
 		{`function result():int64{let a=box(1);const b=a;return boxRead(a);}`, "used after consume"},
-		{`function take(x:Box<int64>):int64{const y=x;return boxRead(y);}function result():int64{const a=box(1);take(a);return boxRead(a);}`, "used after consume"},
+		{`function take(x:Box<int64>):int64{const y=x;return boxRead(y);}function result():int64{const a:Box<int64>=box(1);take(a);return boxRead(a);}`, "used after consume"},
 		{`function result():int64{let a=box(1);a=a;return 0;}`, "using itself"},
 		{`function result():int64{let a=box(1);if(true){const b=a;}return boxRead(a);}`, "used after consume"},
-		{`function result():int64{const a=box(1);const b:Box<int64> = true?a:a;return boxRead(a);}`, "used after consume"},
+		{`function result():int64{const a:Box<int64>=box(1);const b:Box<int64> = true?a:a;return boxRead(a);}`, "used after consume"},
 		{`function result():int64{let a=box(1);while(false){const moved=a;}return 0;}`, "ownership backedges"},
 		{`function id<T>(x:T):T{return x;}function result():int64{const a=box(1);const b=id(a);return 0;}`, "owned scalar generic specialization"},
-		{`function take(x:Box<int64>):int64{const y=x;return boxRead(y);}function result():int64{const a=box(1);return take(a)+boxRead(a);}`, "incompatible within one expression"},
+		{`function take(x:Box<int64>):int64{const y=x;return boxRead(y);}function result():int64{const a:Box<int64>=box(1);return take(a)+boxRead(a);}`, "incompatible within one expression"},
 	}
 	for i, c := range cases {
 		t.Run(fmt.Sprint(i), func(t *testing.T) {

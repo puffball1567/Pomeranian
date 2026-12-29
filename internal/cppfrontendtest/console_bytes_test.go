@@ -110,7 +110,7 @@ func runBinaryConsoleFixture(t *testing.T, binary string, input io.Reader, stder
 func TestCPPFrontendConsoleBytesRejections(t *testing.T) {
 	for _, test := range []struct{ expression, diagnostic string }{
 		{`console.readBytes()`, "argument count mismatch"},
-		{`console.readBytes(false)`, "call argument type mismatch"},
+		{`console.readBytes("4")`, "call argument type mismatch"},
 		{`console.writeBytes("text")`, "call argument type mismatch"},
 		{`const bytes: Array<int8> = [1]; console.writeErrorBytes(bytes)`, "call argument type mismatch"},
 	} {

@@ -169,7 +169,7 @@ func TestCPPFrontendSharedBoxesPayloadWidths(t *testing.T) {
 	types := []string{"int8", "uint8", "int16", "uint16", "int32", "uint32", "int64", "uint64", "boolean"}
 	values := []string{"-128", "255", "-32768", "65535", "-2147483648", "4294967295", "-9223372036854775808", "18446744073709551615", "true"}
 	var source strings.Builder
-	source.WriteString("function result():int64{let sum=0;")
+	source.WriteString("function result():int64{let sum:int64=0;")
 	var expected int64
 	oracle := []int64{-128, 255, -32768, 65535, -2147483648, 4294967295, -9223372036854775808, -1, 17}
 	for i, typ := range types {

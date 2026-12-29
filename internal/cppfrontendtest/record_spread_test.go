@@ -19,7 +19,7 @@ function Evaluate(x:int64):int64{
  const strings={name:"a",rows:["b","c"]};let texts={...strings,name:"z"};texts.rows[0]="new";assert(strings.rows[0]=="b");
  const nested={child:{value:x},f:Plus};let object={...nested};object.child.value=9;assert(nested.child.value==x);assert(object.f(x)==x+1);
  const narrow={byte:uint8(1)};const byte:{byte:uint8}={...narrow,byte:uint8(2)};assert(byte.byte==uint8(2));
- const add=(v:int64):{value:int64,rows:[2]int64}=>({...base,value:v});const mapped=map([1,2],add);assert(mapped[1].rows==base.rows);
+ const add=(v:int64):{value:int64,rows:[2]int64}=>({...base,value:v});const inputs:int64[2]=[1,2];const mapped=map(inputs,add);assert(mapped[1].rows==base.rows);
  const {value,...rest}={...base,value:x+5};assert(rest.rows==base.rows);
  const arr=[{...only},{...Copy({value:x+1})}];
  return updated.value+merged.value+merged.last+restored.value+shorthand.value+value+arr[1].value;

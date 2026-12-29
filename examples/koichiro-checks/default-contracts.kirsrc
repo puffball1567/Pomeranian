@@ -46,7 +46,7 @@ function guardedScore(trace: Box<int64>, left: uint16, right: uint16): int64 {
 }
 
 function result(): int64 {
-  let trace = box(0);
+  let trace: Box<int64> = box(0);
   const omitted = guardedScore(trace, 5, 5);
   const explicit = score(trace, 4, 4, 7, 8);
   if (atLeast() == 12 && atLeast(11) == 11 &&

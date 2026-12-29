@@ -121,8 +121,11 @@ function Evaluate(x:uint64,y:uint64):[8]uint64 {
  try{Signal.value+=y;}catch(error){b=uint64(error);}
  try{Signal.value-=y;}catch(error){c=uint64(error);}
  try{Signal.value*=y;}catch(error){d=uint64(error);}
- try{Signal.value<<=y%uint64(130);}catch(error){e=uint64(error);}
- try{Signal.value>>=y%uint64(130);}catch(error){f=uint64(error);}
+ const shift=y%uint64(130);
+ if(shift<uint64(64)){
+  try{Signal.value<<=shift;}catch(error){e=uint64(error);}
+  try{Signal.value>>=shift;}catch(error){f=uint64(error);}
+ }
  try{--Signal.value;}catch(error){g=uint64(error);}
  let p=box(x);Signal.resource=p;return [a,b,c,d,e,f,g,boxRead(p)];
 }
@@ -131,5 +134,9 @@ function result():int64{return 42;}
 
 func handwrittenClassStaticSetterPure(x, y uint64) [8]uint64 {
 	shift := y % 130
-	return [8]uint64{x, 31 + y, 31 - y, 31 * y, uint64(31) << shift, uint64(31) >> shift, 30, x + 1}
+	var left, right uint64
+	if shift < 64 {
+		left, right = uint64(31)<<shift, uint64(31)>>shift
+	}
+	return [8]uint64{x, 31 + y, 31 - y, 31 * y, left, right, 30, x + 1}
 }

@@ -27,7 +27,7 @@ function Evaluate(seed:int64):string{
  const first=Forward(r,3);const second=Recursive(r,2,4);
  const chosen=flag?Forward(r,5):Forward(s,6);
  const predicate=flag&&Forward(r,7)>0;const fallback=flag||Forward(s,8)>0;
- let trace=box(0);r.data[Index(trace,1)]=Value(trace,2);r.data[Index(trace,3)]+=Value(trace,4);r.data[Index(trace,5)]^=Value(trace,6);
+ let trace:Box<int64>=box(0);r.data[Index(trace,1)]=Value(trace,2);r.data[Index(trace,3)]+=Value(trace,4);r.data[Index(trace,5)]^=Value(trace,6);
  boxWrite(r.owner,boxRead(r.owner)+r.tag);r.tag+=boxRead(r.owner);
  r.label=flag?oldLabel:s.label;
  const moved={...r};const taken=TakeAfter(s);

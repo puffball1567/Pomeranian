@@ -4,6 +4,10 @@ import "fmt"
 
 var cppFloatingMath = map[string]string{
 	"abs": "fabs", "floor": "floor", "ceil": "ceil", "trunc": "trunc", "round": "round",
+	"sqrt": "sqrt", "cbrt": "cbrt",
+	"sin": "sin", "cos": "cos", "tan": "tan", "asin": "asin", "acos": "acos", "atan": "atan",
+	"sinh": "sinh", "cosh": "cosh", "tanh": "tanh", "asinh": "asinh", "acosh": "acosh", "atanh": "atanh",
+	"exp": "exp", "exp2": "exp2", "expm1": "expm1", "log": "log", "log2": "log2", "log10": "log10", "log1p": "log1p",
 }
 
 func validateFloatingMath(e Expression) error {

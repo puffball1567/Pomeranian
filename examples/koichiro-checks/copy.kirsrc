@@ -4,7 +4,7 @@ function makeOwner(counter: Box<int64>): Box<int64> {
 }
 
 function result(): int64 {
-  let original = box(40)
+  let original: Box<int64> = box(40)
   // @copy
   let duplicate: Box<int64> = original
   boxWrite(duplicate, 42)
@@ -17,7 +17,7 @@ function result(): int64 {
     boxWrite(otherText, "A separate string stored only in the duplicate.")
   }
 
-  let counter = box(0)
+  let counter: Box<int64> = box(0)
   // @copy
   const fromTemporary = makeOwner(counter)
   if (boxRead(original) == 41 && boxRead(duplicate) == 42 &&

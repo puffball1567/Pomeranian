@@ -64,8 +64,10 @@ func TestDiscoveredExamplesAndOverrides(t *testing.T) {
 
 func TestImplicitProjectBoundaries(t *testing.T) {
 	localProject(t, `{"version":1,"entry":"other.pome","tools":{"cxx":"./compiler"}}`)
-	if _, err := Parse("run", nil, io.Discard); err == nil || !strings.Contains(err.Error(), "review") {
-		t.Fatal(err)
+	for _, args := range [][]string{nil, {"--cache", "direct.pome"}} {
+		if _, err := Parse("run", args, io.Discard); err == nil || !strings.Contains(err.Error(), "review") {
+			t.Fatalf("%v: expected explicit tool approval, got %v", args, err)
+		}
 	}
 	if _, err := Parse("run", []string{"-project", "pomec.json"}, io.Discard); err != nil {
 		t.Fatal(err)
@@ -79,6 +81,27 @@ func TestImplicitProjectBoundaries(t *testing.T) {
 	}
 	if _, err := Parse("run", nil, io.Discard); err == nil {
 		t.Fatal("ignored invalid discovered project")
+	}
+}
+
+func TestCacheWithExplicitSourceDiscoversProject(t *testing.T) {
+	root := localProject(t, `{"version":1,"entry":"default.pome","optimization":2,"cache":true}`)
+	for _, command := range []string{"run", "build", "test"} {
+		o, err := Parse(command, []string{"chosen.pome", "--cache"}, io.Discard)
+		if err != nil || o.Project.Path != filepath.Join(root, "pomec.json") || !o.Native.Cache ||
+			o.Native.Optimize != 2 || filepath.Base(o.Native.Source.SourceFile) != "chosen.pome" {
+			t.Fatalf("%s with --cache: %+v, %v", command, o, err)
+		}
+	}
+
+	o, err := Parse("run", []string{"chosen.pome"}, io.Discard)
+	if err != nil || o.Project.Path != "" || o.Native.Cache {
+		t.Fatalf("standalone source: %+v, %v", o, err)
+	}
+
+	o, err = Parse("run", []string{"-project", "pomec.json", "--no-cache", "chosen.pome"}, io.Discard)
+	if err != nil || o.Project.Path == "" || o.Native.Cache {
+		t.Fatalf("project with --no-cache: %+v, %v", o, err)
 	}
 }
 
@@ -148,4 +171,36 @@ func TestDefaultDiscoveryAndFallback(t *testing.T) {
 		t.Fatal(err)
 	}
 	parse("tests/nested/checkout.pome")
+}
+
+func TestNativeJobLimits(t *testing.T) {
+	localProject(t, `{"version":1,"entry":"app.pome","examples":{"demo":{"entry":"demo.pome"}}}`)
+	for _, command := range []string{"build", "run", "test", "package"} {
+		args := []string{"--jobs", "3"}
+		switch command {
+		case "build":
+			args = append(args, "--all-examples")
+		case "package":
+			args = append(args, "-library", "demo", "-o", "out")
+		case "test":
+			args = append(args, "demo.test.pome")
+		}
+		o, err := Parse(command, args, io.Discard)
+		if err != nil || o.Native.Jobs != 3 {
+			t.Fatal(command, err, o.Native.Jobs)
+		}
+		for _, target := range o.Targets {
+			if o.ForSelection(target).Native.Jobs != 3 {
+				t.Fatal("lost jobs for", target.Name)
+			}
+		}
+	}
+	if o, err := Parse("build", []string{"-j", "1"}, io.Discard); err != nil || o.Native.Jobs != 1 {
+		t.Fatal(o.Native.Jobs, err)
+	}
+	for _, args := range [][]string{{"-j", "0"}, {"--jobs", "-1"}, {"--jobs", "2", "-j", "3"}} {
+		if _, err := Parse("build", args, io.Discard); err == nil {
+			t.Fatal("accepted", args)
+		}
+	}
 }

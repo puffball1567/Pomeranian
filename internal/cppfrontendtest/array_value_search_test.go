@@ -11,7 +11,7 @@ const arrayValueSearchSource = `function Evaluate(x:int64):int64{
  if(includes(values,needle)){total+=11;}
  const words=["a","\0\xff","日本","a"];
  assert(indexOf(words,"a")==0);assert(lastIndexOf(words,"a")==3);assert(includes(words,"\0\xff"));
- const nested=[[x,1],[x,2],[x,1]];assert(indexOf(nested,[x,1])==0);assert(lastIndexOf(nested,[x,1])==2);
+ const nested:int64[3][2]=[[x,1],[x,2],[x,1]];assert(indexOf(nested,[x,1])==0);assert(lastIndexOf(nested,[x,1])==2);
  const rows=[{name:"a",value:x},{name:"b",value:x},{name:"a",value:x}];
  assert(indexOf(rows,{name:"a",value:x})==0);assert(lastIndexOf(rows,{name:"a",value:x})==2);
  assert(!includes(rows,{name:"c",value:x}));

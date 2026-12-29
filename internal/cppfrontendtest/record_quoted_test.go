@@ -9,7 +9,7 @@ function Evaluate(x:int64):int64{
  const base:Row={"\x76alue":x,'items':[x+1,x+2]};
  let item={...base,"value":x+3};item["value"]++;
  const {"value":v,'items':items}=item;
- let value=0;let rows=[0,0];({"value":value,"items":rows}=item);
+ let value:int64=0;let rows:int64[2]=[0,0];({"value":value,"items":rows}=item);
  const {"value":discarded,...rest}=item;assert(rest.items==items);
  const nested={"child":Make(x)};assert(nested.child.value==x);
  const mapped=map([base,item],(r:Row):int64=>Read(r));

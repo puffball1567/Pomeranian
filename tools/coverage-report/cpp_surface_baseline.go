@@ -103,3 +103,10 @@ func cppSurfaceVersion12Baseline() *cppSurfaceBaseline {
 		{Layer: "high-level", Partial: 19},
 	}}
 }
+
+func cppSurfaceVersion13Baseline() *cppSurfaceBaseline {
+	return &cppSurfaceBaseline{Version: 13, Total: 56, Fingerprint: "be9eb7d8dda5f7805a26a5eb804240a3a1e10ab6184db35aad0863484ba308d4", Summary: []cppSurfaceSummary{
+		{Layer: "low-level", Supported: 6, Partial: 31},
+		{Layer: "high-level", Partial: 19},
+	}}
+}

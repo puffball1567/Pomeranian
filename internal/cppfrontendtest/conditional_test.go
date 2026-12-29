@@ -52,10 +52,10 @@ func TestCPPFrontendConditionalDifferential(t *testing.T) {
 func TestCPPFrontendConditionalRejections(t *testing.T) {
 	frontend := buildFrontend(t)
 	for _, expr := range []string{
-		`1 ? 2 : 3`, `true ? 2 : false`, `false ? true : 3`,
+		`1 ? 2 : 3`, `true ? 2 : "wrong"`, `false ? "wrong" : 3`,
 		`true ? : 3`, `true ? 2`, `true : 2`, `true ? 2 :`,
 		`true ? 2 : missing`, `true ? 2 : Void()`, `true ? Void() : Void()`,
-		`true ? 2 : 9223372036854775808`, `true ? true : false`,
+		`true ? 2 : 18446744073709551616`, `true ? "a" : "b"`,
 		strings.Repeat("false ? 1 : ", 140) + "0",
 	} {
 		source := "function result():int64{return " + expr + ";}function Void():void{}"

@@ -7,6 +7,7 @@
 #include "arrays.hpp"
 #include "integer_literals.hpp"
 #include "function_types.hpp"
+#include "native_template_arguments.hpp"
 #include <stdexcept>
 
 namespace source_frontend {
@@ -16,7 +17,8 @@ bool template_type(const std::string& type, unsigned depth = 0) {
   const auto element = array_element(type);
   if (!element.empty()) return template_type(element, depth + 1);
   return type == "bool" || type == "string" || floating_type(type) ||
-      (integer_type(type) && !integer_parameter_type(type)) || (depth == 0 && native_enum_type(type));
+      (integer_type(type) && !integer_parameter_type(type)) || (depth == 0 && native_enum_type(type)) ||
+      (depth == 0 && native_template_class_argument(type));
 }
 }
 std::string native_class_template_literal(const std::vector<Token>& tokens, std::size_t& position) {
@@ -24,20 +26,24 @@ std::string native_class_template_literal(const std::vector<Token>& tokens, std:
   if (negative) ++position;
   const auto text = tokens.at(position).text;
   if (!negative && (text == "true" || text == "false")) { ++position; return text; }
-  const auto magnitude = normalize_integer_literal(text);
+  // CppValue supplies the destination type, so only the canonical
+  // magnitude participates in its representability check and identity.
+  std::string category;
+  const auto magnitude = split_integer_literal_category(normalize_integer_literal(text), category);
   ++position;
   return negative && magnitude != "0" ? "-" + magnitude : magnitude;
 }
 std::string native_class_template_type(const std::string& header, const std::string& symbol,
-    const std::vector<NativeClassTemplateArgument>& arguments) {
+    const std::vector<NativeClassTemplateArgument>& source_arguments) {
   auto result = native_object_type(header, symbol);
-  if (arguments.size() > 16) throw std::runtime_error("native class template arguments exceed 16");
+  const auto arguments = canonical_native_template_arguments(symbol, source_arguments);
+  if (source_arguments.size() > 16) throw std::runtime_error("native class template arguments exceed 16");
   result.pop_back(); result += ",\"templateSpecialization\":[";
   bool first = true;
   for (const auto& arg : arguments) {
     if (arg.kind == "type") {
       if (!arg.value.empty() || !template_type(arg.type))
-        throw std::runtime_error("native class template types require closed scalar, string, enum or fixed-array values");
+        throw std::runtime_error("native class template types require closed scalar, string, enum, fixed-array or native class types");
     } else if (arg.kind == "constant") {
       if (arg.type == "bool") {
         if (arg.value != "true" && arg.value != "false") throw std::runtime_error("CppValue<boolean> requires true or false");

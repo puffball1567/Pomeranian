@@ -10,7 +10,7 @@ var constructorFieldUpdateRejections = []string{
 	`if(n>0){this.x++;this.y=n;}`,
 	`if(n>0){this.x++;}else{this.y=n;}`,
 	`if(n>0){this.x++;this.y+=n;}else{this.y=n;}`,
-	`if(n>0){this.x=false;this.y=n;}else{this.y=n;}`,
+	`if(n>0){this.x="bad";this.y=n;}else{this.y=n;}`,
 	`if(n>0){this.x++;this.y=this.y+1;}else{this.y=n;}`,
 	`if(n>0){this.x++;this.Read();this.y=n;}else{this.y=n;}`,
 	`if(n>0){this.x++;while(n>0){this.y=n;break;}}else{this.y=n;}`,

@@ -28,7 +28,7 @@ function main(): void {
   let updated: uint8 = 0
   updated = (() => 44)()
   const declared: uint8 = ((): uint8 => 45)()
-  const fallback = (() => 43)()
+  const fallback: int64 = (() => 43)()
   console.log(narrow, updated, declared, fallback, identity(46 as uint8))
 
   const words = assemble(true)
@@ -36,11 +36,11 @@ function main(): void {
   const bytes: Array<uint8> = ((head, ...tail: Array<int64>) => {
     if (head && len(tail) > 0) { return [41, 42] }
     return []
-  })(true, ...[5])
+  })(true, ...[int64(5)])
   const reading = read()
   console.log(bytes.at(1).value, reading.code, reading.active)
 
-  const step: Step = (() => (value => value + 1))()
+  const step: Step = (() => (value => uint8(value + 1)))()
   console.log(step(255 as uint8));
   (value => trace("optional", value))?.(true)
 }

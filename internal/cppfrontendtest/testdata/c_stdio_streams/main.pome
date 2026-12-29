@@ -1,0 +1,109 @@
+import c { FILE, hasFILE, fopen, tmpfile, fclose, remove, fputc, fputs, fgetc, ungetc, fseek, ftell, rewind,
+  feof, ferror, clearerr, fflush, stream_buffering, EOF, SEEK_SET, SEEK_CUR, SEEK_END, _IOFBF, _IOLBF, _IONBF } from "cstdio";
+import * as console from "std/console";
+
+function positions(text: string): void {
+  let f = tmpfile();
+  if (!hasFILE(f)) { console.log("tmpfile failed"); return; }
+  const n = text.length;
+  const put = fputs(text, f);
+  const end = ftell(f);
+  const mid = fseek(f, n / 2, SEEK_SET());
+  const atMid = fgetc(f);
+  const back = fseek(f, -1, SEEK_CUR());
+  const again = fgetc(f);
+  const last = fseek(f, -1, SEEK_END());
+  const tail = fgetc(f);
+  const bad = fseek(f, -(n + 1), SEEK_SET());
+  const kept = ftell(f);
+  const gap = fseek(f, 2, SEEK_END());
+  fputc(90, f);
+  const size = ftell(f);
+  fseek(f, n, SEEK_SET());
+  const hole = fgetc(f);
+  rewind(f);
+  const first = fgetc(f);
+  console.log("pos", put >= 0, end, mid, atMid, back, again, last, tail, bad, kept, gap, size, hole, first);
+  fclose(f);
+}
+
+function indicators(text: string): void {
+  let f = tmpfile();
+  if (!hasFILE(f)) { console.log("tmpfile failed"); return; }
+  fputs(text, f);
+  rewind(f);
+  let count = 0;
+  while (fgetc(f) != EOF()) { count++; }
+  const atEnd = feof(f) != 0;
+  const err = ferror(f) != 0;
+  const pushed = ungetc(65, f);
+  const cleared = feof(f) != 0;
+  const reread = fgetc(f);
+  const extra = fgetc(f);
+  const eofAgain = feof(f) != 0;
+  clearerr(f);
+  const afterClear = feof(f) != 0;
+  fseek(f, 0, SEEK_END());
+  fgetc(f);
+  const seekEof = feof(f) != 0;
+  fseek(f, 0, SEEK_SET());
+  const seekCleared = feof(f) != 0;
+  console.log("eof", count, atEnd, err, pushed, cleared, reread, extra, eofAgain, afterClear, seekEof, seekCleared);
+  fclose(f);
+}
+
+function errors(path: string, text: string): void {
+  let w = fopen(path, "w");
+  if (!hasFILE(w)) { console.log("open failed"); return; }
+  fputs(text, w);
+  fclose(w);
+  let r = fopen(path, "r");
+  if (!hasFILE(r)) { console.log("open failed"); return; }
+  const wrote = fputc(66, r);
+  const failed = ferror(r) != 0;
+  const eofSet = feof(r) != 0;
+  clearerr(r);
+  const cleared = ferror(r) != 0;
+  const read = fgetc(r);
+  console.log("err", wrote, failed, eofSet, cleared, read);
+  fclose(r);
+  remove(path);
+}
+
+function buffering(path: string, mode: int32, label: string): void {
+  let w = fopen(path, "w");
+  if (!hasFILE(w)) { console.log("open failed"); return; }
+  const set = stream_buffering(w, mode, 64);
+  let r = fopen(path, "r");
+  if (!hasFILE(r)) { fclose(w); console.log("open failed"); return; }
+  fputc(65, w);
+  const before = fgetc(r);
+  clearerr(r);
+  fputc(10, w);
+  const line = fgetc(r);
+  clearerr(r);
+  fflush(w);
+  const after = fgetc(r);
+  console.log("buf", label, set, before, line, after);
+  fclose(r);
+  fclose(w);
+  remove(path);
+}
+
+function main(): void {
+  const dir = console.readLine();
+  if (!dir.ok) { return; }
+  const missing = fopen(dir.value + "/missing/none.txt", "r");
+  console.log("missing", hasFILE(missing));
+  const path = dir.value + "/stream.txt";
+  buffering(path, _IOFBF(), "full");
+  buffering(path, _IOLBF(), "line");
+  buffering(path, _IONBF(), "none");
+  while (true) {
+    const line = console.readLine();
+    if (!line.ok) { break; }
+    positions(line.value);
+    indicators(line.value);
+    errors(path, line.value);
+  }
+}

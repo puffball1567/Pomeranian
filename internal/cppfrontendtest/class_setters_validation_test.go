@@ -17,9 +17,9 @@ function result():int64{let p=new Cell();p.value=42;return p.value;}`,
 		`class Cell{n:int64;set input(v:int64):void{switch(v){case 0:this.n=42;return;default:this.n=v;return;}}}function result():int64{let p=new Cell(1);p.input=0;return p.n;}`,
 		`class Cell{n:int64;get value():int64{return this.n;}set value(v:int64){this.n=v;}set doubled(v:int64){this.value=v*2;}}function result():int64{let p=new Cell(0);p.doubled=21;return p.value;}`,
 		`class Cell{n:int64;get value():int64{return this.n;}set value(v:int64){const plus=(x:int64):int64=>{return x+1;};this.n=plus(v);return;}}function result():int64{let p=new Cell(0);p.value=41;return p.value;}`,
-		`class Cell{n:int64;set input(p:Box<int64>){this.n=boxRead(p);}}function result():int64{let p=new Cell(0);const owned=box(21);p.input=owned;return p.n+boxRead(owned);}`,
-		`class Cell{n:int64;set input(p:Box<int64>){const owned=p;this.n=boxRead(owned);}}function result():int64{let p=new Cell(0);const owned=box(42);p.input=owned;return p.n;}`,
-		`class Cell{n:int64;set input(p:BoundedBox<int64>){const owned=p;this.n=boxReadChecked(owned).value;}}function result():int64{let p=new Cell(0);const owned=tryBox(42);p.input=owned;const available=tryBox(7);return boxHas(available)?p.n:0;}`,
+		`class Cell{n:int64;set input(p:Box<int64>){this.n=boxRead(p);}}function result():int64{let p=new Cell(0);const owned:Box<int64>=box(21);p.input=owned;return p.n+boxRead(owned);}`,
+		`class Cell{n:int64;set input(p:Box<int64>){const owned=p;this.n=boxRead(owned);}}function result():int64{let p=new Cell(0);const owned:Box<int64>=box(42);p.input=owned;return p.n;}`,
+		`class Cell{n:int64;set input(p:BoundedBox<int64>){const owned=p;this.n=boxReadChecked(owned).value;}}function result():int64{let p=new Cell(0);const owned:BoundedBox<int64>=tryBox(42);p.input=owned;const available=tryBox(7);return boxHas(available)?p.n:0;}`,
 		enumFlagAlias + `class Cell{state:E;get value():E{return this.state;}set value(v:E){this.state=enumOr(v,enumFromValue<E>(uint8(0)));}}function result():int64{let p=new Cell(enumFromValue<E>(uint8(20)));const saved=p.value;p.value=enumFromValue<E>(uint8(22));return int64(enumValue(saved))+int64(enumValue(p.value));}`,
 		`import cpp {Reset,Step,Trace,Calls} from "enums";function Finish(v:int64):void{Step(uint8(v));}class Cell{n:int64;set value(v:int64){defer Finish(v);this.n=v;return;}}function result():int64{Reset();let p=new Cell(0);p.value=42;return p.n==42&&Trace()==uint64(42)&&Calls()==uint64(1)?42:0;}`,
 		`class Cell{state:boolean;get value():boolean{return this.state;}set value(v:boolean){this.state=v;}}function result():int64{let p=new Cell(false);p.value||=true;p.value&&=false;return p.value?0:42;}`,
@@ -38,7 +38,7 @@ func classSetterBadSources() []ownedArrayCrossBadSource {
 	var out []ownedArrayCrossBadSource
 	for _, body := range []string{
 		`const p=new Cell(0);p.value=42;return 0;`,
-		`let p=new Cell(0);p.value=true;return 0;`,
+		`let p=new Cell(0);p.value="x";return 0;`,
 		`const p=new Cell(0);p.value+=1;return 0;`,
 		`const p=new Cell(0);p.value++;return 0;`,
 		`let p=new Cell(0);p.value(42);return 0;`,
@@ -70,7 +70,7 @@ func classSetterBadSources() []ownedArrayCrossBadSource {
 	} {
 		out = append(out, ownedArrayCrossBadSource{source, true})
 	}
-	out = append(out, ownedArrayCrossBadSource{`class Cell{n:int64;set input(v:Box<int64>){const owned=v;this.n=boxRead(owned);}}function result():int64{let p=new Cell(0);const owned=box(42);p.input=owned;return boxRead(owned);}`, false})
+	out = append(out, ownedArrayCrossBadSource{`class Cell{n:int64;set input(v:Box<int64>){const owned=v;this.n=boxRead(owned);}}function result():int64{let p=new Cell(0);const owned:Box<int64>=box(42);p.input=owned;return boxRead(owned);}`, false})
 	return out
 }
 func TestCPPFrontendClassSetterShapes(t *testing.T) {

@@ -1,7 +1,6 @@
 package cppbindings
 
 import (
-	"bytes"
 	"context"
 	"encoding/json"
 	"fmt"
@@ -19,12 +18,14 @@ type cNode struct {
 	Tag      string        `json:"tagUsed"`
 	Complete bool          `json:"completeDefinition"`
 	Bitfield bool          `json:"isBitfield"`
+	Implicit bool          `json:"isImplicit"`
 	Variadic bool          `json:"variadic"`
 	Value    any           `json:"value"`
 	Type     discoveryType `json:"type"`
 	Decl     *cNode        `json:"decl"`
 	Owned    *cNode        `json:"ownedTagDecl"`
 	Inner    []cNode       `json:"inner"`
+	Minimum  uint64        `json:"-"`
 }
 
 type cIndex struct {
@@ -44,36 +45,14 @@ type cType struct {
 }
 
 func parseCHeader(ctx context.Context, h CHeader, constants []string, o DiscoveryOptions) (cIndex, error) {
-	args, err := discoveryClangArgs(o)
-	if err != nil {
-		return cIndex{}, err
-	}
-	args[1], args[2] = "c", "-std=c11"
 	var unit strings.Builder
-	header := h.Header
 	unit.WriteString(cInclude(h))
 	for i, name := range constants {
 		fmt.Fprintf(&unit, "__typeof__(%s) pomec_constant_%d = (%s);\n", name, i, name)
 	}
-	clang := o.Clang
-	if clang == "" {
-		clang = "clang++"
-	}
-	ctx, cancel := context.WithCancel(ctx)
-	defer cancel()
-	out, diagnostic := discoveryBuffer{limit: maxCASTBytes, cancel: cancel}, discoveryBuffer{limit: 64 * 1024}
-	command := exec.CommandContext(ctx, clang, args...)
-	command.Stdin, command.Stdout, command.Stderr = strings.NewReader(unit.String()), &out, &diagnostic
-	err = command.Run()
-	if out.exceeded {
-		return cIndex{}, fmt.Errorf("C declarations in %s exceed 256 MiB", header)
-	}
+	root, err := readCDeclarationAST(ctx, h, unit.String(), "", o)
 	if err != nil {
-		return cIndex{}, fmt.Errorf("Clang could not read %s: %w\n%s", header, err, diagnostic.String())
-	}
-	var root cNode
-	if err := json.NewDecoder(bytes.NewReader(out.Bytes())).Decode(&root); err != nil {
-		return cIndex{}, fmt.Errorf("invalid Clang declarations: %w", err)
+		return cIndex{}, err
 	}
 	index := cIndex{map[string]cNode{}, map[string]cNode{}, map[string][]cNode{}, map[string]cNode{}, map[string]string{}}
 	anonymous := map[string]cNode{}
@@ -117,6 +96,38 @@ func parseCHeader(ctx context.Context, h CHeader, constants []string, o Discover
 		}
 	}
 	return index, nil
+}
+
+func readCDeclarationAST(ctx context.Context, h CHeader, unit, filter string, o DiscoveryOptions) (cNode, error) {
+	args, err := discoveryClangArgs(o)
+	if err != nil {
+		return cNode{}, err
+	}
+	args[1], args[2] = "c", "-std="+h.standard()
+	if filter != "" {
+		args = append(args[:len(args)-1], "-Xclang", "-ast-dump-filter="+filter, "-")
+	}
+	clang := o.Clang
+	if clang == "" {
+		clang = "clang++"
+	}
+	ctx, cancel := context.WithCancel(ctx)
+	defer cancel()
+	out, diagnostic := discoveryBuffer{limit: maxCASTBytes, cancel: cancel}, discoveryBuffer{limit: 64 * 1024}
+	command := exec.CommandContext(ctx, clang, args...)
+	command.Stdin, command.Stdout, command.Stderr = strings.NewReader(unit), &out, &diagnostic
+	err = command.Run()
+	if out.exceeded {
+		return cNode{}, fmt.Errorf("C declarations in %s exceed 256 MiB", h.Header)
+	}
+	if err != nil {
+		return cNode{}, fmt.Errorf("Clang could not read %s: %w\n%s", h.Header, err, diagnostic.String())
+	}
+	var root cNode
+	if err := json.NewDecoder(&out).Decode(&root); err != nil {
+		return cNode{}, fmt.Errorf("invalid Clang declarations: %w", err)
+	}
+	return root, nil
 }
 
 // resolve follows typedefs while retaining pointer depth and pointee constness.

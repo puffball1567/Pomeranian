@@ -36,7 +36,7 @@ bool lower_optional_known_call(Expression& expression, const checking::Scope& sc
     if (signatures.at(target).rest_parameter)
       throw std::runtime_error("known optional calls require a fixed parameter list");
   Expression call{"call", name, {expression.arguments.begin() + 1, expression.arguments.end()}};
-  const auto selected = select_exact_overload(call, candidates, 0, signatures,
+  const auto selected = select_fixed_overload(call, candidates, 0, signatures,
       check_argument, "optional function overload");
   const auto& formal = signatures.at(selected).parameters;
   auto required = formal.size();

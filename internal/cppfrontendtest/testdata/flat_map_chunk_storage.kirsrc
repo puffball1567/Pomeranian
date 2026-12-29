@@ -30,10 +30,10 @@ function main(): void {
   const text = input.flatMap(expand)
   console.log(len(text), text.at(0).value, text.at(1).value, text.at(2).value)
 
-  const fixed: Array<string> = flatMap([1, 2], fixedWords)
+  const fixed: Array<string> = flatMap([int64(1), int64(2)], fixedWords)
   console.log(len(fixed), fixed.at(0).value, fixed.at(2).value, fixed.at(3).value)
 
-  const owners: Array<Box<int64>> = [box(0), box(1), box(2)]
+  const owners: Array<Box<int64>> = [box(int64(0)), box(int64(1)), box(int64(2))]
   const fromOwners = arrayBoxFlatMap(owners, expand)
   const ownersFixed = owners.flatMap(fixedWords)
   const sum = arrayBoxReduce(owners, (total: int64, value: int64) => total + value, 0)

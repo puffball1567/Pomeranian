@@ -18,10 +18,10 @@ func capturedCallSnapshotShapes() []string {
 		p + `function result():int64{const before=Make(0).Before;const f=(n:int64):int64=>before(n);const g=(n:int64):int64=>f(n);return g(f(42));}`,
 		p + `function result():int64{const before=Make(0).Before;const seed=0;const f=(n:int64):int64=>before(n)+seed;const g=(n:int64):int64=>f(n);return g(f(42));}`,
 		p + `function result():int64{const before=Make(0).Before;const method=Make(0).Produce;const f=(n:int64):Box<int64>=>method(n);const held=f(before(42));return boxRead(held)+before(0);}`,
-		p + `function result():int64{const before=Make(0).Before;const method=Make(0).Adopt;const f=(v:Box<int64>,n:int64):int64=>method(v,n);const incoming=box(42);f(incoming,before(1));return before(0)+41;}`,
-		p + `function result():int64{const before=Make(0).Before;const method=Make(0).Observe;const f=(v:Box<int64>,n:int64):int64=>method(v,n);let out=box(0);f(out,before(42));return before(0)+boxRead(out);}`,
+		p + `function result():int64{const before=Make(0).Before;const method=Make(0).Adopt;const f=(v:Box<int64>,n:int64):int64=>method(v,n);const incoming:Box<int64>=box(42);f(incoming,before(1));return before(0)+41;}`,
+		p + `function result():int64{const before=Make(0).Before;const method=Make(0).Observe;const f=(v:Box<int64>,n:int64):int64=>method(v,n);let out:Box<int64>=box(0);f(out,before(42));return before(0)+boxRead(out);}`,
 		p + `function result():int64{const before=Make(0).Before;const seed=0;const f=(n:int64):int64=>before(n)+seed;false&&f?.(f(1));true&&f?.(f(42));return before(0)+42;}`,
-		p + `function result():int64{const before=Make(0).Before;const method=Make(0).Observe;const seed=0;const f=(v:Box<int64>,n:int64):int64=>method(v,n)+seed;let record={owner:box(0)};f(record.owner,before(42));return before(0)+boxRead(record.owner);}`,
+		p + `function result():int64{const before=Make(0).Before;const method=Make(0).Observe;const seed=0;const f=(v:Box<int64>,n:int64):int64=>method(v,n)+seed;let record:{owner:Box<int64>}={owner:box(0)};f(record.owner,before(42));return before(0)+boxRead(record.owner);}`,
 		p + `function Fresh():{owner:Box<int64>,spare:Box<int64>}{return {owner:box(42),spare:box(99)};}function result():int64{const before=Make(0).Before;const method=Make(0).Adopt;const seed=0;const f=(v:Box<int64>,n:int64):int64=>method(v,n)+seed;f(Fresh().owner,before(1));return before(0)+41;}`,
 	}
 }
@@ -70,18 +70,18 @@ func capturedCallSnapshotBadSources() []string {
 	p := optionalOwnerCell
 	return []string{
 		p + `function result():int64{const source=Make(0);const before=source.Before;const f=(n:int64):int64=>before(n);return f(source.Read());}`,
-		p + `function result():int64{const method=Make(0).Adopt;const f=(v:Box<int64>,n:int64):int64=>method(v,n);const v=box(42);f(v,0);return boxRead(v);}`,
+		p + `function result():int64{const method=Make(0).Adopt;const f=(v:Box<int64>,n:int64):int64=>method(v,n);const v:Box<int64>=box(42);f(v,0);return boxRead(v);}`,
 		`class Cell{owner:Box<int64>;Take():Cell{return this;}}function result():int64{const method=(new Cell(box(0))).Take;const f=():Cell=>method();const v=f();return 0;}`,
 		`class Cell{owner:Box<int64>;Reset():void{this=new Cell(box(1));}}function result():int64{const method=(new Cell(box(0))).Reset;const f=():void=>method();f();return 0;}`,
 		p + `function Bad():(n:int64)=>int64{const before=Make(0).Before;const f=(n:int64):int64=>before(n);return f;}function result():int64{return 0;}`,
 		p + `function result():int64{const before=Make(0).Before;const f=(n:int64):int64=>before(n);const callbacks:Array<(n:int64)=>int64>=[f];return 0;}`,
-		p + `function result():int64{const before=Make(0).Before;const f=(n:int64):int64=>before(n);return f(true);}`,
+		p + `function result():int64{const before=Make(0).Before;const f=(n:int64):int64=>before(n);return f("42");}`,
 		p + `function result():int64{const before=Make(0).Before;const f=(n:int64):int64=>before(n);const value=f?.(f(42));return value;}`,
 	}
 }
 
 const capturedCallSnapshotBounded = `class Host{owner:Box<int64>;Use(token:BoundedBox<int64>,n:int64):BoundedBox<int64>{boxWriteChecked(token,n);boxWrite(this.owner,n);return token;}}
-function result():int64{const use=(new Host(box(0))).Use;const salt=2;const f=(token:BoundedBox<int64>,n:int64):BoundedBox<int64>=>use(token,n+salt);const token=tryBox(0);f?.(token,boxReadChecked(token).value+40);const last=tryBox(42);return boxHas(last)&&boxReadChecked(last).value==42?42:0;}`
+function result():int64{const use=(new Host(box(0))).Use;const salt=2;const f=(token:BoundedBox<int64>,n:int64):BoundedBox<int64>=>use(token,n+salt);const token:BoundedBox<int64>=tryBox(0);f?.(token,boxReadChecked(token).value+40);const last=tryBox(42);return boxHas(last)&&boxReadChecked(last).value==42?42:0;}`
 const capturedCallSnapshotNative = `import cpp {Create,Read as NativeRead,Add} from "counter";import cpp {Live,Released} from "native_stats";type Native=CppObject<"native_counter.hpp","native_fixture::Counter">;
 class Host{owner:Box<int64>;Use(native:Native,n:int64):Native{Add(native,n);boxWrite(this.owner,NativeRead(native));return native;}}
 function result():int64{const freed=Released();const use=(new Host(box(0))).Use;const salt=2;const f=(native:Native,n:int64):Native=>use(native,n+salt);const native=Create(40);f?.(native,NativeRead(native)-40);return Released()-freed==1&&Live()==0?42:0;}`

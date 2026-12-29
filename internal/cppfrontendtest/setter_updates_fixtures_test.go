@@ -8,7 +8,11 @@ import (
 func setterUpdateSource() string {
 	var b strings.Builder
 	for _, f := range collectionFixtures()[:8] {
-		b.WriteString(strings.ReplaceAll(`
+		width := "32"
+		if strings.HasSuffix(f.name, "64") {
+			width = "64"
+		}
+		b.WriteString(strings.NewReplacer("$T", f.name, "$SHIFT_WIDTH", width).Replace(`
 class UpdateCell_$T{state:$T;writes:int64=0;get value():$T{return this.state;}set value(v:$T){this.state=v;this.writes++;}Read():$T{return this.state;}}
 function Update_$T(seed:uint64):[18]$T{
  let p=new UpdateCell_$T($T(seed));const old=p;const bound=p.Read;
@@ -16,12 +20,12 @@ function Update_$T(seed:uint64):[18]$T{
  p.value-=$T(seed>>7);const b=p.value;p.value*=$T(seed|uint64(1));const c=p.value;
  p.value/=$T(seed%7+1);const d=p.value;p.value%=$T(3);const e=p.value;
  p.value&=$T(0x55);const f=p.value;p.value|=$T(0xaa);const g=p.value;p.value^=$T(0x3f);const h=p.value;
- p.value<<=int64(seed%67);const i=p.value;p.value>>=seed;const j=p.value;
+ p.value<<=int64(seed%$SHIFT_WIDTH);const i=p.value;p.value>>=(seed>>6)%$SHIFT_WIDTH;const j=p.value;
  ++p.value;const k=p.value;p.value++;const l=p.value;--p.value;const m=p.value;p.value--;const n=p.value;
  p["value"]+=$T(1);const o=p.value;
  return [old.value,bound(),a,b,c,d,e,f,g,h,i,j,k,l,m,n,o,$T(p.writes)];
 }
-`, "$T", f.name))
+`))
 	}
 	for _, f := range []struct{ name, bits string }{{"float32", "uint32(seed)"}, {"float64", "seed"}} {
 		s := strings.NewReplacer("$T", f.name, "$BITS", f.bits).Replace(`
@@ -50,7 +54,7 @@ func setterUpdateShapes() []string {
 	const cell = `class Cell{state:int64;get value():int64{return this.state;}set value(v:int64){this.state=v;}}`
 	out := []string{
 		cell + `function result():int64{let p=new Cell(39);for(let i=0;i<3;p.value++){i++;}return p.value;}`,
-		cell + `function result():int64{let p=new Cell(-9223372036854775808);p.value/=-1;const min=p.value;p.value%=-1;return min==-9223372036854775808&&p.value==0?42:0;}`,
+		cell + `function result():int64{let p=new Cell(-9223372036854775808);p.value/=2;const quotient=p.value;p.value%=-3;return quotient==-4611686018427387904&&p.value==-1?42:0;}`,
 		cell + `function Change(p:Cell):Cell{p.value+=1;return p;}function result():int64{const old=new Cell(41);return old.value==41?Change(old).value:0;}`,
 		`class Cell{state:int64;get value():int64{return this.state;}set value(v:int64){this.state=v;}set plus(v:int64){this.value+=v;}}function result():int64{let p=new Cell(21);p.plus=21;return p.value;}`,
 		`import cpp {Reset,Step,Trace,Calls} from "enums";function Rhs():int64{Step(uint8(2));return 4;}class Cell{state:int64;get value():int64{Step(uint8(1));return this.state;}set value(v:int64){Step(uint8(3));this.state=v;}}function result():int64{Reset();let p=new Cell(38);p.value+=Rhs();return Trace()==uint64(123)&&Calls()==uint64(3)?p.state:0;}`,
@@ -68,7 +72,7 @@ func setterUpdateBadSources() []string {
 	const cell = `class Cell{state:int64;get value():int64{return this.state;}set value(v:int64){this.state=v;}}`
 	for _, body := range []string{
 		`const p=new Cell(0);p.value+=1;return 0;`,
-		`let p=new Cell(0);p.value+=true;return 0;`,
+		`let p=new Cell(0);p.value+="bad";return 0;`,
 		`let p=new Cell(0);p.value<<=-1;return 0;`,
 		`let p=new Cell(0);p.value>>=1.0;return 0;`,
 		`const p={cell:new Cell(0)};p.cell.value+=1;return 0;`,

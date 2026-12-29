@@ -28,10 +28,7 @@ func TestCPPFrontendBoundedSnapshots(t *testing.T) {
 		}
 		checkMapNativeModes(t, cpp, "", "42\n", []string{"O2", "asan", "valgrind"})
 	})
-	fields := t.Run("FieldInputs", testFieldArgumentInputs)
-	owners := t.Run("OwnerInputs", testOwnerArgumentInputs)
-	native := t.Run("NativeInputs", testNativeControlInputs)
-	if inputs && matrix && library && allocation && example && fields && owners && native {
+	if inputs && matrix && library && allocation && example {
 		t.Run("CompilerMemory", func(t *testing.T) {
 			catalog := ownerArgumentCatalog(t)
 			checkFrontendModuleMemoryCases(t, boundedSnapshotCompilerCases(t), "--cpp-prelude", nativeControlPrelude(t, catalog))

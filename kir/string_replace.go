@@ -12,14 +12,44 @@ func cppByteReplacement(e Expression, input string) string {
 	return fmt.Sprintf("kir_string_replace_byte(%s, '\\x%s', %s)", input, e.Arguments[1].Value, cppQuotedBytes(e.Arguments[2].Value))
 }
 
-// Replacement scans only the original input, never newly inserted bytes.
-const cppStringReplacePrelude = `
+// Inspect the same split/join rewrites as the emitter. They can introduce
+// replacement operations even when the source never calls replaceAll.
+func cppReplacementHelpers(m Module, functions map[string]Function, utf8 bool) string {
+	erase, replace := false, utf8 // UTF-8 replacement uses kir_string_replace_nonempty.
+	for _, f := range m.Functions {
+		walkStatementExpressions(cppFuseTextTail(f.Body, functions), func(e Expression) {
+			if erase && replace {
+				return
+			}
+			op := cppTextExpression(e, functions)
+			if cppEraseByte(op) {
+				erase = true
+			} else if op.Op == "string-replace" || op.Op == "string-replace-all" {
+				replace = true
+			}
+		})
+	}
+	var helpers string
+	if erase {
+		helpers = cppStringErasePrelude
+	}
+	if replace {
+		helpers += cppStringReplacePrelude
+	}
+	return helpers
+}
+
+const cppStringErasePrelude = `
 #include <utility>
 [[maybe_unused]] static inline std::string kir_string_erase_byte(std::string text, char byte) noexcept {
   std::erase(text, byte);
   // Transfer the owned buffer into the result without borrowing the argument.
   return std::string{std::move(text)};
 }
+`
+
+// Replacement scans only the original input, never newly inserted bytes.
+const cppStringReplacePrelude = `
 template<std::size_t N>
 static inline std::string kir_string_replace_byte(const std::string& text, char byte,
     const char (&replacement)[N]) noexcept {

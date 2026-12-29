@@ -18,9 +18,9 @@ function ShiftTrace(n:int64):uint64{Reset();const item=arrayShift(Input(n));retu
 function Discard(n:int64,i:int64):int64{const xs=Input(n);arrayPop(xs);arrayShift(xs);arrayRemoveAt(xs,i);return len(arrayRead(xs,0).value);}
 function OwnerInput(count:Box<int64>):Array<int64>{boxWrite(count,boxRead(count)*10+1);return [8,3];}
 function OwnerIndex(count:Box<int64>):int64{boxWrite(count,boxRead(count)*10+2);return 1;}
-function OnceOwner():int64{let count=box(0);const item=arrayRemoveAt(OwnerInput(count),OwnerIndex(count));return boxRead(count)*100+item.value*10+item.rest.length;}
+function OnceOwner():int64{let count:Box<int64>=box(0);const item=arrayRemoveAt(OwnerInput(count),OwnerIndex(count));return boxRead(count)*100+item.value*10+item.rest.length;}
 function MoveIndex(count:Box<int64>):int64{let taken=count;return boxRead(taken)-1;}
-function OnceConsume():int64{let count=box(0);const item=arrayRemoveAt(OwnerInput(count),MoveIndex(count));return item.value*10+item.rest.length;}
+function OnceConsume():int64{let count:Box<int64>=box(0);const item=arrayRemoveAt(OwnerInput(count),MoveIndex(count));return item.value*10+item.rest.length;}
 function Drain(xs:Array<string>):Array<string>{let result:Array<string> = [];while(xs.length>0){const item=arrayPop(xs);xs=item.rest;result=append(result,item.value);}return result;}
 function Compose():int64{
  const xs:Array<string> = ["first-owned-012345678901234567890","","third\0🐱"];

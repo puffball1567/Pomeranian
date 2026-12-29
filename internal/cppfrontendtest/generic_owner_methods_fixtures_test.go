@@ -47,6 +47,7 @@ function result():int64{return 0;}`
 
 func genericOwnerMethodsShapes() []string {
 	return []string{
+		genericOwnerMethodHost + `function result():int64{let p=MakeHost(20);return p.Update<int64>(22,p.Read())+p.Read();}`,
 		genericOwnerMethodHost + `function result():int64{let p=MakeHost(41);return p.Update<int64>(p.Read()+1,p.Read())+1;}`,
 		genericOwnerMethodHost + `function result():int64{let p=MakeHost(41);const before=p.Update(p.Read()+1,p.Read());return p.Read();}`,
 		genericOwnerMethodHost + `function result():int64{const p=MakeHost(42);return p.Observe<int64>(p.Read(),p.Read());}`,
@@ -73,7 +74,7 @@ func genericOwnerMethodsBadSources() []string {
 		genericOwnerMethodHost + `function result():int64{const p=MakeHost(41);return p.Update<int64>(42,p.Read());}`,
 		genericOwnerMethodHost + `function result():int64{let p=MakeHost(41);const view=boxRef(p.owner);return p.Update<int64>(42,refRead(view).value);}`,
 		genericOwnerMethodHost + `function Drop(p:GenericHost):int64{const taken=p;return taken.Read();}function result():int64{let p=MakeHost(41);return p.Update<int64>(42,Drop(p));}`,
-		genericOwnerMethodHost + `function result():int64{let p=MakeHost(41);return p.Update<int64>(42,p.Read())+p.Read();}`,
+		genericOwnerMethodHost + `function result():int64{let p=MakeHost(41);const moved=p;return p.Update<int64>(42,p.Read())+p.Read();}`,
 		genericOwnerMethodHost + `function result():int64{let p=MakeHost(41);return p.Adopt<int64>(p.owner,p.Read());}`,
 		genericOwnerMethodHost + `function Forward(p:GenericHost):GenericHost{return p;}function result():int64{let p=MakeHost(41);return Forward(p).Update<int64>(42,p.Read());}`,
 		genericOwnerMethodHost + `function result():int64{let p=MakeHost(41);const v=p.Observe<Box<int64>>(p.Read(),box(42));return boxRead(v);}`,

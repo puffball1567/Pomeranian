@@ -27,8 +27,8 @@ function Large(n:int64):int64{
  let xs:Array<int64> = [];for(let i=0;i<n;i++){xs=append(xs,n-i);}
  const ascending=toSorted(xs,(a:int64,b:int64):int64=>a<b?-1:(a>b?1:0));
  const keyed=toSortedBy(xs,(v:int64,i:int64):int8=>int8(i));
- let hash=0;for(const v of ascending){hash=hash*7+v;}for(const v of keyed){hash=hash*7+v;}
- return hash+arrayRead(xs,0).value;
+ let hash:uint64=0;for(const v of ascending){hash=hash*7+uint64(v);}for(const v of keyed){hash=hash*7+uint64(v);}
+ return int64(hash+uint64(arrayRead(xs,0).value));
 }
 function result():int64{return 0;}`
 

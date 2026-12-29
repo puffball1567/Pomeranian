@@ -49,7 +49,7 @@ global C or C++ functions. Supply the usual linker inputs for APIs defined
 outside the header.
 
 Automatic discovery supports unambiguous free functions taking scalars or
-scoped enums by value and returning a scalar, scoped enum or `void`.
+fixed-base enums by value and returning a scalar, fixed-base enum or `void`.
 For a C++ function declared with
 `noexcept(expression)`, Clang checks the generated nonthrowing function pointer
 using the same header, definitions and target as discovery. A potentially
@@ -91,7 +91,7 @@ example `namespace api = engine::control;`. When a header is registered with
 `"name": "api"` and `"namespace": "api"`, the import
 `import cpp { State, next } from "api";` resolves through that alias. An alias
 can name an enclosing namespace or be declared inside an inline namespace. Clang
-resolves the full public spelling for functions and scoped enum types.
+resolves the full public spelling for functions and fixed-base enum types.
 [Namespace alias example](../internal/cppfrontendtest/testdata/automatic_namespace_aliases/main.pome)
 and [verification results](verification/native-namespace-aliases.md).
 Reviewed selections can also name public
@@ -258,7 +258,7 @@ when a competing template overload is available.
 
 ## Remaining work and limits
 
-General class layouts and inheritance, generic templates, unscoped enums,
+General class layouts and inheritance, generic templates, enums without a fixed base,
 arbitrary record and pointer types, function pointers, variadic functions, and
 internal-linkage functions remain outside discovery. The
 [free value profile](cpp-native-free-values.md) describes the supported string,
@@ -333,8 +333,7 @@ A discovered type also exposes its enumerators through that local name,
 for example `DeviceMode.Ready`. Clang compiles the corresponding native
 enumerator expression. The source compiler diagnoses unknown members.
 
-This path accepts scoped enum types and unambiguous nonthrowing by-value
-functions. Borrowed parameters and separately named enumerator imports
+This path accepts scoped enums, [unscoped enums with an explicit integer base](cpp-native-enums.md#unscoped-enums) and unambiguous nonthrowing by-value functions. Borrowed parameters and separately named enumerator imports
 use reviewed binding catalogs. A type import adds no native call or
 ownership contract. [Example project](../internal/cppfrontendtest/testdata/automatic_enum_members/pomeranian.json)
 and [verification results](verification/native-enum-member-values.md).

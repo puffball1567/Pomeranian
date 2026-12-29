@@ -1,8 +1,6 @@
 package cppfrontendtest
 
 import (
-	"context"
-	"fmt"
 	"github.com/puffball1567/pomeranian/internal/sourcecompiler"
 	"path/filepath"
 	"testing"
@@ -50,20 +48,7 @@ func ownedArrayLayoutBadSources() []ownedArrayLayoutBadSource {
 }
 
 func TestCPPFrontendOwnedArrayLayoutShapes(t *testing.T) {
-	graphs := []map[string]string{ownedArrayLayoutModules()}
-	for _, s := range ownedArrayLayoutShapes() {
-		graphs = append(graphs, map[string]string{"main.kirsrc": s})
-	}
-	for i, files := range graphs {
-		t.Run(fmt.Sprint(i), func(t *testing.T) {
-			dir := writeSourceModules(t, files)
-			cpp, err := sourcecompiler.Generate(context.Background(), sourcecompiler.Options{Frontend: buildFrontend(t), SourceFile: filepath.Join(dir, "main.kirsrc"), Emit: "cpp", Executable: true}, nil)
-			if err != nil {
-				t.Fatal(err)
-			}
-			checkMapNativeModes(t, enumMapKeyChecked(cpp), "", "42\n", []string{"O0", "O2", "asan", "valgrind"})
-		})
-	}
+	checkNativeShapePrograms(t, ownedArrayLayoutModules(), ownedArrayLayoutShapes())
 }
 
 func TestCPPFrontendOwnedArrayLayoutRejections(t *testing.T) {

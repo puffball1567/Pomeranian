@@ -16,10 +16,11 @@ pomec clean
 ## Selecting a project
 
 With no source argument, project commands look for `pomec.json` in the current
-directory only. An explicit `-project path` takes precedence. A direct source
-such as `pomec run file.pome` skips discovery. To combine a project with
-an explicit file, pass both. A discovered project that sets a frontend,
-compiler or checker requires explicit selection after reviewing those paths.
+directory. A direct source such as `pomec run file.pome` uses standalone mode.
+Pass `--cache` with a source file to discover the local project and enable
+reuse. An explicit `-project path` takes precedence in both cases. A discovered
+project that sets a frontend, compiler or checker requires explicit selection
+after reviewing those paths.
 Use `pomec help run` to see the options without loading a project.
 
 The existing [version 1 settings](project-files.md) also support the following
@@ -68,7 +69,7 @@ exist.
 
 - `--example NAME` selects a target for `build`, `run`, `check`, `emit` or
   `deps`. The project can omit `entry` when only named targets are used.
-- `build --all-examples` builds examples in name order and rejects duplicate
+- `build --all-examples` queues examples in name order and rejects duplicate
   output paths. Each successful build publishes its own executable.
   The default example output is `build/examples/NAME`. A main entry with
   no output in an automatically selected project uses `build/<entry stem>`.
@@ -149,13 +150,73 @@ library through the regular library settings and a compatible interface.
 Hooks run with the caller's privileges. Code compiled inside a hook and
 prebuilt libraries are outside pomec's Koichiro checks.
 
+## Parallel builds and per-library settings
+
+`pomec build --jobs 4` allows up to four concurrent compilation jobs.
+`-j 1` selects serial execution. The default for `build`, `run` and `test`
+is the smaller of four and the Go runtime's CPU limit. Each target completes
+its Koichiro checks before compiling any of its objects. Linking waits for
+all objects and preserves input order. With `build --all-examples`, targets
+share this limit, run after a single prebuild step and can finish out of
+order. Tests still run in sequence. For `package`, an explicit job count is
+passed to CMake through `--parallel`. Otherwise CMake uses its own default.
+
+Use `native.cpp.libraries` for groups of local C++ sources with private
+compile settings. In this example both groups can call the same function
+defined in `common.cpp`. Each group can use a different `config.hpp` and
+a different value of `MODE`.
+
+```json
+{
+  "version": 1,
+  "entry": "main.pome",
+  "cache": true,
+  "native": {
+    "cpp": {
+      "sources": ["native/common.cpp"],
+      "libraries": [
+        {
+          "name": "reader",
+          "sources": ["reader/*.cpp"],
+          "includeDirs": ["reader/include"],
+          "cppDefines": ["MODE=1"],
+          "standard": "c++17",
+          "optimization": 1
+        },
+        {
+          "name": "writer",
+          "sources": ["writer/*.cpp"],
+          "includeDirs": ["writer/include"],
+          "cppDefines": ["MODE=2"],
+          "standard": "c++20"
+        }
+      ]
+    }
+  }
+}
+```
+
+The generated code and shared sources use C++20. Groups accept C++17 or
+C++20 and optimization levels 0 through 3. Omitted settings inherit the
+target defaults. Private include directories precede shared include
+directories. A private macro must not redefine a shared one. Koichiro,
+preprocessing and compilation receive the same group settings. Keep
+declarations and layouts that cross a group boundary compatible.
+
+Each file belongs to one group or the shared source list. All groups are
+linked as objects in declaration order after the shared sources. The
+top-level `libraries` list still selects existing libraries at link time.
+These settings do not run dependency build scripts or create archives.
+
 ## Incremental builds and cleanup
 
 Enable local reuse with `"cache": true` or `--cache`. `--no-cache` forces
-fresh checks and compilation. The default is off. Each entry and each bridge
-has a replaceable object slot under the user cache directory, scoped to the
-absolute project path. A slot contains an object and a successful verification
-key. Never share the cache with an untrusted user.
+fresh checks and compilation. The default is off. The cache stores each verified object
+under the project path, input identity and build fingerprint. Different
+configurations can coexist. On a miss, concurrent processes lock only the
+requested object and recheck it after acquiring the lock. Successful writes
+publish atomically. Changing one group's private flags leaves unrelated
+objects reusable. Never share the cache with an untrusted user.
 
 The fingerprint includes driver, frontend, compiler and checker binary
 digests, environment, host, flags, project settings, resolved source inputs,

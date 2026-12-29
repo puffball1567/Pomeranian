@@ -32,7 +32,7 @@ func manageVcpkg(ctx context.Context, action string, arguments []string, sourceS
 		}
 		ports = append(ports, port)
 	}
-	if action == "update" && len(ports) != 0 {
+	if (action == "update" || action == "upgrade") && len(ports) != 0 {
 		return fmt.Errorf("to update vcpkg registry baselines, use pomec update -source vcpkg without port names")
 	}
 	if action == "uninstall" && len(ports) == 0 {
@@ -82,7 +82,10 @@ func manageVcpkg(ctx context.Context, action string, arguments []string, sourceS
 		return nil
 	}
 	install := func() error {
-		return run("install", "--x-manifest-root="+directory)
+		if err := run("install", "--x-manifest-root="+directory); err != nil {
+			return err
+		}
+		return options.saveCompatibility(ctx, directory, output)
 	}
 	if options.dryRun {
 		return run("x-update-baseline", "--dry-run", "--x-manifest-root="+directory)
@@ -96,7 +99,7 @@ func manageVcpkg(ctx context.Context, action string, arguments []string, sourceS
 			if err := addVcpkgPorts(current, config, ports, run); err != nil {
 				return err
 			}
-		case "update":
+		case "update", "upgrade":
 			if err := run("x-update-baseline", "--x-manifest-root="+directory); err != nil {
 				return err
 			}

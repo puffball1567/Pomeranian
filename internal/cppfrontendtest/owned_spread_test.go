@@ -15,8 +15,6 @@ func TestCPPFrontendOwnedRecordSpread(t *testing.T) {
 	bounded := t.Run("Bounded", testOwnedSpreadBounded)
 	rejected := t.Run("Rejections", testOwnedSpreadRejections)
 	previous := t.Run("Copyable", TestCPPFrontendRecordSpreadDifferential)
-	owners := t.Run("OwnedRecords", TestCPPFrontendOwnedRecordsDifferential)
-	oldRejected := t.Run("OwnedRecordRejections", TestCPPFrontendOwnedRecordsRejections)
 	example := t.Run("Example", func(t *testing.T) {
 		source, err := os.ReadFile("../../examples/owned-record-spread.kirsrc")
 		if err != nil {
@@ -29,7 +27,7 @@ func TestCPPFrontendOwnedRecordSpread(t *testing.T) {
 		}
 		checkMapNativeModes(t, cpp, "", "42\n", []string{"O2", "asan", "valgrind"})
 	})
-	if effects && bounded && rejected && previous && owners && oldRejected && example {
+	if effects && bounded && rejected && previous && example {
 		t.Run("CompilerMemory", func(t *testing.T) {
 			root := writeSourceModules(t, ownedSpreadFiles())
 			cases := []standardTextCompilerInput{{root + "/main.kirsrc", false}}

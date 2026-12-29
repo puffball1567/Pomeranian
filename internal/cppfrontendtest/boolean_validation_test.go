@@ -14,14 +14,31 @@ import (
 
 func TestCPPFrontendBooleanRejections(t *testing.T) {
 	catalog := writeOutCatalog(t, booleanBindings())
-	for _, call := range []string{`PBool(uint8(1),true,false,int32(0))`, `RPlain(true,uint8(1),int32(0))`, `BBool([true,false],true,false,int32(0))`, `ABool([uint8(1),uint8(0),uint8(1)],true,false,int32(0))`, `DBool([true,false,true],true,uint8(1),int32(0))`, `FInteger([true,false,true],true,false,int32(0))`, `Vbool(uint8(1),false,int32(0))`, `Obool(true,int32(0),int32(0))`, `FieldsStatus(true,uint8(1),int32(0))`, `Word("a","b",int32(0),int32(0))`, `DRows([["a","b"],["c","d"],["e","f"]],["x"],false,int32(0))`, `Ordered([true,false,true],[true],false)`} {
+	for _, call := range []string{
+		`PBool("text",true,false,int32(0))`,
+		`RPlain(true,"text",int32(0))`,
+		`BBool([true,false],true,false,int32(0))`,
+		`ABool([uint8(1),uint8(0),uint8(1)],true,false,int32(0))`,
+		`DBool([true,false,true],true,"text",int32(0))`,
+		`FInteger([true,false,true],true,"text",int32(0))`,
+		`Vbool("text",false,int32(0))`,
+		`Obool(true,"text",int32(0))`,
+		`FieldsStatus(true,"text",int32(0))`,
+		`Word("a","b","text",int32(0))`,
+		`DRows([["a","b"],["c","d"],["e","f"]],["x"],false,int32(0))`,
+		`Ordered([true,false,true],[true],false)`,
+	} {
 		if _, err := generateCPPImport(t, booleanImports()+`function result():int64{const r=`+call+`;return 0;}`, sourcecompiler.Options{Emit: "kir", CPPBindings: catalog}); err == nil {
 			t.Fatal("invalid Boolean boundary call accepted", call)
 		}
 	}
-	for _, body := range []string{`const r=PBool(true,false,false,int32(0));return r.status;`, `const r=PBool(true,false,false,int32(0));const value:uint8=r.value;return int64(value);`, `const r=PBool(true,false,false,int32(0));return r.ok?1:0;`} {
+	for _, body := range []string{
+		`const r=PBool(true,false,false,int32(0));const text:string=r.status;return len(text);`,
+		`const r=PBool(true,false,false,int32(0));const text:string=r.value;return len(text);`,
+		`const r=PBool(true,false,false,int32(0));return r.ok?1:0;`,
+	} {
 		if _, err := generateCPPImport(t, booleanImports()+`function result():int64{`+body+`}`, sourcecompiler.Options{Emit: "kir", CPPBindings: catalog}); err == nil {
-			t.Fatal("Boolean-to-integer coercion or unknown field accepted")
+			t.Fatal("invalid result conversion or unknown field accepted", body)
 		}
 	}
 }

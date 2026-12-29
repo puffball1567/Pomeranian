@@ -18,8 +18,7 @@ func floatingPointRejections() []string {
 		`let x=1_.0;return 0;`, `let x=1e_2;return 0;`, `let x=1.2__3;return 0;`,
 		`let x=0x1.2p3;return 0;`, `let x=1.2f;return 0;`,
 		`let x:float64=NaN;return 0;`, `let x:float64=Infinity;return 0;`,
-		`let x:float64=1.0;return int64(x);`, `let x:float64=true;return 0;`,
-		`let x:float32=float64(1.0);return 0;`, `let x:int64=1.5;return 0;`,
+		`let x:float64="text";return 0;`, `let x:int64=[1.5];return 0;`,
 		`let x=1.0%2.0;return 0;`, `let x=1.0&2.0;return 0;`,
 		`let x=1.0<<1;return 0;`, `let x=~1.0;return 0;`,
 		`let x=1.0&&2.0;return 0;`, `let x=min(float32(1.0),float64(2.0));return 0;`,
@@ -29,13 +28,13 @@ func floatingPointRejections() []string {
 		`let x:{v:float32}={v:float32(1.0)};x.v&=1.0;return 0;`,
 		`const x=checkedAdd(1.0,2.0);return 0;`, `const x=bitCast<uint32>(1.0);return 0;`,
 		`const x=toBytesLE(1.0);return 0;`, `let float32=1;return 0;`,
-		`let x=1.0;return x;`,
+		`let x=1.0;return x as [1]int64;`,
 		`let x=1.` + strings.Repeat("0", 256) + `;return 0;`,
 	} {
 		sources = append(sources, `function result():int64{`+body+`}`)
 	}
-	sources = append(sources, `const X:float64=1.0;function result():int64{return 0;}`,
-		`function F(x:float32):float32{return x;}function result():int64{F(float64(1.0));return 0;}`)
+	sources = append(sources, `const X:float64=1e309;function result():int64{return 0;}`,
+		`function F(x:float32):float32{return x;}function result():int64{F("text");return 0;}`)
 	return sources
 }
 
@@ -51,7 +50,7 @@ func TestCPPFrontendFloatingPointRejections(t *testing.T) {
 }
 
 func TestCPPFrontendFloatingPointCompilerMemory(t *testing.T) {
-	cases := []compilerMemoryCase{{floatingPointSource, false}, {`function result():float64{return -0.0;}`, false}, {`function result():float32{return 1.401298464324817e-45;}`, false}}
+	cases := []compilerMemoryCase{{floatingPointSource, false}, {`const X:float64=1.0;function result():int64{return 0;}`, false}, {`function result():float64{return -0.0;}`, false}, {`function result():float32{return 1.401298464324817e-45;}`, false}}
 	for _, source := range floatingPointRejections() {
 		cases = append(cases, compilerMemoryCase{source, true})
 	}

@@ -17,6 +17,9 @@ type nativeStructPathStep struct {
 // a receiver, a checked index or an expression with side effects.
 func plainNativeMemberPath(e Expression) bool {
 	for e.Op == "native-struct-read" {
+		if len(e.Arguments) != 1 {
+			return false
+		}
 		e = e.Arguments[0]
 	}
 	return e.Op == "variable"
@@ -31,6 +34,9 @@ func emitCPPNativeStructPath(e Expression, borrow bool, emit func(Expression) (s
 	base := e
 	for base.Op == "native-struct-read" || nativeStructArrayAccess(base.Op) || base.Op == "native-struct-write" || base.Op == "array-index" {
 		receiver := base.Arguments[0]
+		if _, bitField := nativeBitField(receiver.Type, base.Name); bitField && borrow {
+			return "", fmt.Errorf("a reference cannot bind to C bit-field %s", base.Name)
+		}
 		step := nativeStructPathStep{field: base.Name}
 		if base.Op == "array-index" {
 			step.indices = base.Arguments[1:]
@@ -73,6 +79,12 @@ func emitCPPNativeStructPath(e Expression, borrow bool, emit func(Expression) (s
 			return "", err
 		}
 		rhs = cppCoerce(resultType, right.Type, rhs)
+		if _, bitField := nativeBitField(e.Arguments[0].Type, e.Name); bitField && e.Op == "native-struct-write" && !compound {
+			// The assignment converts to the declared width under the target
+			// compiler's rules. The call keeps a constant operand from being
+			// diagnosed as a truncation of the source value.
+			rhs = "kir_bit_field_value<" + cppType(resultType) + ">(" + rhs + ")"
+		}
 		if compound && e.Op == "native-struct-write" && isInteger(updateType) &&
 			plainNativeMemberPath(e.Arguments[0]) && (right.Op == "constant" || plainNativeMemberPath(right)) {
 			target := "(" + root + ")"
@@ -155,11 +167,11 @@ func emitCPPNativeStructPath(e Expression, borrow bool, emit func(Expression) (s
 		return "static_cast<" + cppType(resultType) + ">(" + access + ")", nil
 	}
 	if compound {
-		updated, err := emitCPPUpdateValue(updateType, e.Operator, right)
+		updated, err := emitCPPStagedUpdate(updateType, e.Operator, right)
 		if err != nil {
 			return "", err
 		}
-		fmt.Fprintf(&body, "auto& kir_current = %s; kir_current = %s; ", access, updated)
+		fmt.Fprintf(&body, "auto& kir_current = %s; %s; ", access, updated)
 		access = ""
 	} else if write {
 		access += " = " + rhs

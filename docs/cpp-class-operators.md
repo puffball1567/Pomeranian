@@ -63,6 +63,41 @@ they are not silently rewritten into a user-declared `+` or `-`. Overloaded
 `&&` and `||` reject, preserving the existing logical short-circuit contract.
 An ordinary method named `operator()` remains an ordinary named method.
 
+## Explicit scalar conversions
+
+A readonly `operator as()` declares one exact numeric or boolean target.
+Its use corresponds to a C++ `explicit operator T() const`.
+
+```ts
+class Reading {
+  value: int32_t;
+  operator as(): int32_t { return this.value * 2; }
+  operator as(): boolean { return this.value > 0; }
+}
+
+export c function readCode(n: int32_t): int32_t {
+  const r = new Reading(n);
+  if (r) { return r as int32_t; }
+  return 0;
+}
+```
+
+`int32_t(r)` also selects the numeric conversion. The receiver is evaluated
+once. Equivalent target aliases select the same declaration, so declaring
+both forms is an error. Assignments and arithmetic do not implicitly select
+these conversions.
+
+Boolean conditions in branches, loops, `?:`, `&&`, `||` and `!` can select
+`operator as(): boolean`. Logical operators retain short-circuit evaluation.
+A declared `operator !` takes precedence over converting its operand to boolean.
+
+The exported C signature above contains only scalar types. Both C and C++
+clients can include the generated header without knowing the class layout.
+See [native conversion imports](cpp-native-scalar-conversions.md) for calls
+to conversion members of external C++ classes and the
+[verification results](verification/record-storage-and-conversions.md) for
+the C11 and C++20 client tests.
+
 ## Representation and remaining native scope
 
 The frontend lowers operators to ordinary typed KIR functions and calls using

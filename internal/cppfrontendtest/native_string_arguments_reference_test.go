@@ -2,6 +2,8 @@ package cppfrontendtest
 
 const nativeStringArgumentCPP = `
 // @contract as_const { borrows: $1 }
+// The free replace overloads update Text in place and return a borrowed result.
+// @contract replace { borrows: $1 }
 #include <array>
 #include <iostream>
 struct StringArgumentResult{std::array<std::string,18> values;std::array<std::uint64_t,1> flags;std::array<std::uint64_t,6> state;};

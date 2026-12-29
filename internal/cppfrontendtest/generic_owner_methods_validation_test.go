@@ -24,16 +24,7 @@ class Host{owner:Box<int64>;
 function result():int64{const before=Released();const p=new Host(box(0));const a=p.Borrow<string>(Create(42),"value\0");const b=(new Host(box(0))).Mutate<int64>(Create(40),40);const c=p.Take<boolean>(Create(42),true);return a==42&&b==42&&c==42&&Released()-before==3&&Live()==0?42:0;}`
 
 func TestCPPFrontendGenericOwnerMethodsShapes(t *testing.T) {
-	for i, source := range genericOwnerMethodsShapes() {
-		t.Run(fmt.Sprint(i), func(t *testing.T) {
-			m := standardTextModule(t, map[string]string{"main.kirsrc": source}, "main.kirsrc", sourcecompiler.Options{})
-			cpp, err := kir.EmitExecutable(m, kir.BackendCPP)
-			if err != nil {
-				t.Fatal(err)
-			}
-			checkMapNativeModes(t, enumMapKeyChecked(cpp), "", "42\n", []string{"O0", "O2", "gcc", "asan", "valgrind"})
-		})
-	}
+	checkSharedNativeShapePrograms(t, genericOwnerMethodHost, genericOwnerMethodsShapes(), []string{"O0", "O2", "gcc", "asan", "valgrind"})
 }
 
 func TestCPPFrontendGenericOwnerMethodsRejections(t *testing.T) {

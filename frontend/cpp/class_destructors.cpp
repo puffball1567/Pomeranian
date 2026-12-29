@@ -32,7 +32,10 @@ struct ScopedClasses {
       expression(e.arguments.at(i), read && i == 0);
   }
 
-  void block(std::vector<Statement>& body, bool factory) const {
+  // A delegating constructor returns the object its target constructed.
+  // That local is the result itself, not a copy of a destructible value.
+  void block(std::vector<Statement>& body, bool factory, bool transfers_initializer = false,
+             const std::string& delegated = "") const {
     std::vector<Statement> lowered;
     for (std::size_t i = 0; i < body.size(); ++i) {
       auto& s = body.at(i);
@@ -43,19 +46,23 @@ struct ScopedClasses {
       if (scoped && !local && s.kind != "value-set" && s.kind != "value-update")
         throw std::runtime_error("cannot replace a class with a destructor");
       if (!scoped) reject_embedded(s.type);
-      expression(s.value, false, local || (factory && s.kind == "return"));
+      const bool delegated_result = factory && s.kind == "return" && !delegated.empty() &&
+          s.value.kind == "name" && s.value.text == delegated;
+      if (!delegated_result) expression(s.value, false, local || (factory && s.kind == "return"));
       expression(s.index);
       for (const auto& index : s.indices) expression(index);
       for (const auto& step : s.path) expression(step.index);
-      block(s.body, factory);
-      block(s.alternative, factory);
+      block(s.body, factory, false, delegated);
+      block(s.alternative, factory, false, delegated);
       for (auto& branch : s.cases) {
         expression(branch.value);
-        block(branch.body, factory);
+        block(branch.body, factory, false, delegated);
       }
       lowered.push_back(std::move(s));
       if (!local) continue;
       const auto& variable = lowered.back();
+      // A completed constructor initializer belongs to the resulting object.
+      if (transfers_initializer && variable.class_initializer != ClassInitializerKind::none) continue;
       Statement cleanup;
       cleanup.kind = "destructor";
       cleanup.value = Expression{"call", destructors.at(variable.type),
@@ -99,7 +106,15 @@ void lower_class_destructors(std::vector<Function>& functions) {
     for (std::size_t i = 0; i < fn.parameters.size(); ++i)
       if (i != 0 || !classes.readers.count(fn.name)) classes.reject_embedded(fn.parameters.at(i).type);
     classes.expression(fn.constant_value);
-    classes.block(fn.body, factory);
+    const bool transfers_initializer = factory && fn.class_constructor;
+    std::string delegated;
+    for (const auto& statement : fn.body) {
+      if (!transfers_initializer || statement.class_initializer == ClassInitializerKind::none) continue;
+      if (fn.throws_source_error && classes.destructors.count(statement.type))
+        throw std::runtime_error("a throwing constructor with a destructible initializer requires partial cleanup");
+      if (statement.class_initializer == ClassInitializerKind::delegation) delegated = statement.name;
+    }
+    classes.block(fn.body, factory, transfers_initializer, delegated);
   }
 }
 

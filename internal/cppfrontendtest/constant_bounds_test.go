@@ -21,7 +21,7 @@ function Evaluate(x:int64):string{
  const flattened=flat(cube,DEPTH);
  const pure=repeat(x,len(slice("abcd",1,3))+int64({n:uint8(1)}.n));
  const lazy=repeat(x,true?2:1/0);
- const wrapped=repeat(x,uint8(255)+uint8(2));
+ const wrapped=repeat(x,uint8(uint8(255)+uint8(2)));
  const sorted=repeat(x,toSorted([3,1,2])[0]);
  const empty=slice(rows,COUNT,COUNT);
  return §${rows[0].data[0]}|${saved[0].data[0]}|${rows[0].label}|${cut[1].label}|${flattened[3]}|${len(pure)}|${len(lazy)}|${len(wrapped)}|${len(sorted)}|${len(empty)}|${SEED[2]}§;
@@ -99,18 +99,44 @@ func TestCPPFrontendConstantBoundsRejections(t *testing.T) {
 
 func TestCPPFrontendConstantBoundsWidths(t *testing.T) {
 	for _, typ := range []string{"int8", "int16", "int32", "int64", "uint8", "uint16", "uint32", "uint64"} {
-		// Decoding and generating C++ also validates the canonical i64 KIR bound.
-		source := `const N:` + typ + `=2;function result():int64{const a=repeat(7,N);return slice(a,` + typ + `(1),N)[0]+flat([[[1]]],N)[0];}`
+		source := `const N:` + typ + `=2;function result():int64{
+			const a=repeat(7,N);
+			const sliced=slice(a,` + typ + `(1),N);
+			const flattened=flat([[[1]]],N);
+			return sliced[0]+flattened[0];
+		}`
 		out, d, err := invoke(t, buildFrontend(t), source)
 		if err != nil {
 			t.Fatalf("%s: %v %s", typ, err, d)
 		}
-		if strings.Contains(string(out), `"op":"convert"`) {
-			t.Fatalf("bound conversion survived folding: %s", out)
-		}
 		module, err := kir.Decode(out)
 		if err != nil {
 			t.Fatal(err)
+		}
+		if len(module.Functions) != 1 || len(module.Functions[0].Body) != 4 {
+			t.Fatalf("%s: unexpected KIR body for the three bound checks", typ)
+		}
+		body := module.Functions[0].Body
+		for _, check := range []struct {
+			value  *kir.Expression
+			op     string
+			bounds []string
+		}{
+			{body[0].Value, "array-repeat", []string{"2"}},
+			{body[1].Value, "array-slice", []string{"1", "2"}},
+		} {
+			if check.value == nil || check.value.Op != check.op || len(check.value.Arguments) != len(check.bounds)+1 {
+				t.Fatalf("%s: missing %s in the decoded KIR", typ, check.op)
+			}
+			for i, want := range check.bounds {
+				bound := check.value.Arguments[i+1]
+				if bound.Op != "constant" || bound.Type != kir.TypeI64 || bound.Value != want {
+					t.Errorf("%s %s bound %d: got %+v, want i64 constant %s", typ, check.op, i, bound, want)
+				}
+			}
+		}
+		if flat := body[2].Value; flat == nil || flat.Op != "array-flat" || flat.Type != kir.ArrayType(1, kir.TypeI32) {
+			t.Errorf("%s: depth did not fold to a single int32 dimension: %+v", typ, flat)
 		}
 		if _, err := kir.EmitCPP(module); err != nil {
 			t.Fatal(err)

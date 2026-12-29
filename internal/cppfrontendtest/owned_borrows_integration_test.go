@@ -14,7 +14,7 @@ import (
 func TestCPPFrontendOwnedBorrowsModules(t *testing.T) {
 	dir := writeSourceModules(t, map[string]string{
 		"owner.kirsrc": `export function put(p:Box<int64>,n:int64):void{boxWrite(p,n);}export function read(p:Box<int64>):int64{return boxRead(p);}export function change(p:Box<int64>):void{const next=read(p)+3;put(p,next);}`,
-		"main.kirsrc":  `import {put as store,read,change} from "./owner.kirsrc";function result():int64{let p=box(7);change(p);const before=read(p);store(p,19);return before+read(p);}`,
+		"main.kirsrc":  `import {put as store,read,change} from "./owner.kirsrc";function result():int64{let p:Box<int64>=box(7);change(p);const before=read(p);store(p,19);return before+read(p);}`,
 	})
 	data, err := sourcecompiler.Generate(context.Background(), sourcecompiler.Options{Frontend: buildFrontend(t), SourceFile: filepath.Join(dir, "main.kirsrc"), Emit: "kir"}, nil)
 	if err != nil {

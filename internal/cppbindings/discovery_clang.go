@@ -39,11 +39,11 @@ func discover(ctx context.Context, p DiscoveryPlan, o DiscoveryOptions, automati
 	if err != nil {
 		return nil, discoveredBindings{}, err
 	}
-	ast, err := queryDiscoveryDeclarations(ctx, p, o, args, cancel)
+	index, err := queryDiscoveryDeclarations(ctx, p, o, args, cancel)
 	if err != nil {
 		return nil, discoveredBindings{}, err
 	}
-	bindings, err := discoverBindings(bytes.NewReader(ast), p, true, automatic)
+	bindings, err := discoverBindings(index, p, true, automatic)
 	if err != nil {
 		return nil, discoveredBindings{}, err
 	}

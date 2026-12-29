@@ -50,7 +50,7 @@ func TestCPPFrontendNestedPatternsRejections(t *testing.T) {
 		`let [[x]]=[1];`, `let {x:[y]}={x:1};`, `let [{x}]=[1];`,
 		`let {x:{y}}={x:{z:1}};`, `let [[x,y]]=[[1]];`,
 		`let {a:{x},b:{x}}={a:{x:1},b:{x:2}};`, `let {p:{x}}={p:{x}};`,
-		`const {p:[x]}={p:[1]};x=2;`, `let x=true;({p:[x]}={p:[1]});`,
+		`const {p:[x]}={p:[1]};x=2;`, `let x="bad";({p:[x]}={p:[1]});`,
 		`for(const {p:{x}} of [{p:{x:1}}]){x=2;}`,
 		`let {p:[x=1]}={p:[2]};`, `let {p:{...x}}={p:1};`,
 	} {

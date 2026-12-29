@@ -64,8 +64,13 @@ No model is inferred from the build host.
 | `llp64` | 32 bits | 32 bits | 64 bits |
 
 These reserved names are transparent fixed-width integer aliases enabled by the
-model selection. Arithmetic retains KIR's defined integer semantics; this does
-not enable C++ implicit integer promotions or signed-overflow undefined behavior.
+model selection. The model also supplies the widths of `int`, `long` and
+`long long` used for [integer literal types](cpp-integer-conversion.md#integer-literal-types),
+so `7l` is an `int64_t` under LP64 and an `int32_t` under ILP32 and LLP64.
+Without a data model, literals use the hosted Linux x86-64 target (LP64).
+Arithmetic on these aliases follows the C++ integral promotions and
+[undefined-behavior rules](cpp-integer-conversion.md#undefined-operations)
+like any other fixed-width integer.
 
 ```ts
 function extend(value: c_int): c_long { return c_long(value) + 1; }
@@ -83,3 +88,11 @@ Tests cover all three resolutions and independently probe the native C++ model
 to verify header acceptance/rejection. Runtime differential evidence currently
 covers LP64; ILP32/LLP64 execution is not claimed. Compiler memory checks process
 each of the three profiles separately.
+
+The [cross-target width probes](../internal/cppfrontendtest/target_width_cross_abi_test.go)
+compare the emitted implementation and header guards, then compile the guards
+with Clang for i686 Linux (ILP32), x86-64 Linux (LP64), and x86-64 Windows
+(LLP64). They use Clang's target `CHAR_BIT` and a handwritten `sizeof` check.
+Each target accepts its matching model and rejects the other two. The probes
+measure compiler ABI widths without target SDKs. Runtime tests use the native
+host toolchain.

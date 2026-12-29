@@ -14,11 +14,7 @@ func TestCPPFrontendLoopJoins(t *testing.T) {
 	effects := t.Run("Effects", testLoopJoinEffects)
 	bounded := t.Run("Bounded", testLoopJoinBounded)
 	library := t.Run("Library", testLoopJoinLibrary)
-	previous := t.Run("TerminalRejections", testTerminalSwitchInputs)
-	loops := t.Run("BorrowLoopRejections", testBorrowLoopInputs)
-	refs := t.Run("ReferenceRejections", TestCPPFrontendScalarReferencesRejections)
-	borrowed := t.Run("BorrowRejections", testBorrowSwitchInputs)
-	if inputs && effects && bounded && library && previous && borrowed && loops && refs {
+	if inputs && effects && bounded && library {
 		t.Run("CompilerMemory", func(t *testing.T) { checkFrontendModuleMemoryCases(t, loopJoinCompilerCases(t)) })
 	}
 }

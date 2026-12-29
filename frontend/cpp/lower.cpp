@@ -150,7 +150,8 @@ std::string BodyWriter::expression_json(const Expression& expr, const std::map<s
   else if (expr.kind == "mmio-read" || expr.kind == "mmio-write") out += quote(expr.kind);
   else if (expr.kind.rfind("union-", 0) == 0) out += quote(expr.kind);
   else if (expr.kind == "atomic-new" || expr.kind == "atomic-nil" || expr.kind == "atomic-has" ||
-           expr.kind == "atomic-notify-one" || expr.kind == "atomic-notify-all") out += quote(expr.kind);
+           expr.kind == "atomic-notify-one" || expr.kind == "atomic-notify-all" ||
+           expr.kind == "atomic-is-lock-free") out += quote(expr.kind);
   else if (expr.kind.starts_with("atomic-compare-exchange")) {
     out += quote(expr.kind) + ",\"operator\":" + quote(expr.text) + ",\"value\":" + quote(expr.fields.at(0));
   }
@@ -212,7 +213,7 @@ std::string BodyWriter::statements_json(const std::vector<Statement>& body, cons
         out += ",\"cppAlias\":" + quote(s.cpp_alias);
         if (s.cpp_alias.ends_with("pointer") ? s.const_pointee : s.kind == "const")
           out += ",\"readOnly\":true";
-      } else if (s.kind == "const" && (s.type.starts_with("array:") || native_struct_type(s.type) || native_union_type(s.type) || !shared_atomic_element(s.type).empty() || !task_element(s.type).empty() || shared_reference_type(s.type) || !bounded_box_element(s.type).empty() || native_object_type(s.type) || !owned_value_element(s.type).empty() || !owned_array_payload(s.type).empty() || owned_record_type(s.type) || !reference_element(s.type).empty()))
+      } else if (s.kind == "const" && (s.type.starts_with("array:") || s.type.starts_with("dynamic:") || native_struct_type(s.type) || native_union_type(s.type) || !shared_atomic_element(s.type).empty() || !task_element(s.type).empty() || shared_reference_type(s.type) || !bounded_box_element(s.type).empty() || native_object_type(s.type) || !owned_value_element(s.type).empty() || !owned_array_payload(s.type).empty() || owned_record_type(s.type) || !reference_element(s.type).empty()))
         out += ",\"readOnly\":true";
       if (s.kind == "array-set" || s.kind == "array-update") {
         if (s.indices.empty()) out += ",\"index\":" + expression_json(s.index, symbols);
@@ -255,19 +256,23 @@ std::string BodyWriter::statements_json(const std::vector<Statement>& body, cons
       }
       out += "}";
     }
+    if (s.source_location.line != 0) {
+      out.pop_back();
+      out += ",\"sourceLine\":" + std::to_string(s.source_location.line) +
+             ",\"sourceColumn\":" + std::to_string(s.source_location.column) + "}";
+    }
   }
   return out + "]";
 }
-}
-std::string lower(std::vector<Function> functions, const std::string& entry, unsigned pointer_bits, const std::string& data_model) {
-  if (pointer_bits != 0 && pointer_bits != 32 && pointer_bits != 64) throw std::runtime_error("pointer width must be 32 or 64");
+void prepare_functions(std::vector<Function>& functions, const std::string& entry, bool require_exports) {
   check_rest_declarations(functions, entry);
-  validate_class_operators(functions);
+  prepare_class_operators(functions);
   prepare_value_methods(functions);
   prepare_function_overloads(functions, entry);
   lower_labeled_loops(functions);
   lower_default_parameters(functions);
-  check(functions, entry);
+  check(functions, entry, require_exports);
+  check_constructor_delegation(functions);
   lower_class_views(functions);
   forward_invariant_defaults(functions);
   infer_source_errors(functions, entry);
@@ -276,6 +281,16 @@ std::string lower(std::vector<Function> functions, const std::string& entry, uns
   chain_class_destructors(functions);
   // Nominal source checks finish before structural KIR storage is selected.
   erase_class_types(functions);
+}
+}
+
+void check_buffer(std::vector<Function>& functions) {
+  prepare_functions(functions, "", false);
+}
+
+std::string lower(std::vector<Function> functions, const std::string& entry, unsigned pointer_bits, const std::string& data_model) {
+  if (pointer_bits != 0 && pointer_bits != 32 && pointer_bits != 64) throw std::runtime_error("pointer width must be 32 or 64");
+  prepare_functions(functions, entry, true);
   // Module constants are checked and substituted into uses; they create no
   // runtime global storage or synthetic callable in KIR.
   functions.erase(std::remove_if(functions.begin(), functions.end(),
@@ -309,7 +324,16 @@ std::string lower(std::vector<Function> functions, const std::string& entry, uns
   for (const auto& fn : functions) {
     if (!first) out += ",";
     first = false;
-    out += "{\"name\":" + quote(fn.name) + ",\"symbol\":" + quote(symbols.at(fn.name)) + ",\"result\":" + writer.type_reference(fn.result_type) + ",\"parameters\":[";
+    out += "{\"name\":" + quote(fn.name) + ",\"symbol\":" + quote(symbols.at(fn.name)) + ",\"result\":" + writer.type_reference(fn.result_type);
+    if (!fn.source_file.empty()) {
+      out += ",\"sourceFile\":" + quote(fn.source_file);
+      if (!fn.source_name.empty()) out += ",\"sourceName\":" + quote(fn.source_name);
+      if (fn.source_location.line != 0) {
+        out += ",\"sourceLine\":" + std::to_string(fn.source_location.line) +
+               ",\"sourceColumn\":" + std::to_string(fn.source_location.column);
+      }
+    }
+    out += ",\"parameters\":[";
     bool first_parameter = true;
     for (const auto& parameter : fn.parameters) {
       const bool owned_receiver = first_parameter && receiver_types.count(fn.name) != 0;

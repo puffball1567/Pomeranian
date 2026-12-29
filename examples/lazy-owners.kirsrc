@@ -9,11 +9,11 @@ function take(counter: Box<int64>): int64 {
 }
 
 function result(): int64 {
-  let counter = box(40)
+  let counter: Box<int64> = box(40)
   const enabled = boxRead(counter) > 0 && bump(counter) == 41
   const answer = enabled ? bump(counter) : boxRead(counter)
 
-  let other = box(7)
+  let other: Box<int64> = box(7)
   const snapshot = enabled ? take(other) : take(other)
   other = box(snapshot)
   assert(boxRead(other) == 7)

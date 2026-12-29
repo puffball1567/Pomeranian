@@ -32,15 +32,7 @@ func TestCPPFrontendOwnedArrayInsertionAllocations(t *testing.T) {
 	h := strings.NewReplacer(replacements...).Replace(`
 #include <cstdlib>
 #include <cstdio>
-static std::size_t allocations=0,releases=0;
-[[gnu::noinline]] void* operator new(std::size_t n){if(void* p=std::malloc(n?n:1)){++allocations;return p;}throw std::bad_alloc();}
-[[gnu::noinline]] void* operator new(std::size_t n,const std::nothrow_t&) noexcept {if(void* p=std::malloc(n?n:1)){++allocations;return p;}return nullptr;}
-// @frees(p)
-[[gnu::noinline]] void operator delete(void* p) noexcept {if(p)++releases;std::free(p);}
-// @frees(p)
-[[gnu::noinline]] void operator delete(void* p,std::size_t) noexcept {if(p)++releases;std::free(p);}
-// @frees(p)
-[[gnu::noinline]] void operator delete(void* p,const std::nothrow_t&) noexcept {if(p)++releases;std::free(p);}
+` + nativeAllocationCounterCPP + `
 int main(){for(std::int64_t n=0;n<128;++n){
  {const auto start=allocations,freed=releases;{
  auto d=${MakeTarget}(n);auto s=${MakeSource}(n);

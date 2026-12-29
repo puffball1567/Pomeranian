@@ -18,5 +18,6 @@ inline Mode borrow(const Mode& mode) noexcept {
 
 enum class Other : std::uint16_t { Ready = 42 };
 enum class Character : char { Ready = 'x' };
+enum Inferred { First = 0 };
 enum OldMode : std::uint16_t { Older = 0 };
 }

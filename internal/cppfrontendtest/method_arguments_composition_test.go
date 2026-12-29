@@ -159,7 +159,8 @@ function Pick(this:int64,v:Point):int64{return this+v.x+v.y;}
 function Evaluate(x:int64):int64{
  const n=x%31;const f:C=n.Pick;const alias=f;
  const g=(v:int64=f()):int64=>alias(v)+n.Pick(true);
- return g()+g(2)+n.Pick([1,3])+n.Pick({x:2,y:4});
+ const pair:int64[2]=[1,3];const point:Point={x:2,y:4};
+ return g()+g(2)+n.Pick(pair)+n.Pick(point);
 }function result():int64{return Evaluate(5);}`
 	options := sourcecompiler.Options{Frontend: buildFrontend(t), Emit: "kir", Freestanding: true, FreestandingMaxArrayElements: 2, FreestandingMaxRecordFields: 2, FreestandingMaxCallDepth: 16}
 	data, err := sourcecompiler.Generate(context.Background(), options, strings.NewReader(source))

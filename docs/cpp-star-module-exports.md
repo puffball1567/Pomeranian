@@ -67,7 +67,7 @@ Explicit supported entry-module function exports remain the native library API.
 A star-only source module is not by itself a native library API. Source-file
 loading is required; stdin-only stars/type lists reject.
 
-Source import and export clauses share the existing 256-clause module limit.
+Source imports and re-exports have no separate clause count limit.
 Named lists select at most 256 names. Stars expand to at most 4096 distinct
 candidate names per forwarding module, including candidates later overridden by
 explicit selections. This bounds expansion; it is not a total compilation

@@ -2,9 +2,28 @@ package kir
 
 import (
 	"bytes"
+	"fmt"
 	"strings"
 	"testing"
 )
+
+func TestCPPRecordSignatureAliasesReuseNestedRecords(t *testing.T) {
+	child := RecordType([]RecordField{{Name: "value", Type: TypeI64}})
+	for range 7 {
+		child = RecordType([]RecordField{{Name: "left", Type: child}, {Name: "right", Type: child}})
+	}
+	parent := RecordType([]RecordField{{Name: "left", Type: child}, {Name: "right", Type: child}})
+	aliases, declarations := cppRecordSignatureAliases([]Function{{Result: parent}})
+	name := strings.TrimPrefix(aliases[parent], "kir_records::")
+	childName := aliases[child]
+	want := "using " + name + " = " + cppRecordBaseName(parent) + "<" + childName + ", " + childName + ">;"
+	if name == "" || childName == "" || !strings.Contains(declarations, want) {
+		t.Fatalf("shared child expansion missing: %s", declarations)
+	}
+	if strings.Index(declarations, "using "+strings.TrimPrefix(childName, "kir_records::")+" =") >= strings.Index(declarations, want) {
+		t.Fatal("child alias must precede its use")
+	}
+}
 
 func TestGenericRecordSignaturesAndTransport(t *testing.T) {
 	p := ParameterType("T")
@@ -77,5 +96,43 @@ func TestCPPStructuralRecordFamilies(t *testing.T) {
 	}
 	if cppLibraryRecordName(concrete) == cppLibraryRecordName(other) || strings.Contains(cppLibraryType(concrete, "sample"), "<") {
 		t.Fatal("public record ABI names changed to private template families")
+	}
+}
+
+func TestCPPWideRecordDeclarationIncludesFieldNames(t *testing.T) {
+	fields := make([]RecordField, 64)
+	for i := range fields {
+		fields[i] = RecordField{Name: fmt.Sprintf("item%02d", i), Type: TypeI64}
+	}
+	typ := RecordType(fields)
+	m := testRecordModule()
+	body := m.Functions[0].Body
+	body[0].Type = typ
+	body[1].Type, body[1].Fields = typ, []string{"item63"}
+	body[2].Value = &Expression{Op: "call", Type: TypeI64, Target: "read_last", Arguments: []Expression{ownedVar("props", typ)}}
+	m.Functions = append(m.Functions, Function{Name: "readLast", Symbol: "read_last", Result: TypeI64,
+		Parameters: []Value{{Name: "values", Type: typ}},
+		Body: []Statement{ownedReturn(Expression{Op: "record-field", Type: TypeI64, Name: "item63",
+			Arguments: []Expression{ownedVar("values", typ)}})}})
+	code, err := EmitExecutable(m, BackendCPP)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, want := range []string{"template <\n  class kir_field0,\n", "kir_field0 F0{}; // item00", "kir_field63 F63{}; // item63",
+		"using signature_record_0 = kir_records::", "kir_records::signature_record_0 p0"} {
+		if !bytes.Contains(code, []byte(want)) {
+			t.Fatalf("missing %q in record declaration", want)
+		}
+	}
+	reference := []byte(`#include <array>
+#include <cstdio>
+int main() {
+  std::array<long long, 64> values{};
+  values[63] = 42;
+  std::printf("%lld\n", values[63]);
+}`)
+	got, want := runExecutableSource(t, BackendCPP, code), runExecutableSource(t, BackendCPP, reference)
+	if got != want || want != "42\n" {
+		t.Fatalf("generated C++ returned %q, reference returned %q", got, want)
 	}
 }

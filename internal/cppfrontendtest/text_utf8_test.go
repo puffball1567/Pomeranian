@@ -44,7 +44,8 @@ func TestCPPFrontendTextUTF8(t *testing.T) {
 	}
 	var h, input, want strings.Builder
 	h.WriteString(`#include <iostream>
-static void WriteText(const std::string& s){std::string out="h";constexpr char hex[]="0123456789abcdef";for(unsigned char c:s){out.push_back(hex[c>>4]);out.push_back(hex[c&15]);}out.push_back(' ');std::cout<<out;}
+#include <string_view>
+static void WriteText(const std::string& s){std::string out="h";constexpr std::string_view hex="0123456789abcdef";for(unsigned char c:s){out.push_back(hex.at(c>>4));out.push_back(hex.at(c&15));}out.push_back(' ');std::cout<<out;}
 template<typename T>static void WritePoints(const T& ps){std::cout<<ps.size()<<' ';for(auto p:ps)std::cout<<p<<' ';}
 ` + utf8HexReaderCPP + `
 int main(){unsigned mode=0;std::string text;std::size_t n=0;while(std::cin>>mode>>text>>n){std::vector<std::uint32_t> points;points.reserve(n);for(std::size_t i=0;i<n;++i){std::uint32_t p=0;std::cin>>p;points.push_back(p);}if(mode==0){const auto raw=ReadText(text);`)

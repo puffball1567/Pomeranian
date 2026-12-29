@@ -45,9 +45,11 @@ func InferOwnership(module Module) Module {
 	}
 	// Monotone fixed point, including recursive call graphs. A recursive DFS
 	// that caches a provisional false can miss consumption around a cycle.
+	// The index shares the cloned parameter slices with result, so each mode
+	// change is already visible to subsequent scans through the same index.
+	functions := functionMap(result)
 	for {
 		changed := false
-		functions := functionMap(result)
 		for fi := range result.Functions {
 			function := &result.Functions[fi]
 			for pi := range function.Parameters {

@@ -12,38 +12,27 @@ func cppUnsignedLiteral(e Expression, width int) (uint64, bool) {
 	return n, err == nil
 }
 
-func cppBoundedShiftCount(count Expression, width int) bool {
-	if n, ok := cppUnsignedLiteral(count, 64); ok {
-		return n < uint64(width)
-	}
-	if count.Op != "binary" || len(count.Arguments) != 2 || !isRuntimeInteger(count.Type) {
-		return false
-	}
-	switch count.Operator {
-	case "&":
-		// A small mask clears the sign bit even for a signed count.
-		for _, operand := range count.Arguments {
-			if mask, ok := cppUnsignedLiteral(operand, 64); ok && mask < uint64(width) {
-				return true
-			}
-		}
-	case "%":
-		bits, signed := integerTypeWidth(count.Type)
-		n, ok := cppUnsignedLiteral(count.Arguments[1], bits)
-		return !signed && ok && n != 0 && n <= uint64(width)
-	}
-	return false
-}
-
+// A concrete integer shift is the C++ operator: each operand is promoted
+// and the result converted to the KIR type. A count that is negative or not
+// less than the promoted width is undefined in C++ ([expr.shift]/1); unless
+// the count is a constant known to be valid, it is checked first and the
+// program stops (fail-stop for an input that is undefined in C++). Narrow
+// operands occur only in element or field compound updates, where the
+// conversion back gives the C++ result of E1 = E1 op E2.
 func cppIntegerShift(e Expression, left, right string) string {
 	t := cppType(e.Type)
-	width, _ := integerTypeWidth(e.Type)
-	if width != 0 && cppBoundedShiftCount(e.Arguments[1], width) {
+	if isRuntimeInteger(e.Type) && !e.GoFixedWidth {
 		value := t + "(" + left + ")"
-		if e.Operator == "<<" {
-			value = "kir_work_t<" + t + ">(" + left + ")"
+		width, _ := integerTypeWidth(e.Type)
+		if width < 32 {
+			value = "+" + value
+			width = 32
 		}
-		return "static_cast<" + t + ">(" + value + " " + e.Operator + " (" + right + "))"
+		count := "kir_shift_operand_count<" + t + ">(" + right + ")"
+		if n, ok := cppUnsignedLiteral(e.Arguments[1], 64); ok && n < uint64(width) {
+			count = "(" + right + ")"
+		}
+		return "static_cast<" + t + ">(" + value + " " + e.Operator + " " + count + ")"
 	}
 	helper := "kir_shl"
 	if e.Operator == ">>" {

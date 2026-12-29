@@ -26,7 +26,7 @@ func TestCPPFrontendLocalDefaultsDifferential(t *testing.T) {
 func TestCPPFrontendLocalDefaultsRejections(t *testing.T) {
 	for _, body := range []string{
 		`const f=(a:int64=1,b:int64):int64=>a+b;`,
-		`const f=(a:int64=true):int64=>a;`,
+		`const f=(a:int64="bad"):int64=>a;`,
 		`const f=(a:int64=b,b:int64=1):int64=>a;f();`,
 		`let n=1;const f=(a:int64=n):int64=>a;f();`,
 		`let n=1;const f=(a:int64=1):int64=>a+n;f();`,

@@ -8,7 +8,7 @@ import (
 	"testing"
 )
 
-const floatingNeighborReadOnlyOwnerSource = `function Step(count:Box<int64>):float64{boxWrite(count,1);return 1.0;}function result():float64{const count=box(0);return copySign(Step(count),Step(count));}`
+const floatingNeighborReadOnlyOwnerSource = `function Step(count:Box<int64>):float64{boxWrite(count,1);return 1.0;}function result():float64{const count:Box<int64>=box(0);return copySign(Step(count),Step(count));}`
 
 func floatingNeighborCompilerInputs(t *testing.T) []standardTextCompilerInput {
 	t.Helper()
@@ -54,7 +54,7 @@ func floatingNeighborCompilerInputs(t *testing.T) []standardTextCompilerInput {
 		`function F<T extends number>(a:T,b:T):T{return nextAfter(a,b);}function result():int64{return 0;}`,
 		`function F<T extends ordered>(a:T):T{return nextUp(a);}function result():int64{return 0;}`,
 		`function F<T>(a:T):T{return nextDown(a);}function result():int64{return 0;}`,
-		`function result():float32{return nextUp(float64(1.0));}`,
+		`function result():string{return nextUp(float64(1.0));}`,
 	} {
 		add(source, true)
 	}

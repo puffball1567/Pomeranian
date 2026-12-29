@@ -41,7 +41,7 @@ func TestCPPFrontendOptionalCallRejections(t *testing.T) {
 	prefix := `type Callback=(x:int64)=>int64;function F(x:int64):int64{return x;}`
 	for _, body := range []string{
 		`let f=F;let value=f?.(1);`, `let f=F;return f?.(1);`,
-		`let f=F;f?.();`, `let f=F;f?.(true);`, `let f=1;f?.(1);`,
+		`let f=F;f?.();`, `let f=F;f?.("bad");`, `let f=1;f?.(1);`,
 		`null?.(1);`, `let f:Callback=null;f?.(1,2);`,
 		`let f:Callback=null;f?.(Missing);`, `let f=F;f?.field;`,
 		`let f=F;f?.(1)(2);`, `let a=[F];a[1]?.(1);`,

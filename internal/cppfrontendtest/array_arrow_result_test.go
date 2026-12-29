@@ -39,12 +39,12 @@ func TestCPPFrontendArrayArrowResultContext(t *testing.T) {
 
 func TestCPPFrontendArrayArrowResultContextRejections(t *testing.T) {
 	for _, test := range []struct{ statement, diagnostic string }{
-		{`const result: [2]uint8 = map([1, 2], (v: int64) => 256);`, "u8 literal out of range"},
-		{`const result: [2]uint8 = map([1, 2], (v: int64): int64 => 42);`, "initializer type mismatch"},
+		{`const result: [2]uint8 = map([int64(1), int64(2)], (v: int64) => 256);`, "u8 literal out of range"},
+		{`const result: [2]uint8 = map([int64(1), int64(2)], (v: int64): int64 => 42);`, "initializer type mismatch"},
 		{`const result = reduce([1, 2], (acc: uint8, v: int64) => v, 0);`, "return type mismatch"},
 		{`const result = reduce([1, 2], (acc: uint8, v: int64) => 42, int64(0));`, "reduce requires"},
-		{`forEach([1, 2], (v: int64) => 42);`, "call statement requires calls"},
-		{`const result = filter([1, 2], (v: int64) => 42);`, "predicate must return boolean"},
+		{`forEach([int64(1), int64(2)], (v: int64) => 42);`, "call statement requires calls"},
+		{`const result = filter([int64(1), int64(2)], (v: int64) => 42);`, "predicate must return boolean"},
 	} {
 		source := `function result(): int64 {` + test.statement + `return 0;}`
 		_, err := sourcecompiler.Generate(context.Background(), sourcecompiler.Options{Frontend: buildFrontend(t), Emit: "kir"}, strings.NewReader(source))

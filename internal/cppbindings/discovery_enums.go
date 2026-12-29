@@ -59,8 +59,8 @@ func (x discoveryIndex) enumValueType(header, symbol string, e discoveryEnum, ty
 	if e.access != "public" {
 		return "", fmt.Errorf("native enum is not public: %s", symbol)
 	}
-	if !discoveryScopedEnum(e.node) {
-		return "", fmt.Errorf("native enum requires a scoped declaration: %s", symbol)
+	if !discoveryScopedEnum(e.node) && discoveryEnumBase(e.node) == "" {
+		return "", fmt.Errorf("native enum requires a fixed underlying integer type: %s", symbol)
 	}
 	base := discoveryEnumBase(e.node)
 	base, err := x.canonical(base, e.scope)
@@ -70,6 +70,9 @@ func (x discoveryIndex) enumValueType(header, symbol string, e discoveryEnum, ty
 	typ := types[base]
 	switch typ {
 	case kir.TypeI8, kir.TypeI16, kir.TypeI32, kir.TypeI64, kir.TypeU8, kir.TypeU16, kir.TypeU32, kir.TypeU64:
+		if !discoveryScopedEnum(e.node) {
+			return kir.NativeUnscopedEnumType(header, symbol, typ), nil
+		}
 		return kir.NativeEnumType(header, symbol, typ), nil
 	default:
 		return "", fmt.Errorf("native enum %s has no exact supported underlying integer mapping: %s", symbol, base)
@@ -100,7 +103,7 @@ func discoveryEnumBase(n discoveryNode) string {
 func (x discoveryIndex) enumMemberDefinition(p DiscoveryPlan, s DiscoverySelection, types map[string]kir.Type) (definition, error) {
 	at := strings.LastIndex(s.Symbol, "::")
 	if at < 0 {
-		return definition{}, fmt.Errorf("enum-member requires a qualified scoped enumerator")
+		return definition{}, fmt.Errorf("enum-member requires a qualified enumerator")
 	}
 	owner, member := s.Symbol[:at], s.Symbol[at+2:]
 	resolved, err := x.resolveAliasAccess(owner, "", true)

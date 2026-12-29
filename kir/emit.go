@@ -137,14 +137,11 @@ func emitGoStatements(function Function, statements []Statement, bindings map[st
 				return "", err
 			}
 			element := arrayWriteElement(statement)
-			operator := "="
 			if statement.Op == "array-update" {
-				operator = statement.Operator + "="
+				output.WriteString(padding + emitGoCompoundUpdate(element, statement.Operator, statement.Value.Type, target, value) + "\n")
+			} else {
+				output.WriteString(padding + target + " = " + goCoerce(element, statement.Value.Type, value) + "\n")
 			}
-			if statement.Operator != "<<" && statement.Operator != ">>" {
-				value = goCoerce(element, statement.Value.Type, value)
-			}
-			output.WriteString(padding + target + " " + operator + " " + value + "\n")
 		case "switch":
 			code, err := emitGoSwitch(function, statement, bindings, bindingTypes, functions, localIndex, indent)
 			if err != nil {

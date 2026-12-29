@@ -1,0 +1,127 @@
+import * as console from "std/console";
+
+const Small: int32_t = 17;
+const Truncated: int8_t = int8_t(-127.875);
+const RoundedTowardZero: int64_t = 2.875;
+const UnsignedZero: uint8_t = uint8_t(-0.75);
+const SignedMinimum: int64_t = int64_t(-9223372036854775808.0);
+
+function rank(n: int32_t): int64_t { return 1; }
+function rank(n: uint32_t): int64_t { return 2; }
+function rank(n: int64_t): int64_t { return 3; }
+function rank(n: uint64_t): int64_t { return 4; }
+
+// All labels are constants, so the generated C++ uses a native switch.
+function classify(n: uint8_t): int32_t {
+  let r = 0;
+  switch (n) {
+    case 1: r = 10;
+    case 2 + 1: r += 30; break;
+    case 0x10:
+    case 0b100000: r = 7; break;
+    case 255: r = -1; break;
+    default: r = 5;
+  }
+  return r;
+}
+
+function result(): int64_t {
+  const a: uint8_t = 200;
+  const b: uint8_t = 100;
+  console.log(a + b);
+  console.log(rank(a + b));
+  console.log(uint8_t(a + b));
+  const h: int16_t = 30000;
+  console.log(h * h);
+  const w: uint16_t = 65535;
+  console.log(w * uint32_t(w));
+  console.log(-a);
+  console.log(~a);
+  console.log(rank(~a));
+  console.log(a << 4);
+  console.log(rank(a << int64_t(1)));
+  const yes = true;
+  console.log(yes + yes);
+  console.log(rank(yes & yes));
+  console.log(~yes);
+  console.log(1 << false);
+  console.log(true / 2);
+  let flag = true;
+  flag &= false;
+  console.log(flag ? 1 : 0);
+  let c: uint8_t = 250;
+  c += 10;
+  console.log(c);
+  c *= a;
+  console.log(c);
+  let s: int8_t = -128;
+  s /= -1;
+  console.log(s);
+  let bytes: uint8_t[2] = [129, 250];
+  bytes[0] <<= 1;
+  const step: int32_t = 10;
+  bytes[1] += step;
+  let narrow: int8_t[1] = [-128];
+  narrow[0] >>= 9;
+  console.log(bytes[0]);
+  console.log(bytes[1]);
+  console.log(narrow[0]);
+  const divisor: int64_t = 257;
+  bytes[0] /= divisor;
+  bytes[1] %= divisor;
+  bytes[0] += 511;
+  console.log(bytes[0]);
+  console.log(bytes[1]);
+  let signed = { value: int32_t(-1) };
+  signed.value /= uint32_t(3);
+  console.log(signed.value);
+  let fields = { values: [int32_t(-2147483648)] };
+  const minusOne: int64_t = -1;
+  fields.values[0] /= minusOne;
+  console.log(fields.values[0]);
+  const fitted: uint8_t[3] = [uint8_t(253) + uint8_t(1), Small, (1u << 7) + 1];
+  console.log(fitted[0]);
+  console.log(fitted[1]);
+  console.log(fitted[2]);
+  console.log(Truncated);
+  console.log(RoundedTowardZero);
+  console.log(UnsignedZero);
+  console.log(SignedMinimum);
+  // An int literal next to a narrow operand need not fit the narrow type.
+  const tiny: int8_t = 1;
+  console.log(tiny + 128);
+  const unit: uint8_t = 1;
+  console.log(unit + -1);
+  const x = 7;
+  console.log(rank(x));
+  const big = 3000000000;
+  console.log(rank(big));
+  const hex32 = 0xFFFFFFFF;
+  console.log(rank(hex32));
+  const hex33 = 0x100000000;
+  console.log(rank(hex33));
+  const hex64 = 0xFFFFFFFFFFFFFFFF;
+  console.log(rank(hex64));
+  const u = 7u;
+  console.log(rank(u));
+  const l = 7l;
+  console.log(rank(l));
+  const ul = 7UL;
+  console.log(rank(ul));
+  const ull = 7ull;
+  console.log(rank(ull));
+  const minimum = -2147483648;
+  console.log(rank(minimum));
+  console.log(0xFFFFFFFF + 1);
+  console.log(4294967295 + 1);
+  console.log(1u - 2);
+  console.log(-1 < 0u ? 1 : 0);
+  console.log(-1 < 0 ? 1 : 0);
+  console.log(classify(1));
+  console.log(classify(3));
+  console.log(classify(16));
+  console.log(classify(32));
+  console.log(classify(255));
+  console.log(classify(9));
+  return rank(x + 1u);
+}

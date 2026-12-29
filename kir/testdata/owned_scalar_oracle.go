@@ -30,7 +30,7 @@ func scenario[T scalar](input, other T, branch bool) T {
 		y = scratch
 	}
 	last := y
-	return first + second + transferred + inspect(last) + inspect(x)
+	return first ^ second ^ transferred ^ inspect(last) ^ inspect(x)
 }
 
 func booleanScenario(input, other, branch bool) bool {

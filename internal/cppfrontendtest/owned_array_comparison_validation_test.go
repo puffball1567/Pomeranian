@@ -15,8 +15,8 @@ func ownedArrayComparisonShapes() []string {
 		`type H={items:Array<Box<string>>};function Make():H{const xs:Array<Box<string>>=[box("a"),box("b")];return {items:xs};}function Same(a:H,b:H):boolean{return a.items.sameValues(b.items);}function result():int64{const a=Make();const b=Make();return Same(a,b)&&a.items.startsWith(Make().items)&&Make().items.endsWith(b.items)&&a.items.read(1).value=="b"?42:0;}`,
 		`function sameValues(x:int64):int64{return x+1;}function startsWith(x:int64):int64{return x+1;}function result():int64{return sameValues(startsWith(40));}`,
 		`function Same(xs:Array<Box<int64>>,ys:Array<Box<int64>>):boolean{return xs.sameValues(ys);}function Same(xs:Array<Box<string>>,ys:Array<Box<string>>):boolean{return xs.sameValues(ys);}function result():int64{const a:Array<Box<int64>>=[box(42)];const b:Array<Box<string>>=[box("x")];return Same(a,a)&&Same(b,b)?42:0;}`,
-		`function Left(c:Box<int64>):Array<Box<int64>>{boxWrite(c,boxRead(c)*10+1);return [box(42)];}function Right(c:Box<int64>):Array<Box<int64>>{boxWrite(c,boxRead(c)*10+2);return [box(42)];}function result():int64{let c=box(0);const ok=Left(c).sameValues(Right(c));return ok&&boxRead(c)==12?42:0;}`,
-		`function Left(c:Box<int64>):Array<Box<int64>>{boxWrite(c,boxRead(c)*10+1);return [];}function Right(c:Box<int64>):Array<Box<int64>>{boxWrite(c,boxRead(c)*10+2);return [box(42)];}function result():int64{let c=box(0);const ok=endsWith(Left(c),Right(c));return !ok&&boxRead(c)==12?42:0;}`,
+		`function Left(c:Box<int64>):Array<Box<int64>>{boxWrite(c,boxRead(c)*10+1);return [box(42)];}function Right(c:Box<int64>):Array<Box<int64>>{boxWrite(c,boxRead(c)*10+2);return [box(42)];}function result():int64{let c:Box<int64>=box(0);const ok=Left(c).sameValues(Right(c));return ok&&boxRead(c)==12?42:0;}`,
+		`function Left(c:Box<int64>):Array<Box<int64>>{boxWrite(c,boxRead(c)*10+1);return [];}function Right(c:Box<int64>):Array<Box<int64>>{boxWrite(c,boxRead(c)*10+2);return [box(42)];}function result():int64{let c:Box<int64>=box(0);const ok=endsWith(Left(c),Right(c));return !ok&&boxRead(c)==12?42:0;}`,
 		`function result():int64{const empty:Array<Box<string>>=[];const a:Array<Box<string>>=[box("long-owned-string-012345678901234567890123456789")];return empty.sameValues(empty)&&empty.startsWith(empty)&&empty.endsWith(empty)&&a.startsWith(empty)&&a.endsWith(empty)&&!empty.startsWith(a)&&!empty.endsWith(a)&&!a.sameValues(empty)?42:0;}`,
 		`function result():int64{const a:Array<Box<string>>=[box("a\0🐱"),box("b")];const b:Array<Box<string>>=[box("a\0🐱"),box("b")];const c:Array<Box<string>>=[box("a\0🐱x"),box("b")];return sameValues(a,b)&&!sameValues(a,c)&&startsWith(a,[box("a\0🐱")])&&endsWith(a,[box("b")])?42:0;}`,
 	}
@@ -37,7 +37,7 @@ func ownedArrayComparisonBadSources() []ownedArrayCrossBadSource {
 		{`function result():int64{const a:Array<Box<int64>>=[];return a.endsWith(a,0)?42:0;}`, true},
 		{`function result():int64{const a:Array<Box<int64>>=[];return a.sameValues<int64>(a)?42:0;}`, true},
 		{`function result():int64{const a:Array<Box<int64>>=[];const f=a.sameValues;return 0;}`, true},
-		{`function result():int64{const a:Array<Box<int64>>=[];const x:int64=a.sameValues(a);return x;}`, true},
+		{`function result():int64{const a:Array<Box<int64>>=[];const x:string=a.sameValues(a);return len(x);}`, true},
 		{`function result():int64{return arrayBoxEqual([42],[42])?42:0;}`, true},
 		{`function result():int64{const a:Array<Box<int64>>=[];return arrayBoxStartsWith(a)?42:0;}`, true},
 	}

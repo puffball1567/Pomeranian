@@ -11,7 +11,7 @@ function result(): uint64 {
 
 function update(seed: uint64): uint64 {
   let payload: Payload = { primary: seed }
-  payload.primary += 5
+  payload.primary += int16(5)
   ++payload.primary
   payload.primary *= 3
   payload.primary -= 2
@@ -26,11 +26,11 @@ function update(seed: uint64): uint64 {
   const saved = payload
 
   payload.small = 250
-  payload.small += 10
+  payload.small += int64(10)
   const small = uint64(payload.small)
   payload.code = -8
   --payload.code
-  payload.code += 2
+  payload.code += uint32(2)
   const magnitude = uint64(-int64(payload.code))
   payload.ready = true
   payload.ready &&= saved.primary > 0

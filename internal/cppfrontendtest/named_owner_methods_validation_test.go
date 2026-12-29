@@ -10,7 +10,7 @@ import (
 )
 
 const namedOwnerMethodBoundedSource = `class Host{owner:Box<int64>;Read():int64{return boxRead(this.owner);}Borrow(v:BoundedBox<int64>,n:int64):int64{return boxReadChecked(v).value+n;}Mutate(v:BoundedBox<int64>,n:int64):void{boxWriteChecked(v,n);boxWrite(this.owner,boxReadChecked(v).value);}Pass(v:BoundedBox<int64>,n:int64):BoundedBox<int64>{return v;}}
-function result():int64{let p=new Host(box(2));let score=0;{let token=tryBox(40);const before=p.Borrow(token,p.Read());p.Mutate(token,p.Read()+40);const after=boxReadChecked(token).value;const held=(new Host(box(0))).Pass(token,p.Read());score=before==42&&after==42&&boxReadChecked(held).value==42?42:0;}const last=tryBox(42);return score==42&&boxHas(last)&&boxReadChecked(last).value==42?42:0;}`
+function result():int64{let p=new Host(box(2));let score=0;{let token:BoundedBox<int64>=tryBox(40);const before=p.Borrow(token,p.Read());p.Mutate(token,p.Read()+40);const after=boxReadChecked(token).value;const held=(new Host(box(0))).Pass(token,p.Read());score=before==42&&after==42&&boxReadChecked(held).value==42?42:0;}const last=tryBox(42);return score==42&&boxHas(last)&&boxReadChecked(last).value==42?42:0;}`
 
 const namedOwnerMethodNativeSource = `import cpp {Create,Read as NativeRead,Add} from "counter";import cpp {Live,Released} from "native_stats";type Native=CppObject<"native_counter.hpp","native_fixture::Counter">;
 class Host{owner:Box<int64>;Read():int64{return boxRead(this.owner);}Borrow(v:Native,n:int64):int64{return NativeRead(v)+n;}Mutate(v:Native,n:int64):void{Add(v,n);boxWrite(this.owner,NativeRead(v));}Pass(v:Native,n:int64):Native{return v;}}

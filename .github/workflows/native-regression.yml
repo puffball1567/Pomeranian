@@ -1,0 +1,125 @@
+name: Linux native regression
+
+on:
+  workflow_dispatch:
+  pull_request:
+    branches: [devel, main]
+  push:
+    branches: ['**']
+
+permissions:
+  contents: read
+
+env:
+  GOTOOLCHAIN: local
+
+jobs:
+  build-frontend:
+    if: github.event_name != 'push' || contains(github.event.head_commit.message, '[native-ci]')
+    name: Build C++ frontend (${{ matrix.profile }})
+    runs-on: ubuntu-22.04
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        profile: [plain, asan, lsan]
+    env:
+      GOMAXPROCS: '4'
+    steps:
+      - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/native-test-setup
+      - name: Verify and build frontend
+        env:
+          KIR_CPP_FRONTEND_EXPORT_PROFILE: ${{ matrix.profile }}
+        run: |
+          ulimit -c 0
+          mkdir -p "$RUNNER_TEMP/frontend-build"
+          export KIR_CPP_FRONTEND_EXPORT_DIR="$RUNNER_TEMP/frontend-build/$KIR_CPP_FRONTEND_EXPORT_PROFILE"
+          go test -v -buildvcs=false -count=1 -timeout=40m \
+            -run '^TestCPPFrontendExportSnapshot$' ./internal/cppfrontendtest
+          tar -C "$RUNNER_TEMP/frontend-build" -cf "$RUNNER_TEMP/$KIR_CPP_FRONTEND_EXPORT_PROFILE.tar" \
+            "$KIR_CPP_FRONTEND_EXPORT_PROFILE"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: frontend-${{ matrix.profile }}-snapshot
+          path: ${{ runner.temp }}/${{ matrix.profile }}.tar
+          if-no-files-found: error
+          retention-days: 2
+
+  frontend-regression:
+    needs: build-frontend
+    name: C++ frontend (${{ matrix.shard }}/16)
+    runs-on: ubuntu-22.04
+    timeout-minutes: 135
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16]
+    env:
+      GOMAXPROCS: '2'
+      KIR_NATIVE_TEST_JOBS: '2'
+    steps:
+      - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/native-test-setup
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          pattern: frontend-*-snapshot
+          path: ${{ runner.temp }}/frontend-archives
+          merge-multiple: true
+      - name: Run frontend regression tests
+        env:
+          TEST_SHARD: ${{ matrix.shard }}
+        run: |
+          ulimit -c 0
+          export KIR_CPP_FRONTEND_SNAPSHOT_BUNDLE="$RUNNER_TEMP/frontend-snapshots"
+          mkdir -p "$KIR_CPP_FRONTEND_SNAPSHOT_BUNDLE"
+          for profile in plain asan lsan; do
+            tar -xf "$RUNNER_TEMP/frontend-archives/$profile.tar" -C "$KIR_CPP_FRONTEND_SNAPSHOT_BUNDLE"
+          done
+          python3 scripts/run-regression-shard.py ./internal/cppfrontendtest "$TEST_SHARD" 16 \
+            --weights .github/frontend-test-weights.json
+
+  regression:
+    if: github.event_name != 'push' || contains(github.event.head_commit.message, '[native-ci]')
+    name: ${{ matrix.suite }} (${{ matrix.shard }}/${{ matrix.total }})
+    runs-on: ubuntu-22.04
+    timeout-minutes: 135
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {suite: KIR, package: ./kir, shard: 1, total: 4}
+          - {suite: KIR, package: ./kir, shard: 2, total: 4}
+          - {suite: KIR, package: ./kir, shard: 3, total: 4}
+          - {suite: KIR, package: ./kir, shard: 4, total: 4}
+          - {suite: Legacy compiler, package: ./internal/compiler, shard: 1, total: 1}
+          - {suite: Other Go packages, package: remaining, shard: 1, total: 1}
+    env:
+      GOMAXPROCS: '2'
+    steps:
+      - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/native-test-setup
+      - name: Run regression tests
+        env:
+          TEST_PACKAGE: ${{ matrix.package }}
+          TEST_SHARD: ${{ matrix.shard }}
+          TEST_TOTAL: ${{ matrix.total }}
+        run: |
+          ulimit -c 0
+          if [[ "$TEST_PACKAGE" != remaining ]]; then
+            python3 scripts/run-regression-shard.py "$TEST_PACKAGE" "$TEST_SHARD" "$TEST_TOTAL"
+            exit
+          fi
+          packages=$(go list ./...)
+          module=$(go list -m)
+          mapfile -t remaining < <(printf '%s\n' "$packages" | awk -v mod="$module" '
+            $0 != mod "/internal/cppfrontendtest" && $0 != mod "/kir" && $0 != mod "/internal/compiler"
+          ')
+          test "${#remaining[@]}" -gt 0
+          go test -v -buildvcs=false -p=1 -parallel=1 -count=1 -timeout=2h "${remaining[@]}"

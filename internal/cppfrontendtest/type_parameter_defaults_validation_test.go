@@ -48,11 +48,11 @@ func typeDefaultCompilerInputs(t *testing.T) []standardTextCompilerInput {
 		inputs = append(inputs, standardTextCompilerInput{filepath.Join(dir, "main.kirsrc"), true})
 	}
 	for _, source := range []string{
-		`function F<T=int64,U=boolean>(v:T,flag:U):T{return v;}function result():int64{return F<int64>(1,2);}`,
+		`function F<T=int64,U=boolean>(v:T,flag:U):T{return v;}function result():int64{return F<int64>(1,"bad");}`,
 		`function F<T=int64>():int64{return 1;}function result():int64{return F<int64,boolean>();}`,
 		`function F<T,U=boolean>(v:T):T{return v;}function result():int64{const f=F;return 0;}`,
 		`function F<T extends integer=int8>(v:T):T{return v;}function result():int64{return F(true)?1:0;}`,
-		`function F<T=uint8>(v:T):T{return v;}function result():int64{const f=F;return int64(f(256));}`,
+		`function F<T=uint8>(v:T):T{return v;}function result():int64{const f=F;return int64(f("bad"));}`,
 		`function F<T=string>(v:Array<T>):Array<T>{return v;}function result():int64{return len(F([]));}`,
 	} {
 		dir := writeSourceModules(t, map[string]string{"main.kirsrc": source})

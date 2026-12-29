@@ -49,9 +49,9 @@ func emitCPPDynamicArray(e Expression, args []string) string {
 	case "dynamic-read", "dynamic-write":
 		fmt.Fprintf(&b, "%s kir_dynamic_out{}; kir_dynamic_out.F0 = kir_dynamic_in_range(kir_dynamic_arg0, kir_dynamic_arg1); ", cppType(e.Type))
 		if e.Op == "dynamic-read" {
-			b.WriteString("if (kir_dynamic_out.F0) kir_dynamic_out.F1 = kir_dynamic_arg0[static_cast<std::size_t>(kir_dynamic_arg1)]; ")
+			b.WriteString("if (kir_dynamic_out.F0) kir_dynamic_out.F1 = kir_dynamic_arg0.at(static_cast<std::size_t>(kir_dynamic_arg1)); ")
 		} else {
-			b.WriteString("if (kir_dynamic_out.F0) kir_dynamic_arg0[static_cast<std::size_t>(kir_dynamic_arg1)] = std::move(kir_dynamic_arg2); kir_dynamic_out.F1 = std::move(kir_dynamic_arg0); ")
+			b.WriteString("if (kir_dynamic_out.F0) kir_dynamic_arg0.at(static_cast<std::size_t>(kir_dynamic_arg1)) = std::move(kir_dynamic_arg2); kir_dynamic_out.F1 = std::move(kir_dynamic_arg0); ")
 		}
 		b.WriteString("return kir_dynamic_out; ")
 	default:

@@ -25,8 +25,7 @@ func TestCPPFrontendLazyOwners(t *testing.T) {
 		}
 		checkMapNativeModes(t, cpp, "", "42\n", []string{"O2", "asan", "valgrind"})
 	})
-	previous := t.Run("FloatingNeighbors", testFloatingNeighborMatrix)
-	if !inputs || !effects || !bounded || !library || !example || !previous {
+	if !inputs || !effects || !bounded || !library || !example {
 		return
 	}
 	t.Run("CompilerMemory", func(t *testing.T) {

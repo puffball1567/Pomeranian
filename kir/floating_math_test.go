@@ -9,7 +9,9 @@ import (
 func TestFloatingMathValidationAndEmission(t *testing.T) {
 	count := 0
 	for _, typ := range []Type{TypeF32, TypeF64} {
-		for _, op := range []string{"abs", "floor", "ceil", "trunc", "round", "min", "max"} {
+		for _, op := range []string{"abs", "floor", "ceil", "trunc", "round", "sqrt", "cbrt",
+			"sin", "cos", "tan", "asin", "acos", "atan", "sinh", "cosh", "tanh", "asinh", "acosh", "atanh",
+			"exp", "exp2", "expm1", "log", "log2", "log10", "log1p", "min", "max"} {
 			v := Expression{Op: "variable", Name: "value", Type: typ}
 			e := Expression{Op: "float-math", Type: typ, Operator: op, Arguments: []Expression{v}}
 			if op == "min" || op == "max" {
@@ -52,7 +54,7 @@ func TestFloatingMathValidationAndEmission(t *testing.T) {
 	t.Logf("%d typed operation families, deterministic KIR transport and emission; native execution tested separately", count)
 	valid := Expression{Op: "float-math", Operator: "round", Type: TypeF64, Arguments: []Expression{{Op: "constant", Type: TypeF64, Value: "1.25"}}}
 	for name, change := range map[string]func(*Expression){
-		"unknown":         func(e *Expression) { e.Operator = "sqrt" },
+		"unknown":         func(e *Expression) { e.Operator = "tgamma" },
 		"result width":    func(e *Expression) { e.Type = TypeF32 },
 		"integer result":  func(e *Expression) { e.Type = TypeI64 },
 		"integer operand": func(e *Expression) { e.Arguments[0].Type = TypeI64 },

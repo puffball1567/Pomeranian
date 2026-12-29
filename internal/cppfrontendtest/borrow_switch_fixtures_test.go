@@ -20,7 +20,7 @@ export function TextSwitch(r:Resource,trace:Box<int64>,seed:int64):int64{
  }
 }
 export function LoopSwitch(r:Resource):int64{
- let total=0;for(let i=0;i<4;i++){
+ let total=0;for(let i:int64=0;i<4;i++){
   switch(i){
    case 0:{const local=box(boxRead(r.owner)+i);const view=boxRef(local);total+=ReadView(view);}
    case 1:{r.tag++;if(i==1){continue;}}break;
@@ -43,7 +43,7 @@ const borrowSwitchMain = `
 import {Fresh} from "./resources.kirsrc";
 import {Mark,ConsumeBox,ConsumeRecord,Repeated,TextSwitch,LoopSwitch,ProduceSwitch,ReadView,Observe} from "./cases.kirsrc";
 function EvaluateSwitch(seed:int64):string{
- const n=seed%1000;const rem=seed%5;const key=rem<0?-rem:rem;const flag=seed%2==0;let r=Fresh(n);let trace=box(0);let total=0;
+ const n=seed%1000;const rem=seed%5;const key=rem<0?-rem:rem;const flag=seed%2==0;let r=Fresh(n);let trace:Box<int64>=box(0);let total=0;
  switch(Mark(r,trace,1,key)){
   case Mark(r,trace,2,0):{let local=Fresh(n+3);{const view=flag?boxRef(r.owner):boxRef(local.owner);total+=ReadView(view);}r.owner=box(n+10);total+=ConsumeRecord(local);}
   case Mark(r,trace,3,1):{const local=box(n+4);{const view=boxRef(local);total+=ReadView(view);}total+=ConsumeBox(local);r.tag++;}break;
@@ -56,9 +56,9 @@ function EvaluateSwitch(seed:int64):string{
  }
  const dispatchTrace=boxRead(trace);const afterOwner=boxRead(r.owner);const afterSecond=boxRead(r.second);const afterTag=r.tag;
  let observed=0;{const outer=boxRef(r.owner);switch(flag){case true:observed=ReadView(outer);break;default:observed=ReadView(boxRef(r.second));}}
- let textTrace=box(0);const textResult=TextSwitch(r,textTrace,seed);const textCount=boxRead(textTrace);
+ let textTrace:Box<int64>=box(0);const textResult=TextSwitch(r,textTrace,seed);const textCount=boxRead(textTrace);
  const loopSum=LoopSwitch(r);const loopTag=r.tag;const loopSecond=boxRead(r.second);const late=Observe(r);
- let noMatch=0;switch(99){case boxRead(r.owner):{const local=box(7);noMatch=boxRead(local);}break;}
+ let noMatch=0;switch(int64(99)){case boxRead(r.owner):{const local=box(7);noMatch=boxRead(local);}break;}
  const produced=ProduceSwitch(n);
  const callback=(v:int64):int64=>{let own=box(v);let snapshot=0;switch(v%2){case 0:{const view=boxRef(own);snapshot=refRead(view).value;}break;default:{const local=box(v+1);snapshot=ConsumeBox(local);}}own=box(v+2);return snapshot+boxRead(own);};const callbacks:[2]int64=[n,-n].map(callback);
  let missing=-1;let nullSame=0;const empty:Ref<int64>=null;switch(false){case refHas(empty):{missing=ReadView(empty);nullSame=refEqual(empty,null)?1:0;}break;default:missing=-3;}

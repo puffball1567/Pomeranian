@@ -7,7 +7,7 @@ function next(counter: Box<int64>): int64 {
 function result(): int64 {
   let scores: Array<Box<int64>> = []
   let labels: Array<Box<string>> = []
-  let counter = box(19)
+  let counter: Box<int64> = box(19)
   // @adopts
   const inserted = scores.push(box(next(counter)))
   {

@@ -16,7 +16,7 @@ func TestCPPFrontendNativeValueArrayRejections(t *testing.T) {
 		`const a=Create(uint64(1));InspectU64(a);ReadU64(a);`,
 		`const a=Create(uint64(1));FreeTake(a);ReadU64(a);`,
 		`FromArray([uint64(1),uint64(2)]);`,
-		`FromArray([int64(1),int64(2),int64(3)]);`,
+		`const signed:int64[3]=[1,2,3];FromArray(signed);`,
 		`const a=Create(uint64(1));const x=ReadMode(a);const y:[3]uint64=x;`,
 	} {
 		source := `import cpp {Create,FromArray,ReadU64,RefU64,Replace,TakeU64,InspectU64,FreeTake,ReadMode} from "arrays";function result():int64{` + body + `return 42;}`

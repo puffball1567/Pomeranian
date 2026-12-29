@@ -36,6 +36,10 @@ func foreignPointerOptionalValue(typ Type) (Type, bool) {
 	return fields[1].Type, true
 }
 
+func cppOptionalArrayBufferCount(argument string) string {
+	return "(" + argument + "." + recordSlot(0) + " ? " + argument + "." + recordSlot(1) + ".size() : std::size_t{0})"
+}
+
 func cppForeignPointerParameter(typ Type, mode, argument string) (string, string, string) {
 	element, pointer := typ, "&"+argument
 	guard := ""

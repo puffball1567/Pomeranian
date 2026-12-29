@@ -30,7 +30,7 @@ func enumBitShapes() []string {
 			args += ",Count(c)"
 			trace = 12
 		}
-		shapes = append(shapes, enumFlagAlias+`function Next(c:Box<int64>):E{boxWrite(c,boxRead(c)*10+1);return enumFromValue<E>(uint8(129));}function Count(c:Box<int64>):int64{boxWrite(c,boxRead(c)*10+2);return 1;}function result():int64{let c=box(0);const value=`+test.name+"("+args+");return "+test.check+fmt.Sprintf("&&boxRead(c)==%d?42:0;}", trace))
+		shapes = append(shapes, enumFlagAlias+`function Next(c:Box<int64>):E{boxWrite(c,boxRead(c)*10+1);return enumFromValue<E>(uint8(129));}function Count(c:Box<int64>):int64{boxWrite(c,boxRead(c)*10+2);return 1;}function result():int64{let c:Box<int64>=box(0);const value=`+test.name+"("+args+");return "+test.check+fmt.Sprintf("&&boxRead(c)==%d?42:0;}", trace))
 	}
 	return shapes
 }
@@ -62,8 +62,8 @@ func enumBitBadSources() []ownedArrayCrossBadSource {
 		out = append(out, ownedArrayCrossBadSource{enumFlagAlias + `function result():int64{` + body + `}`, true})
 	}
 	for _, source := range []string{
-		enumFlagAlias + `function Take(c:Box<int64>):E{const owned=c;return enumFromValue<E>(uint8(boxRead(owned)));}function Count(c:Box<int64>):int64{return boxRead(c);}function result():int64{const c=box(1);const v=rotateLeft(Take(c),Count(c));return int64(enumValue(v));}`,
-		enumFlagAlias + `function Next(c:Box<int64>):E{boxWrite(c,boxRead(c)+1);return enumFromValue<E>(uint8(1));}function Count(c:Box<int64>):int64{boxWrite(c,boxRead(c)+1);return 1;}function Outer(v:E,n:int64):int64{return n;}function result():int64{let c=box(0);return Outer(rotateLeft(Next(c),Count(c)),boxRead(c));}`,
+		enumFlagAlias + `function Take(c:Box<int64>):E{const owned=c;return enumFromValue<E>(uint8(boxRead(owned)));}function Count(c:Box<int64>):int64{return boxRead(c);}function result():int64{const c:Box<int64>=box(1);const v=rotateLeft(Take(c),Count(c));return int64(enumValue(v));}`,
+		enumFlagAlias + `function Next(c:Box<int64>):E{boxWrite(c,boxRead(c)+1);return enumFromValue<E>(uint8(1));}function Count(c:Box<int64>):int64{boxWrite(c,boxRead(c)+1);return 1;}function Outer(v:E,n:int64):int64{return n;}function result():int64{let c:Box<int64>=box(0);return Outer(rotateLeft(Next(c),Count(c)),boxRead(c));}`,
 	} {
 		out = append(out, ownedArrayCrossBadSource{source, false})
 	}

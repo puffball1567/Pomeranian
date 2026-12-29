@@ -15,7 +15,7 @@ import (
 
 func TestCPPFrontendInOutStatusRejections(t *testing.T) {
 	catalog := writeOutCatalog(t, inoutStatusBindings())
-	for _, call := range []string{`Pu8(uint16(1),uint8(2),int32(0),int32(0))`, `Bu8([uint8(1)],uint8(2),int32(0),int32(0))`, `Ru8(uint8(1),true,int32(0),int32(0))`, `RWord("x","y",true,int32(0))`, `DOwned1([true,false,true],false,int64(0),int32(0))`, `FOwned2([["a","b"],["c","d"],["e","f"]],["x"],int32(0),int32(0))`, `Codeu64(uint8(1),uint8(2),int64(0),int32(0))`, `cBu8([uint8(1),uint8(2),uint8(3)],uint8(4),int32(0))`, `FSize0([uint8(1)],uint8(2),int32(0),int32(0))`, `Ordered([uint8(1),uint8(2),uint8(3)],[uint8(1)],7)`} {
+	for _, call := range []string{`Pu8("bad",uint8(2),int32(0),int32(0))`, `Bu8([uint8(1)],uint8(2),int32(0),int32(0))`, `Ru8(uint8(1),"bad",int32(0),int32(0))`, `RWord("x","y","bad",int32(0))`, `DOwned1([true,false,true],false,"bad",int32(0))`, `FOwned2([["a","b"],["c","d"],["e","f"]],["x"],int32(0),int32(0))`, `Codeu64(uint8(1),uint8(2),"bad",int32(0))`, `cBu8([uint8(1),uint8(2),uint8(3)],uint8(4),int32(0))`, `FSize0([uint8(1)],uint8(2),int32(0),int32(0))`, `Ordered([uint8(1),uint8(2),uint8(3)],[uint8(1)],7)`} {
 		if _, err := generateCPPImport(t, inoutStatusImports()+`function result():int64{const r=`+call+`;return 0;}`, sourcecompiler.Options{Emit: "kir", CPPBindings: catalog}); err == nil {
 			t.Fatal("invalid status call accepted", call)
 		}

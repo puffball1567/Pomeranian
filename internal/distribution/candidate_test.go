@@ -100,6 +100,34 @@ func TestCandidateIsDeterministicAndContainsOnlySources(t *testing.T) {
 		t.Fatal("existing candidate overwritten")
 	}
 }
+func TestCandidateRejectsPartialNativeVerification(t *testing.T) {
+	o, _ := fixture(t)
+	raw, err := os.ReadFile(o.SmokeReport)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var report smokeReport
+	if err := json.Unmarshal(raw, &report); err != nil {
+		t.Fatal(err)
+	}
+	scope := &report.Examples[2].Koichiro
+	scope.Functions, scope.Modeled, scope.Verified = 48, 10, 7
+	raw, err = json.Marshal(report)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(o.SmokeReport, raw, 0600); err != nil {
+		t.Fatal(err)
+	}
+	_, err = Create(context.Background(), o)
+	if err == nil || !strings.Contains(err.Error(), "native-strings") || !strings.Contains(err.Error(), "7/10") {
+		t.Fatalf("missing example and verification counts: %v", err)
+	}
+	if _, err := os.Stat(o.Output); !os.IsNotExist(err) {
+		t.Fatal("published a candidate with incomplete verification")
+	}
+}
+
 func TestCandidateRejectsStaleOrIncompleteEvidence(t *testing.T) {
 	for _, mode := range []string{"artifact", "implementation", "new-implementation", "example", "script", "report-version", "missing-mode", "bad-output", "wrong-tool", "wrong-artifact", "missing-axis", "duplicate-mode", "leak", "missing-diagnostic", "old-report", "unknown-field", "bad-manifest-hash", "unmodeled-header", "unmodeled-owner", "unbalanced-allocations"} {
 		t.Run(mode, func(t *testing.T) {

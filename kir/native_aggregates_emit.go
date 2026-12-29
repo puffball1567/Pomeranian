@@ -8,6 +8,7 @@ import (
 )
 
 type cppNativeAggregate struct {
+	external   bool
 	kind, name string
 	fields     []RecordField
 	alignments [][]nativeAlignment
@@ -16,11 +17,11 @@ type cppNativeAggregate struct {
 func cppNativeAggregateDeclaration(t Type) (cppNativeAggregate, bool) {
 	if strings.HasPrefix(string(t), "native-struct:") {
 		fields, alignments, ok := nativeStructDescriptor(t)
-		return cppNativeAggregate{"struct", cppNativeStructName(t), fields, alignments}, ok
+		return cppNativeAggregate{isNativeCStruct(t), "struct", cppNativeStructName(t), fields, alignments}, ok
 	}
 	if strings.HasPrefix(string(t), "native-union:") {
 		fields, alignments, ok := nativeUnionDescriptor(t)
-		return cppNativeAggregate{"union", cppNativeUnionName(t), fields, alignments}, ok
+		return cppNativeAggregate{false, "union", cppNativeUnionName(t), fields, alignments}, ok
 	}
 	return cppNativeAggregate{}, false
 }
@@ -123,6 +124,17 @@ func emitCPPNativeAggregateTypes(m Module) string {
 		define(t)
 	}
 	var code strings.Builder
+	bitFields := false
+	for t := range types {
+		if _, _, widths, external := NativeStructCInfo(t); external && widths != nil {
+			bitFields = true
+		}
+	}
+	if bitFields {
+		// Not constexpr: a stored constant converts at run time like any other
+		// value, without a truncation diagnostic for the source constant.
+		code.WriteString("template <class T>\n[[maybe_unused]] inline T kir_bit_field_value(T value) noexcept { return value; }\n")
+	}
 	if usesArrayAlignment {
 		code.WriteString("#include <array>\n")
 	}
@@ -139,6 +151,9 @@ func emitCPPNativeAggregateTypes(m Module) string {
 	}
 	names := map[string]bool{}
 	for _, decl := range ordered {
+		if decl.external {
+			continue
+		}
 		names[decl.name] = true
 		for _, field := range decl.fields {
 			names[field.Name] = true
@@ -151,6 +166,10 @@ func emitCPPNativeAggregateTypes(m Module) string {
 		fmt.Fprintf(&code, "#if defined(%s)\n#error \"A macro conflicts with native aggregate name %s\"\n#endif\n", name, name)
 	}
 	for _, decl := range ordered {
+		if decl.external {
+			// The imported header defines the C type and its layout.
+			continue
+		}
 		alignments := decl.alignments
 		typeAlignment := cppStrongestAlignment(cppNativeAlignments(alignments, 0))
 		code.WriteString(decl.kind + " ")

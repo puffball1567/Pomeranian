@@ -21,7 +21,7 @@ func constructorTryFieldShapes() []string {
 		constructorTryFieldShapeHooks + `class A{x:int64;constructor(n:int64){if(n>0){try{Raise(n);this.x=42;}catch(e){this.x=42;}}else{try{this.x=42;}catch(e){this.x=42;}}}}function result():int64{return new A(1).x+new A(0).x-42;}`,
 		constructorTryFieldShapeHooks + `class A{x:int64;y:int64;constructor(n:int64){try{{this.x=20;this.y=22;}}catch(e){{this.y=22;this.x=20;}}}}function result():int64{const a=new A(1);return a.x+a.y;}`,
 		constructorTryFieldShapeHooks + `class A{rows:[2]int64=[20,21];x:int64;constructor(n:int64){try{this.rows[1]++;Raise(n);this.x=this.rows[0]+this.rows[1];}catch(e){this.x=this.rows[0]+this.rows[1];}}}function result():int64{return new A(1).x;}`,
-		constructorTryFieldShapeHooks + `class A{x:int64;constructor(n:int64){try{const p=box(42);this.x=boxRead(p);H.take=p;Raise(n);}catch(e){const p=box(42);this.x=boxRead(p);}}}function result():int64{return new A(1).x;}`,
+		constructorTryFieldShapeHooks + `class A{x:int64;constructor(n:int64){try{const p:Box<int64>=box(42);this.x=boxRead(p);H.take=p;Raise(n);}catch(e){const p:Box<int64>=box(42);this.x=boxRead(p);}}}function result():int64{return new A(1).x;}`,
 		constructorTryFieldShapeHooks + `class A{x:int64;constructor(n:int64){const p=box(9);const error=boxRef(p);try{Raise(n);this.x=42;}catch(error){this.x=error+41;}assert(refRead(error).value==9);}}function result():int64{return new A(1).x;}`,
 		constructorTryFieldShapeHooks + `class A{x:int64;constructor(n:int64){try{Raise(n);this.x=42;}catch(error){this.x=error+41;}const error=box(9);Finish(boxRead(error));}}function result():int64{return new A(1).x;}`,
 		constructorTryFieldShapeHooks + `class A{x:int64;constructor(n:int64){try{throw 40;}catch(error){error++;const saved=error;const read=():int64=>saved+1;this.x=read();}}}function result():int64{return new A(1).x;}`,
@@ -38,7 +38,7 @@ func constructorTryFieldRejections() []string {
 		`try{this.x=n;Raise(n);this.y=n;}catch(e){this.y=this.x;this.x=e;}`,
 		`try{Finish(this.x);this.x=n;this.y=n;}catch(e){this.x=e;this.y=e;}`,
 		`try{this.x=n;Inspect(this);this.y=n;}catch(e){this.x=e;this.y=e;}`,
-		`try{this.x=n;this.y=n;}catch(e){this.x=true;this.y=e;}`,
+		`try{this.x=n;this.y=n;}catch(e){this.x="bad";this.y=e;}`,
 		`try{this.x=n;this.y=n;}catch(e){throw e;}`,
 		`try{this.x=n;this.y=n;return;}catch(e){this.x=e;this.y=e;}`,
 		`try{continue;this.x=n;this.y=n;}catch(e){this.x=e;this.y=e;}`,
@@ -90,7 +90,7 @@ func TestCPPFrontendConstructorTryFieldsCompilerMemory(t *testing.T) {
 }
 func TestCPPFrontendConstructorTryFieldsOwnershipRejections(t *testing.T) {
 	for _, effect := range []string{`H.take=p;`, `p=box(0);`} {
-		source := constructorTryFieldShapeHooks + `class A{x:int64;constructor(n:int64){try{let p=box(42);let code=0;try{` + effect + `throw n;}catch(inner){code=inner;}this.x=boxRead(p)+code;}catch(e){this.x=42;}}}function result():int64{return new A(1).x;}`
+		source := constructorTryFieldShapeHooks + `class A{x:int64;constructor(n:int64){try{let p:Box<int64>=box(42);let code=0;try{` + effect + `throw n;}catch(inner){code=inner;}this.x=boxRead(p)+code;}catch(e){this.x=42;}}}function result():int64{return new A(1).x;}`
 		out, err := sourcecompiler.Generate(context.Background(), sourcecompiler.Options{Frontend: buildFrontend(t), Emit: "cpp"}, strings.NewReader(source))
 		if err == nil || len(out) != 0 || !strings.Contains(err.Error(), "outer owner") {
 			t.Fatal("exceptional owner join admitted", err)

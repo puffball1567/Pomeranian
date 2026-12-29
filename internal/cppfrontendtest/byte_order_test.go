@@ -38,5 +38,5 @@ func TestCPPFrontendByteOrderSingleEvaluation(t *testing.T) {
 	if e != nil || strings.Count(string(out), `"op":"call"`) != 1 {
 		t.Fatalf("repeated operand: %v %s", e, d)
 	}
-	checkCPPFrontendTrap(t, `function result():int64{return fromBytesBE<int64>(toBytesBE(1/0));}`)
+	checkCPPFrontendTrap(t, `function result():int64{return fromBytesBE<int64>(toBytesBE(int64(1)/0));}`)
 }

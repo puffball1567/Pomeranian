@@ -22,15 +22,19 @@ std::string task_type(const std::string& result) {
 void check_task(Expression& value, const std::string& expected) {
   if (!value.type_arguments.empty()) throw std::runtime_error("task builtins use inferred types, not type arguments");
   if (value.kind == "task-start") {
-    if (value.arguments.size() != 2) throw std::runtime_error("startTask requires a direct scalar function and argument");
+    if (value.arguments.size() < 2 || value.arguments.size() > max_task_arguments + 1)
+      throw std::runtime_error("startTask requires a direct function and one to eight arguments");
     const auto& worker = value.arguments.at(0);
     if (worker.kind != "function-ref" || !is_function_type(worker.type))
       throw std::runtime_error("startTask requires a direct function reference");
     const auto shape = function_shape(worker.type);
-    if (shape.parameters.size() != 1) throw std::runtime_error("task worker requires one scalar parameter");
-    if (channel_element(shape.parameters.at(0)).empty() && shared_atomic_element(shape.parameters.at(0)).empty())
-      task_type(shape.parameters.at(0));
-    if (value.arguments.at(1).type != shape.parameters.at(0)) throw std::runtime_error("task argument type mismatch");
+    if (shape.parameters.size() != value.arguments.size() - 1)
+      throw std::runtime_error("task worker parameter count must match the startTask arguments");
+    for (std::size_t i = 0; i < shape.parameters.size(); ++i) {
+      const auto& parameter = shape.parameters.at(i);
+      if (channel_element(parameter).empty() && shared_atomic_element(parameter).empty()) task_type(parameter);
+      if (value.arguments.at(i + 1).type != parameter) throw std::runtime_error("task argument type mismatch");
+    }
     value.type = task_type(shape.result);
     if (!expected.empty() && value.type != expected) throw std::runtime_error("task result does not match contextual Task type");
   } else {

@@ -12,10 +12,12 @@ import (
 	"testing"
 )
 
+// The signed word is reduced so that signed arithmetic stays within range;
+// signed overflow is undefined in C++.
 const targetWidthSource = `type Word=isize;type Unsigned=usize;
 function Work(x:Word):Word{return (x+3)*2;}
 function Evaluate(x:int64):int64{
- let w:Word=isize(x);let u:Unsigned=usize(x);let ptr:uintptr=uintptr(u);
+ let w:Word=isize(x%1000000);let u:Unsigned=usize(x);let ptr:uintptr=uintptr(usize(w));
  const rows:[2]Word=[w,w+1];const info={value:w,bits:ptr};
  const cb=(v:Word):Word=>v+1;
  return int64(Work(w))+int64(u>>3)+int64(rows[1])+int64(info.bits)+int64(cb(w));
@@ -23,8 +25,8 @@ function Evaluate(x:int64):int64{
 
 func TestCPPFrontendTargetWidthDifferential(t *testing.T) {
 	checkScalarLoopDifferential(t, targetWidthSource, func(x int64) int64 {
-		w, u := int(x), uint(x)
-		ptr := uintptr(u)
+		w, u := int(x%1000000), uint(x)
+		ptr := uintptr(uint(w))
 		rows := [2]int{w, w + 1}
 		work := func(v int) int { return (v + 3) * 2 }
 		cb := func(v int) int { return v + 1 }

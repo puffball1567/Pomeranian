@@ -16,7 +16,7 @@ function replace<T extends comparable>(input: {
 }
 
 function result(): int64 {
-  const original = packet(20, [20])
-  const copy = replace(original, 22)
+  const original = packet<int64>(20, [20])
+  const copy = replace<int64>(original, 22)
   return (original.run ?? identity<int64>)(arrayRead(original.items, 0).value) + copy.value
 }

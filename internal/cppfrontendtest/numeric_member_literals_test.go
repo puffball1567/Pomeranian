@@ -3,10 +3,10 @@ package cppfrontendtest
 import "testing"
 
 const numericMemberLiteralSource = `
-function Step(this:int64):int64{return this+1;}
-function Echo(this:int64,n:int64):int64{return this+n;}
-function eWord(this:int64):int64{return this+2;}
-function _tag(this:int64):int64{return this+3;}
+function Step(this:int32):int64{return this+1;}
+function Echo(this:int32,n:int64):int64{return this+n;}
+function eWord(this:int32):int64{return this+2;}
+function _tag(this:int32):int64{return this+3;}
 function Evaluate(x:int64):int64{return 42.Step()+(-2).Step()+-2.Step()+0x2a.Echo(x)+1_000.Step()+2.eWord()+2._tag();}
 function result():int64{return Evaluate(5);}`
 

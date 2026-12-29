@@ -64,7 +64,7 @@ the extent already resolved in its defining file.
   static paths are supported without namespace runtime objects. Private/missing members
   and value access through type-only namespaces reject with a diagnostic.
 - Existing concrete type, publication and module graph limits still apply.
-  Import/export clauses share the 256-clause module budget. One importing module
+  One importing module
   may bind at most 4096 namespace members in total, including repeated imports
   under different roots. Empty namespaces are allowed.
 - These are compiler input guards, not total compiler-memory or runtime heap

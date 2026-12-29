@@ -21,15 +21,7 @@ func testNativeSelectionAllocation(t *testing.T) {
 	h := fmt.Sprintf(`
 #include <cstdlib>
 #include <cstdio>
-static std::size_t allocations=0,releases=0;
-void* operator new(std::size_t size){if(void* p=std::malloc(size?size:1)){++allocations;return p;}throw std::bad_alloc();}
-void* operator new(std::size_t size,const std::nothrow_t&) noexcept {if(void* p=std::malloc(size?size:1)){++allocations;return p;}return nullptr;}
-// @frees(p)
-void operator delete(void* p) noexcept {if(p)++releases;std::free(p);}
-// @frees(p)
-void operator delete(void* p,std::size_t) noexcept {if(p)++releases;std::free(p);}
-// @frees(p)
-void operator delete(void* p,const std::nothrow_t&) noexcept {if(p)++releases;std::free(p);}
+`+nativeAllocationCounterCPP+`
 static native_fixture::Counter NativePick(bool flag,native_fixture::Counter a,native_fixture::Counter b) noexcept {return flag?std::move(a):std::move(b);}
 int main(){for(std::int64_t i=0;i<128;++i){const bool flag=i%%2==0;const auto initial=allocations,initialFreed=releases;
  {auto a=%s(i);auto b=%s(i+1);const auto before=allocations,freed=releases;const auto moves=native_fixture::moved;

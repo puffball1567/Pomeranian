@@ -11,7 +11,6 @@ func cppFixedRestEvidence() []backendEvidence {
 		{"internal/cppfrontendtest/fixed_rest_integration_test.go", "TestCPPFrontendFixedRestCLI"},
 		{"internal/cppfrontendtest/fixed_rest_integration_test.go", "TestCPPFrontendFixedRestEffects"},
 		{"internal/cppfrontendtest/fixed_rest_integration_test.go", "TestCPPFrontendFixedRestShapes"},
-		{"internal/cppfrontendtest/fixed_rest_integration_test.go", "TestCPPFrontendFixedRestLegacy"},
 		{"internal/cppfrontendtest/fixed_rest_validation_test.go", "TestCPPFrontendFixedRestRejections"},
 		{"internal/cppfrontendtest/fixed_rest_validation_test.go", "TestCPPFrontendFixedRestCompilerMemory"},
 		{"internal/cppfrontendtest/fixed_rest_validation_test.go", "TestCPPFrontendFixedRestFreestanding"},

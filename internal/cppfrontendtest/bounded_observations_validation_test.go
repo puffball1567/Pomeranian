@@ -29,7 +29,7 @@ func boundedObservationCompilerCases(t *testing.T) []lazyOwnerCompilerCase {
 		`return boxReadChecked(Pass(tryBox(n))).value;`,
 		`return boxReadChecked(flag?tryBox(n):tryBox(n+1)).value;`,
 		`return boxHas(flag?(n<0?Make(n):Make(n+1)):tryBox(n+2))?1:0;`,
-		`let a=tryBox(n);let b=tryBox(n+1);const r=boxReadChecked(flag?a:b);a=tryBox(42);b=tryBox(1);return r.value+boxReadChecked(a).value+boxReadChecked(b).value;`,
+		`let a=tryBox(n);let b=tryBox(n+1);const r=boxReadChecked(flag?a:b);a=tryBox(int64(42));b=tryBox(int64(1));return r.value+boxReadChecked(a).value+boxReadChecked(b).value;`,
 		`const a=tryBox(n);return boxHas(flag?a:a)?1:0;`,
 		`const a=tryBox(n);const b=tryBox(n+1);return Choose(flag,a,b).value;`,
 		`const a=tryBox(n);const yes=boxHas(a);return boxReadChecked(a).value+(yes?1:0);`,
@@ -46,7 +46,7 @@ func boundedObservationCompilerCases(t *testing.T) []lazyOwnerCompilerCase {
 		`const a=tryBox(n);const b=tryBox(n+1);const r=boxReadChecked(flag?a:b);return boxReadChecked(a).value;`,
 		`const a=tryBox(n);const b=tryBox(n+1);const r=boxHas(flag?a:b);return boxReadChecked(b).value;`,
 		`const a=tryBox(n);const r=boxHas(flag?a:a);return boxHas(a)?1:0;`,
-		`let a=tryBox(n);a=flag?a:tryBox(1);return boxReadChecked(a).value;`,
+		`let a=tryBox(n);a=flag?a:tryBox(int64(1));return boxReadChecked(a).value;`,
 		`const a=tryBox(n);const b=tryBox(n+1);const r={p:boxHas(flag?a:b),q:boxHas(a)};return r.p?1:0;`,
 	} {
 		add(body, false, true)

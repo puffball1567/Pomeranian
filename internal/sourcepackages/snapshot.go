@@ -7,11 +7,13 @@ import (
 	"encoding/hex"
 	"fmt"
 	"github.com/puffball1567/pomeranian/internal/bundle"
+	"github.com/puffball1567/pomeranian/internal/nativecompat"
 	"io"
 	"io/fs"
 	"os"
 	"path"
 	"path/filepath"
+	"reflect"
 	"strings"
 )
 
@@ -20,7 +22,7 @@ const fileLimit = 1 << 20
 const packageFileCount = 1024
 
 func retainedFile(name string) bool {
-	if sourcePath(name) || name == manifestName {
+	if nativecompat.IsBuildFile(name) || sourcePath(name) || name == manifestName || name == nativecompat.Filename || name == nativecompat.DatabaseName {
 		return true
 	}
 	base := strings.ToUpper(path.Base(name))
@@ -28,7 +30,13 @@ func retainedFile(name string) bool {
 		strings.HasPrefix(base, "LICENSE.") || strings.HasPrefix(base, "COPYING.") || strings.HasPrefix(base, "NOTICE.")
 }
 
-func unpackGit(ctx context.Context, bare, commit, dest string, includeManifest bool) error {
+// Restoring an older lock must reproduce the files it originally covered.
+type snapshotMetadata struct {
+	manifest, compatibility, database bool
+	buildFiles                        bool
+}
+
+func unpackGit(ctx context.Context, bare, commit, dest string, metadata snapshotMetadata) error {
 	cmd := gitCommand(ctx, "-C", bare, "archive", "--format=tar", commit)
 	pipe, err := cmd.StdoutPipe()
 	if err != nil {
@@ -37,7 +45,7 @@ func unpackGit(ctx context.Context, bare, commit, dest string, includeManifest b
 	if err = cmd.Start(); err != nil {
 		return err
 	}
-	err = unpackSources(dest, &io.LimitedReader{R: pipe, N: archiveLimit}, includeManifest)
+	err = unpackSources(dest, &io.LimitedReader{R: pipe, N: archiveLimit}, metadata)
 	pipe.Close()
 	waitErr := cmd.Wait()
 	if err != nil {
@@ -52,7 +60,7 @@ func unpackGit(ctx context.Context, bare, commit, dest string, includeManifest b
 	return nil
 }
 
-func unpackSources(dest string, input *io.LimitedReader, includeManifest bool) error {
+func unpackSources(dest string, input *io.LimitedReader, metadata snapshotMetadata) error {
 	archive := tar.NewReader(input)
 	count := 0
 	for {
@@ -69,7 +77,10 @@ func unpackSources(dest string, input *io.LimitedReader, includeManifest bool) e
 			return fmt.Errorf("read Git archive: %w", err)
 		}
 		if header.Typeflag == tar.TypeDir || !retainedFile(header.Name) ||
-			(header.Name == manifestName && !includeManifest) {
+			(nativecompat.IsBuildFile(header.Name) && !metadata.buildFiles) ||
+			(header.Name == manifestName && !metadata.manifest) ||
+			(header.Name == nativecompat.Filename && !metadata.compatibility) ||
+			(header.Name == nativecompat.DatabaseName && !metadata.database) {
 			continue
 		}
 		if !bundle.ValidPath(header.Name) || strings.ContainsAny(header.Name, "\x00\r\n") ||
@@ -143,6 +154,13 @@ func verifySnapshot(directory string, dep dependency) error {
 	}
 	if digest != dep.Tree {
 		return fmt.Errorf("installed source package checksum differs from the package lock")
+	}
+	declared, err := nativecompat.ReadPackage(directory)
+	if err != nil {
+		return err
+	}
+	if !reflect.DeepEqual(declared, dep.Compatibility) {
+		return fmt.Errorf("native compatibility metadata differs from the package lock")
 	}
 	return nil
 }

@@ -38,7 +38,7 @@ std::string select_value_method_call(Expression& call,
   for (const auto& target : candidates)
     if (signatures.at(target).rest_parameter)
       return select_rest_overload(call, candidates, signatures, check_argument);
-  return select_exact_overload(call, candidates, 1, signatures, check_argument, "value method");
+  return select_fixed_overload(call, candidates, 1, signatures, check_argument, "value method");
 }
 
 std::string select_bound_value_method(const std::string& name,

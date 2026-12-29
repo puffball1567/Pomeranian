@@ -29,7 +29,7 @@ function Tick(count:Box<int64>,tag:int64):float64 {
  return tag==1?bitCast<float64>(uint64(9221120237041090560)):float64(tag);
 }
 function Once():int64 {
- let count=box(0);
+ let count:Box<int64>=box(0);
  const low=min(Tick(count,1),Tick(count,2),Tick(count,3));
  const high=max(Tick(count,4),Tick(count,5));
  const a=abs(Tick(count,6));const b=floor(Tick(count,7));const c=ceil(Tick(count,8));

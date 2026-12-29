@@ -12,8 +12,7 @@ template<class T> inline constexpr bool value_comparable =
   kir_integer<T> || kir_floating<T> || std::is_same_v<T, bool>;
 template<class T> requires std::is_enum_v<T>
 inline constexpr bool value_comparable<T> =
-  kir_integer<std::underlying_type_t<T>> &&
-  !std::is_convertible_v<T, std::underlying_type_t<T>>;
+  kir_integer<std::underlying_type_t<T>>;
 template<class T> concept comparable = value_comparable<T>;
 template<class... Fields> inline constexpr bool fields_comparable =
   (value_comparable<Fields> && ...);

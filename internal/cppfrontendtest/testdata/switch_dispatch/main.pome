@@ -22,33 +22,33 @@ function Pick(key: int64, p: Box<int64>, trace: Box<int64>): int64 {
 
 function Evaluate(x: int64, bits: uint64): int64 {
     const key = x % 5;
-    let trace = box(0);
+    let trace = box(int64(0));
     let subject = box(key);
-    let first = box(-1);
-    let last: Ticket = { value: box(2), tag: 3 };
-    let score = 0;
+    let first = box(int64(-1));
+    let last: Ticket = { value: box(int64(2)), tag: 3 };
+    let score: int64 = 0;
     switch (Take(subject, trace, 1)) {
         case 0:
             score = boxRead(first) + boxRead(last.value);
             break;
         case Take(first, trace, 2):
             score = boxRead(last.value) + 10;
-            first = box(11);
+            first = box(int64(11));
             break;
         default:
             score = 100;
         case Match(last, trace):
-            first = box(22);
+            first = box(int64(22));
             score += 3;
     }
-    score += boxRead(first) + Pick(key, box(-2), trace);
-    let next = box(1);
+    score += boxRead(first) + Pick(key, box(int64(-2)), trace);
+    let next = box(int64(1));
     switch (key) {
         case -1: score += boxRead(next);
         case Take(next, trace, 5): score += 7; break;
     }
-    next = box(0);
-    let index = 0;
+    next = box(int64(0));
+    let index: int64 = 0;
     while (index < 2) {
         index += 1;
         switch ((bits & 1) == 0) {
@@ -60,7 +60,7 @@ function Evaluate(x: int64, bits: uint64): int64 {
         }
         score += boxRead(next);
     }
-    let fallback = box(1);
+    let fallback = box(int64(1));
     switch (key) {
         case 0: score += boxRead(fallback);
         default: score += 4;

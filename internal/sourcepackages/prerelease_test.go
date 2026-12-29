@@ -16,11 +16,12 @@ func TestPrereleaseInstallUpdateAndRestore(t *testing.T) {
 	publishGraphRelease(t, repository, "v2.0.0-rc.2", "release candidate two")
 
 	ctx := context.Background()
-	selected, err := selectRelease(ctx, repository, "*")
+	index := make(releaseIndex)
+	selected, err := index.selectRelease(ctx, repository, "*")
 	if err != nil || selected.tag != "v1.2.0" {
 		t.Fatalf("bare requirement did not prefer the stable plain tag: %q %v", selected.tag, err)
 	}
-	selected, err = selectRelease(ctx, repository, "1.2.0+build.9")
+	selected, err = index.selectRelease(ctx, repository, "1.2.0+build.9")
 	if err != nil || selected.tag != "v1.2.0+build.9" {
 		t.Fatalf("exact build selector did not select its tag: %q %v", selected.tag, err)
 	}

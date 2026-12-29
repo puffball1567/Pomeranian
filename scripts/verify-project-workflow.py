@@ -90,10 +90,19 @@ std::int64_t demo::answer(std::int64_t x) noexcept { return x + VALUE + mode(); 
     hook = project / "hooks.txt"
     refused = invoke(driver, "run", status=1)
     assert "--allow-scripts" in refused.stderr and not hook.exists()
+    refused = invoke(driver, "run", "main.pome", "--cache", status=1)
+    assert "--allow-scripts" in refused.stderr and not hook.exists()
     cold = command("run", "--example", "choices")
     assert cold.stdout == "42\n" and cold.stderr.count("koichiro positive control passed") >= 2
     hot = command("run", "--example", "choices")
     assert hot.stdout == cold.stdout and hot.stderr.count("Reused Koichiro") == 2
+    explicit = command("run", "main.pome", "--cache")
+    assert explicit.stdout == cold.stdout and explicit.stderr.count("Reused Koichiro") == 2
+    main.write_text(source.replace("answer(40)", "answer(41)"))
+    changed = command("run", "main.pome", "--cache")
+    assert changed.stdout == "43\n" and changed.stderr.count("Reused Koichiro") == 1
+    assert "koichiro positive control passed" in changed.stderr
+    main.write_text(source)
     value.write_text("#define VALUE 3\n")
     partial = command("run", "--example", "choices")
     assert partial.stdout == "43\n" and partial.stderr.count("Reused Koichiro") == 1
@@ -134,6 +143,7 @@ std::int64_t demo::answer(std::int64_t x) noexcept { return x + VALUE + mode(); 
     return {"sharedLibraryScope": scope, "results": {"cold": cold.stdout.strip(),
             "warm": hot.stdout.strip(), "headerChange": partial.stdout.strip(),
             "testEnvironment": filtered.stdout.strip()}, "warmObjectHits": 2,
+            "explicitSourceObjectHits": 2, "sourceChangeObjectHits": 1,
             "headerChangeObjectHits": 1, "rejectedChangedBridge": True,
             "preservedPreviousExecutable": True, "runtimeSearch": ["child environment", "RUNPATH"],
             "valgrind": ["in use at exit: 0 bytes in 0 blocks", "ERROR SUMMARY: 0 errors"]}

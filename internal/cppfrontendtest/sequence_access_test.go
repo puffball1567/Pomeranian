@@ -60,8 +60,7 @@ func TestCPPFrontendSequenceAccess(t *testing.T) {
 			return []int64{40, 2}[pos] + 2
 		})
 	})
-	previous := t.Run("PreviousInputs", testTextValueInputs)
-	if !inputs || !arrays || !bytes || !maps || !effects || !library || !example || !free || !previous {
+	if !inputs || !arrays || !bytes || !maps || !effects || !library || !example || !free {
 		return
 	}
 	t.Run("CompilerMemory", func(t *testing.T) {

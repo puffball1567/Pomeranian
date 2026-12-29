@@ -14,9 +14,7 @@ func TestCPPFrontendSwitchJoins(t *testing.T) {
 	effects := t.Run("Effects", testSwitchJoinEffects)
 	bounded := t.Run("Bounded", testSwitchJoinBounded)
 	library := t.Run("Library", testSwitchJoinLibrary)
-	previous := t.Run("TerminalRejections", testTerminalSwitchInputs)
-	borrowed := t.Run("BorrowRejections", testBorrowSwitchInputs)
-	if inputs && effects && bounded && library && previous && borrowed {
+	if inputs && effects && bounded && library {
 		t.Run("CompilerMemory", func(t *testing.T) { checkFrontendModuleMemoryCases(t, switchJoinCompilerCases(t)) })
 	}
 }

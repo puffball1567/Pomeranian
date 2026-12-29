@@ -48,8 +48,9 @@ func testDynamicAlgorithmsDifferential(t *testing.T) {
 	var harness strings.Builder
 	harness.WriteString(`
 #include <iostream>
+#include <string_view>
 template <typename T> static void WriteValue(T value){
- if constexpr(std::is_same_v<T,std::string>){constexpr char hex[]="0123456789abcdef";std::cout<<'h';for(unsigned char c:value)std::cout<<hex[c>>4]<<hex[c&15];}
+ if constexpr(std::is_same_v<T,std::string>){constexpr std::string_view hex="0123456789abcdef";std::cout<<'h';for(unsigned char c:value)std::cout<<hex.at(c>>4)<<hex.at(c&15);}
  else if constexpr(std::is_same_v<T,float>)std::cout<<std::bit_cast<std::uint32_t>(value);
  else if constexpr(std::is_same_v<T,double>)std::cout<<std::bit_cast<std::uint64_t>(value);
  else std::cout<<static_cast<std::uint64_t>(value);

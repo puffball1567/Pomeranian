@@ -1,8 +1,6 @@
 package cppfrontendtest
 
 import (
-	"context"
-	"fmt"
 	"github.com/puffball1567/pomeranian/internal/sourcecompiler"
 	"path/filepath"
 	"testing"
@@ -47,20 +45,7 @@ func ownedArrayExtractionBadSources() []ownedArrayExtractionBadSource {
 }
 
 func TestCPPFrontendOwnedArrayExtractionShapes(t *testing.T) {
-	files := []map[string]string{ownedArrayExtractionModules()}
-	for _, s := range ownedArrayExtractionShapes() {
-		files = append(files, map[string]string{"main.kirsrc": s})
-	}
-	for i, f := range files {
-		t.Run(fmt.Sprint(i), func(t *testing.T) {
-			dir := writeSourceModules(t, f)
-			cpp, err := sourcecompiler.Generate(context.Background(), sourcecompiler.Options{Frontend: buildFrontend(t), SourceFile: filepath.Join(dir, "main.kirsrc"), Emit: "cpp", Executable: true}, nil)
-			if err != nil {
-				t.Fatal(err)
-			}
-			checkMapNativeModes(t, enumMapKeyChecked(cpp), "", "42\n", []string{"O0", "O2", "asan", "valgrind"})
-		})
-	}
+	checkNativeShapePrograms(t, ownedArrayExtractionModules(), ownedArrayExtractionShapes())
 }
 
 func TestCPPFrontendOwnedArrayExtractionRejections(t *testing.T) {

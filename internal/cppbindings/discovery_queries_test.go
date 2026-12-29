@@ -30,8 +30,8 @@ extern "C" {inline Number c_value(Number x){return x;}}
 		p := DiscoveryPlan{Version: 1, Library: "globals", Header: "api.hpp", Functions: []DiscoverySelection{{Name: "Value", Symbol: symbol, TrustReason: "Reviewed synchronous scalar fixture."}}}
 		b, err := Discover(context.Background(), p, DiscoveryOptions{IncludeDirs: []string{d}})
 		if symbol == "cxx_throwing" {
-			if err == nil || len(b) != 0 || !strings.Contains(err.Error(), "nonthrowing") {
-				t.Fatal("throwing C++ global misclassified as C", err)
+			if err == nil || len(b) != 0 || !strings.Contains(err.Error(), "nonthrowing exception specification") {
+				t.Fatalf("potentially throwing C++ declaration emitted bindings: %v", err)
 			}
 			continue
 		}
@@ -52,6 +52,9 @@ extern "C" {inline Number c_value(Number x){return x;}}
 		}
 		if f[0].ForeignCPP.LanguageLinkage != want {
 			t.Fatal("filtered linkage lost", symbol, f[0].ForeignCPP)
+		}
+		if !f[0].ForeignCPP.NoThrow {
+			t.Fatal("exception specification lost", symbol, f[0].ForeignCPP)
 		}
 	}
 }

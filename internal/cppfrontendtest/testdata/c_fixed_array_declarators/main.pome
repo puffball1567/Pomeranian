@@ -1,0 +1,8 @@
+import c { explicit_rows, adjusted_rows, typedef_rows, ordinary_values } from "rows";
+
+function result(): int64_t {
+  const matrix: int32_t[2][3] = [[2, -3, 1], [7, 11, 4]];
+  const values: int32_t[3] = [23, 0, 0];
+  return int64_t(explicit_rows(matrix) + adjusted_rows(matrix) +
+                 typedef_rows(matrix) + ordinary_values(values));
+}

@@ -49,7 +49,7 @@ func TestCPPFrontendNativeUnionUpdateRejections(t *testing.T) {
 		{"const receiver", `const p: Payload = { count: 1 }; --p.count;`, "must be initialized and mutable"},
 		{"numeric update on boolean", `let p: Payload = { ready: false }; p.ready |= true;`, "compound update requires"},
 		{"remainder on float", `let p: Payload = { number: 1.0 }; p.number %= 2.0;`, "compound update requires"},
-		{"mixed integer widths", `let p: Payload = { count: 1 }; p.count += int16(3);`, "field update type mismatch"},
+		{"non-arithmetic operand", `let p: Payload = { count: 1 }; p.count += "bad";`, "field update type mismatch"},
 		{"negative shift", `let p: Payload = { count: 1 }; p.count <<= -1;`, "negative constant shift count"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {

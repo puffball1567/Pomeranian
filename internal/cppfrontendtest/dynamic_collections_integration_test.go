@@ -29,7 +29,7 @@ function result():int64{const original=make();const tail=reverseTail(original);r
 const dynamicCollectionLibrarySource = `
 function Score(seed:uint64,start:int64,end:int64):int64 {
  const value=int64(seed);const original:Array<int64> = [value,0,value,-1,1];
- const values=slice(toReversed(original),start,end);let sum=0;
+ const values=slice(toReversed(original),start,end);let sum:int64=0;
  for(let i=0;i<values.length;i++){sum+=arrayRead(values,i).value;}
  return sum+values.length*17+indexOf(original,value,start)*31+lastIndexOf(original,value,end)*43+(includes(original,value,start)?101:0);
 }

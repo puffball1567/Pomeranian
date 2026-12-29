@@ -5,6 +5,112 @@ means equal time. Lower ratios indicate a shorter measured time for the
 generated program. Each workload has its own inputs and reference. Averages
 across these workloads would have no useful interpretation.
 
+## 2026-12-22 string construction and append
+
+The [runtime probe](../../internal/cppfrontendtest/runtime_probe_test.go)
+constructs a record, copies it, appends to a field and reads both versions.
+The baseline here already uses in-place field updates from the previous
+measurement below. The new emitter passes read-only strings to eligible
+private helpers by const reference. It also reserves space for concatenated
+strings and combines a fresh value copy and an immediately following
+plain append. This avoids growing a second buffer for the copied field.
+Escaping callbacks and public functions keep their original signatures.
+
+Medians in milliseconds after one warm-up and seven rotated rounds on Linux
+x86-64 with Clang 14, C++20, libstdc++ and `-O2`. Both versions matched the
+[handwritten C++ reference](../../internal/cppfrontendtest/testdata/runtime_probe_native.cpp)
+on every checksum. Compare variants within each run as host load varied.
+
+| Input | Iterations | Before | After | Handwritten C++ | After / handwritten |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 32-byte string | 300,000 | 64.173 | 27.157 | 46.530 | 0.58 |
+| 4,096-byte string | 100,000 | 996.720 | 415.959 | 408.453 | 1.02 |
+
+The 4,096-byte ranges overlap at 334.730–450.533 ms for generated code
+and 388.419–477.705 ms for handwritten C++. In a separate eight-round
+rotation the corresponding medians were 378.699 and 363.110 ms.
+Neither run demonstrates a speed advantage over C++ for long inputs.
+
+Valgrind totals include startup and 1,000 iterations on 4,096-byte inputs
+with seed `123456789`. All runs returned `13178130104756180788` with zero
+errors and zero live bytes at exit. Bytes are cumulative allocations.
+
+| Implementation | Allocations | Bytes allocated |
+| --- | ---: | ---: |
+| Previous in-place update | 6,004 | 32,863,566 |
+| Read-only parameters and reserved concatenation | 3,003 | 16,473,993 |
+| Including combined copy and append | 2,003 | 8,278,945 |
+| Handwritten C++ | 4,003 | 24,665,469 |
+
+The [four-part join regression](../../internal/cppfrontendtest/string_append_allocations_test.go)
+compares generated code with a separate handwritten implementation using
+one reserved buffer. Both processes made 132 allocations totalling 615,499
+bytes for 128 joins. The [update tests](../../internal/cppfrontendtest/string_updates_test.go)
+cover embedded zero bytes, self-append, independent copies and checked
+indexing. Native checks used the locally built
+[Koichiro v0.5.2 executable](koichiro-v0.5.2.md) before compilation.
+
+## 2026-12-22 string updates in arrays and records
+
+The [runtime probe](../../internal/cppfrontendtest/runtime_probe_test.go)
+constructs a record, copies it, appends a suffix to one field of the copy
+and reads both records. For `copy.data += "?"` this first revision snapshots
+the right operand and appends to the selected string in place. The previous
+code formed a temporary concatenation and assigned it back. Both versions
+evaluate the selector and right operand once, including for self-append.
+
+The table shows medians in milliseconds from the same seven rotated rounds
+after warm-up on Linux x86-64 with Clang 14, C++20, libstdc++ and `-O2`.
+All checksums matched the [handwritten reference](../../internal/cppfrontendtest/testdata/runtime_probe_native.cpp).
+
+| Input | Iterations | Before | After | Handwritten C++ | After / handwritten |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Integer control | 30,000,000 | 69.920 | 71.543 | 79.243 | 0.90 |
+| 32-byte string | 300,000 | 56.502 | 48.702 | 35.863 | 1.36 |
+| 4,096-byte string | 100,000 | 843.313 | 818.898 | 359.706 | 2.28 |
+
+For the long input the ranges overlapped (744.592–1,000.991 ms before
+and 728.279–857.588 ms after). The allocation reduction was reproducible.
+In a separate Valgrind run of 1,000 iterations the program made 7,004
+allocations before and 6,004 after, versus 4,003 in handwritten C++.
+All three runs reported zero errors and zero live bytes at exit.
+These totals include process startup.
+
+The remaining copies in this revision include passing the input string to the constructor
+and to its branch helper. A diagnostic build borrowing the input at both
+boundaries made 4,004 allocations with the same checksum. This experiment
+applies only to the read-only inputs in this probe. General borrowing
+requires preserving snapshots across aliases and calls that mutate inputs.
+
+## 2026-12-21 record and array updates
+
+The [record and array workload](record-storage-and-conversions.md#runtime-measurements)
+compares repeated updates and readonly calls with a handwritten C++20 implementation.
+Both programs produced `624975250` in every run.
+
+## 2026-12-20 runtime probe
+
+The [runtime probe](../../internal/cppfrontendtest/runtime_probe_test.go) and
+[handwritten C++](../../internal/cppfrontendtest/testdata/runtime_probe_native.cpp)
+produced matching checksums on Linux x86-64 with Clang 14, C++20 and `-O2`.
+Each column reports the median of seven timed runs in milliseconds, followed
+by the range. The probe rotates the launch order after one warm-up per variant.
+Other regression tests ran concurrently. Use these samples to identify work
+for isolated measurements.
+
+| Input | Iterations | Generated | Handwritten | Checksum |
+| --- | ---: | ---: | ---: | ---: |
+| Integer | 30,000,000 | 71.715 (67.277–73.426) | 79.009 (74.616–85.157) | 4278023174912881216 |
+| 32-byte string | 300,000 | 48.740 (47.182–55.779) | 30.853 (28.516–33.305) | 11633803188256940926 |
+| 4,096-byte string | 100,000 | 956.465 (890.035–1066.633) | 387.552 (350.287–503.169) | 9401757778779165935 |
+
+The text workloads compare equivalent results with different storage costs.
+The generated constructor takes a string by value on each iteration, and
+the field update builds a concatenated string. The reference constructor
+borrows a constant string and updates the copied field with `+=`. The probe
+does not isolate the cost of each difference. Both C++ sources passed
+Koichiro before compilation.
+
 ## 2026-12-15 at a glance
 
 These are elapsed time ratios against handwritten C++ on Linux x86-64

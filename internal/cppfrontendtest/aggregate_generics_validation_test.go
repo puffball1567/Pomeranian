@@ -39,7 +39,7 @@ func aggregateGenericCompilerInputs(t *testing.T) []standardTextCompilerInput {
 		`function Empty<T extends comparable,U={value:T},V>(a:T):Array<U>{return [];}`,
 		`function Empty<T extends comparable,U={value:T}>(a:T):Array<U>{return [];}function Run():int64{const xs=Empty<int64,boolean>(1);return len(append(xs,{value:2}));}`,
 		`function Empty<T extends comparable,U={value:T}>(a:T):Array<U>{return [];}function Run():int64{const xs=Empty(1);return len(append(xs,{other:2}));}`,
-		`function Empty<T extends comparable,U={value:T}>(a:T):Array<U>{return [];}function Run():int64{const xs=Empty(1);return len(append(xs,{value:true}));}`,
+		`function Empty<T extends comparable,U={value:T}>(a:T):Array<U>{return [];}function Run():int64{const xs=Empty(1);return len(append(xs,{value:"wrong"}));}`,
 		`function Empty<T extends comparable,U={value:T}>(a:T):Array<U>{return [];}function Run():int64{const callback:()=>Array<{value:int64}>=Empty<int64>;return len(callback());}`,
 	} {
 		dir := writeSourceModules(t, map[string]string{"main.kirsrc": source + `function result():int64{return 0;}`})

@@ -8,7 +8,7 @@ import (
 func TestCPPFrontendFloatingMathCompilerMemory(t *testing.T) {
 	cases := []compilerMemoryCase{{floatingMathSource, false}}
 	for _, expr := range []string{
-		`abs(1)`, `floor(true)`, `ceil("1")`, `trunc([1.0])`, `round()`, `round(1.0,2.0)`,
+		`abs(1)`, `floor({value:1})`, `ceil("1")`, `trunc([1.0])`, `round()`, `round(1.0,2.0)`,
 		`abs<float64>(1.0)`, `min<float64>(1.0)`, `max<int64>(1)`,
 		`min(float32(1.0),float64(2.0))`, `max(int64(1),1.0)`, `min(true,false)`,
 		`min()`, `max()`, `min(float32(1.0),1e39)`, `max(float64(1.0),1e-999)`,
@@ -32,11 +32,11 @@ function result():int64{const floor=(x:int64):int64=>x+2;return abs(3)+floor(3);
 	checkMapNativeModes(t, cpp, "", "9\n", []string{"O0", "O2", "gcc", "asan", "lsan", "valgrind"})
 	for _, source := range []string{
 		`function Tick(count:Box<int64>):float64{boxWrite(count,1);return 1.0;}
-function result():float64{const count=box(0);return floor(Tick(count));}`,
+function result():float64{const count:Box<int64>=box(0);return floor(Tick(count));}`,
 		`function Tick(count:Box<int64>):float64{boxWrite(count,1);return 1.0;}
-function result():float64{const count=box(0);return min(0.0,Tick(count));}`,
-		`function result():float32{return round(float64(1.0));}`,
-		`function result():int64{return min(1.0,2.0);}`,
+function result():float64{const count:Box<int64>=box(0);return min(0.0,Tick(count));}`,
+		`function result():string{return round(float64(1.0));}`,
+		`function result():int64{const value:string=min(1.0,2.0);return len(value);}`,
 	} {
 		out, err := generateCPPImport(t, source, sourcecompiler.Options{Emit: "cpp"})
 		if err == nil || len(out) != 0 {

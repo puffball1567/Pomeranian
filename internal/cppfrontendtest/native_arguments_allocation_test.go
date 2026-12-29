@@ -21,15 +21,7 @@ func testNativeArgumentAllocation(t *testing.T) {
 	h := fmt.Sprintf(`
 #include <cstdlib>
 #include <cstdio>
-static std::size_t allocations=0,releases=0;
-[[gnu::noinline]] void* operator new(std::size_t size){if(void* p=std::malloc(size?size:1)){++allocations;return p;}throw std::bad_alloc();}
-[[gnu::noinline]] void* operator new(std::size_t size,const std::nothrow_t&) noexcept {if(void* p=std::malloc(size?size:1)){++allocations;return p;}return nullptr;}
-// @frees(p)
-[[gnu::noinline]] void operator delete(void* p) noexcept {if(p)++releases;std::free(p);}
-// @frees(p)
-[[gnu::noinline]] void operator delete(void* p,std::size_t) noexcept {if(p)++releases;std::free(p);}
-// @frees(p)
-[[gnu::noinline]] void operator delete(void* p,const std::nothrow_t&) noexcept {if(p)++releases;std::free(p);}
+`+nativeAllocationCounterCPP+`
 static native_fixture::Counter NativePass(native_fixture::Counter p) noexcept {return p;}
 static std::int64_t NativeReadTemp(native_fixture::Counter p) noexcept {auto temporary=NativePass(std::move(p));return temporary.read();}
 static std::int64_t NativeMutTemp(native_fixture::Counter p) noexcept {auto temporary=NativePass(std::move(p));temporary.add(std::int64_t{2});return temporary.read();}
@@ -39,11 +31,11 @@ static std::int64_t NativeSelect(bool flag,native_fixture::Counter a,native_fixt
 int main(){for(std::int64_t i=0;i<128;++i){
  for(int mode=0;mode<3;++mode){const auto initial=allocations,initialFreed=releases;
   {auto owner=%s(i);const auto before=allocations,freed=releases;const auto moves=native_fixture::moved;
-   const auto value=mode==0?%s(std::move(owner)):mode==1?%s(std::move(owner)):%s(std::move(owner));
+   const auto value=(mode==0?%s:mode==1?%s:%s)(std::move(owner));
    if(value!=i+(mode==0?0:2)||allocations!=before||releases-freed!=1||native_fixture::moved-moves!=(mode==2?5:3)||native_fixture::live!=0){return 1;}}
   if(allocations-initial!=releases-initialFreed){return 2;}
   {native_fixture::Counter owner(i);const auto before=allocations,freed=releases;const auto moves=native_fixture::moved;
-   const auto value=mode==0?NativeReadTemp(std::move(owner)):mode==1?NativeMutTemp(std::move(owner)):NativeTakeTemp(std::move(owner));
+   const auto value=(mode==0?NativeReadTemp:mode==1?NativeMutTemp:NativeTakeTemp)(std::move(owner));
    if(value!=i+(mode==0?0:2)||allocations!=before||releases-freed!=1||native_fixture::moved-moves!=(mode==2?5:3)||native_fixture::live!=0){return 3;}}
   if(allocations-initial!=releases-initialFreed){return 4;}}
  const bool flag=i%%2==0;const auto initial=allocations,initialFreed=releases;

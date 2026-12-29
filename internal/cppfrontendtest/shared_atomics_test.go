@@ -108,7 +108,7 @@ func TestCPPFrontendSharedAtomicRejections(t *testing.T) {
 		{"wait order", `function result(): int64 { const a = new Atomic<int64>(0); atomicWait(a, 0, "release"); return 0; }`, "invalid for atomic-wait"},
 		{"plain wait", `function result(): int64 { let a: int64 = 0; atomicWait(a, 0, "acquire"); return 0; }`, "require an Atomic handle"},
 		{"aggregate payload", `type Bad = { lock: Atomic<boolean> }; function result(): int64 { return 0; }`, "Atomic aggregate storage"},
-		{"C ABI", `export c function result(a: Atomic<int64>):int64 { return 0; }`, "public library parameter"},
+		{"C ABI", `export c function result(a: Atomic<int64>):int64 { return 0; }`, "C ABI export parameter"},
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			root := writeSourceModules(t, map[string]string{"main.pome": c.source})

@@ -1,0 +1,16 @@
+import c { PackedFrame, PackedReading, step_reading, step_frame } from "telemetry";
+
+function result(): int64_t {
+  const input: PackedFrame = {kind: 2, token: 10, reading: {tag: 3, serial: 6, items: [2, 7]}, trailer: 8};
+  const updated = step_frame(input);
+  if (input.token != 10 || input.reading.serial != 6 || input.reading.items[0] != 2 || input.trailer != 8) {
+    return -1;
+  }
+  const edge: PackedReading = {tag: 2, serial: 4294967295, items: [65535, 0]};
+  const wrapped = step_reading(edge);
+  if (wrapped.serial != 1 || wrapped.items[0] != 3 || updated.reading.items[1] != 7) {
+    return -2;
+  }
+  return int64_t(updated.token) + int64_t(updated.reading.serial) +
+    int64_t(updated.reading.items[0]) + int64_t(updated.trailer);
+}

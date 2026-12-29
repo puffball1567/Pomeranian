@@ -21,8 +21,8 @@ function OwnerInput(owner:Box<int64>):[2]int64{return [Mutate(owner,1),7];}
 function OwnerIndex(owner:Box<int64>):int64{Mutate(owner,2);return 0;}
 function OwnerReplacement(owner:Box<int64>):int64{return Mutate(owner,3);}
 function ConsumeIndex(owner:Box<int64>):int64{let moved=owner;return boxRead(moved)-1;}
-function Owners():[3]int64{let owner=box(0);const item=arrayWrite(OwnerInput(owner),OwnerIndex(owner),OwnerReplacement(owner));return [item.value[0],item.value[1],boxRead(owner)];}
-function ConsumeOnce():int64{let owner=box(0);return arrayRead(OwnerInput(owner),ConsumeIndex(owner)).value;}
+function Owners():[3]int64{let owner:Box<int64>=box(0);const item=arrayWrite(OwnerInput(owner),OwnerIndex(owner),OwnerReplacement(owner));return [item.value[0],item.value[1],boxRead(owner)];}
+function ConsumeOnce():int64{let owner:Box<int64>=box(0);return arrayRead(OwnerInput(owner),ConsumeIndex(owner)).value;}
 function Context():int64{const read:{ok:boolean,value:uint8}=arrayRead([20,22],1);const write:{ok:boolean,value:[2]uint8}=arrayWrite([20,22],99,7);const empty:{ok:boolean,value:string}=arrayRead([],0);const dynamic:{ok:boolean,value:Array<uint8>}=arrayWrite([1,2],0,3);return int64(read.value)+int64(write.value[0])+len(empty.value)+dynamic.value.length-2;}
 function Discard(i:int64):int64{arrayRead(Input(),i);arrayWrite(Input(),i,Replacement());const empty:[0]string=[];arrayWrite(empty,i,Replacement());return 42;}
 function result():int64{return 0;}

@@ -1,0 +1,61 @@
+import { println } from "std/console";
+
+function baseArgument(n: int64): int64 { println("argument"); return n; }
+function derivedDefault(n: int64): int64 { println("default"); return n + 4; }
+
+class Reading {
+    readonly id: int64;
+    delta: int64;
+    constructor(n: int64, delta: int64 = n + 1) {
+        println("base");
+        this.id = n;
+        this.delta = delta;
+    }
+    constructor(flag: boolean) {
+        println("base bool");
+        this.id = flag ? 8 : 4;
+        this.delta = 3;
+    }
+    virtual score(): int64 { return this.id + this.delta; }
+    destructor() { println("base cleanup"); }
+}
+
+class Scaled extends Reading {
+    factor: int64 = derivedDefault(this.id);
+    constructor(n: int64, public readonly bonus: int64 = 5) {
+        super(baseArgument(n))
+        println("body");
+        this.delta += this.bonus;
+    }
+    constructor(flag: boolean) {
+        super(flag);
+        println("body bool");
+        this.bonus = 7;
+    }
+    override score(): int64 { return this.id + this.factor + this.delta + this.bonus; }
+    destructor() { println("scaled"); }
+}
+
+class Point { x: int64; y: int64 = x + 2; }
+class Adjusted extends Point {
+    adjustment: int64 = this.y + 3;
+    constructor({n}: {n: int64}) {
+        super(n);
+        this.x += 2;
+    }
+}
+
+function Evaluate(n: int64): int64 {
+    const point = new Adjusted({n});
+    const offset = point.x + point.y + point.adjustment;
+    if (n < 0) {
+        const item = new Scaled(n);
+        const view: CppRef<Reading> = item;
+        return view.score() + offset;
+    }
+    const item = new Scaled(n == 0);
+    const view: CppRef<Reading> = item;
+    return view.score() + offset;
+}
+
+function result(): int64 { return Evaluate(2); }

@@ -2,6 +2,7 @@ package kir
 
 import (
 	"bytes"
+	"strings"
 	"testing"
 )
 
@@ -64,6 +65,20 @@ func TestLazyOwnerTemporaryShapes(t *testing.T) {
 	}
 	if conditionalOwnerArgument(Expression{Op: "bounded-write"}, 0, poolTemporary) {
 		t.Fatal("stable pool update receiver requirement lost")
+	}
+}
+
+func TestLazyBorrowKeepsTemporaryThroughLogicalChain(t *testing.T) {
+	typ := BoundedBoxType(TypeI64)
+	fresh := Expression{Op: "bounded-new", Type: typ, Arguments: []Expression{effectConstant(1)}}
+	call := ownedCall("has", TypeBool, fresh)
+	fs := map[string]Function{"has": {Symbol: "has", Result: TypeBool, Parameters: []Value{{Name: "p", Type: typ, Ownership: OwnershipBorrow}}}}
+	for _, op := range []string{"&&", "||"} {
+		chain := Expression{Op: "binary", Type: TypeBool, Operator: op, Arguments: []Expression{call, call}}
+		code, err := emitCPPExpressionWithEffects(chain, nil, fs, nil)
+		if err != nil || strings.Count(code, "has(kir_bounded_box<") != 2 || !strings.Contains(code, " "+op+" ") {
+			t.Fatalf("temporary owner scope for %s: %v %s", op, err, code)
+		}
 	}
 }
 

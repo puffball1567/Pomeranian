@@ -20,7 +20,7 @@ export function Score(r:Resource):int64{return boxRead(r.owner)+boxRead(r.extra)
 const ownerSelectionMain = `import {Make,Pass,Choose,ResourceAt,PassResource,Pack,Score} from "./resources.kirsrc";
 type Resource={owner:Box<int64>,extra:Box<int64>,tag:int64,label:string};
 function Evaluate(seed:int64):string{
- const n=seed%1000;const flag=n%2==0;let trace=box(0);
+ const n=seed%1000;const flag=n%2==0;let trace:Box<int64>=box(0);
  let a=box(n);let b=box(n+1);const picked=flag?a:b;const first=boxRead(picked);
  a=box(n+2);b=box(n+3);const viaCall=Choose(n<0,a,b);const second=boxRead(viaCall);
  const same=flag?picked:picked;const third=boxRead(same);

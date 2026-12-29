@@ -46,7 +46,13 @@ func emitIndirectCall(e Expression, args []string, cpp bool) string {
 	names := make([]string, len(params))
 	for i, p := range params {
 		local := fmt.Sprintf("kir_actual%d", i)
-		fmt.Fprintf(&out, "auto %s = %s; ", local, cppCoerce(p, e.Arguments[i+1].Type, args[i+1]))
+		operand := e.Arguments[i+1]
+		value := cppCoerce(p, operand.Type, args[i+1])
+		if operand.Op == "variable" && cppHeapStorageValue(p) && !isMoveOnly(p) {
+			// Make the copy explicit before moving the private snapshot.
+			value = cppType(p) + "(" + value + ")"
+		}
+		fmt.Fprintf(&out, "auto %s = %s; ", local, value)
 		names[i] = local
 		if p == TypeString || isArray(p) || isRecord(p) {
 			// Move only the private, already-snapshotted actual. The caller's

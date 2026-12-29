@@ -64,8 +64,3 @@ function result():int64{return 42;}`
 	want.WriteByte('\n')
 	checkMapNativeModes(t, enumMapKeyChecked(append(cpp, []byte(harness)...)), "", want.String(), []string{"O0", "O2", "gcc", "asan", "valgrind"})
 }
-func TestCPPFrontendRestArrowsLegacyDeclarations(t *testing.T) {
-	TestCPPFrontendVariadicsRejections(t)
-	testGenericRestRejections(t)
-	TestCPPFrontendModuleArrowsRejections(t)
-}

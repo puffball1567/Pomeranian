@@ -2,11 +2,14 @@ package kir
 
 import (
 	"fmt"
+	"strconv"
 	"strings"
 )
 
-// Native C++ case labels cannot contain runtime expressions. Evaluate the
-// subject once and test cases from left to right. A native switch preserves
+// An integer switch whose labels are all distinct constants is emitted as a
+// C++ switch on the subject ([stmt.switch]). Runtime case labels are a
+// Pomeranian extension: native C++ case labels cannot contain them, so
+// evaluate the subject once and test cases from left to right. A native switch preserves
 // break, continue and fallthrough without a synthetic loop. A string subject
 // owns its snapshot and releases it on every normal exit path.
 func emitCPPSwitch(function Function, statement Statement, bindings map[string]string, bindingTypes map[string]Type, functions map[string]Function, localIndex *int, indent int, effects map[string]bool, proof cppContractProof) (string, error) {
@@ -49,7 +52,9 @@ func emitCPPSwitch(function Function, statement Statement, bindings map[string]s
 		}
 		bodies[i] = body
 	}
-	if ordered {
+	if labels, ok := cppConstantSwitchLabels(statement, reads, functions, effects); ok && !ordered {
+		emitCPPNativeSwitch(&output, statement.Cases, labels, bodies, valueName, inner)
+	} else if ordered {
 		emitCPPOrderedSwitch(&output, statement.Cases, checks, bodies, caseName, inner)
 	} else {
 		output.WriteString(inner + "int " + caseName + " = -1;\n")
@@ -78,6 +83,57 @@ func emitCPPCaseBodies(out *strings.Builder, cases []SwitchCase, bodies []string
 			label = "default"
 		}
 		out.WriteString(pad + label + ": {\n" + bodies[i] + pad + "}\n")
+		if c.Fallthrough {
+			out.WriteString(pad + "[[fallthrough]];\n")
+		}
+	}
+	out.WriteString(pad + "}\n")
+}
+
+// cppConstantSwitchLabels returns the C++ case labels of each case when the
+// subject is an integer and every label is an integer constant with a
+// distinct value.
+func cppConstantSwitchLabels(statement Statement, reads map[string]string, functions map[string]Function, effects map[string]bool) ([][]string, bool) {
+	subjectType := statement.Value.Type
+	if !isRuntimeInteger(subjectType) {
+		return nil, false
+	}
+	seen := map[string]bool{}
+	labels := make([][]string, len(statement.Cases))
+	for i, c := range statement.Cases {
+		for _, value := range c.Values {
+			if value.Op != "constant" || !isInteger(value.Type) {
+				return nil, false
+			}
+			key := value.Value
+			if parsed, err := strconv.ParseInt(value.Value, 0, 64); err == nil {
+				key = strconv.FormatInt(parsed, 10)
+			}
+			if seen[key] {
+				return nil, false
+			}
+			seen[key] = true
+			code, err := emitCPPExpressionWithEffects(value, reads, functions, effects)
+			if err != nil {
+				return nil, false
+			}
+			labels[i] = append(labels[i], cppCoerce(subjectType, value.Type, code))
+		}
+	}
+	return labels, true
+}
+
+func emitCPPNativeSwitch(out *strings.Builder, cases []SwitchCase, labels [][]string, bodies []string, value, pad string) {
+	out.WriteString(pad + "switch (" + value + ") {\n")
+	for i, c := range cases {
+		var heads []string
+		for _, label := range labels[i] {
+			heads = append(heads, "case "+label+":")
+		}
+		if c.Default {
+			heads = append(heads, "default:")
+		}
+		out.WriteString(pad + strings.Join(heads, " ") + " {\n" + bodies[i] + pad + "}\n")
 		if c.Fallthrough {
 			out.WriteString(pad + "[[fallthrough]];\n")
 		}

@@ -15,9 +15,7 @@ func TestCPPFrontendNativeControls(t *testing.T) {
 	library := t.Run("Library", testNativeControlLibrary)
 	rejections := t.Run("NativeRejections", TestCPPFrontendNativeObjectsRejections)
 	signatures := t.Run("Signatures", TestCPPFrontendNativeObjectsSignatures)
-	loops := t.Run("LoopRejections", testLoopJoinInputs)
-	switches := t.Run("SwitchRejections", testSwitchJoinInputs)
-	if inputs && effects && library && rejections && signatures && loops && switches {
+	if inputs && effects && library && rejections && signatures {
 		t.Run("CompilerMemory", func(t *testing.T) {
 			catalog := nativeControlCatalog(t)
 			cases := nativeControlCompilerCases(t)

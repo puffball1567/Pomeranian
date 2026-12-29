@@ -70,9 +70,9 @@ function Early(n:int64):int64{for(const entry of Make(n)){return 7;}return 0;}
 function Indexed(n:int64):int64{let score=0;for(const [i,{key,value}] of mapEntries(Make(n)).entries()){score+=i;}return score;}
 function Drop(n:int64,flag:boolean):int64{const xs=Entries(n);new Map<string,string>(xs);const drop=(entries:Array<{key:string,value:string}>):void=>new Map<string,string>(entries);drop(xs);flag?new Map<string,string>(xs):new Map<string,string>([]);return len(new Map<string,string>(xs));}
 function Borrow(owner:Box<int64>):Map<int64,int64>{boxWrite(owner,boxRead(owner)+1);return new Map<int64,int64>([{key:1,value:boxRead(owner)}]);}
-function Owner():int64{let owner=box(0);let sum=0;for(const entry of Borrow(owner)){sum+=entry.value;}return boxRead(owner)*10+sum;}
+function Owner():int64{let owner:Box<int64>=box(0);let sum=0;for(const entry of Borrow(owner)){sum+=entry.value;}return boxRead(owner)*10+sum;}
 function Take(owner:Box<int64>):Map<int64,int64>{let taken=owner;return new Map<int64,int64>([{key:1,value:boxRead(taken)}]);}
-function Consume():int64{let owner=box(9);let sum=0;for(const entry of Take(owner)){sum+=entry.value;}return sum;}
+function Consume():int64{let owner:Box<int64>=box(9);let sum=0;for(const entry of Take(owner)){sum+=entry.value;}return sum;}
 function Narrow():int64{const a=new Map<int8,uint8>([{value:255,key:-128},{key:-128,value:1}]);const b=new Map<boolean,string>([]);return int64(mapGet(a,-128).value)+len(b);}
 function result():int64{return 0;}`
 

@@ -30,7 +30,8 @@ const nestedCallableEvaluate = `function Evaluate(x:int64):int64{
  let point:Point={x:n,y:4};const method=point.Add;const methodAlias=method;point.x=999;
  const invoke=(v:int64=methodAlias()):int64=>method(v)+methodAlias(v);
  const invokeAlias=invoke;
- const methodMapped=map([1,2],(v:int64):int64=>invokeAlias(v));
+ const methodInputs:int64[2]=[1,2];
+ const methodMapped=map(methodInputs,(v:int64):int64=>invokeAlias(v));
  total+=invoke()+invokeAlias(2)+methodMapped[0]+methodMapped[1]+point.x;
  const fields={f:ordinary};
  const fieldCall=():int64=>{const callback=fields.f;return callback(9)+f(1);};

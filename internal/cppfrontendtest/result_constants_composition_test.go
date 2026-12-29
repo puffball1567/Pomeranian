@@ -61,7 +61,7 @@ func TestCPPFrontendResultConstantsRejections(t *testing.T) {
 	}
 	for _, source := range []string{
 		`const R:{ok:boolean;value:int64}=false?parseInteger<int64>("1",1):{ok:true,value:2};`,
-		`const R:{overflow:boolean;value:int64}=false?checkedMul(1,1/0):{overflow:false,value:2};`,
+		`const R:{overflow:boolean;value:int64}=false?checkedMul(int64(1),int64(1)/0):{overflow:false,value:2};`,
 		`const R:{ok:boolean;value:int64}=parseInteger<int64>("no");`,
 	} {
 		if _, d, err := invoke(t, buildFrontend(t), source+`function result():int64{return R.value;}`); err != nil {

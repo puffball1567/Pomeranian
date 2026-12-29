@@ -72,7 +72,8 @@ go test -buildvcs=false -count=1 -timeout=20m ./internal/bootstrap ./internal/bu
 
 Native work uses the [Koichiro v0.6.0 release build](docs/getting-started.md#select-a-fixed-koichiro-release).
 The KIR and frontend tests use `build/koichiro-v0.6.0/koichiro` by default.
-Keep `koichiro-c` in the same directory. They check its version before use. Keep `KIR_KOICHIRO` unset for the default
+Keep `koichiro-c` in the same directory.
+They check its version before use. Keep `KIR_KOICHIRO` unset for the default
 installation. Use an explicit path for comparisons with other releases.
 The frontend package runs the shared mandatory gate before compilation. Keep
 ownership, bounds and initialization enabled; never turn findings into skips or
@@ -84,6 +85,11 @@ go test -buildvcs=false ./internal/cppfrontendtest \
   -run '^TestCPPFrontend(NativeStringArrays.*|Koichiro.*)$' -count=1 -v -timeout=30m
 ```
 
+On hosts with limited memory, set `GOMAXPROCS=2` and pass `-p=1` to
+`go test`. This bounds the number of concurrent native compilation workers
+and runs test packages one at a time. Use `-v` to see the checker and
+compiler stages as they run.
+
 Batch related changes and run their focused groups, followed by relevant
 regressions. Use independent handwritten C++ for new native behavior comparisons. Compare
 observable values, effects and status under defined operations. Model any
@@ -91,6 +97,18 @@ Pomeranian-specific behavior explicitly in the reference.
 Use ASan/UBSan and full Valgrind on native ownership changes; unsupported LSan
 runtimes must be reported as skips without leak-free credit. Preserve historical
 verification records and add scoped new evidence with reproducible commands.
+
+**Linux native regression** runs for pull requests targeting `devel` or
+`main`. For a branch without a pull request, include `[native-ci]` in the
+tip commit message or dispatch the workflow in GitHub Actions.
+The workflow builds the ordinary, ASan/UBSan and LSan frontend binaries
+once per profile and shares them across 16 frontend test jobs. The jobs
+validate the flags, compiler and source fingerprints against their own
+checkout. Koichiro runs before native compilation. Frontend and KIR suites
+are divided by top-level test name, and each test's subtests stay in its job.
+The frontend sharder balances past test durations across jobs. Tests without
+a timing estimate use the default weight, including newly added tests.
+Retained tests that need Nim report a skip when Nim is unavailable.
 
 For scalar C ABI changes, extend the three [native parity fixtures](examples/native-parity)
 together. The [verification guide](docs/verification/native-parity.md) covers
@@ -118,8 +136,9 @@ can be distinguished. Koichiro revisions can change without a version bump.
 
 When the intended revision changes, review the changes to JSON reports,
 annotations, native borrow contracts and supported targets. Build Koichiro in
-release mode from the intended source revision and pass that binary explicitly
-to Pomeranian. Recheck the frontend and the public command matrix, including
+release mode from the intended source revision and pass its `koichiro` path
+explicitly to Pomeranian. Record both executable hashes when the checker uses
+a separate C/C++ frontend. Recheck the frontend and the public command matrix, including
 rejection of Red, missing reports and unsafe vouches. Run relevant native-import
 tests when contracts change. Review new features against
 [Pomeranian's integration boundaries](docs/koichiro-configured-safety.md).

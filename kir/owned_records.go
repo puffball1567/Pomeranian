@@ -48,6 +48,9 @@ func ownershipArgumentMode(e Expression, index int, functions map[string]Functio
 		return OwnershipConsume
 	}
 	if e.Op == "call" {
+		if functions[e.Target].writableCBuffer(index) {
+			return OwnershipBorrowMut
+		}
 		return functions[e.Target].Parameters[index].Ownership
 	}
 	if e.Op == "intrinsic" && e.Intrinsic == CPPMoveIntrinsic ||

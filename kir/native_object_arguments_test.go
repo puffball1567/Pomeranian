@@ -53,7 +53,6 @@ func TestNativeObjectArgumentGuards(t *testing.T) {
 	for _, mutate := range []func(*Function){
 		func(f *Function) { f.Parameters[0].Ownership = OwnershipBorrow },
 		func(f *Function) { f.ForeignCPP.NoEscape = false },
-		func(f *Function) { f.ForeignCPP.NoThrow = false },
 		func(f *Function) { f.ForeignCPP.LanguageLinkage = "c" },
 		func(f *Function) { f.ForeignCPP.ReceiverQualifier = "&" },
 		func(f *Function) { f.Parameters[0].Type = TypeI64; f.Parameters[1].Type = TypeI64 },

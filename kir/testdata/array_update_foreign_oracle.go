@@ -33,9 +33,9 @@ func evaluate(seed, mode uint32) uint32 {
 	case 8:
 		a[probe(3, seed&1)] &^= probe(4, seed|1)
 	case 9:
-		a[probe(3, seed&1)] <<= probe(4, seed|1)
+		a[probe(3, seed&1)] <<= probe(4, (seed|1)&31)
 	case 10:
-		a[probe(3, seed&1)] >>= probe(4, seed|1)
+		a[probe(3, seed&1)] >>= probe(4, (seed|1)&31)
 	case 11:
 		a[probe(3, seed&1)]++
 	case 12:

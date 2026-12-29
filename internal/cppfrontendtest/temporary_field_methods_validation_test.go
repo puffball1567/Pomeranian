@@ -11,7 +11,7 @@ import (
 
 const temporaryFieldBoundedSource = `type Resource={owner:Box<int64>,spare:Box<int64>};function Fresh():Resource{return {owner:box(0),spare:box(99)};}
 class Host{owner:Box<int64>;Read():int64{return boxRead(this.owner);}Fill(v:Box<int64>,token:BoundedBox<int64>,n:int64):Box<int64>{boxWrite(v,n);boxWriteChecked(token,boxRead(v));return v;}}
-function result():int64{const p=new Host(box(2));let held=box(0);let score=0;{let token=tryBox(0);held=p.Fill(Fresh().owner,token,p.Read()+40);score=boxRead(held)==42&&boxReadChecked(token).value==42?42:0;}const last=tryBox(42);return score==42&&boxRead(held)==42&&boxHas(last)&&boxReadChecked(last).value==42?42:0;}`
+function result():int64{const p=new Host(box(2));let held:Box<int64>=box(0);let score=0;{let token:BoundedBox<int64>=tryBox(0);held=p.Fill(Fresh().owner,token,p.Read()+40);score=boxRead(held)==42&&boxReadChecked(token).value==42?42:0;}const last=tryBox(42);return score==42&&boxRead(held)==42&&boxHas(last)&&boxReadChecked(last).value==42?42:0;}`
 const temporaryFieldNativeSource = `import cpp {Create,Read as NativeRead,Add} from "counter";import cpp {Live,Released} from "native_stats";type Native=CppObject<"native_counter.hpp","native_fixture::Counter">;
 type Resource={owner:Box<int64>,spare:Box<int64>};function Fresh():Resource{return {owner:box(0),spare:box(99)};}
 class Host{owner:Box<int64>;Read():int64{return boxRead(this.owner);}Transfer(v:Box<int64>,native:Native,n:int64):Native{Add(native,n);boxWrite(v,NativeRead(native));return native;}}

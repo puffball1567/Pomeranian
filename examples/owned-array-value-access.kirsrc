@@ -5,7 +5,7 @@ function result(): int64 {
   tail.value = "independent";
   const huge = items.at(uint64(18446744073709551615));
   return items.indexOf("first") == 0 && items.lastIndexOf("first") == 2 &&
-    includes(items, "middle", -2) && items.indexOf("first", -1) == 2 &&
+    includes(items, "middle", int64(-2)) && items.indexOf("first", int64(-1)) == 2 &&
     !huge.ok && huge.value == "" && !items.read(-1).ok &&
     saved.ok && saved.value == "first" && tail.value == "independent" &&
     items.read(2).value == "first" ? 42 : 0;

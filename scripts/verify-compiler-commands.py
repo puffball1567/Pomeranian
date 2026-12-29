@@ -133,7 +133,7 @@ def verify(args):
             if failed.returncode != 1 or failed.stdout or checks.digest(target) != before:
                 raise RuntimeError("emission overwrote an input")
         invalid = work / "invalid.kirsrc"
-        invalid.write_text("function result(): int64 { return true; }")
+        invalid.write_text('function result(): int64 { return "invalid"; }')
         output = work / "previous.cpp"
         output.write_text("previous successful artifact")
         for command, options in [("check", []), ("emit", ["-o", output])]:

@@ -1,5 +1,6 @@
 // @koichiro
 #include "class_setters.hpp"
+#include "overload_numeric.hpp"
 #include "classes.hpp"
 #include "generic_copy_values.hpp"
 #include "value_writes.hpp"
@@ -77,6 +78,9 @@ bool lower_class_setter_write(Statement& statement, const checking::Binding& bin
       statement.value = Expression{"binary", statement.operation, {std::move(read), std::move(operand)}};
     }
     check_argument(statement.value,property_type);
+    // The assigned value copy-initializes the setter parameter.
+    if (signature.parameters.back().cpp_alias.empty())
+      convert_implicitly(statement.value, signature.parameters.back().type);
     if (statement.value.type != signature.parameters.back().type)
       throw std::runtime_error("class setter argument type mismatch for " + statement.path.front().field + ": got " + statement.value.type + ", expected " + signature.parameters.back().type);
     if (owned_class_setter_receiver(binding.type)) {

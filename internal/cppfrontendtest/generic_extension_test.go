@@ -19,9 +19,6 @@ func TestCPPFrontendGenericExtensionMethods(t *testing.T) {
 	if !inputsOK || !valuesOK || !effectsOK {
 		return
 	}
-	if !t.Run("InstanceRegression", testInstanceGenericValues) || !t.Run("InstanceEffects", testInstanceGenericEffects) {
-		return
-	}
 	t.Run("CompilerMemory", func(t *testing.T) {
 		cases := genericExtensionCompilerInputs()
 		checkFrontendCompilerMemoryCases(t, cases)

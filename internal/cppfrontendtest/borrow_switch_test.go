@@ -15,10 +15,8 @@ func TestCPPFrontendBorrowSwitch(t *testing.T) {
 	effects := t.Run("Effects", testBorrowSwitchEffects)
 	bounded := t.Run("Bounded", testBorrowSwitchBounded)
 	library := t.Run("Library", testBorrowSwitchLibrary)
-	loops := t.Run("BorrowLoops", testBorrowLoopEffects)
 	scalar := t.Run("ScalarSwitch", TestCPPFrontendSwitchDifferential)
 	rejected := t.Run("SwitchRejections", TestCPPFrontendSwitchRejections)
-	refs := t.Run("ReferenceRejections", TestCPPFrontendScalarReferencesRejections)
 	example := t.Run("Example", func(t *testing.T) {
 		data, err := os.ReadFile("../../examples/borrow-switch.kirsrc")
 		if err != nil {
@@ -31,7 +29,7 @@ func TestCPPFrontendBorrowSwitch(t *testing.T) {
 		}
 		checkMapNativeModes(t, cpp, "", "42\n", []string{"O2", "asan", "valgrind"})
 	})
-	if inputs && effects && bounded && library && loops && scalar && rejected && refs && example {
+	if inputs && effects && bounded && library && scalar && rejected && example {
 		t.Run("CompilerMemory", func(t *testing.T) { checkFrontendModuleMemoryCases(t, borrowSwitchCompilerCases(t)) })
 	}
 }

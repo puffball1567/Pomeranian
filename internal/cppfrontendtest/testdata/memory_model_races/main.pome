@@ -1,0 +1,58 @@
+// Concurrent work that conflicts only through atomic objects or copied data.
+// Every other way of sharing storage with a task is rejected at compile time.
+
+class Sample {
+  base: int64 = 0;
+  scale: int32 = 1;
+}
+
+function count(counter: Atomic<int64>, sample: Sample, steps: int32): int64 {
+  for (let i: int32 = 0; i < steps; i++) {
+    atomicFetchAdd(counter, sample.base + int64(sample.scale), "relaxed");
+  }
+  return sample.base;
+}
+
+function sum(values: [8]int64, results: Channel<int64>): int64 {
+  let total: int64 = 0;
+  for (let i: int64 = 0; i < 8; i++) {
+    total += values[i];
+  }
+  return channelSend(results, total) ? total : -1;
+}
+
+function round(seed: int64): int64 {
+  const counter = new Atomic<int64>(0);
+  const results = new Channel<int64>(4);
+  if (!atomicHas(counter) || !channelHas(results)) { return -1; }
+  let sample = new Sample();
+  sample.base = seed;
+  sample.scale = 3;
+  const a = startTask(count, counter, sample, 50);
+  sample.base = seed + 1;
+  const b = startTask(count, counter, sample, 50);
+  sample.base = -9999;
+  let values: [8]int64 = [seed, 1, 2, 3, 4, 5, 6, 7];
+  const c = startTask(sum, values, results);
+  values[0] = 1000000;
+  const d = startTask(sum, values, results);
+  const ra = taskJoin(a);
+  const rb = taskJoin(b);
+  const rc = taskJoin(c);
+  const rd = taskJoin(d);
+  const first = channelReceive(results);
+  const second = channelReceive(results);
+  const total = atomicLoad(counter, "relaxed");
+  if (!ra.ok || !rb.ok || !rc.ok || !rd.ok || !first.ok || !second.ok || !total.ok) { return -2; }
+  if (ra.value != seed || rb.value != seed + 1 || rc.value != seed + 28 || rd.value != 1000028) { return -3; }
+  if (first.value + second.value != seed + 1000056) { return -4; }
+  return total.value + sample.base + values[0];
+}
+
+function result(): int64 {
+  let total: int64 = 0;
+  for (let seed: int64 = -16; seed < 16; seed++) {
+    total += round(seed);
+  }
+  return total;
+}

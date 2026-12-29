@@ -48,7 +48,7 @@ function Classes(n:int64):int64{
 }
 const WIDTH:uint64=uint64(8)>>uint8(1);
 const COMPARE:boolean=uint8(8)>=uint8(3);
-type Bytes=[WIDTH]uint8;
+type Bytes=uint8[WIDTH];
 function Extents(n:int64):int64{
  const a=stringToBytes<8>>1>("abcd");const b=stringToBytes<8>=3?4:2>("abcd");
  const c:Bytes=[1,2,3,4];return int64(a[0])+int64(b[3])+int64(c[2])+(COMPARE?1:0)+n;
@@ -74,14 +74,21 @@ func typeDelimitersExpected(n int64) []int64 {
 func typeDelimiterOperatorsSource() string {
 	var source strings.Builder
 	for _, f := range collectionFixtures()[:8] {
-		fmt.Fprintf(&source, `function Shift%s(seed:uint64,count:uint8):{scalar:%s,element:%s,field:%s,nested:%s,binary:%s,comparison:boolean,precedence:%s}{
-let scalar=%s(seed);scalar>>=count;
-let values:[2]%s=[%s(seed),%s(seed+uint64(1))];const index=seed&uint64(1);values[index]>>=count;
-let record:{value:%s,items:[2]%s}={value:%s(seed),items:[%s(seed),%s(seed+uint64(1))]};record.value>>=count;record.items[index]>>=count;
-let mixed:[2]{value:%s}=[{value:%s(seed)},{value:%s(seed+uint64(1))}];mixed[index].value>>=count;
-return {scalar,element:values[index],field:record.value,nested:mixed[index].value,binary:%s(seed)>>count,comparison:%s(seed)>=%s(seed+uint64(1)),precedence:%s(seed)>>count+uint8(1)};}
-`, f.name, f.name, f.name, f.name, f.name, f.name, f.name, f.name,
-			f.name, f.name, f.name, f.name, f.name, f.name, f.name, f.name, f.name, f.name, f.name, f.name, f.name, f.name, f.name)
+		promoted := f.name
+		switch f.name {
+		case "int8", "uint8", "int16", "uint16":
+			promoted = "int32"
+		}
+		fmt.Fprintf(&source, `function Shift%[1]s(seed:uint64,count:uint8):{scalar:%[1]s,element:%[1]s,field:%[1]s,nested:%[1]s,binary:%[2]s,comparison:boolean,precedence:%[2]s}{
+ let scalar=%[1]s(seed);scalar>>=count;
+ let values:%[1]s[2]=[%[1]s(seed),%[1]s(seed+uint64(1))];const index=seed&uint64(1);values[index]>>=count;
+ let record:{value:%[1]s,items:%[1]s[2]}={value:%[1]s(seed),items:[%[1]s(seed),%[1]s(seed+uint64(1))]};
+ record.value>>=count;record.items[index]>>=count;
+ type Cell={value:%[1]s};
+ let mixed:Cell[2]=[{value:%[1]s(seed)},{value:%[1]s(seed+uint64(1))}];mixed[index].value>>=count;
+ return {scalar,element:values[index],field:record.value,nested:mixed[index].value,binary:%[1]s(seed)>>count,comparison:%[1]s(seed)>=%[1]s(seed+uint64(1)),precedence:%[1]s(seed)>>count+uint8(1)};
+}
+`, f.name, promoted)
 	}
 	source.WriteString("function result():int64{return 0;}")
 	return source.String()
@@ -95,7 +102,7 @@ type typeDelimiterOperatorInput struct {
 func typeDelimiterOperatorInputs() []typeDelimiterOperatorInput {
 	var rows []typeDelimiterOperatorInput
 	for _, seed := range []uint64{0, 1, 127, 128, 255, 256, 32767, 32768, 1 << 31, 1 << 32, 1 << 63, ^uint64(0)} {
-		for _, count := range []uint8{0, 1, 7, 8, 15, 16, 31, 32, 63, 64, 65, 127, 255} {
+		for _, count := range []uint8{0, 1, 7, 8, 15, 16, 23, 29, 30, 31, 32, 48, 62} {
 			rows = append(rows, typeDelimiterOperatorInput{seed, count})
 		}
 	}
@@ -105,32 +112,13 @@ func typeDelimiterOperatorInputs() []typeDelimiterOperatorInput {
 		seen[row] = true
 	}
 	for len(rows) < 256 {
-		row := typeDelimiterOperatorInput{rng.Uint64(), uint8(rng.Uint32())}
+		row := typeDelimiterOperatorInput{rng.Uint64(), uint8(rng.Intn(63))}
 		if !seen[row] {
 			seen[row] = true
 			rows = append(rows, row)
 		}
 	}
 	return rows
-}
-
-func typeDelimiterShiftExpected[T fixedInteger](row typeDelimiterOperatorInput) []collectionValue {
-	first := T(row.seed)
-	element := T(row.seed + (row.seed & 1))
-	scalar := first
-	scalar >>= row.count
-	element >>= row.count
-	return []collectionValue{collectionToken(scalar), collectionToken(element), collectionToken(scalar), collectionToken(element), collectionToken(first >> row.count), collectionToken(first >= T(row.seed+1)), collectionToken(first >> (row.count + 1))}
-}
-
-func typeDelimiterOperatorsExpected(out *strings.Builder, row typeDelimiterOperatorInput) {
-	profiles := [][]collectionValue{typeDelimiterShiftExpected[int8](row), typeDelimiterShiftExpected[int16](row), typeDelimiterShiftExpected[int32](row), typeDelimiterShiftExpected[int64](row), typeDelimiterShiftExpected[uint8](row), typeDelimiterShiftExpected[uint16](row), typeDelimiterShiftExpected[uint32](row), typeDelimiterShiftExpected[uint64](row)}
-	for _, values := range profiles {
-		for _, value := range values {
-			fmt.Fprint(out, value.token, " ")
-		}
-	}
-	out.WriteByte('\n')
 }
 
 const typeDelimiterFreestandingSource = `

@@ -83,7 +83,7 @@ func assignable(target, source Type) bool {
 }
 
 func convertible(target, source Type) bool {
-	return assignable(target, source) || isRuntimeInteger(target) && isInteger(source) || isFloating(target) && (isFloating(source) || isRuntimeInteger(source))
+	return assignable(target, source) || isRuntimeInteger(target) && (isInteger(source) || isFloating(source)) || isFloating(target) && (isFloating(source) || isRuntimeInteger(source))
 }
 
 func validateIntegerConstant(typ Type, value string) error {
@@ -162,7 +162,7 @@ func validFunctionType(typ Type, parameters map[string]bool) bool {
 	if key, value, ok := MapInfo(typ); ok {
 		return validFunctionType(key, parameters) && validFunctionType(value, parameters)
 	}
-	if isNativeEnum(typ) || isTask(typ) || typ == TypeString || isRuntimeType(typ) || isComplex(typ) || isSharedHandle(typ) || isOwnedScalar(typ) || isNativeObject(typ) || isBoundedBox(typ) || isScalarRef(typ) {
+	if isNativeEnum(typ) || isTask(typ) || typ == TypeString || isRuntimeType(typ) || isComplex(typ) || isSharedHandle(typ) || isOwnedScalar(typ) || isNativeObject(typ) || isBoundedBox(typ) || isScalarRef(typ) || isNativeSpan(typ) {
 		return true
 	}
 	if element, ok := DynamicArrayInfo(typ); ok {

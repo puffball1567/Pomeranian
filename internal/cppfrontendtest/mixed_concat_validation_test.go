@@ -26,7 +26,7 @@ func mixedConcatCompilerInputs() []compilerMemoryCase {
 		`function F(a:Array<int64>):Array<int64>{return concat(a);}`,
 		`function F(a:[1]int64,b:Array<int64>):Array<int64>{return concat(a,1,b);}`,
 		`function F(a:[1]int64,b:Array<int64>):Array<int64>{return concat(a,b,"bad");}`,
-		`function F(a:[1]int64,b:Array<int64>):Array<int64>{return concat(a,[true],b);}`,
+		`function F(a:[1]int64,b:Array<int64>):Array<int64>{const flags:boolean[1]=[true];return concat(a,flags,b);}`,
 		`function F(a:[1]int64,b:Array<int64>):int64{return len(concat([],a,b));}`,
 		`function F(a:[1]int64,b:Array<int64>):Array<int64>{return concat(` + strings.Repeat("a,", 64) + `b);}`,
 		`function F(a:[1]Box<int64>,b:Array<Box<int64>>):int64{return len(concat(a,b));}`,
@@ -39,7 +39,7 @@ func mixedConcatCompilerInputs() []compilerMemoryCase {
 func mixedConcatOwnershipRejections() []string {
 	const helpers = `function Read(v:Box<int64>):Array<int64>{return [boxRead(v)];}function Drop(v:Box<int64>):[1]int64{let moved=v;return [boxRead(moved)];}`
 	return []string{
-		helpers + `function result():int64{let owner=box(1);return len(concat(Drop(owner),Read(owner)));}`,
-		helpers + `function result():int64{let owner=box(1);const empty:Array<int64>=[];return len(concat(Drop(owner),empty,Drop(owner)));}`,
+		helpers + `function result():int64{let owner:Box<int64>=box(1);return len(concat(Drop(owner),Read(owner)));}`,
+		helpers + `function result():int64{let owner:Box<int64>=box(1);const empty:Array<int64>=[];return len(concat(Drop(owner),empty,Drop(owner)));}`,
 	}
 }

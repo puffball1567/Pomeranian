@@ -72,7 +72,7 @@ struct Signal{static Word value(){return 31;}static void value(Word v){throw std
 static void resource(std::unique_ptr<Word>& v){*v+=1;}
 };
 static Word observe(Word v){try{Signal::value(v);}catch(std::int64_t error){return static_cast<Word>(error);}return 0;}
-static std::array<Word,8> evaluate(Word x,Word y){const auto shift=y%130;auto p=std::make_unique<Word>(x);Signal::resource(p);return {observe(x),observe(Signal::value()+y),observe(Signal::value()-y),observe(Signal::value()*y),observe(shift<64?Signal::value()<<shift:0),observe(shift<64?Signal::value()>>shift:0),observe(Signal::value()-1),*p};}
+static std::array<Word,8> evaluate(Word x,Word y){const auto shift=y%130;auto p=std::make_unique<Word>(x);Signal::resource(p);return {observe(x),observe(Signal::value()+y),observe(Signal::value()-y),observe(Signal::value()*y),shift<64?observe(Signal::value()<<shift):0,shift<64?observe(Signal::value()>>shift):0,observe(Signal::value()-1),*p};}
 }
 `
 

@@ -1,0 +1,26 @@
+import cpp {CreateMove, Read, ReplaceMove, Reset, Live, Created, Released, Moved} from "strings";
+
+// @spatial
+// @initcheck
+function cycle(): bool {
+  const x = "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef";
+  const y = "fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210";
+  const input: string[2] = [x, y];
+  let owner = CreateMove(input);
+  const saved = Read(owner);
+  const replacement: string[2] = [y, x];
+  ReplaceMove(owner, replacement);
+  return saved == input && Read(owner) == replacement && input[0] == x && input[1] == y;
+}
+
+// @spatial
+// @initcheck
+function result(): int64 {
+  Reset();
+  for (let i = 0; i < 1024; i++) {
+    if (!cycle()) { return -1; }
+    if (Live() != uint64(0)) { return -2; }
+  }
+  if (Created() != uint64(1024) || Released() != Created() || Moved() != Created()) { return -3; }
+  return 1024;
+}

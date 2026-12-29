@@ -6,55 +6,55 @@ const nativeRvalueCPP = `#include <array>
 // @moves(value)
 static bool copy_m0(native_ref_results::Number value){return std::move(value).take_bool();}
 // @moves(value)
-static bool copy_c0(native_ref_results::Number value){return std::move(std::as_const(value)).take_bool();}
+static bool copy_c0(native_ref_results::Number value){return static_cast<const native_ref_results::Number&&>(value).take_bool();}
 // @moves(value)
 static std::int8_t copy_m1(native_ref_results::Number value){return std::move(value).take_i8();}
 // @moves(value)
-static std::int8_t copy_c1(native_ref_results::Number value){return std::move(std::as_const(value)).take_i8();}
+static std::int8_t copy_c1(native_ref_results::Number value){return static_cast<const native_ref_results::Number&&>(value).take_i8();}
 // @moves(value)
 static std::uint8_t copy_m2(native_ref_results::Number value){return std::move(value).take_u8();}
 // @moves(value)
-static std::uint8_t copy_c2(native_ref_results::Number value){return std::move(std::as_const(value)).take_u8();}
+static std::uint8_t copy_c2(native_ref_results::Number value){return static_cast<const native_ref_results::Number&&>(value).take_u8();}
 // @moves(value)
 static std::int16_t copy_m3(native_ref_results::Number value){return std::move(value).take_i16();}
 // @moves(value)
-static std::int16_t copy_c3(native_ref_results::Number value){return std::move(std::as_const(value)).take_i16();}
+static std::int16_t copy_c3(native_ref_results::Number value){return static_cast<const native_ref_results::Number&&>(value).take_i16();}
 // @moves(value)
 static std::uint16_t copy_m4(native_ref_results::Number value){return std::move(value).take_u16();}
 // @moves(value)
-static std::uint16_t copy_c4(native_ref_results::Number value){return std::move(std::as_const(value)).take_u16();}
+static std::uint16_t copy_c4(native_ref_results::Number value){return static_cast<const native_ref_results::Number&&>(value).take_u16();}
 // @moves(value)
 static std::int32_t copy_m5(native_ref_results::Number value){return std::move(value).take_i32();}
 // @moves(value)
-static std::int32_t copy_c5(native_ref_results::Number value){return std::move(std::as_const(value)).take_i32();}
+static std::int32_t copy_c5(native_ref_results::Number value){return static_cast<const native_ref_results::Number&&>(value).take_i32();}
 // @moves(value)
 static std::uint32_t copy_m6(native_ref_results::Number value){return std::move(value).take_u32();}
 // @moves(value)
-static std::uint32_t copy_c6(native_ref_results::Number value){return std::move(std::as_const(value)).take_u32();}
+static std::uint32_t copy_c6(native_ref_results::Number value){return static_cast<const native_ref_results::Number&&>(value).take_u32();}
 // @moves(value)
 static std::int64_t copy_m7(native_ref_results::Number value){return std::move(value).take_i64();}
 // @moves(value)
-static std::int64_t copy_c7(native_ref_results::Number value){return std::move(std::as_const(value)).take_i64();}
+static std::int64_t copy_c7(native_ref_results::Number value){return static_cast<const native_ref_results::Number&&>(value).take_i64();}
 // @moves(value)
 static std::uint64_t copy_m8(native_ref_results::Number value){return std::move(value).take_u64();}
 // @moves(value)
-static std::uint64_t copy_c8(native_ref_results::Number value){return std::move(std::as_const(value)).take_u64();}
+static std::uint64_t copy_c8(native_ref_results::Number value){return static_cast<const native_ref_results::Number&&>(value).take_u64();}
 // @moves(value)
 static float copy_m9(native_ref_results::Number value){return std::move(value).take_f32();}
 // @moves(value)
-static float copy_c9(native_ref_results::Number value){return std::move(std::as_const(value)).take_f32();}
+static float copy_c9(native_ref_results::Number value){return static_cast<const native_ref_results::Number&&>(value).take_f32();}
 // @moves(value)
 static double copy_m10(native_ref_results::Number value){return std::move(value).take_f64();}
 // @moves(value)
-static double copy_c10(native_ref_results::Number value){return std::move(std::as_const(value)).take_f64();}
+static double copy_c10(native_ref_results::Number value){return static_cast<const native_ref_results::Number&&>(value).take_f64();}
 // @moves(value)
 static native_ref_results::Mode copy_m11(native_ref_results::Number value){return std::move(value).take_mode();}
 // @moves(value)
-static native_ref_results::Mode copy_c11(native_ref_results::Number value){return std::move(std::as_const(value)).take_mode();}
+static native_ref_results::Mode copy_c11(native_ref_results::Number value){return static_cast<const native_ref_results::Number&&>(value).take_mode();}
 // @moves(value)
 static void discard_mut(native_ref_results::Number value){std::move(value).finish_self();}
 // @moves(value)
-static void discard_const(native_ref_results::Number value){std::move(std::as_const(value)).finish_self();}
+static void discard_const(native_ref_results::Number value){static_cast<const native_ref_results::Number&&>(value).finish_self();}
 struct RvalueReferenceResult{std::array<std::uint64_t,22> words;std::array<float,2> narrow;std::array<double,2> wide;std::array<std::uint64_t,3> state;};
 static RvalueReferenceResult native_rvalue_reference(std::uint64_t x,std::uint64_t y){
  native_ref_results::reset();RvalueReferenceResult out{};
@@ -83,7 +83,7 @@ static RvalueReferenceResult native_rvalue_reference(std::uint64_t x,std::uint64
  Number c10(x);out.wide[1]=copy_c10(std::move(c10));
  Number m11(x);out.words[18]=static_cast<std::uint64_t>(copy_m11(std::move(m11)));
  Number c11(x);out.words[19]=static_cast<std::uint64_t>(copy_c11(std::move(c11)));
- Number value(x);value.view_self();std::as_const(value).view_self();const auto saved=value.bump_rvalue();value+=y;out.words[20]=saved;out.words[21]=std::as_const(value).alias_rvalue();
+ Number value(x);value.view_self();static_cast<const Number&>(value).view_self();const auto saved=value.bump_rvalue();value+=y;out.words[20]=saved;out.words[21]=static_cast<const Number&>(value).alias_rvalue();
  Number first(x);discard_mut(std::move(first));Number second(x);discard_const(std::move(second));}
  out.state={native_ref_results::live_count(),native_ref_results::created_count(),native_ref_results::released_count()};return out;
 }

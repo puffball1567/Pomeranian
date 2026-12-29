@@ -1,0 +1,70 @@
+import { println } from "std/console";
+
+class Header {
+    readonly text: string;
+    constructor(text: string) { this.text = text; }
+}
+
+type Payload = { message: string; parts: string[2] };
+
+function header(): Header {
+    println("header default");
+    return new Header("header with its own string allocation");
+}
+
+function payload(): Payload {
+    println("payload default");
+    return {message: "payload with its own string allocation", parts: ["left", "right"]};
+}
+
+function label(n: int64): string {
+    println("delegated argument");
+    return n < 0 ? ":negative" : ":nonnegative with allocated storage";
+}
+
+class Packet {
+    readonly header: Header = header();
+    payload: Payload = payload();
+    values: Array<int64>;
+    score: int64;
+
+    constructor(text: string, count: int64 = 10) {
+        println("packet target");
+        this.payload.message += text;
+        this.payload.parts[1] += text;
+        this.values = [count, count + 1];
+        this.score = count;
+    }
+
+    constructor(n: int64) {
+        this(label(n));
+        println("integer body");
+        this.score += n;
+        if (n < 0) { return; }
+        this.payload.parts[0] += ":post";
+        this.values = [n, this.score];
+    }
+
+    constructor() {
+        this(13);
+        println("zero parameter body");
+        this.payload.message += ":zero";
+    }
+}
+
+function Evaluate(n: int64): int64 {
+    let packet = n == 0 ? new Packet() : new Packet(n);
+    const before = packet;
+    packet.payload.message += ":after";
+    packet.payload.parts[1] = "replaced";
+    packet.values = [n];
+    println(before.header.text);
+    println(before.payload.message);
+    println(before.payload.parts[0]);
+    println(before.payload.parts[1]);
+    println(packet.payload.message);
+    println(packet.payload.parts[1]);
+    return before.score + before.values.read(0).value + before.values.read(1).value + len(packet.values);
+}
+
+function result(): int64 { return Evaluate(2); }

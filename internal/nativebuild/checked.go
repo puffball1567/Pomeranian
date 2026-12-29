@@ -47,6 +47,9 @@ func checkSource(ctx context.Context, o Options, work string, log io.Writer) (ch
 		return unit, err
 	}
 	unit.flags = append([]string{"-std=c++20", fmt.Sprintf("-O%d", o.Optimize)}, o.Source.CPPDefinitionFlags()...)
+	if o.Source.DebugLocations {
+		unit.flags = append(unit.flags, "-g", "-gdwarf-4")
+	}
 	if implementation.NativeThreads {
 		unit.flags = append(unit.flags, "-pthread")
 	}
@@ -101,6 +104,9 @@ func verifyImplementation(ctx context.Context, implementation sourcecompiler.Imp
 	if err != nil {
 		if ctx.Err() != nil {
 			return fmt.Errorf("native verification: %w", ctx.Err())
+		}
+		if implementation.DebugLocations {
+			return sourcecompiler.LocateKoichiroError(path, err)
 		}
 		return err
 	}

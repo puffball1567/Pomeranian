@@ -43,7 +43,7 @@ func testMapBulkRejections(t *testing.T) {
 		`const made=mapMerge(Table(owner),Consume(owner));return len(made);`,
 		`const made=mapMerge(Consume(owner),Table(owner));return len(made);`,
 	} {
-		out, err := generateCPPImport(t, helpers+`function result():int64{let owner=box(1);`+body+`}`, sourcecompiler.Options{Emit: "cpp"})
+		out, err := generateCPPImport(t, helpers+`function result():int64{let owner:Box<int64>=box(1);`+body+`}`, sourcecompiler.Options{Emit: "cpp"})
 		if err == nil || len(out) != 0 {
 			t.Fatal("bulk weakened owner rules", body, err)
 		}

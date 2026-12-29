@@ -19,7 +19,7 @@ function main(): void {
 
   const plain = input.flatMap(value => value === 0 ? [] : [value])
   console.log(len(plain), plain.at(0).value, plain.at(1).value)
-  const nested = input.flatMap(value => value === 2 ? [7, 8] : (value === 0 ? [] : []))
+  const nested = input.flatMap(value => value === 2 ? [int64(7), int64(8)] : (value === 0 ? [] : []))
   console.log(len(nested), nested.at(0).value, nested.at(1).value)
 
   const boxes: Array<Box<int64>> = [box(0), box(1), box(2)]
@@ -31,9 +31,9 @@ function main(): void {
   const total = arrayBoxReduce(boxes, (sum: int64, value: int64) => sum + value, 0)
   console.log(len(boxed), boxed.at(0).value, boxed.at(2).value, boxed.at(4).value, total)
 
-  const fromFixed = flatMap([0, 1, 2], value => value === 0 ? [value] : [value, value + 1])
+  const fromFixed = flatMap([int64(0), int64(1), int64(2)], value => value === 0 ? [value] : [value, value + 1])
   console.log(len(fromFixed), fromFixed.at(0).value, fromFixed.at(1).value, fromFixed.at(4).value)
-  const consistent = [0, 1].flatMap(value => value === 0 ? [value] : [value + 1])
+  const consistent = [int64(0), int64(1)].flatMap(value => value === 0 ? [value] : [value + 1])
   console.log(len(consistent), consistent[0], consistent[1])
 
   const words = input.flatMap(value => {

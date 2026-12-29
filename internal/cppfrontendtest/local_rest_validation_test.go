@@ -21,7 +21,7 @@ func localRestBadSources() []string {
 		`function result():int64{const f=(...xs:Array<int64>):int64=>len(xs);let g=f;return 0;}`,
 		`function result():int64{const f=(...xs:Array<int64>):int64=>len(xs);const g:(xs:Array<int64>)=>int64=f;return 0;}`,
 		`function result():int64{const f=(...xs:Array<int64>):int64=>len(xs);const fs:[1](xs:Array<int64>)=>int64=[f];return 0;}`,
-		`function result():int64{const f=(...xs:Array<int64>):int64=>len(xs);return f(true);}`,
+		`function result():int64{const f=(...xs:Array<int64>):int64=>len(xs);return f("invalid");}`,
 		`function result():int64{const f=(head:int64,...xs:Array<int64>):int64=>head;return f();}`,
 		`function result():int64{const f=(head:int64,...xs:Array<int64>):int64=>head;const xs:Array<int64>=[1];return f(...xs);}`,
 		`function result():int64{const f=(...xs:Array<uint8>):int64=>len(xs);return f(256);}`,

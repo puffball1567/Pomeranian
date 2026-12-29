@@ -135,7 +135,7 @@ func TestCPPFrontendTasksScalarWidths(t *testing.T) {
 	for i, typ := range types {
 		fmt.Fprintf(&source, "function F%d(n:%s):%s{return n;}", i, typ, typ)
 	}
-	source.WriteString("function result():int64{let total=0;")
+	source.WriteString("function result():int64{let total:int64=0;")
 	for i, typ := range types {
 		fmt.Fprintf(&source, "{const job:Task<%s> = startTask(F%d,%s);const r=taskJoin(job);total+=r.ok?3:0;", typ, i, values[i])
 		if typ == "boolean" {

@@ -33,7 +33,9 @@ export function Own(value:string):string{return value+"!";}
 	for _, f := range collectionFixtures() {
 		root += fmt.Sprintf("function Round%s(seed:uint64):{direct:%s,reference:%s}{const value:%s=%s;const callback:(value:%s)=>%s=API.Echo;return {direct:API.Echo(value),reference:callback(value)};}\n", f.name, f.name, f.name, f.name, f.items[0], f.name, f.name)
 	}
-	root += `function RootNumber(seed:uint64):int64{return Own(int64(seed));}
+	root += `function RootNumber(seed:uint64):int64{
+ if(API.Pick(uint8_t(1)) != -1){return 0;}
+ return Own(int64(seed));}
 function RootText(seed:uint64):string{return Own(formatInteger(seed)+"\0🐱");}
 function Shapes(seed:uint64):{original:[2]string,copy:[2]string,row:{code:int64,text:string},changed:{code:int64,text:string}}{
  const words:[2]string=[formatInteger(seed)+"\0🐱","owned-012345678901234567890"];
@@ -55,7 +57,7 @@ func moduleOverloadBadFiles() []map[string]string {
 	var cases []map[string]string
 	for _, body := range []string{
 		`return API.Pick(true,true,true);`,
-		`return API.Pick(uint8(1));`,
+		`return API.Pick(uint32_t(1));`,
 		`const f=API.Pick;return 0;`,
 		`const f:(value:uint8)=>int64=API.Pick;return 0;`,
 		`const f:(value:int64)=>boolean=API.Pick;return 0;`,

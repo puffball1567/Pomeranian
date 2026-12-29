@@ -47,7 +47,7 @@ func cppForeignTarget(contract *ForeignCPP) string {
 	if len(contract.TemplateSpecialization) != 0 {
 		arguments := make([]string, len(contract.TemplateSpecialization))
 		for i, argument := range contract.TemplateSpecialization {
-			arguments[i] = cppType(argument.Type)
+			arguments[i] = cppTemplateArgumentType(argument.Type)
 			if argument.Kind == "constant" {
 				value := argument.Value
 				if argument.Type != TypeBool {

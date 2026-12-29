@@ -38,6 +38,7 @@ func TestKoichiroVariantSurvivesKIRTransport(t *testing.T) {
 		t.Fatal(err)
 	}
 	if text := string(code); !strings.Contains(text, "// @typecheck file\n") ||
+		!strings.Contains(text, "kir_dynamic_arg0.at(static_cast<std::size_t>(kir_dynamic_arg1))") ||
 		!strings.Contains(text, "if (item->tag == 1) {\n    const auto value = item->payload.value;") ||
 		!strings.Contains(text, "kir_variant_state{0, {.empty = 0}}") {
 		t.Fatal("generated C++ lost the active-member restriction")

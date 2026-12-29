@@ -13,10 +13,11 @@ const nativeFreeOperatorsReference = `
 #include <iostream>
 static std::array<std::uint64_t,17> reference(std::uint64_t x,std::uint64_t y){
  using free_ops::Number;free_ops::reset();std::array<std::uint64_t,17> r{};
- {Number a(x);const Number b(y);const Number sum=a+b;const Number left=std::uint64_t(7)+a;const Number neg=-a;
- r[0]=sum.read();r[1]=a+std::uint64_t(9);r[2]=left.read();r[3]=neg.read();r[4]=a==b;r[5]=!a;r[6]=a<b;
- a+=3;r[7]=a.read();Number c(x^UINT64_C(11400714819323198485)),d(y+11);Number taken=std::move(c)^std::move(d);const Number relay=~std::move(taken);r[8]=relay.read();r[9]=b.read();
- r[10]=free_ops::operator||(a,free_ops::tick(y));r[11]=b==b;}
+ // Qualified calls expose the operator parameter positions to Koichiro.
+ {Number a(x);const Number b(y);const Number sum=free_ops::operator+(a,b);const Number left=free_ops::operator+(std::uint64_t(7),a);const Number neg=free_ops::operator-(a);
+ r[0]=sum.read();r[1]=free_ops::operator+(a,std::uint64_t(9));r[2]=left.read();r[3]=neg.read();r[4]=free_ops::operator==(a,b);r[5]=free_ops::operator!(a);r[6]=::operator<(a,b);
+ free_ops::operator+=(a,3);r[7]=a.read();Number c(x^UINT64_C(11400714819323198485)),d(y+11);Number taken=free_ops::operator^(std::move(c),std::move(d));const Number relay=free_ops::operator~(std::move(taken));r[8]=relay.read();r[9]=b.read();
+ r[10]=free_ops::operator||(a,free_ops::tick(y));r[11]=free_ops::operator==(b,b);}
  r[12]=free_ops::live_count();r[13]=free_ops::created_count();r[14]=free_ops::released_count();r[15]=free_ops::move_count();r[16]=free_ops::tick_count();return r;
 }
 `

@@ -68,6 +68,18 @@ func (m manager) checker(ctx context.Context) (string, error) {
 	return path, nil
 }
 
+// BootstrapChecker resolves the checker pinned by the compiler being built.
+// The caller holds the installation lock for the managed cache.
+func BootstrapChecker(ctx context.Context, cache string, log io.Writer) (string, error) {
+	if !filepath.IsAbs(cache) {
+		return "", fmt.Errorf("managed checker cache must be absolute")
+	}
+	if info, err := os.Lstat(cache); err != nil || !info.IsDir() {
+		return "", fmt.Errorf("invalid managed checker cache %s", cache)
+	}
+	return (manager{root: cache, fetch: download, log: log}).checker(ctx)
+}
+
 func (m manager) officialChecker(ctx context.Context) (string, error) {
 	dest := filepath.Join(m.root, checkerName)
 	path := filepath.Join(dest, "koichiro")

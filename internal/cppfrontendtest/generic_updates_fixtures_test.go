@@ -2,7 +2,9 @@ package cppfrontendtest
 
 import (
 	"fmt"
+	"math"
 	"math/rand"
+	"slices"
 	"strings"
 )
 
@@ -65,5 +67,10 @@ func genericUpdateInputs() [][2]uint64 {
 	for i := 0; i < 256; i++ {
 		rows = append(rows, [2]uint64{rng.Uint64(), rng.Uint64()})
 	}
-	return rows
+	// The signed remainder is undefined when its quotient is unrepresentable.
+	return slices.DeleteFunc(rows, func(row [2]uint64) bool {
+		a, b := row[0], row[1]
+		return int32(a) == math.MinInt32 && int32(b) == -1 ||
+			int64(a) == math.MinInt64 && int64(b) == -1
+	})
 }

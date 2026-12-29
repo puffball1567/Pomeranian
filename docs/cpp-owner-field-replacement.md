@@ -12,7 +12,7 @@ function install(counter: Counter, next: Box<int64>): void {
 
 function result(): int64 {
   let counter: Counter = { value: box(1), tag: 7 }
-  const next = box(42)
+  const next: Box<int64> = box(42)
   install(counter, next)
   return boxRead(counter.value) // 42; next has been transferred
 }

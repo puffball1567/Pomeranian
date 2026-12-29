@@ -65,7 +65,7 @@ func restConstructionCompilerInputs() []compilerMemoryCase {
 	} {
 		cases = append(cases, compilerMemoryCase{source: source, reject: true})
 	}
-	return append(cases, restMethodCompilerInputs()...)
+	return cases
 }
 
 func testRestConstructionInputs(t *testing.T) {

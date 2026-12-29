@@ -14,7 +14,7 @@ func TestCPPFrontendNativeSnapshotArgumentsRejections(t *testing.T) {
 		`const a=CreateMove([uint64(1),uint64(2),uint64(3)]);ScalarU64Move(a,uint64(7));`,
 		`const a=CreateMove([uint64(1),uint64(2),uint64(3)]);ArrayU64Const(a,[uint64(1),uint64(2),uint64(3)]);`,
 		`CreateMove([uint64(1),uint64(2)]);`, `CreateConst("bad");`,
-		`let a=CreateMove([uint64(1),uint64(2),uint64(3)]);ScalarU64Move(a,true);`,
+		`let a=CreateMove([uint64(1),uint64(2),uint64(3)]);ScalarU64Move(a,"bad");`,
 		`let a=CreateMove([uint64(1),uint64(2),uint64(3)]);ArrayU64Const(a,["x","y","z"]);`,
 		`let a=CreateMove([uint64(1),uint64(2),uint64(3)]);const callback=ScalarU64Move;callback(a,uint64(7));`,
 	} {

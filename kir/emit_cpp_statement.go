@@ -12,12 +12,30 @@ func emitCPPStatements(function Function, statements []Statement, bindings map[s
 
 func emitCPPStatementBlock(function Function, statements []Statement, bindings map[string]string, bindingTypes map[string]Type, functions map[string]Function, localIndex *int, indent int, foreignEffects map[string]bool, proof cppContractProof, rawOwners cppAllocations) (string, error) {
 	statements = cppFoldSequenceFallback(function, statements)
+	statements = cppFoldStringCopyAppend(statements)
+	if !proof.equalityGuards {
+		statements = cppFoldTerminalBoxMove(statements)
+	}
 	var output strings.Builder
 	padding := strings.Repeat("  ", indent)
 	var forInit string
 	projectionMoves := cppProjectionMoves(statements)
 	reads := cppContractReads(bindings, bindingTypes, proof.writes)
 	for statementIndex, statement := range statements {
+		writeCPPSourceLine(&output, function.SourceFile, statement.SourceLine, statement.SourceColumn)
+		if statement.Op == "assign" || statement.Op == "record-set" || statement.Op == "value-set" {
+			update, err := emitCPPStagedAppend(statement, function, bindings, reads, functions, foreignEffects, padding)
+			if err == nil && update == "" {
+				update, err = emitCPPDynamicWriteAssignment(statement, function, bindings, reads, functions, foreignEffects, padding)
+			}
+			if err != nil {
+				return "", err
+			}
+			if update != "" {
+				output.WriteString(update)
+				continue
+			}
+		}
 		switch statement.Op {
 		case "defer":
 			code, err := emitCPPDeferredCall(statement, reads, functions, localIndex, indent, foreignEffects)
@@ -206,7 +224,10 @@ func emitCPPStatementBlock(function Function, statements []Statement, bindings m
 					initializer = initializer.Arguments[0]
 				}
 				var generated string
-				if initializer.Type == statement.Type && !(statementIndex == 0 && cppScopedForInitializer(statements)) {
+				// An arena declaration must reach emitCPPStatementValue even if
+				// the same literal could otherwise initialize a vector directly.
+				if !statement.KoichiroArena && !statement.KoichiroArenaAlloc &&
+					initializer.Type == statement.Type && !(statementIndex == 0 && cppScopedForInitializer(statements)) {
 					if !function.Throws && cppScalarVectorLiteral(initializer) {
 						var err error
 						generated, err = cppVectorLocal(initializer, reads, functions, foreignEffects)
@@ -274,14 +295,6 @@ func emitCPPStatementBlock(function Function, statements []Statement, bindings m
 			}
 			output.WriteByte('\n')
 		case "assign":
-			update, err := emitCPPDynamicWriteAssignment(statement, function, bindings, reads, functions, foreignEffects, padding)
-			if err != nil {
-				return "", err
-			}
-			if update != "" {
-				output.WriteString(update)
-				continue
-			}
 			assignment, err := emitCPPAssignment(statement, function, bindings, bindingTypes, reads, functions, foreignEffects)
 			if err != nil {
 				return "", err
@@ -325,7 +338,15 @@ func emitCPPStatementBlock(function Function, statements []Statement, bindings m
 				output.WriteString(padding + "return;\n")
 				continue
 			}
-			result := cppTextExpression(*statement.Value, functions)
+			result := cppReturnSpread(cppTextExpression(*statement.Value, functions), function)
+			update, err := emitCPPReturnSpreadUpdate(result, function, reads, functions, foreignEffects, padding)
+			if err != nil {
+				return "", err
+			}
+			if update != "" {
+				output.WriteString(update)
+				continue
+			}
 			returnBindings := cppReturnValueBindings(result, function, reads)
 			returnBindings = cppTextReturnBindings(result, function, returnBindings)
 			value, err := emitCPPExpressionWithEffects(result, returnBindings, functions, foreignEffects)
@@ -336,15 +357,27 @@ func emitCPPStatementBlock(function Function, statements []Statement, bindings m
 			if cppAggregateAliasResult(function, result) {
 				value = cppType(function.Result) + "{" + value + "}"
 			}
+			var resultLocal string
 			if function.KoichiroOwnsResult && statement.Value.Op != "variable" {
 				// Koichiro tracks the named RAII result through the return.
-				name := fmt.Sprintf("kir_owned_result_%d", *localIndex)
+				resultLocal = "kir_owned_result"
+			} else if result.Op == "record-new" && cppHeapStorageValue(result.Type) && !isMoveOnly(result.Type) {
+				// Clang 14 can fail during constant evaluation of a return
+				// expression containing nested container constructors.
+				// Keep the entire construction in a single initializer.
+				resultLocal = "kir_record_result"
+			}
+			if resultLocal != "" {
+				name := fmt.Sprintf("%s_%d", resultLocal, *localIndex)
 				*localIndex++
 				output.WriteString(padding + cppType(function.Result) + " " + name + " = " + value + ";\n")
 				value = name
 			}
 			output.WriteString(padding + "return " + value + ";\n")
 		}
+	}
+	if output.Len() != 0 {
+		writeCPPSourceLine(&output, function.SourceFile, 0, 0)
 	}
 	return output.String(), nil
 }

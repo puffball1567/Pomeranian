@@ -72,7 +72,7 @@ func TestFloatingPointValidationAndEmission(t *testing.T) {
 				t.Fatal("invalid floating operation accepted", op)
 			}
 		}
-		if !validUnary("-", typ, typ) || validUnary("~", typ, typ) || convertible(TypeI64, typ) || !convertible(typ, TypeU64) {
+		if !validUnary("-", typ, typ) || validUnary("~", typ, typ) || !convertible(TypeI64, typ) || !convertible(typ, TypeU64) || convertible(TypeBool, typ) {
 			t.Fatal("incorrect floating unary/conversion rules")
 		}
 	}

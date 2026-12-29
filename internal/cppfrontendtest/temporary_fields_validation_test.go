@@ -20,7 +20,7 @@ var temporaryFieldRejections = []struct {
 	{`function Own<T>(hint:T):R{return Fresh(1,1);}function Symbolic<T>(hint:T):int64{return Borrow(Own<T>(hint).owner,3,Step(2,1));}function result():int64{return Symbolic<int64>(1);}`, "scalar argument trees", false},
 	{`function Own<T>(hint:T):R{return Fresh(1,1);}function result():int64{return Borrow(Own<Box<int64>>(box(1)).owner,3,Step(2,1));}`, "scalar argument trees", false},
 	{`function result():int64{const fn=Mutate;return fn(Fresh(1,1).owner,2,3);}`, "function value", true},
-	{`function FromView(view:Ref<int64>):R{return Fresh(1,1);}function result():int64{let p=box(1);const view=boxRef(p);return Borrow(FromView(view).owner,2,Step(3,1));}`, "scalar argument trees", false},
+	{`function FromView(view:Ref<int64>):R{return Fresh(1,1);}function result():int64{let p:Box<int64>=box(1);const view=boxRef(p);return Borrow(FromView(view).owner,2,Step(3,1));}`, "scalar argument trees", false},
 }
 
 func temporaryFieldCompilerCases(t *testing.T) []standardTextCompilerInput {

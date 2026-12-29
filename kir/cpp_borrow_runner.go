@@ -145,7 +145,21 @@ func verifyCPPBorrowHeader(ctx context.Context, header []byte, functions []Funct
 		if err = validateCPPNativeAxis(checked, path, "Koichiro lock contracts", "locks"); err != nil {
 			return nil, nil, err
 		}
-		if err = verifyCPPLockControls(source.String(), functions, runControl); err != nil {
+		checkShared := func(code string) error {
+			probe := filepath.Join(dir, "locks-shared.cpp")
+			if err := os.WriteFile(probe, []byte(code), 0600); err != nil {
+				return err
+			}
+			report, err := run("--format=json", probe, 0)
+			if err != nil {
+				return err
+			}
+			if err := validateCPPBorrowCheck(report, functions, probe, code); err != nil {
+				return err
+			}
+			return validateCPPNativeAxis(report, probe, "@guarded_by", "locks")
+		}
+		if err = verifyCPPLockControls(source.String(), functions, checkShared, runControl); err != nil {
 			return nil, nil, err
 		}
 	}

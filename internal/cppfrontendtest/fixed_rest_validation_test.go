@@ -17,7 +17,7 @@ func fixedRestBadSources() []string {
 		`const a:[0]int8=[];const b:[0]uint8=[];return len(Gather(...a,...b));`,
 		`const a:[1]boolean=[true];return len(Gather(...a,1));`,
 		`return len(Gather(...1));`,
-		`const a:[1]int64=[1];return len(Gather(...a,true));`,
+		`const a:[1]int64=[1];return len(Gather(...a,"invalid"));`,
 	} {
 		out = append(out, gather+`function result():int64{`+body+`}`)
 	}

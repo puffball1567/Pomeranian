@@ -68,7 +68,13 @@ func TestCPPFrontendBuildReuse(t *testing.T) {
 	if second := buildFrontend(t); first != second {
 		t.Fatal("identical compiler configuration was rebuilt")
 	}
-	if filepath.Dir(first) != frontendBuildDir {
-		t.Fatal("frontend binary must belong to the test-run temporary directory")
+	expected := frontendBuildDir
+	if bundle := os.Getenv("KIR_CPP_FRONTEND_SNAPSHOT_BUNDLE"); bundle != "" {
+		expected = filepath.Join(bundle, "plain")
+	} else if snapshot := os.Getenv("KIR_CPP_FRONTEND_SNAPSHOT"); snapshot != "" {
+		expected = filepath.Clean(snapshot)
+	}
+	if filepath.Dir(first) != expected {
+		t.Fatalf("frontend binary %q must belong to %q", first, expected)
 	}
 }

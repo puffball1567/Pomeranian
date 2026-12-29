@@ -8,8 +8,8 @@ import (
 )
 
 // EmitCABIHeader emits a minimal portable header for explicitly exported
-// scalar C ABI functions. It is intentionally independent of the C++ emitter
-// so Go, Nim and C consumers share the same checked symbol contract.
+// C ABI functions. C declarations use the same value transport types as the
+// C++ wrappers.
 func EmitCABIHeader(module Module) ([]byte, error) {
 	module = InferOwnership(module)
 	if err := Validate(module); err != nil {
@@ -27,13 +27,13 @@ func EmitCABIHeader(module Module) ([]byte, error) {
 		if !isCIdentifier(name) {
 			return nil, fmt.Errorf("invalid C ABI symbol %q", name)
 		}
-		result, ok := cABIType(function.Result)
+		result, ok := cABIResultType(function, name)
 		if !ok {
 			return nil, fmt.Errorf("C ABI function %s has unsupported result type %s", function.Name, function.Result)
 		}
 		params := make([]string, len(function.Parameters))
 		for index, parameter := range function.Parameters {
-			typ, ok := cABIType(parameter.Type)
+			typ, ok := cABIParameterType(function, name, index)
 			if !ok || parameter.Ownership != OwnershipValue {
 				return nil, fmt.Errorf("C ABI function %s has unsupported parameter %s", function.Name, parameter.Name)
 			}
@@ -54,7 +54,7 @@ func EmitCABIHeader(module Module) ([]byte, error) {
 	// Public declarations determine header identity. Module display names may
 	// be reused by independently generated libraries (e.g. frontend modules).
 	sort.Strings(declarations)
-	api := strings.Join(declarations, "")
+	api := cABIRecordDeclarations(module.Functions) + strings.Join(declarations, "")
 	digest := sha256.Sum256([]byte(api))
 	guard := fmt.Sprintf("KIR_GENERATED_CABI_%X_H_", digest)
 	var out strings.Builder
@@ -65,6 +65,16 @@ func EmitCABIHeader(module Module) ([]byte, error) {
 }
 
 func cABIType(typ Type) (string, bool) {
+	if scalar, ok := cABIScalarType(typ); ok {
+		return scalar, true
+	}
+	if cABIStruct(typ) {
+		return cABIStructName(typ), true
+	}
+	return "", false
+}
+
+func cABIScalarType(typ Type) (string, bool) {
 	switch typ {
 	case TypeF32:
 		return "float", true
@@ -73,9 +83,10 @@ func cABIType(typ Type) (string, bool) {
 	case TypeVoid:
 		return "void", true
 	case TypeBool:
-		// Kinmokusei's C ABI uses a byte transport for bool; language
-		// wrappers convert it back to their native boolean representation.
-		return "uint8_t", true
+		// The header includes <stdbool.h>, so this is C11/C17 _Bool and C++
+		// bool. Their size and representation come from the selected
+		// target ABI; values are 0 or 1.
+		return "bool", true
 	case TypeI8:
 		return "int8_t", true
 	case TypeI16:

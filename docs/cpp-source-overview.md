@@ -63,6 +63,12 @@ operations. [Native class-template specializations](cpp-native-class-templates.m
 extend direct C++ interop with structured type/value arguments and existing
 automatic ownership.
 
+The [native correspondence policy](pomeranian-target-policy.md#native-correspondence)
+defines what a one-to-one mapping preserves and records the numeric and
+control-flow targets. Generated C++ can pass eligible private read-only
+values by `const&` while keeping source value semantics and the public
+signature. See the [audit of current differences](cpp-parity-audit.md#open-native-semantics-and-abi-gaps).
+
 [Source namespaces](cpp-namespace-declarations.md) group named functions with
 qualified calls, reopening and lexical member lookup. They lower to ordinary
 typed KIR functions, retaining existing automatic ownership and the scalar
@@ -78,7 +84,7 @@ lengths and automatically managed owning-record type aliases.
 Programmers choose the memory strategy. High-level APIs can manage resources
 internally and use C++ scope cleanup. Both layers require Koichiro checks.
 Explicit consuming calls can end a Box lifetime. General raw allocation and
-deletion are still open. See the [language policy](kinmokusei-target-policy.md#c-language-foundation)
+deletion are still open. See the [language policy](pomeranian-target-policy.md#c-language-foundation)
 and [memory policy](memory-management.md).
 
 [Lazy owner value flow](cpp-lazy-owners.md) also connects Box observations and
@@ -186,9 +192,10 @@ in the nonallocating freestanding profile.
 all eight-by-eight integer type pairs, including independently constrained
 source/destination generics, without changing ordinary wrapping casts or
 existing floating-to-integer conversion.
-[Integer comparisons](cpp-integer-conversion.md#comparing-without-converting)
-compare mixed signed and unsigned values and test whether a conversion would
-preserve the input.
+[Mixed integer operators](cpp-integer-conversion.md#integer-operators-promotions-and-literals)
+apply the C++ integral promotions, usual arithmetic conversions, literal
+types and undefined-behavior rules to fixed-width operands. The [comparison functions](cpp-integer-conversion.md#comparing-without-converting)
+compare mathematical values across signedness and test representability.
 [Integer midpoint, GCD and LCM](cpp-integer-number-theory.md) add nonoverflowing
 integer midpoint and checked nonnegative divisor/multiple results, including
 signed-minimum inputs without signed absolute-value overflow.
@@ -324,7 +331,9 @@ the module root.
 By default the entry file's directory is the module root. `--module-root` can
 select a project subdirectory; canonicalized imports, including symlinks, must
 remain inside that root. Each source file is limited to 1 MiB and a graph to
-4 MiB, 64 modules, 32 import levels and 4096 declarations. The first supported
+4 MiB, 32 import levels and 4096 declarations. There is no separate limit
+on the number of modules. Repeated imports of the same canonical file
+in the same package scope count once toward the byte budget. The first supported
 boundary includes named function exports, function-valued exports and
 [compile-time constants](cpp-module-constants.md) and
 [concrete type aliases](cpp-imported-module-types.md). Dependency classes/methods and external

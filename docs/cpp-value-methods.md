@@ -66,7 +66,7 @@ Different integer widths and fixed-array extents are distinct. There
 is no implicit receiver conversion. A method
 group cannot share its name with an ordinary function or module constant.
 
-## Exact argument overloads
+## Argument overloads
 
 Methods on the same receiver type can differ by explicit argument types or
 arity:
@@ -88,10 +88,10 @@ function result(): int64 {
 ```
 
 Calls first filter exact receiver types and allowed arities, including omitted
-trailing defaults. If multiple candidates remain, checked explicit arguments
-must match their parameter types exactly. There is no conversion ranking,
-return-type ranking or preference for fewer omitted defaults. Multiple matches
-are an error; for example, `pick()` is ambiguous when both an integer and a
+trailing defaults. Fixed-parameter groups use the same
+[numeric ranking](cpp-module-overloads.md#numeric-arguments) as ordinary
+functions. The return type and number of omitted defaults do not break ties.
+For example, `pick()` is ambiguous when both an integer and a
 boolean overload supply defaults for their first explicit parameter.
 
 Candidates narrow left to right. When the remaining candidates agree on an
@@ -198,7 +198,7 @@ emission.
 
 This is a value-method subset, not C++ member-function import. A receiver is
 copied by value and cannot mutate the caller's original value. Escaping bound
-method values, C++ implicit conversion/overload ranking, native C++
+method values, user-defined conversions, native C++
 class ABI and runtime-selected virtual receivers remain open.
 [Source class inheritance](cpp-class-inheritance.md) supports local base
 views with statically known receivers.
@@ -247,11 +247,11 @@ namespace. Free functions, module constants and local variables may have the
 same spelling without interfering with member calls or bound member values.
 Distinct classes can use the same method name through exact receiver-type
 selection. Bare free-function calls do not expose a class's member function.
-Same-class method overloads select exact explicit parameter types and accepted
-arities. Bound references require a complete function type annotation to select
+Same-class method overloads check arity and rank numeric arguments.
+Bound references require a complete function type annotation to select
 an overload; the selected reference retains its receiver snapshot and defaults.
 Duplicate signatures (including transparent aliases), ambiguous defaults and
-unmatched calls are diagnosed. There is no C++ implicit-conversion ranking.
+unmatched calls are diagnosed.
 Explicit standalone
 `function method(this: Type, ...)` declarations retain their existing lexical
 shadowing rules.
@@ -321,7 +321,7 @@ of instance field defaults. The method has only its declared arguments and
 cannot declare or use a `this` receiver. Recursive/forward qualified calls are
 checked as ordinary function calls.
 
-Same-class static overloads select exact parameter types and accepted arities.
+Same-class static overloads check arity and rank numeric arguments.
 Contextual aggregate/callback arguments, defaults and ordinary owning class,
 record, array, string, scalar or function results use existing checks. Return
 types alone do not distinguish overloads. An overloaded method reference needs
@@ -583,7 +583,7 @@ storage, not a native class ABI.
 ### Explicit constructors and initialization
 
 Multiple explicit constructors can coexist when their full parameter-type
-sequences differ. `new` uses the existing exact-type/arity overload resolver;
+sequences differ. `new` uses the fixed-parameter overload resolver;
 only the selected constructor applies its parameter defaults and initialization
 body. Fields/defaults and complete-initialization checks apply independently to
 every body, including unused overloads. Defaults do not distinguish otherwise
@@ -632,8 +632,8 @@ function result(): int64 {
 
 Explicit constructor parameters replace the implicit field-order argument list.
 Ordinary typed parameters and trailing parameter defaults apply; constructors
-do not declare a return type or a `this` parameter. Constructor overloads select
-exact argument types and accepted arities; ambiguous defaults are rejected.
+do not declare a return type or a `this` parameter. Constructor overloads check
+arity and rank numeric arguments. Ambiguous defaults are rejected.
 A class alias selects the same constructor set and preserves nominal
 source identity.
 

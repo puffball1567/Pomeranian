@@ -48,7 +48,7 @@ export function NoDefault(n:int64,key:int64):int64{
 const switchJoinMain = `
 import {Fresh,Rebuild,Falling,PriorMove,Nested,LocalLoop,NoDefault} from "./joins.kirsrc";
 function EvaluateJoins(seed:int64):string{
- const n=seed%1000;let trace=box(0);let original=Fresh(n);const saved=original.label;
+ const n=seed%1000;let trace:Box<int64>=box(0);let original=Fresh(n);const saved=original.label;
  const r=Rebuild(original,trace,seed,n);const s=Falling(Fresh(n+100),trace,seed,n+100);
  const callback=(v:int64):int64=>{let p=box(v);switch(v%2){case 0:{const taken=p;p=box(boxRead(taken)+3);}break;default:{p=box(v+4);}break;}return boxRead(p);};
  const callbacks:[2]int64=[n,-n].map(callback);

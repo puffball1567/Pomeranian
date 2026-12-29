@@ -1,7 +1,7 @@
 const Period: {ok: boolean, value: int64} = tryLcm(Width, 7)
 const Width: int64 = tryGcd(-21, 9).value
-const Missing: {ok: boolean, value: int64} = tryDiv(99, 0)
-const Remainder: {ok: boolean, value: int64} = tryRem(-9223372036854775808, -1)
+const Missing: {ok: boolean, value: int64} = tryDiv(int64(99), 0)
+const Remainder: {ok: boolean, value: int64} = tryRem(-9223372036854775807 - 1, -1)
 const Count: int64 = Missing.ok ? 1 / 0 : midpoint(2, 4)
 const Ready: boolean = Period.ok && Remainder.ok && Remainder.value == 0
 type Table = [tryRem(8, 5).value]int64

@@ -34,6 +34,6 @@ func fixedFilterFiles() map[string]string {
 	for _, f := range collectionFixtures() {
 		fmt.Fprintf(&main, `function Run%s(x:uint64,y:uint64,mask:uint64,flag:boolean):[10]Array<%s>{const a:%s=%s;const b:%s=%s;%s}`, f.name, f.name, f.name, strings.ReplaceAll(f.items[0], "seed", "x"), f.name, strings.ReplaceAll(f.items[0], "seed", "y"), strings.ReplaceAll(fixedFilterBody, "T", f.name))
 	}
-	main.WriteString(`function result():int64{const values=filter([20,21,22],(v:int64):boolean=>v!=21);return arrayRead(values,0).value+arrayRead(values,1).value;}`)
+	main.WriteString(`function result():int64{const input:int64[3]=[20,21,22];const values=filter(input,(v:int64):boolean=>v!=21);return arrayRead(values,0).value+arrayRead(values,1).value;}`)
 	return map[string]string{"core.kirsrc": fixedFilterHelpers, "api.kirsrc": `export * from "./core.kirsrc";`, "main.kirsrc": main.String()}
 }

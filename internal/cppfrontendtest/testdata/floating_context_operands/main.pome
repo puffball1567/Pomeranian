@@ -1,0 +1,36 @@
+import * as console from "std/console";
+
+// Integer literals are int ([lex.icon]) wherever they appear. A floating
+// destination converts only the finished result ([conv.fpint]), so the
+// arithmetic itself is integer arithmetic.
+const MODULE_HALF: double = 1 / 2;
+const MODULE_SINGLE: float = 7 / 2;
+
+function scaled(x: double): int64_t { return int64_t(x * 4.0); }
+function fraction(): double { return 3 / 4; }
+
+function result(): int64_t {
+  const half: double = 1 / 2;
+  const negative: double = -7 / 2;
+  const nested: double = (1 + 2) / 2;
+  const remainder: double = 7 % 4;
+  const single: float = 9 / 4;
+  const unaryLiteral: double = -1;
+  // A floating operand converts the other operand before the division.
+  const mixedLeft: double = 1 / 2.0;
+  let quarter: double = 3;
+  const mixedRight: double = quarter / 2;
+  console.log(scaled(MODULE_HALF));
+  console.log(scaled(MODULE_SINGLE));
+  console.log(scaled(half));
+  console.log(scaled(negative));
+  console.log(scaled(nested));
+  console.log(scaled(remainder));
+  console.log(scaled(single));
+  console.log(scaled(unaryLiteral));
+  console.log(scaled(mixedLeft));
+  console.log(scaled(mixedRight));
+  console.log(scaled(fraction()));
+  console.log(scaled(5 / 2));
+  return 0;
+}

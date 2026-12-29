@@ -28,14 +28,17 @@ copies of those objects.
 
 ## Results
 
-The Pomeranian v0.3.5 frontend passed file-wide ownership, bounds and
-initialization checks on 252 translation units. The report contained 105
+The clean frontend build passed file-wide ownership, bounds and
+initialization checks on 256 translation units. The report contained 110
 modeled memory functions, 33 verified functions and zero Red findings.
+The quickstart printed `42` with the bundle's checker selection.
 
-The release smoke suite matched handwritten C++ in all 18 runs across
-three examples, two optimization settings and the ordinary, ASan/UBSan and
-full Valgrind profiles. All ten public-command Red cases stopped before
-compilation or execution.
+Ten public-command Red cases stopped before compilation or execution.
+The reference and review fixtures passed the handwritten C++ comparisons,
+memory checks and expected rejections. Three C import fixtures matched
+handwritten C under ASan, UBSan, LSan and Valgrind. The annotation inventory
+matched both Koichiro executables, with 59 native directives and 52 directly
+expressible in Pomeranian.
 
 ## Task arguments
 
@@ -83,3 +86,91 @@ The 0.5.3 executables exited with status 1 and reported
 `use of 'values[]' after move`. When both branches move the finished local
 value, the diagnostic disappears. The two affected parser paths now use
 that form.
+
+## Published patch
+
+A clean Linux installation from the Pomeranian v0.3.5 tag verified the
+release source inventory and Koichiro archive, built all 252 frontend
+translation units and selected Koichiro 0.5.3 in `pomec doctor`. The
+quickstart printed `42`.
+
+Additional contract suites found cases where the new checker rejects
+generated code before native compilation. The affected constructs are
+listed in the [release notes](https://github.com/puffball1567/Pomeranian/releases/tag/v0.3.5).
+In the published bundle, the callback suite reports lock diagnostics for
+`kir_owned_scalar` under file-wide lock checks. A separate development
+callback control injects a function pointer with an incompatible C++
+signature and fails before the target-set test.
+
+## Reduced ownership and terminal examples
+
+Save each example as a separate translation unit and run
+`koichiro --format=json example.cpp -- -std=c++20`. Koichiro 0.5.2 accepted
+all four examples. Koichiro 0.5.3 reported the findings below with Clang 14.
+The rejected cases were exercised only through static checking.
+
+### By-value owner release
+
+The `std::unique_ptr` parameter owns the allocation and destroys it on exit.
+
+```cpp
+// @koichiro file
+#include <memory>
+// @moves(p)
+int read(std::unique_ptr<int> p) noexcept {
+  return p ? *p : 0;
+}
+```
+
+Koichiro 0.5.3 reports `CONTRACT_NOT_HONORED` and `LEAK_ON_THROW`.
+
+### Returning a by-value owner
+
+Returning the named parameter transfers the `std::unique_ptr` to the caller.
+
+```cpp
+// @koichiro file
+#include <memory>
+// @moves(p)
+std::unique_ptr<int> forward(std::unique_ptr<int> p) noexcept {
+  return p;
+}
+```
+
+Koichiro 0.5.3 reports `CONTRACT_NOT_HONORED`.
+
+### Adopting a pointer into a vector
+
+The temporary owner takes the pointer before insertion. If insertion throws, the temporary destroys the allocation.
+
+```cpp
+// @koichiro file
+#include <memory>
+#include <vector>
+// @adopts(p)
+void store(std::vector<std::unique_ptr<int>>& values, int* p) {
+  values.push_back(std::unique_ptr<int>(p));
+}
+```
+
+Koichiro 0.5.3 reports `CONTRACT_NOT_HONORED` and `LEAK_ON_THROW`.
+
+### Terminal label inside a block
+
+The forward jump stays in the same block and reaches `std::abort()`. Moving the label to function scope passes with 0.5.3.
+
+```cpp
+// @koichiro file
+#include <cstdlib>
+int f(bool stop) {
+  if (stop) {
+    goto terminal;
+    // @goto_noreturn
+    terminal:
+    std::abort();
+  }
+  return 42;
+}
+```
+
+Koichiro 0.5.3 reports `UNSTRUCTURED_GOTO`.

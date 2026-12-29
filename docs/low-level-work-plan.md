@@ -8,17 +8,68 @@ prioritizes the low-level facilities needed to use existing C/C++ libraries and
 write systems code. Programmers choose allocation and release strategies.
 Higher-level APIs encapsulate resource management using these facilities.
 
+## Native correspondence priorities
+
+1. Unify argument conversion for fixed calls with one or several candidates.
+   Test a call before and after adding a non-viable overload. Compare valid
+   promotion, conversion and ambiguity cases against handwritten C++,
+   including `f(int32_t)` and `f(bool)` with an `int64_t` argument.
+   Reuse the conversion analysis for initialization, assignment and return.
+   Cover ordinary and list-initialization contexts, including representable
+   constant expressions.
+2. Use named native struct types for direct C import and C export. Preserve
+   declaration order and native type identity in a shared representation
+   for ABI types. Compare by-value and checked pointer signatures with C
+   clients compiled separately. Use non-alphabetical field names and nested
+   structs to check layout and round trips. Publish the ABI change and
+   migrate any existing exported layouts through a versioned boundary or
+   a coordinated rebuild of all consumers.
+3. Complete the native integer model. Integral promotions, literal types
+   and undefined integer operations follow C++ (see the
+   [verification record](verification/integer-promotions.md)). Remaining:
+   distinct type identity for `long` and `long long` of equal width,
+   C++ promotion for arithmetic on generic integer parameters, and
+   checker support or verified guards for signed overflow, division
+   overflow and invalid shift counts, which Koichiro v0.6.0 does not
+   diagnose.
+
+The [parity audit](cpp-parity-audit.md#open-native-semantics-and-abi-gaps)
+lists the remaining differences in constructors, enums, switch, math and
+C interop. The [ABI policy](pomeranian-target-policy.md#native-correspondence)
+defines what a direct mapping preserves and how checked adapters are exposed.
+
 ## Priority for first usable implementations
 
 The [correspondence inventory](cpp-pomeranian-correspondence.md) now includes
 [references and pointers to scalars and native structs](cpp-local-aliases.md),
 [scoped destructors](cpp-class-destructors.md) and
 [single inheritance with local base views](cpp-class-inheritance.md).
-All 37 selected low-level families have an executable subset. Six meet their
+All 37 original low-level families have an executable subset. Six meet their
 full row criteria. The other 31 retain explicit limits. The next inheritance
 milestones include runtime selection of derived receivers and checked base
 reference parameters. Preserve the source lifetime checks and compare
 dispatch and cleanup order with handwritten C++ under Koichiro.
+
+## Standards coverage
+
+The [expanded checklist](cpp-feature-milestones.md#standards-inventory)
+tracks the C17 and C++20 language and library gaps separately from C23
+and C++23 additions. Start each check with a defined native example or
+an expected diagnostic. Compare C boundaries with a separately compiled
+C caller or implementation. Compare C++ behavior with a handwritten
+C++ reference. Record the target, language mode and independently checked
+source form before marking the item complete.
+
+## Inline assembly
+
+The [`cpp-inline-assembly`](cpp-feature-milestones.md#cpp-inline-assembly)
+family is scheduled after the core language and library checks. Source code
+writes an `asm()` statement whose template and constraint strings pass to
+C++ unchanged. Outputs, inputs and clobbers are bound to source values with a
+TS-like call form. The checks then add `asm goto`, target selection by CPU
+and operating system, and declared operand and memory effects. Koichiro
+checks those effects at the statement boundary, because it cannot read the
+assembly text.
 
 ## Condition declarations
 

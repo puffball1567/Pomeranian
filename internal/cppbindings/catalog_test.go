@@ -58,6 +58,19 @@ func TestCatalogResolution(t *testing.T) {
 		t.Fatal("resolution mutated catalog")
 	}
 }
+func TestCatalogRecordsPotentiallyThrowingContracts(t *testing.T) {
+	d := sample()
+	d.Libraries[0].Functions[0].Contract.NoThrow = false
+	c, err := decodeDoc(t, d)
+	if err != nil {
+		t.Fatal(err)
+	}
+	f, err := c.Resolve([]Import{{Library: "matrix", Names: []Selection{{Name: "Change"}}}}, nil)
+	if err != nil || len(f) != 1 || f[0].ForeignCPP.NoThrow {
+		t.Fatalf("potentially throwing contract was not preserved: %v %v", f, err)
+	}
+}
+
 func TestCatalogRejectsInvalidContracts(t *testing.T) {
 	edits := map[string]func(*document){
 		"version":           func(d *document) { d.Version = 2 },
@@ -70,7 +83,6 @@ func TestCatalogRejectsInvalidContracts(t *testing.T) {
 		},
 		"reserved name":       func(d *document) { d.Libraries[0].Functions[0].Name = "function" },
 		"missing contract":    func(d *document) { d.Libraries[0].Functions[0].Contract = nil },
-		"throwing":            func(d *document) { d.Libraries[0].Functions[0].Contract.NoThrow = false },
 		"no reason":           func(d *document) { d.Libraries[0].Functions[0].Contract.TrustReason = "" },
 		"no escape":           func(d *document) { d.Libraries[0].Functions[0].Contract.NoEscape = false },
 		"mutable reference":   func(d *document) { d.Libraries[0].Functions[0].Contract.ParameterPassing[0] = "ref" },

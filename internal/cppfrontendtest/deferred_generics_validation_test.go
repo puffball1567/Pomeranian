@@ -9,7 +9,7 @@ import (
 func deferredGenericRejections() []string {
 	const clean = `function Clean<T>(value:T):void{}`
 	var cases []string
-	for _, body := range []string{`defer Clean();`, `defer Clean<int64>(true);`, `defer Clean<int64,boolean>(1);`, `defer Clean<uint8>(256);`, `defer Clean<uint8>(-1);`, `defer Clean(box(1));`, `const owner=box(1);defer Clean(boxRef(owner));`, `defer Clean({owner:box(1)});`, `defer Clean(sharedBox(1));`, `const fn:(r:Ref<int64>)=>void=(r:Ref<int64>):void=>{};defer Clean(fn);`, `defer Clean(new Map<string,Box<int64>>());`, `defer Clean((v:Box<int64>):int64=>boxRead(v));`} {
+	for _, body := range []string{`defer Clean();`, `defer Clean<int64>("bad");`, `defer Clean<int64,boolean>(1);`, `defer Clean<uint8>([256]);`, `defer Clean(box(1));`, `const owner=box(1);defer Clean(boxRef(owner));`, `defer Clean({owner:box(1)});`, `defer Clean(sharedBox(1));`, `const fn:(r:Ref<int64>)=>void=(r:Ref<int64>):void=>{};defer Clean(fn);`, `defer Clean(new Map<string,Box<int64>>());`, `defer Clean((v:Box<int64>):int64=>boxRead(v));`} {
 		cases = append(cases, clean+`function result():int64{`+body+`return 0;}`)
 	}
 	return append(cases,
@@ -43,6 +43,7 @@ func testDeferredGenericRejections(t *testing.T) {
 func deferredGenericCompilerCases() []compilerMemoryCase {
 	cases := []compilerMemoryCase{
 		{`function Clean<T>(v:T):void{}function result():int64{defer Clean(7);return 0;}`, false},
+		{`function Clean<T>(v:T):void{}function result():int64{defer Clean<int64>(true);defer Clean<uint8>(256);defer Clean<uint8>(-1);return 0;}`, false},
 		{`function Clean<T>(head:T,tail:T=head,...rest:Array<T>):void{}function result():int64{defer Clean("owned-012345678901234567890");defer Clean<int64>(1,2,3,4);return 0;}`, false},
 		{`function Clean<T>(values:Array<T> = []):void{}function result():int64{defer Clean<string>();return 0;}`, false},
 		{`class Note{text:string;}function Copy<T>(v:T):T{return v;}function Clean<T>(v:T):void{}function result():int64{const original=new Note("owned-012345678901234567890");const copied=Copy(original);defer Clean(copied);return len(copied.text);}`, false},

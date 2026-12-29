@@ -57,7 +57,7 @@ func TestCPPFrontendBorrowedArrayCallbacksCompilerMemory(t *testing.T) {
 
 // This formerly rejected program now uses the dedicated synchronous transport.
 func TestCPPFrontendBorrowedArrayCallbacksPromoted(t *testing.T) {
-	source := optionalOwnerCell + `function result():int64{const before=Make(0).Before;const values=[1,2];const out=values.map((n:int64):int64=>before(n));return 0;}`
+	source := optionalOwnerCell + `function result():int64{const before=Make(0).Before;const values:int64[2]=[1,2];const out=values.map((n:int64):int64=>before(n));return 0;}`
 	m := standardTextModule(t, map[string]string{"main.kirsrc": source}, "main.kirsrc", sourcecompiler.Options{})
 	cpp, err := kir.EmitExecutable(m, kir.BackendCPP)
 	if err != nil {

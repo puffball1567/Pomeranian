@@ -2,11 +2,12 @@ package cppfrontendtest
 
 import (
 	"context"
-	"github.com/puffball1567/pomeranian/internal/koichirogate"
+	"fmt"
 	"os"
 	"path/filepath"
 	"testing"
-	"time"
+
+	"github.com/puffball1567/pomeranian/internal/koichirogate"
 )
 
 func verifyFrontendKoichiro(dir string) (string, error) {
@@ -14,8 +15,12 @@ func verifyFrontendKoichiro(dir string) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Minute)
+	ctx, cancel := context.WithTimeout(context.Background(), koichirogate.FrontendTimeout)
 	defer cancel()
-	return koichirogate.Verify(ctx, koichirogate.Options{Tool: os.Getenv("KIR_KOICHIRO"), Files: files, ClangFlags: []string{"-std=c++20", "-I../../frontend/cpp"}, WorkDir: dir})
+	return koichirogate.Verify(ctx, koichirogate.Options{
+		Tool: os.Getenv("KIR_KOICHIRO"), Files: files,
+		ClangFlags: []string{"-std=c++20", "-I../../frontend/cpp"}, WorkDir: dir,
+		Progress: func(phase string) { fmt.Fprintln(os.Stderr, "Koichiro:", phase) },
+	})
 }
 func TestCPPFrontendKoichiro(t *testing.T) { t.Log(koichiroSummary) }

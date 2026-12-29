@@ -35,11 +35,6 @@ func TestCPPFrontendSavedRestMethods(t *testing.T) {
 		}
 		checkMapNativeModes(t, cpp, "", "42\n", []string{"O2", "asan", "valgrind"})
 	})
-	t.Run("RelatedInputs", func(t *testing.T) {
-		t.Run("Rest", testRestMethodInputs)
-		t.Run("Modules", testModuleExtensionInputs)
-		t.Run("Optional", testOptionalSourceInputs)
-	})
 	t.Run("CompilerMemory", func(t *testing.T) {
 		inputs := savedRestMethodCompilerInputs(t)
 		checkFrontendModuleMemoryCases(t, inputs)

@@ -62,8 +62,8 @@ func TestCPPFrontendNativeStructSignatureRejections(t *testing.T) {
 			`function result(): uint64 { const p: Packet = {}; return shift(p, uint64(1)).timestamp; }`, "type mismatch", false},
 		{"distinct return",
 			`function wrong(): Packet { return shift({}, uint64(1)); } function result(): uint64 { return 0; }`, "type mismatch", false},
-		{"C export",
-			`export c function publicPacket(packet: Packet): Packet { return packet; }`, "public library result", true},
+		{"C export array result",
+			`export c function publicPacket(packet: Packet): Packet[1] { return [packet]; }`, "C ABI export result", true},
 		{"C++ library export",
 			`export function publicPacket(packet: Packet): uint8 { return packet.tag; }`, "public library parameter", true},
 	} {

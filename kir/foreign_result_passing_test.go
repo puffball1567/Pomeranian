@@ -36,7 +36,6 @@ func TestForeignStringResultContract(t *testing.T) {
 		func(f *Function) { f.Result = TypeU64 },
 		func(f *Function) { f.Result = TypeVoid },
 		func(f *Function) { f.Result = ArrayType(2, TypeString) },
-		func(f *Function) { f.ForeignCPP.NoThrow = false },
 		func(f *Function) { f.ForeignCPP.ParameterPassing[0] = "value" },
 	} {
 		bad := makeModule()

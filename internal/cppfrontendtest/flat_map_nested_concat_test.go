@@ -64,7 +64,7 @@ func TestCPPFrontendFlatMapNestedConcatDeclaredReceiver(t *testing.T) {
 }
 function result(): int64 {
   const xs: Array<int64> = [1, 2];
-  const out: Array<uint8> = xs.flatMap(value => [90].concat(value));
+  const out: Array<uint8> = xs.flatMap(value => [int64(90)].concat(value));
   return len(out);
 }`
 	module := standardTextModule(t, map[string]string{"main.kirsrc": source}, "main.kirsrc", sourcecompiler.Options{})
