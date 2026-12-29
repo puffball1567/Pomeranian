@@ -2,6 +2,20 @@
 
 ## Unreleased
 
+## 0.3.8
+
+- Apply [C++20 integer promotions, literal types and implicit conversions](docs/cpp-integer-conversion.md#integer-operators-promotions-and-literals).
+  Small untyped integer literals now infer a 32-bit signed type on the
+  supported targets. Narrow integer operands promote before arithmetic.
+  Existing code that relies on the previous width can specify its type.
+- Apply the same numeric conversion rules to calls with one or more
+  overload candidates. Rank exact matches, promotions and conversions,
+  and reject ambiguous calls. Check integral switch case ranges after
+  promotion.
+- Preserve C field declaration order and emit C `_Bool`/`bool` in
+  [C ABI exports](docs/cpp-source-cabi.md#native-abi-compatibility).
+  Use named `struct` declarations for exported aggregates and rebuild
+  existing native clients against the regenerated headers.
 - Allow ordinary source imports of [`export c` declarations](docs/cpp-source-cabi.md).
   A separately built C library still exposes the selected functions through its generated header.
 - Add `-g` for [.pome source locations in native diagnostics and debugging](docs/native-build.md#debugging-source-locations).
@@ -9,24 +23,11 @@
   [`pomec lsp --stdio`](docs/editor-language-server.md).
 - Import [qualified and fixed-width C bit-fields](docs/c-imports.md#bit-fields-in-c-records)
   in nested by-value records and fixed arrays.
-- Reduce the size of [nested record layouts](docs/kir.md#record-layout-encoding)
-  in KIR and distinguish output size errors from diagnostic overflows (#24).
-  Share large compound types across function signatures, bodies and type
-  arguments. Set a project or command-line KIR output budget for large builds.
-  Older readers cannot decode the new type references. Upgrade the frontend
-  and driver together and regenerate saved KIR from source.
 - Avoid copying entire arrays for eligible record field updates and appends
   that call a helper. Reduce copies of read-only record arguments and returned
   records (#25–#27). See the [measurements](docs/verification/record-storage-and-conversions.md).
-- Remove the 64-module ceiling for source compilation, dependency listing
-  and native import discovery. Source imports and re-exports no longer count
-  toward the per-file limit on local export and native import clauses.
-- Use [Koichiro v0.6.0](docs/verification/koichiro-v0.6.0.md) for new
-  installations and native tests. Verify the checker and its C/C++ frontend
-  separately and include both in checked-object cache keys and build manifests.
-- Require the pinned checker version when building a release bundle. Use the
-  [versioned launcher](docs/compiler-installation.md#upgrade-to-pomeranian-v035)
-  when upgrading from a release that pins an older checker.
+- Exclude source imports and re-exports from per-file limits on local export
+  and native import clauses.
 - Append strings in place for locals, arrays and record fields. Reserve a
   single result buffer for chained concatenations and pass read-only strings
   by reference in eligible private C++ helpers. Public signatures stay
@@ -37,14 +38,10 @@
   The shared 64 MiB input limit still applies to the original queries.
 - Preserve `@arena` and `@arena_alloc` on empty and constant numeric arrays
   during C++ literal optimization.
-- Rank exact matches, arithmetic promotions and numeric conversions in
-  fixed-parameter overload groups. Reject ties across multiple arguments.
 - Lend mutable fixed and dynamic arrays to synchronous C functions. Check
   element counts, byte lengths and row layouts before writing in place.
 - Query lock freedom for individual scalar bindings and shared atomic handles
   with `atomicIsLockFree(storage)`.
-- Promote boolean and narrow integer switch subjects to 32-bit integers.
-  Check the range and uniqueness of integral case constants after conversion.
 - Import read-only fixed C buffers that accept null through an explicit
   `nullable` contract in `cHeaders`.
 - Derive byte counts for C buffer imports and validate strided reads against
@@ -55,6 +52,36 @@
   replacement or transfers of dependent children out of their local scope.
 - Guide version switches through `pomec versions --remote` and `pomec use X.Y.Z`,
   including for published releases marked as prereleases.
+- Build checked frontend snapshots once per Linux CI profile and share
+  them across regression shards. Use a consistent GCC 11 header search
+  path for Clang 14 and Koichiro's libclang 14 in those jobs.
+
+## 0.3.7
+
+- Use the Go-based [Koichiro v0.6.0](docs/verification/koichiro-v0.6.0.md)
+  for new installations and native tests.
+- Verify both Koichiro executables during installation. Include the C/C++
+  frontend in build manifests and checked-object cache keys.
+- Use the [versioned launcher](docs/compiler-installation.md#updating-across-koichiro-versions)
+  to upgrade from a release that pins an older checker.
+
+## 0.3.6
+
+- Reduce the size of nested record and container types in serialized KIR.
+  Upgrade the frontend and driver together, and regenerate saved KIR from source.
+- Diagnose frontend KIR output limits directly. The default is 64 MiB and
+  projects can select a limit up to 256 MiB.
+- Remove the 64-module limit for compilation, dependency listing and native
+  import discovery. Source file size, graph size, depth and declaration
+  limits still apply.
+
+## 0.3.5
+
+- Use [Koichiro v0.5.3](docs/verification/koichiro-v0.5.3.md) for new
+  installations and native tests. The checker verifies more ownership and
+  exception contracts against function bodies.
+- Describe task arguments as by-value inputs, including copied shared handles.
+- Require the pinned checker version when building a release bundle.
 
 ## 0.3.4
 
