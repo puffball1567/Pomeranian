@@ -14,7 +14,7 @@ const freestandingBitsSource = `function Evaluate(x:int64):int64{
  assert(popcount(a)<=8);
  return int64(transformed)+int64(reverseBytes(b))+popcount(a)+
   countLeadingZeros(a)+countTrailingZeros(a)+bitWidth(a)+
-  int64(bitFloor(a))+int64(bitCeil(a&63))+(hasSingleBit(a)?1:0);
+  int64(bitFloor(a))+int64(bitCeil(uint8(a&63)))+(hasSingleBit(a)?1:0);
 }function result():int64{return Evaluate(5);}`
 
 func TestCPPFrontendFreestandingBits(t *testing.T) {

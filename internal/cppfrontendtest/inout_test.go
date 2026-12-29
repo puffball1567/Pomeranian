@@ -74,7 +74,7 @@ func TestCPPFrontendInOutRejections(t *testing.T) {
 		`cValueu8("bad",uint8(17));`, `cValueu8(uint8(1),"bad");`,
 		`cValueu8([uint8(1)],uint8(17));`,
 		`cBufferu8(uint8(1),uint8(17));`, `cBufferu8([uint8(1),uint8(2)],uint8(17));`,
-		`cBufferu8([uint16(1),uint16(2),uint16(3)],uint8(17));`,
+		`const words:uint16[3]=[1,2,3];cBufferu8(words,uint8(17));`,
 		`cSize0([uint8(1)],uint8(17));`, `cSize4096(repeat(uint8(1),4095),uint8(17));`,
 		`cUncountedu8(uint8(1),uint8(17));`,
 		`cUncountedu8([uint8(1),uint8(2)],uint8(17));`,

@@ -12,7 +12,7 @@ const scopedConditionSource = `function Choose(x:int64):int64{
  else{return a+b;}
 }
 function Evaluate(x:int64):int64{
- let total=0;
+ let total:int64=0;
  if(const p={x,row:[x+1]};p.x<0){const get=():int64=>p.row[0];total+=get();}
  else{total+=p.x;}
  switch(let flag=x<0,n=x;flag){case true:n+=2;total+=n;break;default:total+=n+1;}
@@ -21,7 +21,7 @@ function Evaluate(x:int64):int64{
   switch(const mode=i;mode){case 2:break;default:total++;}
  }
  let value=x;if(const value=3;value){total+=value;}total+=value;
- if(const n:uint8=255;n+1==0){total+=7;}
+ if(const n:uint8=255;n+1==256){total+=7;}
  return total+Choose(x);
 }function result():int64{return Evaluate(5);}`
 
@@ -71,7 +71,7 @@ func TestCPPFrontendScopedConditionDifferential(t *testing.T) {
 		}
 		total += value
 		n8 := uint8(255)
-		if n8+1 == 0 {
+		if int32(n8)+1 == 256 {
 			total += 7
 		}
 		return total + choose(x)

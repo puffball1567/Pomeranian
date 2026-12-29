@@ -35,7 +35,7 @@ func ownedArrayMethodBadSources() []ownedArrayCrossBadSource {
 		{`function result():int64{const xs:Array<Box<int64>>=[box(42)];return xs.pop().value;}`, false},
 		{`function Input(p:Box<int64>):Array<Box<int64>>{return [p];}function result():int64{const p:Box<int64>=box(42);const ok=Input(p).write(0,boxRead(p));return ok?42:0;}`, false},
 		{`function Change(xs:Array<Box<int64>>):int64{return xs.clear();}function result():int64{let xs:Array<Box<int64>>=[box(42)];const ok=xs.write(Change(xs),42);return ok?42:0;}`, false},
-		{`function result():int64{let xs:Array<Box<int64>>=[];const p=box(42);const ok=xs.insert(-1,p);return boxRead(p);}`, false},
+		{`function result():int64{let xs:Array<Box<int64>>=[];const p:Box<int64>=box(42);const ok=xs.insert(-1,p);return boxRead(p);}`, false},
 		{`function result():int64{let xs:Array<Box<int64>>=[];const moved=xs;return xs.clear()+len(moved);}`, false},
 		{`function result():int64{let xs:Array<Box<int64>>=[];const ok=xs.push(42);return ok?42:0;}`, true},
 		{`function result():int64{let xs:Array<Box<int64>>=[];const ok=xs.write(0,uint64(42));return ok?42:0;}`, true},

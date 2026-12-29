@@ -26,7 +26,7 @@ func capturedOptionalCompilerInputs() []compilerMemoryCase {
 	}
 	for _, source := range []string{
 		`function result():int64{const base=1;const f=(v:int64,other:int64=base):void=>{};f?.();return 0;}`,
-		`function result():int64{const base=1;const f=(v:int64=base):void=>{};f?.(true);return 0;}`,
+		`function result():int64{const base=1;const f=(v:int64=base):void=>{};f?.("bad");return 0;}`,
 		`function result():int64{const base=1;const f=(v:int64=base):void=>{};f?.(1,2);return 0;}`,
 		`function result():int64{const base=1;const f=(v:int64=base):void=>{};f<int64>?.();return 0;}`,
 		`function result():int64{const base=1;const f=(v:int64=base):void=>{};f<int64>?.(1);return 0;}`,

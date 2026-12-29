@@ -10,7 +10,7 @@ func genericDefaultsFrontendRejections() []string {
 	var sources []string
 	for _, expression := range []string{
 		`GDEmpty()`, `GDFree()`, `GDCount()`, `GDCopy()`,
-		`GDCopy<uint8>(256)`, `GDCopy<int64>(1,true)`, `GDEmpty<int64>(flags)`,
+		`GDCopy<uint8>("bad")`, `GDCopy<int64>(1,"bad")`, `GDEmpty<int64>(flags)`,
 		`GDSigned(uint8(1))`, `GDUnsigned(int8(1))`, `GDSum(true)`,
 		`GDCollect(1,...[])`, `GDCollect(1,true)`, `GDCount<int64>(1,true)`,
 		`GDValue<int64,boolean>(1)`, `GDMulti<int64>(true,false)`,

@@ -10,7 +10,7 @@ import (
 
 func TestCPPFrontendNativeFreeValueCallsRejections(t *testing.T) {
 	path := nativeFreeValueCatalog(t)
-	for _, body := range []string{`TextMove(uint64(1));`, `ScalarU64Move(true);`, `ArrayU64Move([uint64(1),uint64(2)]);`, `ArrayU64Move(["a","b","c"]);`, `const callback=TextMove;callback("a");`, `const callback=GlobalMove;callback();`} {
+	for _, body := range []string{`TextMove(uint64(1));`, `ScalarU64Move("bad");`, `ArrayU64Move([uint64(1),uint64(2)]);`, `ArrayU64Move(["a","b","c"]);`, `const callback=TextMove;callback("a");`, `const callback=GlobalMove;callback();`} {
 		out, err := generateCPPImport(t, `import cpp {TextMove,ScalarU64Move,ArrayU64Move,GlobalMove} from "free_values";function result():int64{`+body+`return 42;}`, sourcecompiler.Options{Emit: "cpp", CPPBindings: path})
 		if err == nil || len(out) != 0 {
 			t.Fatal("invalid free source accepted", body)

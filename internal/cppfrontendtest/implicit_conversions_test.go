@@ -54,11 +54,11 @@ function f(a:uint32_t):int64_t{return 2;}`, "return f(int64_t(3));", "ambiguous 
 		{"function pointer parameter", `function wide(n:int64_t):int64_t{return n;}`,
 			"const fn: (n: int32_t) => int64_t = wide; return fn(int32_t(1));", "type mismatch"},
 		// [dcl.init.list]/7: list-initialization rejects narrowing.
-		{"narrowing array element", "", "const xs: [1]int32_t = [int64_t(1)]; return xs[0];", "array element type mismatch"},
+		{"narrowing array element", "", "let v: int64_t = 1; const xs: int32_t[1] = [v]; return xs[0];", "array element type mismatch"},
 		{"floating array element", "", "const xs: [1]int32_t = [float(1.5)]; return xs[0];", "array element type mismatch"},
 		{"integer to floating element", "", "const xs: Array<double> = [int32_t(1)]; return 0;", "dynamic array element type mismatch"},
 		{"boolean array element", "", "const xs: [1]bool = [int8_t(1)]; return 0;", "array element type mismatch"},
-		{"narrowing record field", "type P = { v: uint8_t };", "const p: P = { v: int8_t(1) }; return p.v;", "record literal shape/type mismatch"},
+		{"narrowing record field", "type P = { v: uint8_t };", "let v: int8_t = 1; const p: P = { v: v }; return p.v;", "record literal shape/type mismatch"},
 		{"integer abs overload", "", "return int64_t(abs(int32_t(-1)));", "integer abs is not provided"},
 		{"string math argument", "", `return int64_t(sin("1"));`, "floating math requires"},
 	} {

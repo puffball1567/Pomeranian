@@ -10,7 +10,7 @@ func optionalKnownCompilerInputs() []compilerMemoryCase {
 	var cases []compilerMemoryCase
 	for _, source := range []string{
 		`function F(v:int64=42):int64{return v;}function result():int64{F?.();F?.(7);return 0;}`,
-		`function F(v:int64):void{}function F(v:boolean):void{}function result():int64{F?.(1);F?.(true);return 0;}`,
+		`function F(v:int64):void{}function F(v:boolean):void{}function result():int64{F?.(int64(1));F?.(true);return 0;}`,
 		`function F(v:uint8,b:uint8=v+1):void{}function F(v:boolean):void{}function result():int64{F?.(uint8(255));return 0;}`,
 		`class A{static F(v:int64=42):void{}static F(v:boolean):void{}}function result():int64{type Local=A;Local.F?.();Local["F"]?.(true);return 0;}`,
 		`function F(v:int64=42):void{}function result():int64{const f=F;const alias=f;alias?.();const a=(v:int64=42):void=>{};a?.();return 0;}`,
@@ -19,8 +19,8 @@ func optionalKnownCompilerInputs() []compilerMemoryCase {
 		`class A{static Take(p:Box<int64>=box(42)):void{boxRead(p);}}function result():int64{A.Take?.();return 0;}`,
 		`class A{static Make():Array<string>{return ["owned"];}}function result():int64{A.Make?.();return 0;}`,
 		`function F<T=int64>(v:T):T{return v;}function result():int64{F?.(7);return 0;}`,
-		`function F(v:int64=1):void{}function F(v:boolean):void{}function result():int64{const a=7;const f=():void=>F?.(a);f();return 0;}`,
-		`class A{static F(v:int64=1):void{}static F(v:boolean):void{}}function result():int64{type Local=A;const a=7;const f=():void=>Local.F?.(a);f();return 0;}`,
+		`function F(v:int64=1):void{}function F(v:boolean):void{}function result():int64{const a:int64=7;const f=():void=>F?.(a);f();return 0;}`,
+		`class A{static F(v:int64=1):void{}static F(v:boolean):void{}}function result():int64{type Local=A;const a:int64=7;const f=():void=>Local.F?.(a);f();return 0;}`,
 	} {
 		cases = append(cases, compilerMemoryCase{source: source})
 	}

@@ -10,7 +10,7 @@ const ownedSpreadMain = `
 import {Fresh,Make,Read} from "./resources.kirsrc";
 type Resource={owner:Box<int64>,second:Box<int64>,gate:Box<boolean>,tag:int64,label:string,data:[2]int64,meta:{ok:boolean,text:string},items:Array<int64>,lookup:Map<string,int64>};
 function Patch(r:Resource,n:int64):Resource{return {...r,tag:n,label:"patch\0"+formatInteger(n)};}
-function Choose(flag:boolean,r:Resource,s:Resource):Resource{return flag?{...r,tag:300}:{...s,tag:400};}
+function Choose(flag:boolean,r:Resource,s:Resource):Resource{return flag?{...r,tag:int64(300)}:{...s,tag:int64(400)};}
 function Evaluate(seed:int64):string{
  const n=seed%1000;const flag=n%2==0;
  const a=Fresh(n);const first={saved:a.tag,...a,tag:n+100};
@@ -22,7 +22,7 @@ function Evaluate(seed:int64):string{
  let lookup=retired.lookup;lookup=mapSet(lookup,"key\0",999);
  const r=Fresh(n+70);const s=Fresh(n+80);const chosen=Choose(flag,r,s);
  const same=Fresh(n+90);const selected=flag?{...same,tag:n+500}:{...same,tag:n+600};
- let trace=box(0);
+ let trace:Box<int64>=box(0);
  const lazy=flag?{...Make(trace,1,n+100),tag:n+700}:{...Make(trace,2,n+110),tag:n+800};
  const changed={...Fresh(n+120),owner:box(uint8(n))};
  const dropped={...Fresh(n+130),owner:"released",second:n,gate:flag};

@@ -91,9 +91,9 @@ function Ordered(n:int64,start:int64,count:int64):uint64{Reset();const result=to
 function Discard(n:int64,start:int64,count:int64):int64{const xs=Input(n);toSpliced(xs,start,count,Item(4));return xs.length*100+len(arrayRead(xs,0).value);}
 function OwnerInput(owner:Box<int64>):Array<int64>{boxWrite(owner,boxRead(owner)*10+1);return [8,3];}
 function Step(owner:Box<int64>,tag:int64):int64{boxWrite(owner,boxRead(owner)*10+tag);return tag==2?-1:tag==3?1:tag;}
-function OnceOwner():int64{let owner=box(0);const xs=toSpliced(OwnerInput(owner),Step(owner,2),Step(owner,3),Step(owner,4),Step(owner,5));let hash=0;for(const v of xs){hash=hash*10+v;}return boxRead(owner)*10000+hash;}
+function OnceOwner():int64{let owner:Box<int64>=box(0);const xs=toSpliced(OwnerInput(owner),Step(owner,2),Step(owner,3),Step(owner,4),Step(owner,5));let hash=0;for(const v of xs){hash=hash*10+v;}return boxRead(owner)*10000+hash;}
 function Drop(owner:Box<int64>):int64{let taken=owner;return boxRead(taken);}
-function OnceConsume():int64{let owner=box(0);const xs=toSpliced(OwnerInput(owner),0,1,Drop(owner));return arrayRead(xs,0).value*10+arrayRead(xs,1).value;}
+function OnceConsume():int64{let owner:Box<int64>=box(0);const xs=toSpliced(OwnerInput(owner),0,1,Drop(owner));return arrayRead(xs,0).value*10+arrayRead(xs,1).value;}
 function Compose():int64{
  const source:Array<string> = ["first-owned-012345678901234567890","","third\0🐱"];
  const replace=(values:Array<string>):Array<string> => toSpliced(values,-2,1,"new-owned-012345678901234567890");

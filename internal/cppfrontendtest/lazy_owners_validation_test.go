@@ -68,8 +68,8 @@ func lazyOwnerCompilerCases(t *testing.T) []lazyOwnerCompilerCase {
 	} {
 		add(body, false, true)
 	}
-	addFiles(map[string]string{"main.kirsrc": base + `function result():int64{const p=box(1);return true?Bump(p):0;}`}, false, true, nil)
-	for _, body := range []string{`return 1?boxRead(p):0;`, `const v=flag?boxRead(p):false;return 0;`, `const b=flag&&boxRead(p);return 0;`, `const b=flag||boxRead(p);return 0;`} {
+	addFiles(map[string]string{"main.kirsrc": base + `function result():int64{const p:Box<int64>=box(1);return true?Bump(p):0;}`}, false, true, nil)
+	for _, body := range []string{`return 1?boxRead(p):0;`, `const v=flag?boxRead(p):"incompatible";return 0;`, `const b=flag&&boxRead(p);return 0;`, `const b=flag||boxRead(p);return 0;`} {
 		add(body, true, true)
 	}
 	return cases

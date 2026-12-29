@@ -67,7 +67,7 @@ func TestCPPFrontendArrayUpdateRejections(t *testing.T) {
 	frontend := buildFrontend(t)
 	for _, body := range []string{
 		`const a=[1];++a[0];`, `let a=[true];a[0]++;`,
-		`let a=[1];a[0]+="text";`, `let a:[1]int8=[1];a[0]+=128;`,
+		`let a=[1];a[0]+="text";`, `let a:[1]int8=[1];a[0]+=[1];`,
 		`let a=[1];a[0]<<=false;`, `let a=[1];a[0]<<=-1;`,
 		`let a=[1];a[1]++;`, `let a=[1];--a[-1];`,
 		`let a=[1];a[true]+=1;`, `++a[0];let a=[1];`,

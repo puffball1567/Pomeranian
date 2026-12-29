@@ -70,6 +70,7 @@ static inline void kir_check_division(T a, T b) noexcept {
 
 // @invalidates()
 template <typename T, bool GoFixedWidth = false>
+  requires std::is_integral_v<T>
 static inline T kir_div(T a, T b) noexcept {
   if constexpr (GoFixedWidth && std::is_signed_v<T>) {
     if (b == T(-1)) return kir_neg(a);

@@ -35,7 +35,7 @@ func ownedArrayPredicateBadSources() []ownedArrayCrossBadSource {
 		{`function result():int64{const xs:Array<Box<int64>>=[box(42)];return xs.removeIf((v:int64):boolean=>true);}`, false},
 		{`function result():int64{let xs:Array<Box<int64>>=[box(42)];const moved=xs;const out=xs.extractIf((v:int64):boolean=>true);return len(out)+len(moved);}`, false},
 		{`function Change(xs:Array<Box<int64>>):int64{return xs.erase(0);}type Context={n:int64};function Bind(n:int64):Context{return {n:n};}function Pick(this:Context,v:int64):boolean{return true;}function result():int64{let xs:Array<Box<int64>>=[box(42)];const out=arrayBoxExtractIf(xs,Bind(Change(xs)).Pick);return len(out);}`, false},
-		{`function Make(p:Box<int64>):Array<Box<int64>>{return [p];}type Context={n:int64};function Bind(n:int64):Context{return {n:n};}function Pick(this:Context,v:int64):boolean{return true;}function result():int64{const p=box(42);const out=arrayBoxExtractIf(Make(p),Bind(boxRead(p)).Pick);return len(out);}`, false},
+		{`function Make(p:Box<int64>):Array<Box<int64>>{return [p];}type Context={n:int64};function Bind(n:int64):Context{return {n:n};}function Pick(this:Context,v:int64):boolean{return true;}function result():int64{const p:Box<int64>=box(42);const out=arrayBoxExtractIf(Make(p),Bind(boxRead(p)).Pick);return len(out);}`, false},
 		{`function result():int64{let xs:Array<Box<int64>>=[box(42)];const out=xs.extractIf((v:int64):boolean=>len(xs)>0);return len(out);}`, true},
 		{`function result():int64{let xs:Array<Box<int64>>=[box(42)];let cb:(v:int64)=>boolean=null;const out=xs.extractIf(cb);return len(out);}`, true},
 		{`function result():int64{let xs:Array<Box<int64>>=[box(42)];const out=xs.extractIf((v:uint64):boolean=>true);return len(out);}`, true},

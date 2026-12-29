@@ -56,7 +56,7 @@ func TestCPPFrontendNativeStructArrayValueRejections(t *testing.T) {
 		{"incompatible element", program(`let points: Point[1] = [{}]; const other: Other = {}; points[0] = other; return 0;`), "array write type mismatch", false},
 		{"wrong array shape", program(`const points: Point[2] = [{}]; return points.length;`), "array literal shape mismatch", false},
 		{"storage budget", `type Block = struct { samples: uint64[128]; }; type TooLarge = Block[2][17]; function result(): int64 { return 0; }`, "native array shape exceeds", false},
-		{"C ABI", prelude + `export c function read(points: Point[1]): uint16 { return points[0].x; }`, "public library parameter", true},
+		{"C ABI", prelude + `export c function read(points: Point[1]): uint16 { return points[0].x; }`, "C ABI export parameter", true},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			var args []string

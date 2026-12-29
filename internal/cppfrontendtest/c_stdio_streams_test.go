@@ -9,6 +9,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/puffball1567/pomeranian/internal/cppbindings"
 	"github.com/puffball1567/pomeranian/internal/nativebuild"
 	"github.com/puffball1567/pomeranian/internal/sourcecompiler"
 	"github.com/puffball1567/pomeranian/testsupport/nativefailstoptest"
@@ -96,9 +97,13 @@ func TestCPPFrontendCStdioStreams(t *testing.T) {
 // program before C observes a leaked, replaced or truncated argument.
 func TestCPPFrontendCStdioStreamRejections(t *testing.T) {
 	imports := `import c { FILE, hasFILE, tmpfile, fclose, fgetc, fputs } from "cstdio";` + "\n"
-	for _, c := range []struct{ name, body, want string }{
-		{"read after fclose", `let f = tmpfile(); fclose(f); return int64(fgetc(f));`, "used after consume"},
-		{"second fclose", `let f = tmpfile(); fclose(f); fclose(f); return 0;`, "used after consume"},
+	for _, c := range []struct {
+		name, body, want string
+		manual           bool
+	}{
+		{"read after fclose", `let f = tmpfile(); fclose(f); return int64(fgetc(f));`, "used after consume", false},
+		{"second fclose", `let f = tmpfile(); fclose(f); fclose(f); return 0;`, "used after consume", false},
+		{"unreleased stream", `let f = tmpfile(); return int64(fgetc(f));`, "never released, moved or returned", true},
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			dir := copyCStdioStreamFixture(t)
@@ -107,16 +112,21 @@ func TestCPPFrontendCStdioStreamRejections(t *testing.T) {
 			}
 			source := cImportOptions(t, dir, filepath.Join(dir, "program")).Source
 			source.Emit, source.Executable = "cpp", true
+			if c.manual {
+				source.CHeaders[0].Handles = []cppbindings.CHandlePolicy{{Type: "FILE", Release: cppbindings.CHandleManual}}
+			}
 			_, err := sourcecompiler.Generate(context.Background(), source, nil)
 			if err == nil || !strings.Contains(err.Error(), c.want) {
 				t.Fatalf("got %v, want %q", err, c.want)
 			}
 		})
 	}
-	for _, c := range []struct{ name, body string }{
-		{"unreleased stream", `let f = tmpfile(); return int64(fgetc(f));`},
-		{"replaced live stream", `let f = tmpfile(); f = tmpfile(); fclose(f); return 0;`},
-		{"embedded NUL", `let f = tmpfile(); const r = fputs("a\0b", f); fclose(f); return int64(r);`},
+	for _, c := range []struct {
+		name, body string
+		manual     bool
+	}{
+		{"replaced live stream", `let f = tmpfile(); f = tmpfile(); fclose(f); return 0;`, true},
+		{"embedded NUL", `let f = tmpfile(); const r = fputs("a\0b", f); fclose(f); return int64(r);`, false},
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			dir := copyCStdioStreamFixture(t)
@@ -129,6 +139,9 @@ func TestCPPFrontendCStdioStreamRejections(t *testing.T) {
 			source := cImportOptions(t, dir, output).Source
 			source.Emit, source.Executable = "cpp", true
 			source.KoichiroIncludeDirs = []string{dir}
+			if c.manual {
+				source.CHeaders[0].Handles = []cppbindings.CHandlePolicy{{Type: "FILE", Release: cppbindings.CHandleManual}}
+			}
 			generated, err := sourcecompiler.GenerateChecked(ctx, source, nil)
 			if err != nil {
 				t.Fatal(err)

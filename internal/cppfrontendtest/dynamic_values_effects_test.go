@@ -18,7 +18,7 @@ function ChooseTrace(flag:boolean):uint64{Reset();const xs=Condition(flag)?Left(
 function SortTrace(flag:boolean):uint64{Reset();const xs=toSorted(Condition(flag)?Left():Right());const changed=arrayWrite(xs,0,"changed-owned-012345678901234567890").value;return Trace()+uint64(xs.length+changed.length)*uint64(100);}
 function NestedTrace(flag:boolean,inner:boolean):uint64{Reset();const xs=Condition(flag)?(Condition(inner)?Left():Right()):Right();toSorted(xs);return Trace();}
 function Discard(flag:boolean):int64{const xs=flag?Left():Right();len(flag?toSorted(xs):toReversed(xs));toSorted(xs);return len(arrayRead(xs,0).value);}
-function Large(n:int64,flag:boolean):int64{let xs:Array<int64> = [];for(let i=0;i<n;i++){xs=append(xs,n-i);}const empty:Array<int64> = [];const sorted=toSorted(flag?xs:empty);let hash=0;for(const v of sorted){hash=hash*7+v;}return hash+arrayRead(xs,0).value;}
+function Large(n:int64,flag:boolean):int64{let xs:Array<int64> = [];for(let i=0;i<n;i++){xs=append(xs,n-i);}const empty:Array<int64> = [];const sorted=toSorted(flag?xs:empty);let hash:uint64=0;for(const v of sorted){hash=hash*7+uint64(v);}return int64(hash+uint64(arrayRead(xs,0).value));}
 function result():int64{return 0;}`
 
 func testDynamicValuesEffects(t *testing.T) {

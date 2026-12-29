@@ -18,7 +18,7 @@ func optionalSourceCompilerInputs() []compilerMemoryCase {
 		`function F<T>(...xs:Array<T>):Array<T>{return xs;}function result():int64{F?.(1,...[2]);F<string>?.();return 0;}`,
 		`function F<T=string>(xs:Array<T>=[],...more:Array<T>):Array<T>{return concat(xs,more);}function result():int64{F?.();F<int64>?.([1],2,...[3]);return 0;}`,
 		`function F(xs:Array<int64>):void{}function F(...xs:Array<int64>):void{}function result():int64{const xs:Array<int64>=[1];F?.(xs);F?.(...xs);return 0;}`,
-		`function F(v:int64):void{}function F(...xs:Array<boolean>):void{}function result():int64{F?.(1);F?.(true);return 0;}`,
+		`function F(v:int64):void{}function F(...xs:Array<boolean>):void{}function result():int64{F?.(int64(1));F?.(true);return 0;}`,
 		`class A{F(v:int64=42):int64{return v;}}function result():int64{new A().F?.();return 0;}`,
 		`class A{F<T>(v:T,copy:T=v):T{return copy;}}function result():int64{new A().F?.(42);new A()["F"]<string>?.("x");return 0;}`,
 		`class A{F<T=string>(...xs:Array<T>):Array<T>{return xs;}}function result():int64{new A().F?.();new A().F?.(1,2);return 0;}`,

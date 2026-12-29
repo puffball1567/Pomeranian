@@ -26,8 +26,8 @@ function Drop(value:Box<int64>):int64{let taken=value;return boxRead(taken);}
 function MakeDrop(value:Box<int64>):Array<int64>{let taken=value;return [boxRead(taken)];}
 function Pair(left:Box<int64>,right:Box<int64>):int64{boxWrite(left,1);return boxRead(right);}`
 	source := helpers + `
-function Last():int64{let owner=box(3);const xs:Array<int64> = [1,2,3];const values=slice(xs,Read(owner)-2,Drop(owner));return values.length+arrayRead(values,0).value;}
-function First():int64{let owner=box(7);const values=toReversed(MakeDrop(owner));return arrayRead(values,0).value;}
+function Last():int64{let owner:Box<int64>=box(3);const xs:Array<int64> = [1,2,3];const values=slice(xs,Read(owner)-2,Drop(owner));return values.length+arrayRead(values,0).value;}
+function First():int64{let owner:Box<int64>=box(7);const values=toReversed(MakeDrop(owner));return arrayRead(values,0).value;}
 function result():int64{const record={length:5};return Last()+First()+record.length;}`
 	cpp, err := generateCPPImport(t, source, sourcecompiler.Options{Emit: "cpp", Executable: true})
 	if err != nil {
@@ -36,12 +36,12 @@ function result():int64{const record={length:5};return Last()+First()+record.len
 	checkNativeOwnerProgram(t, cpp)
 	checkMapNativeModes(t, cpp, "", "16\n", []string{"O0", "O2", "gcc", "asan", "lsan", "valgrind"})
 	for _, body := range []string{
-		`let owner=box(1);const values=slice(xs,Drop(owner),Read(owner));return values.length;`,
-		`let owner=box(1);return indexOf(xs,Drop(owner),Drop(owner));`,
-		`const owner=box(1);return indexOf(xs,Tick(owner),Tick(owner));`,
-		`let owner=box(1);const view=boxRef(owner);return lastIndexOf(xs,Tick(owner),0);`,
-		`let owner=box(1);return indexOf(xs,Tick(owner),Tick(owner))+Tick(owner);`,
-		`let owner=box(1);return indexOf(xs,Pair(owner,owner),0);`,
+		`let owner:Box<int64>=box(1);const values=slice(xs,Drop(owner),Read(owner));return values.length;`,
+		`let owner:Box<int64>=box(1);return indexOf(xs,Drop(owner),Drop(owner));`,
+		`const owner:Box<int64>=box(1);return indexOf(xs,Tick(owner),Tick(owner));`,
+		`let owner:Box<int64>=box(1);const view=boxRef(owner);return lastIndexOf(xs,Tick(owner),0);`,
+		`let owner:Box<int64>=box(1);return indexOf(xs,Tick(owner),Tick(owner))+Tick(owner);`,
+		`let owner:Box<int64>=box(1);return indexOf(xs,Pair(owner,owner),0);`,
 	} {
 		out, err := generateCPPImport(t, helpers+`function result():int64{const xs:Array<int64> = [1,2,3];`+body+`}`, sourcecompiler.Options{Emit: "cpp"})
 		if err == nil || len(out) != 0 {

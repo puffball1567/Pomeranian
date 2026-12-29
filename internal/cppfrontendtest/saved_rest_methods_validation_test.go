@@ -34,7 +34,7 @@ func savedRestMethodCompilerInputs(t *testing.T) []standardTextCompilerInput {
 		`class A{base:int64;F(v:int64=this.base,...xs:Array<int64>):int64{return v+len(xs);}}function result():int64{let a=new A(42);const f=a.F;a.base=9;f?.();return (f)();}`,
 		`class A{F<T=string>(...xs:Array<T>):Array<T>{return xs;}}function result():int64{const f=new A().F;f?.("x");return len(f());}`,
 		`function F<T>(this:Array<T>,...xs:Array<T>):Array<T>{return concat(this,xs);}function result():int64{const a:Array<int64>=[1];const f=a.F;return len(f(2,...a));}`,
-		`function F(this:int64,...xs:Array<int64>):int64{return len(xs);}function result():int64{const f=1.F;return f(` + strings.TrimSuffix(strings.Repeat("1,", 64), ",") + `);}`,
+		`function F(this:int32,...xs:Array<int64>):int64{return len(xs);}function result():int64{const f=1.F;return f(` + strings.TrimSuffix(strings.Repeat("1,", 64), ",") + `);}`,
 		`class A{F(xs:Array<int64>):int64{return len(xs);}F(...xs:Array<int64>):int64{return len(xs);}}function result():int64{const f:(xs:Array<int64>)=>int64=new A().F;const xs:Array<int64>=[1];return f(xs);}`,
 		`function Id(n:int64):int64{return n;}function F(this:int64,...xs:Array<int64>):int64{return len(xs);}function result():int64{const r={F:Id};const f=r.F;return f(42);}`,
 	} {
@@ -51,7 +51,7 @@ func savedRestMethodCompilerInputs(t *testing.T) []standardTextCompilerInput {
 		`const n:int64=1;const f=n.F;const g=f;const xs:Array<Array<int64>>=[[1,2]];const r=map(xs,g);return len(r);`,
 		`const n:int64=1;const f=n.F;const xs:Array<Array<int64>>=[[1,2]];const r=map(xs,(f));return len(r);`,
 		`const n:int64=1;const f=n.F;return len(f(true));`,
-		`const n:int64=1;const f=n.F;return len(f(...[true]));`,
+		`const n:int64=1;const f=n.F;const flags:boolean[1]=[true];return len(f(...flags));`,
 		`const n:int64=1;const f=n.F;return len(f([1]));`,
 		`const n:int64=1;const f=n.F;return len(f<int64>());`,
 		`const n:int64=1;const f=n.F;f?.<int64>();return 0;`,

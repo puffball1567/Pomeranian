@@ -21,7 +21,7 @@ function Evaluate(x:int64):string{
  const flattened=flat(cube,DEPTH);
  const pure=repeat(x,len(slice("abcd",1,3))+int64({n:uint8(1)}.n));
  const lazy=repeat(x,true?2:1/0);
- const wrapped=repeat(x,uint8(255)+uint8(2));
+ const wrapped=repeat(x,uint8(uint8(255)+uint8(2)));
  const sorted=repeat(x,toSorted([3,1,2])[0]);
  const empty=slice(rows,COUNT,COUNT);
  return §${rows[0].data[0]}|${saved[0].data[0]}|${rows[0].label}|${cut[1].label}|${flattened[3]}|${len(pure)}|${len(lazy)}|${len(wrapped)}|${len(sorted)}|${len(empty)}|${SEED[2]}§;

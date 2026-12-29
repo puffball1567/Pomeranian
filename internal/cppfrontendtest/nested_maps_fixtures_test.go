@@ -37,7 +37,7 @@ func nestedMapFiles() map[string]string {
 	for _, f := range collectionFixtures() {
 		fmt.Fprintf(&s, `function Run%s(x:uint64,y:uint64,flag:boolean):%s{const a:%s=%s;const b:%s=%s;return API.Observe(a,b,flag);}`, f.name, strings.ReplaceAll(nestedMapResult, "T", f.name), f.name, strings.ReplaceAll(f.items[0], "seed", "x"), f.name, strings.ReplaceAll(f.items[0], "seed", "y"))
 	}
-	s.WriteString(`function result():int64{const inner=API.Stage(42);const outer=mapSet(new Map<string,Map<string,int64>>(),"inside",inner);return mapGet(mapGet(outer,"inside").value,"leaf").value;}`)
+	s.WriteString(`function result():int64{const inner=API.Stage<int64>(42);const outer=mapSet(new Map<string,Map<string,int64>>(),"inside",inner);return mapGet(mapGet(outer,"inside").value,"leaf").value;}`)
 	return map[string]string{"core.kirsrc": nestedMapCore(), "api.kirsrc": `export * from "./core.kirsrc";`, "main.kirsrc": s.String()}
 }
 

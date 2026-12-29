@@ -32,10 +32,10 @@ func interfaceRejections() []struct{ source, diagnostic string } {
 	for _, body := range []string{
 		`let v:I={tag:1};return 0;`,
 		`let v:I={run:B,tag:1};return 0;`,
-		`let v:I={run:F,tag:true};return 0;`,
+		`let v:I={run:F,tag:"incompatible"};return 0;`,
 		`let v:I={run:F,tag:1,extra:2};return 0;`,
 		`const v:I={run:F,tag:1};v.run=F;return 0;`,
-		`const v:I={run:F,tag:1};return v.run(true);`,
+		`const v:I={run:F,tag:1};return v.run("incompatible");`,
 		`const v:I={run:F,tag:1};return v.run();`,
 		`const v:I={run:F,tag:1};return v.missing(1);`,
 	} {

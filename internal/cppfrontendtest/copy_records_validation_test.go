@@ -6,10 +6,10 @@ import (
 )
 
 func copyRecordCompilerInputs() []compilerMemoryCase {
-	cases := []compilerMemoryCase{{strings.ReplaceAll(copyRecordHelpers(), "export ", "") + `function result():int64{return Project(Make(42,[],Identity));}`, false}}
+	cases := []compilerMemoryCase{{strings.ReplaceAll(copyRecordHelpers(), "export ", "") + `function result():int64{return Project(Make<int64>(42,[],Identity));}`, false}}
 	for _, source := range []string{
 		`function F<T extends comparable>(p:{items:Array<T>,value:T}):{items:Array<T>,value:T}{return p;}function result():int64{return F<int64>({items:[42],value:42}).value;}`,
-		`function F<T extends comparable>(p:{run:(v:T)=>T,value:T}):{run:(v:T)=>T,value:T}{return p;}function Id(v:int64):int64{return v;}function result():int64{const p=F({run:Id,value:42});return p.run(p.value);}`,
+		`function F<T extends comparable>(p:{run:(v:T)=>T,value:T}):{run:(v:T)=>T,value:T}{return p;}function Id(v:int64):int64{return v;}function result():int64{const p=F({run:Id,value:int64(42)});return p.run(p.value);}`,
 		`function F<T extends comparable>(p:{items:Array<T>,value:T}):[2]{items:Array<T>,value:T}{return [p,p];}function result():int64{return F<int64>({items:[],value:42})[1].value;}`,
 		`function F<T extends comparable,R={items:Array<T>,value:T}>(v:T,p:R):R{return p;}function result():int64{const p:{items:Array<int64>,value:int64}={items:[],value:42};return F<int64>(42,p).value;}`,
 		`function F<T extends comparable>(v:T):{items:Array<T>,run:(v:T)=>T,value:T}{return {items:[],run:null,value:v};}function result():int64{return F(42).value;}`,

@@ -30,7 +30,7 @@ const valueCollectionsOwnershipHelpers = `function Input(owner:Box<int64>):Map<i
 func valueCollectionsOwnershipRejections() []string {
 	var sources []string
 	for _, body := range []string{`return mapEntries(Input(owner)).length+Drop(owner);`, `const xs=mapEntries(Consume(owner));return xs.length+boxRead(owner);`, `const view=boxRef(owner);const m=mapFromEntries(Mutate(owner));return len(m)+refRead(view).value;`} {
-		sources = append(sources, valueCollectionsOwnershipHelpers+`function result():int64{let owner=box(1);`+body+`}`)
+		sources = append(sources, valueCollectionsOwnershipHelpers+`function result():int64{let owner:Box<int64>=box(1);`+body+`}`)
 	}
 	return sources
 }
@@ -58,7 +58,7 @@ func testValueCollectionsRejections(t *testing.T) {
 		`const xs=mapEntries(Consume(owner));return xs.length;`,
 		`const m=mapFromEntries(Mutate(owner));const view=boxRef(owner);return len(m)+refRead(view).value;`,
 	} {
-		out, err := generateCPPImport(t, valueCollectionsOwnershipHelpers+`function result():int64{let owner=box(1);`+body+`}`, sourcecompiler.Options{Emit: "cpp"})
+		out, err := generateCPPImport(t, valueCollectionsOwnershipHelpers+`function result():int64{let owner:Box<int64>=box(1);`+body+`}`, sourcecompiler.Options{Emit: "cpp"})
 		if err != nil || len(out) == 0 {
 			t.Fatal("ownership rejection control is not a valid program", err)
 		}

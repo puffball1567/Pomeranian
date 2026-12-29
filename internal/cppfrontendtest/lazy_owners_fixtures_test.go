@@ -30,7 +30,7 @@ export function Transfers(n:int64):[5]int64{
 
 const lazyOwnerMain = `import {Take,Bump,TakePositive,Touch,Gate,Visit,FloatStep,Frame,Values,Pick,Transfers} from "./owners.kirsrc";
 function Evaluate(seed:int64):string{
- const n=seed%1000;let trace=box(0);
+ const n=seed%1000;let trace:Box<int64>=box(0);
  const choice=Gate(trace,n)?Visit(trace,2,n):Visit(trace,3,-n);
  const both=Gate(trace,n+1)&&Gate(trace,n+2);
  const either=Gate(trace,n+3)||Gate(trace,n+4);
@@ -41,7 +41,8 @@ function Evaluate(seed:int64):string{
  const gauge=box(n);const word=Pick(gauge,"positive","nonpositive");const simple=n>=0?boxRead(gauge):-boxRead(gauge);
  const moved=Transfers(n);
  const classify=(v:int64):int64=>{let local=box(v);return v<0?Bump(local):boxRead(local);};
- const callbacks:[3]int64=[-1,0,1].map(classify);
+ const inputs:int64[3]=[-1,0,1];
+ const callbacks:[3]int64=inputs.map(classify);
  const fields:[16]int64=[choice,both?1:0,either?1:0,nested,frame.value,values.at(0).value,values.at(1).value,moved[0],moved[1],moved[2],moved[3],moved[4],callbacks[0],callbacks[1],callbacks[2],simple];
  return fields.map((v:int64):string=>formatInteger(v)).join("|")+"|"+frame.text+"|"+word+"|"+formatInteger(bitCast<uint64>(neighbor))+"|"+formatInteger(boxRead(trace));
 }

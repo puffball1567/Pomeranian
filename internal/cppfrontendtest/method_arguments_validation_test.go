@@ -37,7 +37,7 @@ func TestCPPFrontendMethodArgumentsRejections(t *testing.T) {
 
 func TestCPPFrontendMethodArgumentsTraps(t *testing.T) {
 	const prefix = `function F(this:int64,v:int64=1/0):int64{return this+v;}function F(this:int64,v:boolean):int64{return this;}`
-	for _, body := range []string{`return int64(1).F();`, `return int64(1).F(1/0);`, `const f:(v:int64)=>int64=int64(1).F;return f();`} {
+	for _, body := range []string{`return int64(1).F();`, `return int64(1).F(int64(1)/0);`, `const f:(v:int64)=>int64=int64(1).F;return f();`} {
 		t.Run(body, func(t *testing.T) {
 			checkCPPFrontendTrap(t, prefix+`function result():int64{`+body+`}`)
 		})

@@ -16,7 +16,7 @@ func TestCPPFrontendOutputStringsRejections(t *testing.T) {
 	catalog := writeOutCatalog(t, outputStringBindings())
 	for _, body := range []string{
 		`const r=Readbool3(1,false,int32(0));return 0;`,
-		`const r=Readbool3("a",uint8(0),int32(0));return 0;`,
+		`const r=Readbool3("a","bad",int32(0));return 0;`,
 		`const r=Readbool3("a",false);return 0;`,
 		`const r=Readvoid3("a",false,int32(0));return 0;`,
 		`const r=Readbool3("a",false,int32(0));const value:uint8=r.value.text;return int64(value);`,

@@ -11,7 +11,7 @@ func dynamicFlatCompilerInputs() []compilerMemoryCase {
 		`function result():int64{const xs:Array<Array<string>>=[[],["owned\0🐱"]];return len(arrayRead(flat(xs),0).value);}`,
 		`function result():int64{const xs:[2]Array<int64>=[[20],[]];return len(flat(xs));}`,
 		`const D:uint16=2;function result():int64{const xs:[2][1]Array<int64>=[[[20]],[[22]]];return len(flat(xs,D));}`,
-		`function result():int64{const bias=1;const xs=flatMap([20,21],(v:int64):Array<int64>=>[v+bias]);return len(xs);}`,
+		`function result():int64{const bias=1;const inputs:int64[2]=[20,21];const xs=flatMap(inputs,(v:int64):Array<int64>=>[v+bias]);return len(xs);}`,
 		`function result():int64{const xs:Array<[0]int64>=[[],[]];const empty:[0]Array<int64>=[];return len(flat(xs))+len(flat(empty));}`,
 	} {
 		cases = append(cases, compilerMemoryCase{source, false})

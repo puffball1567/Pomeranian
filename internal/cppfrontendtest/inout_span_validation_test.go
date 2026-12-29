@@ -15,8 +15,8 @@ import (
 
 func TestCPPFrontendInOutSpansRejections(t *testing.T) {
 	catalog := writeOutCatalog(t, inoutSpanBindings())
-	for _, call := range []string{`Du8(1)`, `Fu8([uint8(1),uint8(2)])`, `Du8([uint16(1),uint16(2),uint16(3)])`, `DWords(["a","b"])`, `DRows([["a","b"]])`, `DPartial([uint8(1),uint8(2),uint8(3)],"bad")`, `FPartialWords(["a","b","c"],true)`, `FPartialRows([["a","b"],["c","d"],["e","f"]],["a"])`, `DEmpty([uint8(1)])`, `Ordered([uint8(1),uint8(2),uint8(3)],[uint8(1)],0)`} {
-		_, err := generateCPPImport(t, inoutSpanImports()+`function result():int64{const selected=`+call+`;return 0;}`, sourcecompiler.Options{Emit: "kir", CPPBindings: catalog})
+	for _, call := range []string{`Du8(1)`, `Fu8([uint8(1),uint8(2)])`, `Du8(words)`, `DWords(["a","b"])`, `DRows([["a","b"]])`, `DPartial([uint8(1),uint8(2),uint8(3)],"bad")`, `FPartialWords(["a","b","c"],true)`, `FPartialRows([["a","b"],["c","d"],["e","f"]],["a"])`, `DEmpty([uint8(1)])`, `Ordered([uint8(1),uint8(2),uint8(3)],[uint8(1)],0)`} {
+		_, err := generateCPPImport(t, inoutSpanImports()+`function result():int64{const words:uint16[3]=[1,2,3];const selected=`+call+`;return 0;}`, sourcecompiler.Options{Emit: "kir", CPPBindings: catalog})
 		if err == nil {
 			t.Fatal("accepted invalid mutable span call", call)
 		}

@@ -8,7 +8,7 @@ import (
 func TestCPPFrontendFloatingMathCompilerMemory(t *testing.T) {
 	cases := []compilerMemoryCase{{floatingMathSource, false}}
 	for _, expr := range []string{
-		`abs(1)`, `floor(true)`, `ceil("1")`, `trunc([1.0])`, `round()`, `round(1.0,2.0)`,
+		`abs(1)`, `floor({value:1})`, `ceil("1")`, `trunc([1.0])`, `round()`, `round(1.0,2.0)`,
 		`abs<float64>(1.0)`, `min<float64>(1.0)`, `max<int64>(1)`,
 		`min(float32(1.0),float64(2.0))`, `max(int64(1),1.0)`, `min(true,false)`,
 		`min()`, `max()`, `min(float32(1.0),1e39)`, `max(float64(1.0),1e-999)`,

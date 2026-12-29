@@ -39,7 +39,7 @@ func ownedMethodShapes() []string {
 		ownedMethodCell + `function result():int64{let p=new Cell(box(0));p.Put(42);return p.Read();}`,
 		ownedMethodCell + `function Change(p:Cell):void{p.Put(42);}function result():int64{let p=new Cell(box(0));Change(p);return p.Read();}`,
 		`class Cell{owner:Box<int64>;Put(v:int64):void{this.owner=box(v);}Read():int64{return boxRead(this.owner);}}function result():int64{let p=new Cell(box(0));p.Put(42);return p.Read();}`,
-		`class Cell{owner:Box<int64>;Put(v:Box<int64>):void{this.owner=v;}Read():int64{return boxRead(this.owner);}}function result():int64{let p=new Cell(box(0));const v=box(42);p.Put(v);return p.Read();}`,
+		`class Cell{owner:Box<int64>;Put(v:Box<int64>):void{this.owner=v;}Read():int64{return boxRead(this.owner);}}function result():int64{let p=new Cell(box(0));const v:Box<int64>=box(42);p.Put(v);return p.Read();}`,
 		`class Cell{owner:Box<int64>;Put(v:Box<int64>):void{boxWrite(v,boxRead(this.owner)+boxRead(v));boxWrite(this.owner,boxRead(v));}Read():int64{return boxRead(this.owner);}}function result():int64{let p=new Cell(box(40));p.Put(box(2));return p.Read();}`,
 		`class Cell{owner:Box<int64>;set value(v:int64){boxWrite(this.owner,v);}Put(v:int64):void{this.value=v;}get value():int64{return boxRead(this.owner);}}function result():int64{let p=new Cell(box(0));p.Put(42);return p.value;}`,
 		`class Cell{owner:Box<int64>;Put(v:int64):void{boxWrite(this.owner,v);}set value(v:int64){this.Put(v);}get value():int64{return boxRead(this.owner);}}function result():int64{let p=new Cell(box(0));p.value=42;return p.value;}`,

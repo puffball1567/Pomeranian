@@ -23,7 +23,8 @@ func TestCPPFrontendNativeClassUsing(t *testing.T) {
 	for _, spelling := range []string{
 		"(::provider::v2::Counter::*)(std::uint16_t)",
 		"(native_using::Owner::*)(std::uint64_t)",
-		"&native_using::Owner::read", "&::native_using::Owner::status", "std::move(p0.get()).*method",
+		"&native_using::Owner::read", "&::native_using::Owner::status",
+		"static_cast<::provider::v2::Counter&&>(std::move(p0.get())).*method",
 	} {
 		if !strings.Contains(string(cpp), spelling) {
 			t.Fatalf("generated C++ is missing %s", spelling)

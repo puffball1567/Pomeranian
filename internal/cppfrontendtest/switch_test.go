@@ -84,7 +84,7 @@ func TestCPPFrontendSwitchRejections(t *testing.T) {
 }
 
 func TestCPPFrontendSwitchTraps(t *testing.T) {
-	for _, body := range []string{`switch(Crash()){default:break;}`, `switch(1){case Crash():break;}`, `switch(1){case 1:Crash();break;}`} {
+	for _, body := range []string{`switch(Crash()){default:break;}`, `switch(int64(1)){case Crash():break;}`, `switch(1){case 1:Crash();break;}`} {
 		t.Run(body, func(t *testing.T) {
 			checkCPPFrontendTrap(t, "function result():int64{"+body+"return 0;}function Crash():int64{return 1/0;}")
 		})

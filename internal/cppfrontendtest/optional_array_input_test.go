@@ -73,7 +73,7 @@ func TestCPPFrontendOptionalArrayInputRejections(t *testing.T) {
 	for _, source := range []string{
 		`cSumu8([uint8(1),uint8(2),uint8(3)]);`,
 		`cSumu8({present:true,value:[uint8(1),uint8(2)]});`,
-		`cSumu8({present:true,value:[uint16(1),uint16(2),uint16(3)]});`,
+		`const words:uint16[3]=[1,2,3];cSumu8({present:true,value:words});`,
 		`cSumu8({present:uint8(1),value:[uint8(1),uint8(2),uint8(3)]});`,
 		`cCountedu8({present:true,value:[uint8(1),uint8(2)]});`,
 		`cCountedu8({present:true,value:uint8(1)});`,

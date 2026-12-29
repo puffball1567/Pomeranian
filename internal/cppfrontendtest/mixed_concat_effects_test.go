@@ -17,8 +17,8 @@ function Mutate(owner:Box<int64>,digit:int64):int64{boxWrite(owner,boxRead(owner
 function OwnerFixed(owner:Box<int64>,digit:int64):[1]int64{return [Mutate(owner,digit)];}
 function OwnerDynamic(owner:Box<int64>,digit:int64):Array<int64>{return [Mutate(owner,digit)];}
 function Consume(owner:Box<int64>):[1]int64{let moved=owner;return [boxRead(moved)];}
-function Owners():Array<int64>{let owner=box(0);return concat(OwnerFixed(owner,1),OwnerDynamic(owner,2),OwnerFixed(owner,3),Consume(owner));}
-function Discard():int64{let owner=box(0);concat(OwnerFixed(owner,1),OwnerDynamic(owner,2),OwnerFixed(owner,3));return boxRead(owner);}
+function Owners():Array<int64>{let owner:Box<int64>=box(0);return concat(OwnerFixed(owner,1),OwnerDynamic(owner,2),OwnerFixed(owner,3),Consume(owner));}
+function Discard():int64{let owner:Box<int64>=box(0);concat(OwnerFixed(owner,1),OwnerDynamic(owner,2),OwnerFixed(owner,3));return boxRead(owner);}
 function FixedOnly():[3]int64{return concat([20],[21,22]);}
 function Literal():Array<string>{return concat([], ["owned\0🐱-012345678901234567890"],[]);}
 function result():int64{return 0;}

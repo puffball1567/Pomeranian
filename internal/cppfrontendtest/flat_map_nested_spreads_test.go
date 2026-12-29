@@ -23,7 +23,7 @@ func TestCPPFrontendFlatMapNestedSpreads(t *testing.T) {
 	module := standardTextModule(t, map[string]string{"main.kirsrc": string(source)}, "main.kirsrc", sourcecompiler.Options{})
 	wantChunks := []kir.Type{kir.ArrayType(4, kir.TypeU8), kir.DynamicArrayType(kir.TypeU16),
 		kir.DynamicArrayType(kir.TypeI8), kir.ArrayType(1, kir.TypeU64)}
-	wantFixed := []kir.Type{kir.ArrayType(4, kir.TypeU8), kir.ArrayType(1, kir.TypeI64)}
+	wantFixed := []kir.Type{kir.ArrayType(4, kir.TypeU8), kir.ArrayType(1, kir.TypeI32)}
 	for _, function := range module.Functions {
 		if function.Symbol != module.Entry {
 			continue

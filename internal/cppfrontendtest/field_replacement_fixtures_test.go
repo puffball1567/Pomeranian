@@ -27,7 +27,7 @@ function Evaluate(seed:int64):string{
  const left=box(n+40);const right=box(n+50);const chosen=Choose(r,left,right,flag);
  r.gate=box(!boxRead(r.gate));const gate=boxRead(r.gate)?1:0;
  const recursive=Recursive(s,2,n+60);
- let trace=box(0);r.owner=flag?Make(trace,1,n+70):Make(trace,2,n+80);const selected=Read(r.owner);
+ let trace:Box<int64>=box(0);r.owner=flag?Make(trace,1,n+70):Make(trace,2,n+80);const selected=Read(r.owner);
  const rebuilt=Rebuild(r,n+90);s.owner=ClonePlus(s.owner,4);
  const callback=(v:int64):int64=>{let local=Fresh(v);const p=box(v+1);local.owner=p;return Read(local.owner);};const callbacks:[2]int64=[n,-n].map(callback);
  const values:[24]int64=[first,fresh,forwarded,cloned,chosen,gate,recursive,selected,Read(rebuilt.owner),Read(rebuilt.second),rebuilt.tag,Read(s.owner),Read(s.second),s.tag,boxRead(trace),callbacks[0],callbacks[1],data[0],data[1],mapGet(lookup,"key\0").value,mapGet(rebuilt.lookup,"key\0").value,len(items),meta.ok?1:0,rebuilt.meta.ok?1:0];

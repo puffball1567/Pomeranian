@@ -88,10 +88,10 @@ func TestCPPFrontendArrayEqualityWidths(t *testing.T) {
 func TestCPPFrontendArrayEqualityRejections(t *testing.T) {
 	frontend := buildFrontend(t)
 	for _, expression := range []string{
-		`[1]==[1,2]`, `[[1]]==[1]`, `[true]==[1]`, `[int8(1)]==[int16(1)]`,
+		`[1]==[1,2]`, `[[1]]==[1]`, `[true]==[1]`, `lhs==rhs`,
 		`[1]==1`, `1==[1]`, `[1]<[2]`, `[1]>=[2]`, `[1]+[2]`, `[1]&&[2]`,
 	} {
-		out, diagnostic, err := invoke(t, frontend, `function result():int64{return (`+expression+`)?1:0;}`)
+		out, diagnostic, err := invoke(t, frontend, `function result():int64{const lhs:int8[1]=[1];const rhs:int16[1]=[1];return (`+expression+`)?1:0;}`)
 		if err == nil || len(out) != 0 || diagnostic == "" {
 			t.Fatalf("invalid comparison accepted: %s: %v", expression, err)
 		}

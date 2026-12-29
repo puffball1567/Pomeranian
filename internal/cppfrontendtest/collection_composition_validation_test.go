@@ -12,7 +12,7 @@ function values(p: Box<int64_t>): Array<int64_t> { return [boxRead(p)]; }
 function drop(p: Box<int64_t>): int64_t { const moved = p; return boxRead(moved) + 1; }
 function yes(v: int64_t): boolean { return true; }
 function result(): int64_t {
-  let owner = box(42);
+  let owner: Box<int64_t> = box(42);
   return findOr(values(owner), yes, drop(owner));
 }`
 	cpp, err := generateCPPImport(t, source, sourcecompiler.Options{Emit: "cpp", Executable: true})
@@ -35,7 +35,7 @@ func TestCPPFrontendCollectionComposition(t *testing.T) {
 		{"fixed rows", `return map(xs, (v: int64_t): Array<int64_t>[1] => [[v]]).length;`},
 		{"dynamic rows", `return map(xs, (v: int64_t): Array<int64_t> => [v]).length;`},
 		{"owner selection", `const a: Array<Box<int64_t>> = []; return (true ? a : a).length;`},
-		{"borrow in branch", `let owner = box(1); return (true ? input(owner) : xs).length;`},
+		{"borrow in branch", `let owner: Box<int64_t> = box(1); return (true ? input(owner) : xs).length;`},
 		{"borrow in condition", `let owner = box(1); return (boxRead(owner) == 1 ? xs : xs).length;`},
 	} {
 		t.Run(tc.name, func(t *testing.T) {

@@ -21,7 +21,7 @@ func restDefaultsFrontendRejections() []string {
 	} {
 		sources = append(sources, declaration+`function result():int64{return 0;}`)
 	}
-	for _, call := range []string{`RDF()`, `RDF(...[])`, `RDF(1,...[])`, `RDF(1,2,...[])`, `RDF<int64>(1)`, `RDN(256)`, `RDN(1,256)`} {
+	for _, call := range []string{`RDF()`, `RDF(...[])`, `RDF(1,...[])`, `RDF(1,2,...[])`, `RDF<int64>(1)`, `RDN("bad")`, `RDN(1,256)`} {
 		sources = append(sources, restDefaultsCallDeclarations+`function result():int64{return `+call+`;}`)
 	}
 	return sources
@@ -34,7 +34,7 @@ const restDefaultsCallDeclarations = `function RDF(required:int64,a:int64=1,b:in
 // initializes an integer element without narrowing ([dcl.init.list]/7).
 func restDefaultsFrontendConversions() []string {
 	sources := []string{`function RD(n:int64=true,...values:Array<int64>):int64{return n;}function result():int64{return RD();}`}
-	for _, call := range []string{`RDF(true)`, `RDF(1,true)`, `RDF(1,2,true)`, `RDF(1,2,3,true)`, `RDN(1,...[true])`} {
+	for _, call := range []string{`RDF(true)`, `RDF(1,true)`, `RDF(1,2,true)`, `RDF(1,2,3,int64(1))`, `RDN(1,...[true])`, `RDN(256)`} {
 		sources = append(sources, restDefaultsCallDeclarations+`function result():int64{return `+call+`;}`)
 	}
 	return sources
@@ -52,7 +52,7 @@ func restDefaultsOwnershipRejections() []string {
 		`const used=RDTake(owner);return used+boxRead(owner);`,
 		`const view=boxRef(owner);const value=RDMut(owner);return value+refRead(view).value;`,
 	} {
-		sources = append(sources, restDefaultsOwnershipHelpers+`function result():int64{let owner=box(1);`+body+`}`)
+		sources = append(sources, restDefaultsOwnershipHelpers+`function result():int64{let owner:Box<int64>=box(1);`+body+`}`)
 	}
 	return sources
 }
@@ -79,7 +79,7 @@ func testRestDefaultsRejections(t *testing.T) {
 		`const used=RDTake(owner);return used;`,
 		`const value=RDMut(owner);const view=boxRef(owner);return value+refRead(view).value;`,
 	} {
-		if out, err := generateCPPImport(t, restDefaultsOwnershipHelpers+`function result():int64{let owner=box(1);`+body+`}`, sourcecompiler.Options{Emit: "cpp"}); err != nil || len(out) == 0 {
+		if out, err := generateCPPImport(t, restDefaultsOwnershipHelpers+`function result():int64{let owner:Box<int64>=box(1);`+body+`}`, sourcecompiler.Options{Emit: "cpp"}); err != nil || len(out) == 0 {
 			t.Fatal("invalid ownership control", err)
 		}
 	}

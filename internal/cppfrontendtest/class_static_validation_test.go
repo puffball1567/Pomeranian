@@ -10,7 +10,7 @@ import (
 
 const classStaticFormerRejection = `class A{static Read():int64{return 0;}}function result():int64{return 0;}`
 
-const classStaticMappedOverloadSource = `class A{static Read(v:int64):int64{return v;}static Read(v:boolean):int64{return v?1:2;}}function result():int64{const values=map([1,2],A.Read);return values[0];}`
+const classStaticMappedOverloadSource = `class A{static Read(v:int64):int64{return v;}static Read(v:boolean):int64{return v?1:2;}}function result():int64{const input:int64[2]=[1,2];const values=map(input,A.Read);return values[0];}`
 
 var classStaticRejections = []string{
 	`class A{static Read(this:A):int64{return 1;}}function result():int64{return 0;}`,
