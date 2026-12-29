@@ -12,6 +12,8 @@ runs:
       run: |
         sudo apt-get update
         sudo apt-get install -y clang g++ libclang1-14 valgrind
+        # Use the installed baseline even when the runner ships newer LLVM libraries.
+        printf '%s\n' 'KOICHIRO_LIBCLANG=/usr/lib/llvm-14/lib/libclang-14.so.1' >> "$GITHUB_ENV"
     - name: Install verified Koichiro release
       # Keep the pin and hashes aligned with internal/toolchain/checker.go.
       shell: bash
