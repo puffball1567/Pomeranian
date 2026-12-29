@@ -11,8 +11,13 @@ runs:
       shell: bash
       run: |
         sudo apt-get update
-        sudo apt-get install -y clang g++ libclang1-14 valgrind
-        # Use the installed baseline even when the runner ships newer LLVM libraries.
+        sudo apt-get install -y clang g++ g++-11 libclang1-14 valgrind
+        # Some generated C++ tests crash libclang 14 with GCC 12 headers.
+        gcc11_target=$(g++-11 -dumpmachine)
+        export CPLUS_INCLUDE_PATH="/usr/include/c++/11:/usr/include/$gcc11_target/c++/11:/usr/include/c++/11/backward"
+        clang++ -std=c++20 -E -dM -x c++ -include bits/c++config.h /dev/null |
+          grep -Fx '#define _GLIBCXX_RELEASE 11'
+        printf 'CPLUS_INCLUDE_PATH=%s\n' "$CPLUS_INCLUDE_PATH" >> "$GITHUB_ENV"
         printf '%s\n' 'KOICHIRO_LIBCLANG=/usr/lib/llvm-14/lib/libclang-14.so.1' >> "$GITHUB_ENV"
     - name: Install verified Koichiro release
       # Keep the pin and hashes aligned with internal/toolchain/checker.go.
