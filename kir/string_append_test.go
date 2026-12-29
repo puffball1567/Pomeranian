@@ -15,7 +15,7 @@ func TestCPPStringAppendAssignments(t *testing.T) {
 	other := Expression{Op: "variable", Type: TypeString, Name: "suffix"}
 	literal := Expression{Op: "string-literal", Type: TypeString, Value: "6100ff"}
 	window := Expression{Op: "string-slice", Type: TypeString, Arguments: []Expression{other, {Op: "constant", Type: TypeI64, Value: "0"}, {Op: "constant", Type: TypeI64, Value: "1"}}}
-	for _, suffix := range []Expression{other, literal, window, {Op: "string-concat", Type: TypeString, Arguments: []Expression{other, literal}}} {
+	for _, suffix := range []Expression{other, {Op: "variable", Type: TypeString, Name: "text"}, literal, window, {Op: "string-concat", Type: TypeString, Arguments: []Expression{other, literal}}} {
 		s := appendStringStatement(suffix)
 		if !cppStringAppendAssignment(s, Function{}) {
 			t.Fatal("independent suffix not optimized", suffix.Op)
@@ -30,7 +30,7 @@ func TestCPPStringAppendAssignments(t *testing.T) {
 			t.Fatal("append modified surrounding bindings")
 		}
 	}
-	for _, suffix := range []Expression{{Op: "variable", Type: TypeString, Name: "text"}, {Op: "string-slice", Type: TypeString, Arguments: []Expression{{Op: "variable", Type: TypeString, Name: "text"}, {Op: "constant", Type: TypeI64, Value: "0"}, {Op: "constant", Type: TypeI64, Value: "1"}}}, {Op: "call", Type: TypeString, Target: "effect"}, {Op: "intrinsic", Type: TypeString}, {Op: "future-operation", Type: TypeString}} {
+	for _, suffix := range []Expression{{Op: "string-slice", Type: TypeString, Arguments: []Expression{{Op: "variable", Type: TypeString, Name: "text"}, {Op: "constant", Type: TypeI64, Value: "0"}, {Op: "constant", Type: TypeI64, Value: "1"}}}, {Op: "call", Type: TypeString, Target: "effect"}, {Op: "intrinsic", Type: TypeString}, {Op: "future-operation", Type: TypeString}} {
 		if cppStringAppendAssignment(appendStringStatement(suffix), Function{}) {
 			t.Fatal("unsafe suffix optimized", suffix.Op)
 		}

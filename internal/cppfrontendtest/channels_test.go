@@ -99,7 +99,7 @@ func TestCPPFrontendChannelsDifferential(t *testing.T) {
 }
 
 const multipleChannelSource = `
-function Produce(pipe:Channel<int64>):int64{for(let i=1;i<=16;i++){if(!channelSend(pipe,i)){return -1;}}return 16;}
+function Produce(pipe:Channel<int64>):int64{for(let i:int64=1;i<=16;i++){if(!channelSend(pipe,i)){return -1;}}return 16;}
 function result():int64{
  const pipe=new Channel<int64>(2);if(!channelHas(pipe)){return -1;}
  const a=startTask(Produce,pipe);const b=startTask(Produce,pipe);

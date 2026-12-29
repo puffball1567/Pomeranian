@@ -23,7 +23,7 @@ function take(p:Box<int64>):Box<int64>{boxWrite(p,boxRead(p)+4);return p;}
 function branch(p:Box<int64>,n:int64):int64{if(n<0){forward(p,n-2);return read(p);}set(p,n+2);return read(p);}
 function Evaluate(seed:int64):int64{
  let p=box(seed);const before=pair(p,p);const added=add(p,7);forward(p,seed-3);even(p,3);
- let q=box(0);updateFrom(p,q);const sum=pair(p,q);const chosen=branch(q,seed);
+ let q:Box<int64>=box(0);updateFrom(p,q);const sum=pair(p,q);const chosen=branch(q,seed);
  {let p=box(seed+1);add(p,2);set(p,seed+4);}
  const moved=p;const received=take(moved);const after=read(received);
  p=box(seed+5);forward(p,seed+6);const last=read(p);

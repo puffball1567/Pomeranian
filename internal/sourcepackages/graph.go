@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"maps"
+	"os"
 	"path/filepath"
 	"slices"
 )
@@ -11,15 +12,19 @@ import (
 type releaseKey struct{ repository, commit string }
 
 type graphResolver struct {
-	ctx     context.Context
-	store   string
-	active  map[releaseKey]bool
-	created map[string]bool
-	count   int
+	releases releaseIndex
+	ctx      context.Context
+	store    string
+	active   map[releaseKey]bool
+	created  map[string]bool
+	count    int
 }
 
 func newGraphResolver(ctx context.Context, store string) *graphResolver {
-	return &graphResolver{ctx: ctx, store: store, active: map[releaseKey]bool{}, created: map[string]bool{}}
+	return &graphResolver{
+		ctx: ctx, store: store, releases: make(releaseIndex),
+		active: map[releaseKey]bool{}, created: map[string]bool{},
+	}
 }
 
 func (r *graphResolver) resolve(parent string, previous dependency, update bool, depth int) (dependency, error) {
@@ -31,7 +36,7 @@ func (r *graphResolver) resolve(parent string, previous dependency, update bool,
 	if err != nil {
 		return dependency{}, err
 	}
-	dep, added, err := materialize(r.ctx, repository, r.store, previous, update)
+	dep, added, err := r.materialize(repository, previous, update)
 	if err != nil {
 		return dependency{}, err
 	}
@@ -83,4 +88,34 @@ func snapshotTrees(packages map[string]dependency) map[string]bool {
 	}
 	collect(packages)
 	return trees
+}
+
+func (r *graphResolver) materialize(repository string, dep dependency, resolve bool) (dependency, bool, error) {
+	var selected release
+	if resolve {
+		var err error
+		selected, err = r.releases.selectRelease(r.ctx, repository, dep.Requirement)
+		if err != nil {
+			return dep, false, err
+		}
+		if pinned, ok := parseVersion(dep.Version); ok && pinned.compare(selected.version) >= 0 {
+			selected = release{}
+		}
+	}
+	if selected.tag == "" {
+		snapshot := filepath.Join(r.store, dep.Tree)
+		if _, err := os.Lstat(snapshot); err == nil {
+			if verifySnapshot(snapshot, dep) == nil {
+				return dep, false, nil
+			}
+		} else if !os.IsNotExist(err) {
+			return dep, false, err
+		}
+	} else {
+		// A newer version has its own commit and snapshot checksum.
+		dep.Version, dep.Commit, dep.Tree, dep.Manifest = "", "", "", ""
+		dep.Compatibility = nil
+		dep.Native = nil
+	}
+	return fetchPackage(r.ctx, r.store, repository, dep, selected)
 }

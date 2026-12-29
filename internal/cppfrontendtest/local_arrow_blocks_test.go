@@ -92,7 +92,7 @@ func TestCPPFrontendLocalArrowBlockRejections(t *testing.T) {
 	for _, body := range []string{
 		`let f=():int64=>{let x=1;};`,
 		`let f=(x:int64):int64=>{if(x>0){return 1;}};`,
-		`let f=():int64=>{return true;};`,
+		`let f=():int64=>{return "bad";};`,
 		`let f=():void=>{return 1;};`,
 		`let f=():int64=>{break;return 0;};`,
 		`let f=():int64=>{continue;return 0;};`,

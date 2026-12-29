@@ -1,4 +1,4 @@
-// @koichiro
+// @koichiro file
 #include "classes.hpp"
 #include "records.hpp"
 #include "local_arrows.hpp"
@@ -8,18 +8,40 @@
 
 namespace source_frontend {
 namespace {
+bool uses_constructor_receiver(const Expression& value) {
+  if (value.kind == "name" && value.text == "this") return true;
+  for (const auto& argument : value.arguments)
+    if (uses_constructor_receiver(argument)) return true;
+  return false;
+}
+
 class ConstructorLowering {
   Function& function;
   std::vector<Function>& helpers;
+  ClassConstructorInitializer initializer;
   std::map<std::string, std::string> fields;
   std::set<std::string> initialized;
   std::size_t group_ordinal = 0;
+  // A delegating constructor continues on the object that its target
+  // constructed, as in C++ [class.base.init]/6. Members are then accessed
+  // through this storage instead of per-field locals.
+  std::string storage;
+  bool delegates() const { return !storage.empty(); }
+  Expression receiver() const { return Expression{"name", storage, {}, function.result_type}; }
   std::string local(const std::string& field) const { return "$constructor_field_" + field; }
   void require(const std::string& field) const {
     if (!fields.count(field)) throw std::runtime_error("unknown constructor field: " + field);
     if (!initialized.count(field)) throw std::runtime_error("constructor field used before initialization: " + field);
   }
+  void require_writable(const std::string& field) const {
+    if (initializer.readonly_fields.count(field)) {
+      const std::string description = initializer.kind == ClassInitializerKind::base ?
+          "inherited readonly field: " : "readonly field after constructor delegation: ";
+      throw std::runtime_error("cannot assign " + description + field);
+    }
+  }
   Expression snapshot() const {
+    if (delegates()) return receiver();
     Expression value{"class-new", "", {}, function.result_type};
     for (const auto& field : function.class_fields) {
       require(field.name); value.fields.push_back(field.name);
@@ -29,7 +51,7 @@ class ConstructorLowering {
   }
   void expression(Expression& value) {
     if (value.kind == "record-field" && value.arguments.size() == 1 && value.arguments.front().kind == "name" && value.arguments.front().text == "this") {
-      if (!fields.count(value.text)) { value.arguments.front() = snapshot(); return; }
+      if (!fields.count(value.text) || delegates()) { value.arguments.front() = snapshot(); return; }
       require(value.text); value = Expression{"name", local(value.text), {}}; return;
     }
     if (value.kind == "name" && value.text == "this") { value = snapshot(); return; }
@@ -111,10 +133,12 @@ class ConstructorLowering {
     std::vector<Statement> lowered;
     for (auto& statement : body) {
       ConstructorInitialization group;
-      bool extracted = root && extract_constructor_initialization(statement, group);
+      // Every member of a delegated object is already initialized, so field
+      // initialization groups never apply after this(...).
+      bool extracted = root && !delegates() && extract_constructor_initialization(statement, group);
       bool incoming = false;
       for (const auto& field : group.fields) incoming = incoming || initialized.count(field);
-      if (root && (!extracted || needs_leaf(group.value) || incoming)) {
+      if (root && !delegates() && (!extracted || needs_leaf(group.value) || incoming)) {
         ConstructorInitialization leaf_group;
         if (extract_constructor_leaf_initialization(statement, leaf_group, initialized)) {
           group = std::move(leaf_group); extracted = true;
@@ -125,6 +149,7 @@ class ConstructorLowering {
         RecordFields shape;
         for (const auto& field : group.fields) {
           if (!fields.count(field)) throw std::runtime_error("unknown constructor field: " + field);
+          require_writable(field);
           fresh = fresh || !initialized.count(field);
           shape.emplace_back(field, fields.at(field));
         }
@@ -164,8 +189,16 @@ class ConstructorLowering {
           throw std::runtime_error("constructor writes require a named this field");
         const auto field = statement.path.front().field;
         if (!fields.count(field)) throw std::runtime_error("unknown constructor field: " + field);
+        require_writable(field);
         expression(statement.value);
         for (auto& step : statement.path) expression(step.index);
+        if (delegates()) {
+          // Write the member of the delegated object in place.
+          statement.name = storage;
+          for (auto& index : statement.indices) expression(index);
+          lowered.push_back(std::move(statement));
+          continue;
+        }
         const bool first = !initialized.count(field);
         if (first && (!root || statement.kind != "value-set" || statement.path.size() != 1))
           throw std::runtime_error("first field initialization requires an unconditional whole-field assignment: " + field);
@@ -194,12 +227,39 @@ class ConstructorLowering {
     body = std::move(lowered);
   }
 public:
-  ConstructorLowering(Function& input, std::vector<Function>& generated) : function(input), helpers(generated) {
+  ConstructorLowering(Function& input, std::vector<Function>& generated, ClassConstructorInitializer construction)
+      : function(input), helpers(generated), initializer(std::move(construction)) {
     for (const auto& field : function.class_fields) fields.emplace(field.name, field.type);
   }
   void lower() {
     std::vector<Statement> defaults;
-    for (const auto& field : function.class_fields) if (!field.default_value.kind.empty()) {
+    if (initializer.kind != ClassInitializerKind::none) {
+      const bool delegates = initializer.kind == ClassInitializerKind::delegation;
+      if (uses_constructor_receiver(initializer.value))
+        throw std::runtime_error(delegates ? "this arguments cannot use the constructor receiver" :
+                                           "super arguments cannot use this");
+      const std::string initialized_storage = "$constructor_initialized";
+      Statement construction; construction.kind = delegates ? "let" : "const";
+      construction.name = initialized_storage; construction.type = initializer.type;
+      construction.value = std::move(initializer.value);
+      construction.class_initializer = initializer.kind;
+      defaults.push_back(std::move(construction));
+      if (delegates) {
+        // C(...) : C(args) { body }: the target constructor completes the
+        // whole object, including member defaults. The delegating body then
+        // reads and writes that object's members, and the object itself is
+        // the result. No member is copied or decomposed.
+        storage = initialized_storage;
+        for (const auto& field : function.class_fields) initialized.insert(field.name);
+      } else for (const auto& [field, type] : record_fields(initializer.type)) {
+        // A base subobject continues from independent field values.
+        Statement declaration; declaration.kind = initializer.readonly_fields.count(field) ? "const" : "let";
+        declaration.name = local(field); declaration.type = type;
+        declaration.value = Expression{"record-field", field, {Expression{"name", initialized_storage, {}}}};
+        defaults.push_back(std::move(declaration)); initialized.insert(field);
+      }
+    }
+    for (const auto& field : function.class_fields) if (!initialized.count(field.name) && !field.default_value.kind.empty()) {
       Statement declaration; declaration.kind = "let"; declaration.name = local(field.name); declaration.type = field.type;
       declaration.value = field.default_value; expression(declaration.value);
       defaults.push_back(std::move(declaration)); initialized.insert(field.name);
@@ -213,7 +273,41 @@ public:
   }
 };
 }
-void lower_class_constructor(Function& function, std::vector<Function>& helpers) { ConstructorLowering(function, helpers).lower(); }
+void lower_class_constructor(Function& function, std::vector<Function>& helpers,
+                             ClassConstructorInitializer initializer) {
+  ConstructorLowering(function, helpers, std::move(initializer)).lower();
+}
+
+void check_constructor_delegation(const std::vector<Function>& functions) {
+  std::map<std::string, std::string> edges;
+  for (const auto& fn : functions) {
+    if (!fn.class_constructor) continue;
+    for (const auto& statement : fn.body)
+      if (statement.class_initializer == ClassInitializerKind::delegation)
+        edges.emplace(fn.name, statement.value.text);
+  }
+  if (edges.empty()) return;
+
+  std::map<std::string, std::string> adapters;
+  for (const auto& fn : functions)
+    if (!fn.default_target.empty()) adapters.emplace(fn.name, fn.default_target);
+  for (auto& edge : edges) {
+    const auto adapter = adapters.find(edge.second);
+    if (adapter != adapters.end()) edge.second = adapter->second;
+  }
+
+  std::set<std::string> finished;
+  for (auto start = edges.cbegin(); start != edges.cend(); ++start) {
+    std::set<std::string> visiting;
+    auto current = start;
+    while (current != edges.cend() && !finished.count(current->first)) {
+      if (!visiting.insert(current->first).second)
+        throw std::runtime_error("cyclic constructor delegation");
+      current = edges.find(current->second);
+    }
+    finished.insert(visiting.begin(), visiting.end());
+  }
+}
 }
 
 // @spatial

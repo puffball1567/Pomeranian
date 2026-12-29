@@ -15,7 +15,7 @@ type standardTextCompilerInput struct {
 
 func standardTextRejectedSources() []string {
 	var out []string
-	for _, body := range []string{`trimAscii(1);`, `trimAscii();`, `trimAscii("x","y");`, `trimAscii<int64>("x");`, `split("x");`, `split(1,"x");`, `splitN("x",",",true);`, `splitN("x",",","2");`, `splitN("x",",",1.0);`, `splitN("x",",",1,2);`, `cut("x",1);`, `stripSuffix("x",true);`, `isBlankAscii(false);`, `asciiSpace(uint8(32));`} {
+	for _, body := range []string{`trimAscii(1);`, `trimAscii();`, `trimAscii("x","y");`, `trimAscii<int64>("x");`, `split("x");`, `split(1,"x");`, `splitN("x",",",[2]);`, `splitN("x",",","2");`, `splitN("x",",",{n:2});`, `splitN("x",",",1,2);`, `cut("x",1);`, `stripSuffix("x",true);`, `isBlankAscii(false);`, `asciiSpace(uint8(32));`} {
 		out = append(out, standardTextImports+`function result():int64{`+body+`return 0;}`)
 	}
 	for _, declaration := range []string{

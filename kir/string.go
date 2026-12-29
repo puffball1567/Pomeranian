@@ -98,6 +98,9 @@ func emitCPPString(e Expression, args []string) string {
 			return call
 		}
 	}
+	if e.Op == "string-concat" {
+		return cppConcatStrings(e, args)
+	}
 	if e.Op == "string-literal" {
 		return fmt.Sprintf("std::string(%s, %d)", cppQuotedBytes(e.Value), len(e.Value)/2)
 	}
@@ -118,8 +121,6 @@ func emitCPPString(e Expression, args []string) string {
 		value = "kir_text_0.compare(kir_text_1) >= 0"
 	case "string-replace", "string-replace-all":
 		value = fmt.Sprintf("kir_string_replace(kir_text_0, kir_text_1, kir_text_2, %t)", e.Op == "string-replace-all")
-	case "string-concat":
-		value = "kir_text_0 + kir_text_1"
 	case "string-len":
 		value = "kir_string_size(kir_text_0)"
 	case "string-index":

@@ -1,7 +1,61 @@
-import c { sum_buffers, pair_sum, apply_transform, apply_context } from "projections";
+import c { sum_buffers, pair_sum, apply_transform, apply_context, optional_pair_sum,
+  optional_counted_pair, visit_rows, row_calls, word_bytes, fill_bytes, fill_calls,
+  update_words, fill_rows } from "projections";
 
 function twice(value: int32_t): int32_t { return value * int32_t(2); }
 function plusOne(value: int32_t): int32_t { return value + int32_t(1); }
+
+function checkRows(): bool {
+  const bytes: Array<uint8_t> = [uint8_t(3), uint8_t(4), uint8_t(5), uint8_t(6), uint8_t(7), uint8_t(8)];
+  const packed = { width: uint64_t(1), height: uint64_t(3) };
+  const padded = { width: uint64_t(1), height: uint64_t(2) };
+  const tooWide = { width: ~uint64_t(0), height: uint64_t(2) };
+  const tooTall = { width: uint64_t(1), height: ~uint64_t(0) };
+  const zeroHeight = { width: uint64_t(1), height: uint64_t(0) };
+  const empty: Array<uint8_t> = [];
+  const block: Array<uint8_t> = [...bytes, ...bytes, ...bytes, ...bytes, ...bytes, ...bytes, ...bytes, ...bytes];
+  const tooMany: Array<uint8_t> = [...block, ...block, ...block, ...block, ...block, ...block];
+  return visit_rows(int64_t(0), bytes, packed) == int32_t(9)
+    && visit_rows(int64_t(4), bytes, padded) == int32_t(9)
+    && visit_rows(int64_t(5), bytes, padded) == int32_t(-7)
+    && visit_rows(int64_t(1), bytes, padded) == int32_t(-7)
+    && visit_rows(int64_t(-1), bytes, padded) == int32_t(-7)
+    && visit_rows(int64_t(0), empty, padded) == int32_t(-7)
+    && visit_rows(int64_t(0), bytes, tooWide) == int32_t(-7)
+    && visit_rows(int64_t(4), bytes, tooTall) == int32_t(-7)
+    && visit_rows(int64_t(4), bytes, zeroHeight) == int32_t(-7)
+    && visit_rows(int64_t(0), tooMany, padded) == int32_t(-7)
+    && row_calls() == uint32_t(2);
+}
+
+function paint(): uint8_t { return uint8_t(9); }
+
+function checkRowWrites(): bool {
+  let pixels: uint8_t[5] = [uint8_t(0), uint8_t(0), uint8_t(8), uint8_t(0), uint8_t(0)];
+  if (fill_rows(pixels, uint8_t(2), uint8_t(2), uint8_t(4)) != int32_t(-10)) { return false; }
+  if (pixels[0] != uint8_t(0) || fill_calls() != uint32_t(2)) { return false; }
+  if (fill_rows(pixels, uint8_t(2), uint8_t(2), uint8_t(3)) != int32_t(2)) { return false; }
+  return fill_calls() == uint32_t(3)
+    && pixels[0] == uint8_t(1) && pixels[1] == uint8_t(1) && pixels[2] == uint8_t(8)
+    && pixels[3] == uint8_t(2) && pixels[4] == uint8_t(2);
+}
+
+function checkWrites(): bool {
+  let dst: Array<uint8_t> = [uint8_t(1), uint8_t(2), uint8_t(3)];
+  const before = dst;
+  let empty: Array<uint8_t> = [];
+  let words: uint16_t[2] = [uint16_t(3), uint16_t(4)];
+  if (fill_bytes(dst, paint()) != int32_t(3)) { return false; }
+  if (arrayRead(before, 0).value != uint8_t(1) || arrayRead(dst, 0).value != uint8_t(9) || arrayRead(dst, 1).value != uint8_t(9) || arrayRead(dst, 2).value != uint8_t(9)) { return false; }
+  if (fill_bytes(empty, uint8_t(9)) != int32_t(0)) { return false; }
+  const block: Array<uint8_t> = [...dst, ...dst, ...dst, ...dst, ...dst, ...dst];
+  const row: Array<uint8_t> = [...block, ...block, ...block, ...block];
+  let large: Array<uint8_t> = [...row, ...row, ...row, ...row];
+  if (fill_bytes(large, uint8_t(7)) != int32_t(-9)) { return false; }
+  if (arrayRead(large, 0).value != uint8_t(9) || fill_calls() != uint32_t(2)) { return false; }
+  if (update_words(words) != int32_t(4)) { return false; }
+  return words[0] == uint16_t(4) && words[1] == uint16_t(6);
+}
 
 function result(): int64_t {
   const left: Array<uint8_t> = [uint8_t(1), uint8_t(2)];
@@ -11,5 +65,13 @@ function result(): int64_t {
   if (sum_buffers(empty, uint32_t(0), right) != uint64_t(7)) { return 2; }
   if (pair_sum(right) != uint32_t(7)) { return 3; }
   if (apply_transform(int32_t(21), twice) != int32_t(42)) { return 4; }
+  const present = { present: true, value: right };
+  const absent = { present: false, value: right };
+  if (optional_pair_sum(present) != uint32_t(7) || optional_pair_sum(absent) != uint32_t(9)) { return 5; }
+  if (optional_counted_pair(present) != uint32_t(7) || optional_counted_pair(absent) != uint32_t(11)) { return 6; }
+  if (!checkRows()) { return 7; }
+  if (word_bytes(right) != uint64_t(4)) { return 8; }
+  if (!checkWrites()) { return 9; }
+  if (!checkRowWrites()) { return 10; }
   return int64_t(apply_context(int32_t(41), plusOne));
 }

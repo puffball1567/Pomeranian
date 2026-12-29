@@ -2,6 +2,7 @@
 #include "constant_floating.hpp"
 #include "constant_floating_values.hpp"
 #include "constant_integer.hpp"
+#include "constant_integer_conversion.hpp"
 #include "floating_math.hpp"
 #include "floating_neighbors.hpp"
 #include "floating_point.hpp"
@@ -94,6 +95,7 @@ bool constant_floating_operation(const Expression& value) {
   return floating_type(value.type) || (!value.arguments.empty() && floating_type(value.arguments.at(0).type));
 }
 Expression fold_floating_constant(const Expression& value) {
+  if (value.kind == "convert" && integer_type(value.type)) return fold_truncating_floating_constant(value);
   constant_floating::require_environment();
   if (value.kind == "bit-cast") return bit_cast(value);
   if (constant_floating_math_kind(value.kind)) return fold_floating_math_constant(value);

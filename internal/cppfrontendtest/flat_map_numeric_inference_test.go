@@ -21,7 +21,8 @@ func TestCPPFrontendFlatMapNumericInference(t *testing.T) {
 		t.Fatal(err)
 	}
 	module := standardTextModule(t, map[string]string{"main.kirsrc": string(source)}, "main.kirsrc", sourcecompiler.Options{})
-	wantElements := []kir.Type{kir.TypeU8, kir.TypeI8, kir.TypeU64, kir.TypeF32, kir.TypeI64}
+	// Chunks of contextless integer literals have the C++ literal type int.
+	wantElements := []kir.Type{kir.TypeU8, kir.TypeI8, kir.TypeU64, kir.TypeF32, kir.TypeI32}
 	fixed := 0
 	for _, function := range module.Functions {
 		if function.Symbol != module.Entry {
@@ -79,7 +80,7 @@ func TestCPPFrontendFlatMapNumericInferenceRejections(t *testing.T) {
 		{`const out = xs.flatMap(v => v > 0 ? [2.5] : narrow);`, "array element type mismatch"},
 		{`const out = xs.flatMap(v => v > 0 ? [int64(7)] : narrow);`, "conditional expression branch type mismatch"},
 		{`const out = xs.flatMap(v => { if (v > 0) { return narrow; } return wide; });`, "inconsistent arrow return types"},
-		{`const out = xs.flatMap(v => [18446744073709551615]);`, "i64 literal out of range"},
+		{`const out = xs.flatMap(v => [18446744073709551616]);`, "exceeds uint64 magnitude"},
 		{`const out = true ? [7] : narrow;`, "conditional expression branch type mismatch"},
 	} {
 		_, err := sourcecompiler.Generate(context.Background(), sourcecompiler.Options{Frontend: buildFrontend(t), Emit: "kir"},

@@ -1,0 +1,10 @@
+{
+  "version": 1,
+  "entry": "main.pome",
+  "includeDirs": ["."],
+  "libraryDirs": ["."],
+  "libraries": ["fixture"],
+  "cHeaders": [
+    {"name": "telemetry", "header": "api.h", "standard": "c17", "implementation": ["api.c"]}
+  ]
+}

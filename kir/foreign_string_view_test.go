@@ -31,13 +31,13 @@ func TestForeignStringViewContract(t *testing.T) {
 	if e != nil {
 		t.Fatal(e)
 	}
-	for _, part := range []string{"#include <string_view>", "(*)(std::string_view, std::int8_t) noexcept", "std::string_view(p0.data(), p0.size())"} {
+	for _, part := range []string{"#include <string_view>", "// @borrows(p0)", "(*)(std::string_view, std::int8_t) noexcept", "std::string_view(p0.data(), p0.size())"} {
 		if !bytes.Contains(cpp, []byte(part)) {
 			t.Fatalf("missing %s", part)
 		}
 	}
 	plain, e := EmitCPP(foreignModule())
-	if e != nil || bytes.Contains(plain, []byte("#include <string_view>")) {
+	if e != nil || bytes.Contains(plain, []byte("#include <string_view>")) || bytes.Contains(plain, []byte("@borrows(p0)")) {
 		t.Fatal("view header leaked to value calls")
 	}
 	for _, edit := range []func(*Function){

@@ -60,7 +60,7 @@ function Set%s(p:Box<%s>,v:%s,n:int64):int64{boxWrite(p,v);return %s+n;}
 function TypedTemporaryField%s(seed:int64):[5]int64{
  Reset();const flag=seed%%2==0;
  const a=View%s(Fresh%s(%s).value,Step(1,3));const b=Set%s(Fresh%s(%s).other,%s,Step(2,5));
- let selected=0;{const r=Fresh%s(%s);const s=Fresh%s(%s);selected=View%s((flag?r:s).value,Step(3,7));}
+ let selected:int64=0;{const r=Fresh%s(%s);const s=Fresh%s(%s);selected=View%s((flag?r:s).value,Step(3,7));}
  const d=View%s({value:box(%s),other:box(%s),tag:seed}.other,Step(4,11));return [a,b,selected,d,Count()];
 }`, f.name, f.name, f.name, f.name, f.name, f.name, f.name, f.name, asInt("boxRead(p)"), f.name, f.name, f.name, asInt("boxRead(p)"), f.name, f.name, f.name, left, f.name, f.name, left, right, f.name, left, f.name, right, f.name, f.name, left, right)
 	}

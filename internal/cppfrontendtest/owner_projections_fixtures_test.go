@@ -21,7 +21,7 @@ export function ByField(r:Resource,flag:boolean):int64{return flag?Read(r.owner)
 const ownerProjectionMain = `
 import {Fresh,Make,Read,ReadPair,Clone,ByField} from "./resources.kirsrc";
 function Evaluate(seed:int64):string{
- const n=seed%1000;const flag=n%2==0;let trace=box(0);
+ const n=seed%1000;const flag=n%2==0;let trace:Box<int64>=box(0);
  const r=Make(trace,1,n);const s=Make(trace,2,n+10);
  const first=flag?boxRead(r.owner):Read(r.second);
  const guarded=boxRead(r.gate)?r.tag:r.data[1];

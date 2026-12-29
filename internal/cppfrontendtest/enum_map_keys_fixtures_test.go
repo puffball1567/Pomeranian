@@ -15,7 +15,9 @@ func enumMapKeyFiles() map[string]string {
 function Copy$N<V extends comparable>(v:Map<Types.E$N,V>):Map<Types.E$N,V>{return v;}
 function Identity$N(v:Types.E$N):Types.E$N{return v;}
 export function Run$N(x:uint64,y:uint64):[56]uint64{
- const a=enumFromValue<Types.E$N>($T(x));const b=enumFromValue<Types.E$N>($T(y));let absent=enumFromValue<Types.E$N>(enumValue(a)+$T(1));if(absent==b){absent=enumFromValue<Types.E$N>(enumValue(absent)+$T(1));}
+ const a=enumFromValue<Types.E$N>($T(x));const b=enumFromValue<Types.E$N>($T(y));
+ let absent=enumFromValue<Types.E$N>($T(uint64(enumValue(a))+1));
+ if(absent==b){absent=enumFromValue<Types.E$N>($T(uint64(enumValue(absent))+1));}
  let table:Types.Table$N=new Map<Types.E$N,uint64>();table=mapSet(table,a,x);const first=table;table=mapSet(table,b,y);const saved=table;
  const gotA=mapGet(table,a);const gotB=mapGet(table,b);const missing=mapGet(table,absent);const replaced=mapSet(table,a,uint64(77));const deleted=mapDelete(replaced,b);
  const keys=toSorted(mapKeys(table));const values=mapValues(table);let sum:uint64=0;for(const v of values){sum+=v;}

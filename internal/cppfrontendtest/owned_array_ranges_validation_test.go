@@ -1,8 +1,6 @@
 package cppfrontendtest
 
 import (
-	"context"
-	"fmt"
 	"github.com/puffball1567/pomeranian/internal/sourcecompiler"
 	"path/filepath"
 	"testing"
@@ -15,7 +13,7 @@ func ownedArrayRangeShapes() []string {
 		`function result():int64{let xs:Array<Box<float64>>=[box(0.0),box(1.0)];const n=xs.fill(bitCast<float64>(uint64(9221120237041090561)));const k=xs.copyWithin(1,0);const r=xs.reverse();return n==2&&k==1&&r==2&&bitCast<uint64>(xs.read(0).value)==uint64(9221120237041090561)&&bitCast<uint64>(xs.read(1).value)==uint64(9221120237041090561)?42:0;}`,
 		`function result():int64{let xs:Array<Box<string>>=[box("long-first-owned-string-012345678901234567890"),box("second"),box("third")];const n=xs.fill(xs.read(0).value);const k=xs.copyWithin(1,0,2);arrayBoxWrite(xs,0,"changed");const r=xs.reverse();return n==3&&k==2&&r==3&&xs.read(0).value=="long-first-owned-string-012345678901234567890"&&xs.read(1).value=="long-first-owned-string-012345678901234567890"&&xs.read(2).value=="changed"?42:0;}`,
 		`type H={items:Array<Box<int64>>};function Make():H{return {items:[box(1),box(2)]};}function Fill(h:H):int64{return h.items.fill(21);}function result():int64{let h=Make();const n=Fill(h);const r=Make().items.reverse();return n==2&&r==2&&h.items.read(0).value==21&&h.items.read(1).value==21?42:0;}`,
-		`function Input(c:Box<int64>):Array<Box<int64>>{boxWrite(c,boxRead(c)*10+1);return [box(3),box(4)];}function Value(c:Box<int64>):int64{boxWrite(c,boxRead(c)*10+2);return 42;}function Start(c:Box<int64>):int64{boxWrite(c,boxRead(c)*10+3);return 0;}function End(c:Box<int64>):int64{boxWrite(c,boxRead(c)*10+4);return 1;}function result():int64{let c=box(0);const n=Input(c).fill(Value(c),Start(c),End(c));return n==1&&boxRead(c)==1234?42:0;}`,
+		`function Input(c:Box<int64>):Array<Box<int64>>{boxWrite(c,boxRead(c)*10+1);return [box(3),box(4)];}function Value(c:Box<int64>):int64{boxWrite(c,boxRead(c)*10+2);return 42;}function Start(c:Box<int64>):int64{boxWrite(c,boxRead(c)*10+3);return 0;}function End(c:Box<int64>):int64{boxWrite(c,boxRead(c)*10+4);return 1;}function result():int64{let c:Box<int64>=box(0);const n=Input(c).fill(Value(c),Start(c),End(c));return n==1&&boxRead(c)==1234?42:0;}`,
 		`function result():int64{let a:Array<Box<int64>>=[];let b:Array<Box<int64>>=[box(42)];const n=a.fill(1);const k=a.copyWithin(0,0);const r=a.reverse();const s=b.reverse();return n==0&&k==0&&r==0&&s==1&&b.read(0).value==42?42:0;}`,
 	}
 }
@@ -42,21 +40,9 @@ func ownedArrayRangeBadSources() []ownedArrayCrossBadSource {
 	}
 }
 func TestCPPFrontendOwnedArrayRangesShapes(t *testing.T) {
-	graphs := []map[string]string{ownedArrayRangeModules()}
-	for _, s := range ownedArrayRangeShapes() {
-		graphs = append(graphs, map[string]string{"main.kirsrc": s})
-	}
-	for i, files := range graphs {
-		t.Run(fmt.Sprint(i), func(t *testing.T) {
-			dir := writeSourceModules(t, files)
-			cpp, err := sourcecompiler.Generate(context.Background(), sourcecompiler.Options{Frontend: buildFrontend(t), SourceFile: filepath.Join(dir, "main.kirsrc"), Emit: "cpp", Executable: true}, nil)
-			if err != nil {
-				t.Fatal(err)
-			}
-			checkMapNativeModes(t, enumMapKeyChecked(cpp), "", "42\n", []string{"O0", "O2", "asan", "valgrind"})
-		})
-	}
+	checkNativeShapePrograms(t, ownedArrayRangeModules(), ownedArrayRangeShapes())
 }
+
 func TestCPPFrontendOwnedArrayRangesRejections(t *testing.T) {
 	for i, c := range ownedArrayRangeBadSources() {
 		out, err := generateCPPImport(t, c.source, sourcecompiler.Options{Emit: "cpp"})

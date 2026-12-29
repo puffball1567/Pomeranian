@@ -149,9 +149,9 @@ function TraceNeedle(count:Box<int64>):int64{boxWrite(count,boxRead(count)*10+2)
 function TraceStart(count:Box<int64>):int64{boxWrite(count,boxRead(count)*10+3);return -2;}
 function TraceEnd(count:Box<int64>):int64{boxWrite(count,boxRead(count)*10+4);return 99;}
 function Grouped(flag:boolean,value:int64):int64{return flag?(value):((value+1));}
-function OnceSlice():int64{let count=box(0);const values=slice(TraceValues(count),TraceStart(count),TraceEnd(count));return boxRead(count)*100+values.length*10+arrayRead(values,0).value;}
-function OnceSearch():int64{let count=box(0);const found=indexOf(TraceValues(count),TraceNeedle(count),TraceStart(count));return boxRead(count)*10+found;}
-function OnceReverse():int64{let count=box(0);const values=toReversed(TraceValues(count));return Grouped(true,boxRead(count)*100+values.length*10+arrayRead(values,0).value);}
+function OnceSlice():int64{let count:Box<int64>=box(0);const values=slice(TraceValues(count),TraceStart(count),TraceEnd(count));return boxRead(count)*100+values.length*10+arrayRead(values,0).value;}
+function OnceSearch():int64{let count:Box<int64>=box(0);const found=indexOf(TraceValues(count),TraceNeedle(count),TraceStart(count));return boxRead(count)*10+found;}
+function OnceReverse():int64{let count:Box<int64>=box(0);const values=toReversed(TraceValues(count));return Grouped(true,boxRead(count)*100+values.length*10+arrayRead(values,0).value);}
 function LiteralReverse():Array<int64>{return toReversed([1,2,3]);}
 function LiteralSlice():Array<int64>{return slice([1,2,3],-2);}
 function LiteralEmpty():Array<int64>{return slice([]);}

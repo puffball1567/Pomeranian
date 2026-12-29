@@ -62,8 +62,9 @@ A source module containing only local clauses and private definitions does not
 by itself become a native library API. Source-file loading is required;
 stdin-only local publication is rejected.
 
-Source import, export-from and local-export clauses share a maximum of 256 clauses
-per source module. A clause selects at most 256 names. Existing file, graph,
+Local export lists and default exports share a limit of 256 clauses per
+module. Source dependencies do not count toward this limit. A clause selects
+at most 256 names. Existing file, graph,
 declaration and per-value folding limits continue to apply. These compiler
 guards do not establish total-build memory, runtime allocation or execution-time
 bounds. No runtime initialization, manual memory API or new KIR operation is

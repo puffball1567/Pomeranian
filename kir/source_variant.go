@@ -83,7 +83,7 @@ func emitCPPKoichiroVariantRead(e Expression, bindings map[string]string, functi
 	writeCPPDynamicArrayOperands(&out, e, arguments)
 	fmt.Fprintf(&out, `using kir_variant_state = kir_variant_read_value<%[1]s>;
     const auto kir_variant_item = kir_dynamic_in_range(kir_dynamic_arg0, kir_dynamic_arg1)
-        ? kir_variant_state{1, {.value = static_cast<%[1]s>(kir_dynamic_arg0[static_cast<std::size_t>(kir_dynamic_arg1)])}}
+        ? kir_variant_state{1, {.value = static_cast<%[1]s>(kir_dynamic_arg0.at(static_cast<std::size_t>(kir_dynamic_arg1)))}}
         : kir_variant_state{0, {.empty = 0}};
     return kir_variant_project_%[2]s(&kir_variant_item); }())`, cppType(payload), payload)
 	return out.String(), nil

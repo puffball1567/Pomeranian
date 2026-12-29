@@ -29,11 +29,11 @@ func floatingConstantBadSources() []string {
 		`const A:float64=1e-999;`,
 		`const A:float32=float64(1.0);`,
 		`const A:float64=float32(1.0)+float64(1.0);`,
-		`const A:int64=int64(1.5);`,
+		`const A:int64=int64(9223372036854775808.0);`,
 		`const A:float64=F();function F():float64{return 1.0;}`,
 		`const A:float64=false?F():1.0;function F():float64{return 2.0;}`,
 		`const A:boolean=isFinite(1.0);function isFinite(v:float64):boolean{return true;}`,
-		`const A:float64=sqrt(4.0);`,
+		`const A:float64=tgamma(4.0);`,
 		`const A:float32=B;const B:float32=A;`,
 		`const A:[1]float32=[float64(1.0)];`,
 		`const A:[1]float64=toSorted([0.0]);`,
@@ -42,16 +42,9 @@ func floatingConstantBadSources() []string {
 	}
 }
 func TestCPPFrontendFloatingConstantShapes(t *testing.T) {
-	for i, source := range floatingConstantShapes() {
-		t.Run(fmt.Sprint(i), func(t *testing.T) {
-			cpp, err := generateCPPImport(t, source, sourcecompiler.Options{Emit: "cpp", Executable: true})
-			if err != nil {
-				t.Fatal(err)
-			}
-			checkMapNativeModes(t, enumMapKeyChecked(cpp), "", "42\n", []string{"O0", "O2", "asan", "valgrind"})
-		})
-	}
+	checkNativeShapePrograms(t, nil, floatingConstantShapes())
 }
+
 func TestCPPFrontendFloatingConstantRejections(t *testing.T) {
 	for i, source := range floatingConstantBadSources() {
 		out, err := generateCPPImport(t, source+`function result():int64{return 0;}`, sourcecompiler.Options{Emit: "cpp"})

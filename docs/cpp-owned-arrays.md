@@ -16,9 +16,9 @@ function increment(items: Owners): boolean {
 }
 
 function result(): int64 {
-  let items: Owners = [box(40)];
+  let items: Owners = [box(int64(40))];
   const changed = increment(items);
-  const incoming = box(7);
+  const incoming: Box<int64> = box(7);
   const extended = append(items, incoming);
   const answer = arrayBoxRead(extended, 0);
   return changed && answer.ok ? answer.value : 0;
@@ -947,7 +947,7 @@ For string-specific ownership, lexical references and allocation behavior, see
 ```ts
 const original: Array<Box<int64>> = [box(20), box(22)];
 let copy = original.clone();
-const tail = original.cloneRange(-1);
+const tail = original.cloneRange(int64(-1));
 const values = original.toValues();
 const changed = arrayBoxWrite(copy, 0, 99); // original still holds 20, 22
 ```

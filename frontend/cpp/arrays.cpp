@@ -1,5 +1,6 @@
 // @koichiro
 #include "arrays.hpp"
+#include "overload_numeric.hpp"
 #include "tuple_spread.hpp"
 #include "native_enums.hpp"
 #include "native_structs.hpp"
@@ -54,8 +55,12 @@ void check_array_literal(Expression& value, const std::string& expected) {
   }
   value.type = array_type(std::to_string(value.arguments.size()), element);
   if (!expected.empty() && value.type != expected) throw std::runtime_error("array literal shape mismatch");
-  for (const auto& argument : value.arguments)
-    if (argument.type != element) throw std::runtime_error("array element type mismatch");
+  // Elements of a typed array literal are list-initialized: implicit
+  // conversions apply unless they narrow ([dcl.init.list]/7).
+  const bool typed = !expected.empty();
+  for (auto& argument : value.arguments)
+    if (typed ? !convert_list_element(argument, element) : argument.type != element)
+      throw std::runtime_error("array element type mismatch");
 }
 void check_array_concat(Expression& value, const std::string& flat_map_element) {
   if (value.arguments.size() < 2 || value.arguments.size() > 64) throw std::runtime_error("concat requires 2..64 fixed arrays");
@@ -131,7 +136,9 @@ void check_array_update(const Statement& statement) {
     if (!integer_type(statement.value.type)) throw std::runtime_error("shift count requires an integer");
     if (statement.value.kind == "literal" && statement.value.text.front() == '-' && statement.value.text != "-0")
       throw std::runtime_error("negative constant shift count");
-  } else if (statement.value.type != element) throw std::runtime_error("array update type mismatch");
+  } else if (statement.value.type != element &&
+      (!integer_type(statement.value.type) || integer_parameter_type(element) || integer_parameter_type(statement.value.type)))
+    throw std::runtime_error("array update type mismatch");
 }
 }
 

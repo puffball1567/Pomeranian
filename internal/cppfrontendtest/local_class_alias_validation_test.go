@@ -22,7 +22,7 @@ func localClassAliasCompilerInputs() []compilerMemoryCase {
 	const prefix = `class A{static readonly width:int64=2;static Read(v:int64=1):int64{return v;}static get result():int64{return 42;}static get action():(v:int64)=>int64{return A.Read;}}`
 	for _, body := range []string{
 		`type Local=A;return Local.Missing();`,
-		`type Local=A;return Local.Read(true);`,
+		`type Local=A;return Local.Read("incompatible");`,
 		`type Local=A;return Local.result();`,
 		`type Local=A;return new Local().Read();`,
 		`type Local=A;Local.width=3;return 0;`,
@@ -55,7 +55,7 @@ func localClassAliasCompilerInputs() []compilerMemoryCase {
 		compilerMemoryCase{source: prefix + `function result():int64{const A=1;return A.Read();}`, reject: true},
 		compilerMemoryCase{source: localClassAliasLimit(256), reject: true},
 	)
-	return append(cases, localAliasCompilerInputs()...)
+	return cases
 }
 
 func testLocalClassAliasRejections(t *testing.T) {

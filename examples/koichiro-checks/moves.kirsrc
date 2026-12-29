@@ -9,7 +9,7 @@ function forward(first: Box<int64>, second: Box<int64>): int64 {
 }
 
 function result(): int64 {
-  const first = box(19)
-  const second = box(22)
+  const first: Box<int64> = box(19)
+  const second: Box<int64> = box(22)
   return forward(first, second)
 }

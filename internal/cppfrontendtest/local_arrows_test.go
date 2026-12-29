@@ -45,14 +45,14 @@ func TestCPPFrontendLocalArrowRejections(t *testing.T) {
 		`let f=(v:int64):int64=>f(v);`,
 		`let f=(v:int64):Callback=>(x:int64):int64=>x+v;`,
 		`let f=(v:int64):int64=>Unknown(v);`,
-		`let f=(v:int64):boolean=>v;`,
-		`let f=(v:int64):int64=>true;`,
-		`let f=(v:int64=true):int64=>v;`,
+		`let f=(v:int64):string=>v;`,
+		`let f=(v:int64):int64=>"bad";`,
+		`let f=(v:int64="bad"):int64=>v;`,
 		`let f=(v:int64):int64=>{let x=v;};`,
 		`let f=(v:int64,v:int64):int64=>v;`,
 		`let f=(v:int64):void=>v;`,
 		`let f=(v:int64)=>{if(v==0){return true;}return v;};`,
-		`let f=(v:int64):int64=>v;f(true);`,
+		`let f=(v:int64):int64=>v;f("bad");`,
 	} {
 		out, diagnostic, err := invoke(t, frontend, prefix+`function result():int64{`+body+`return 0;}`)
 		if err == nil || len(out) != 0 || diagnostic == "" {

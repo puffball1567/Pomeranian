@@ -84,7 +84,7 @@ func TestCPPFrontendLiteralNormalization(t *testing.T) {
 
 func TestCPPFrontendLiteralUpdateRejections(t *testing.T) {
 	frontend := buildFrontend(t)
-	for _, literal := range []string{"0x", "0b", "0o", "0x_1", "0b_1", "0o_1", "1_", "1__2", "0xFF_", "0b102", "0o8", "0xGG", "12abc", "0x10000000000000000", "18_446_744_073_709_551_616", "1e3", "12n"} {
+	for _, literal := range []string{"0x", "0b", "0o", "0x_1", "0b_1", "0o_1", "1_", "1__2", "0xFF_", "0b102", "0o8", "0xGG", "12abc", "0x10000000000000000", "18_446_744_073_709_551_616", "1e+", "12n"} {
 		out, diagnostic, err := invoke(t, frontend, "function result():uint64{return "+literal+";}")
 		if err == nil || len(out) != 0 || diagnostic == "" {
 			t.Fatalf("invalid literal accepted: %s: %v", literal, err)

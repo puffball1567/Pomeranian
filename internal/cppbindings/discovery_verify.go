@@ -30,10 +30,14 @@ func verifyDiscoveredBindings(ctx context.Context, data []byte, found discovered
 			fmt.Fprintf(&source, "static_assert(std::is_same_v< ::%s, ::%s >, \"native enum import identity mismatch\");\n", e.symbol, canonical)
 		}
 	}
+	return checkDiscoverySource(ctx, source.String(), o, args, cancel)
+}
+
+func checkDiscoverySource(ctx context.Context, source string, o DiscoveryOptions, args []string, cancel context.CancelFunc) error {
 	// Omit only the two AST-dump switches; retain the exact target/include flags.
 	checking := append(append([]string(nil), args[:4]...), args[6:]...)
 	command := exec.CommandContext(ctx, o.Clang, checking...)
-	command.Stdin = strings.NewReader(source.String())
+	command.Stdin = strings.NewReader(source)
 	diagnostic := discoveryBuffer{limit: 64 << 10}
 	output := discoveryBuffer{limit: 64 << 10, cancel: cancel}
 	command.Stderr = &diagnostic

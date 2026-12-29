@@ -58,15 +58,7 @@ func tupleAliasBadSources() []string {
 }
 
 func TestCPPFrontendTupleAliasShapes(t *testing.T) {
-	for i, source := range tupleAliasShapeSources() {
-		t.Run(fmt.Sprint(i), func(t *testing.T) {
-			cpp, err := generateCPPImport(t, source, sourcecompiler.Options{Emit: "cpp", Executable: true})
-			if err != nil {
-				t.Fatal(err)
-			}
-			checkMapNativeModes(t, enumMapKeyChecked(cpp), "", "42\n", []string{"O0", "O2", "asan", "valgrind"})
-		})
-	}
+	checkNativeShapePrograms(t, nil, tupleAliasShapeSources())
 }
 
 func TestCPPFrontendTupleAliasRejections(t *testing.T) {

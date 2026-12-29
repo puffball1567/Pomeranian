@@ -41,7 +41,7 @@ func TestCPPFrontendFlatMapArrowContextRejections(t *testing.T) {
 	for _, test := range []struct{ statement, diagnostic string }{
 		{`const result: [4]uint8 = flatMap([1, 2], v => [7]);`, "array literal shape mismatch"},
 		{`const result: [3]uint8 = flatMap([1, 2], v => [7]);`, "initializer type mismatch"},
-		{`const result: [2]uint8 = flatMap([1, 2], (v: int64): [1]int64 => [7]);`, "initializer type mismatch"},
+		{`const result: [2]uint8 = flatMap([int64(1), int64(2)], (v: int64): [1]int64 => [7]);`, "initializer type mismatch"},
 		{`const xs: Array<int64> = [1]; const result: Array<uint8> = xs.flatMap(v => [256]);`, "u8 literal out of range"},
 		{`const xs: Array<int64> = [1]; const result: Array<uint8> = xs.flatMap(v => 7);`, "must return a fixed or dynamic array"},
 		{`const xs: Array<int64> = [1]; const empty: [0]uint16 = []; const result: Array<uint8> = xs.flatMap(v => { if (v > 0) { return empty } return [7] });`, "inconsistent arrow return types"},

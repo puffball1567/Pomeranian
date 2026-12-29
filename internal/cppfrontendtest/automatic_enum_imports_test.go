@@ -69,7 +69,7 @@ func TestCPPFrontendAutomaticEnumImportRejections(t *testing.T) {
 	root := t.TempDir()
 	source.ModuleRoot = root
 	for _, tc := range []struct{ name, source, want string }{
-		{"unscoped", `import cpp { OldMode } from "modes"; function result(): int64 { return 0; }`, "requires a scoped declaration"},
+		{"inferred base", `import cpp { Inferred } from "modes"; function result(): int64 { return 0; }`, "requires a fixed underlying"},
 		{"unsupported underlying", `import cpp { Character } from "modes"; function result(): int64 { return 0; }`, "no exact supported underlying integer mapping"},
 		{"mismatched enum", `import cpp { Mode, Other, advance } from "modes";
 function result(): int64 { return int64(enumValue(advance(enumFromValue<Other>(uint16(5))))); }`, "call argument type mismatch"},

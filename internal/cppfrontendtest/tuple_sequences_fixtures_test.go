@@ -31,7 +31,7 @@ function Empty(tag:int64):[]{Mark(tag);return [];}
 function Index(tag:int64):int64{Mark(tag);return -1;}
 function Observe(n:int64):[9]int64{
  Reset();const count=len(Heterogeneous(1));const other=Empty(2).length;
- const items=Make(3,n).toArray();let total=0;
+ const items=Make(3,n).toArray();let total:int64=0;
  for(const value of Make(4,n)){total+=value;}
  const checked=Make(5,n).toArray().at(Index(6));
  const zero=Empty(7).toArray<string>();
@@ -42,7 +42,7 @@ function result():int64{return 42;}
 const tupleSequencesFreestanding = `
 function Evaluate(n:int64):int64{
  const pair:[int64,int64]=[n,1];
- const array=pair.toArray();let sum=0;
+ const array=pair.toArray();let sum:int64=0;
  for(const item of pair){sum+=item;}
  const heterogeneous:[int64,boolean]=[n,true];
  const empty:[]=[];const zero=empty.toArray<int64>();

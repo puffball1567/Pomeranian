@@ -13,7 +13,7 @@ import (
 func testGenericOwnerLibrary(t *testing.T) {
 	files := genericOwnerFiles()
 	files["main.kirsrc"] = strings.Replace(files["main.kirsrc"], "function EvaluateGenericOwners", "export function EvaluateGenericOwners", 1)
-	files["library.kirsrc"] = `import cpp {Step} from "argument_trace";import {Read} from "./generic.kirsrc";import {EvaluateGenericOwners} from "./main.kirsrc";export function Run(seed:int64):string{return EvaluateGenericOwners(seed);}export c function observed(seed:int64):int64{const owner=box(1);return Read<int64>(owner,Step(40,seed%1000+3));}`
+	files["library.kirsrc"] = `import cpp {Step} from "argument_trace";import {Read} from "./generic.kirsrc";import {EvaluateGenericOwners} from "./main.kirsrc";export function Run(seed:int64):string{return EvaluateGenericOwners(seed);}export c function observed(seed:int64):int64{const owner:Box<int64>=box(1);return Read<int64>(owner,Step(40,seed%1000+3));}`
 	m := standardTextModule(t, files, "library.kirsrc", sourcecompiler.Options{Library: "generic_owners", CPPBindings: ownerArgumentCatalog(t)})
 	artifact, err := kir.EmitLibrary(m, kir.BackendCPP, "generic_owners")
 	if err != nil {

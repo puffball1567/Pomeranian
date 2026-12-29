@@ -12,7 +12,7 @@ import (
 const floatingNeighborEffectsSource = `import {Override} from "./private.kirsrc";
 function Step(count:Box<int64>,tag:int64,bits:uint64):float64{boxWrite(count,boxRead(count)*11+tag);return bitCast<float64>(bits);}
 function Evaluate(x:uint64,y:uint64):{trace:int64,values:[5]float64,override:float64}{
- let count=box(0);
+ let count:Box<int64>=box(0);
  const sign=copySign(Step(count,1,x),Step(count,2,y));
  const after=nextAfter(Step(count,3,x),Step(count,4,y));
  const up=nextUp(Step(count,5,x));const down=nextDown(Step(count,6,x));

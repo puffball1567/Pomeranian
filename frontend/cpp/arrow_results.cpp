@@ -33,7 +33,7 @@ void infer_local_arrow_result(const std::string& target, Signatures& signatures)
   std::string result;
   try {
     result = check_inferred_arrow_body(checked, std::move(scope), signatures, signature,
-        arrow.inferred_expression_arrow, expected_result);
+        arrow.inferred_expression_arrow, expected_result, arrow.result_type.empty());
     if (!signature.type_parameters.empty() && !supported_generic_signature_type(result))
       throw std::runtime_error("generic arrow result requires a supported type");
   } catch (...) {

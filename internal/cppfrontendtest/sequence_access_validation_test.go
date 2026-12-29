@@ -69,7 +69,7 @@ func sequenceCompilerInputs(t *testing.T) []standardTextCompilerInput {
 		`function result():int64{"x".read?.(0);return 0;}`,
 		`function result():int64{const xs:Array<int64>=[1];return xs.at<int64>(0).value;}`,
 		`function result():int64{return int64("x".read<uint8>(0).value);}`,
-		`function result():int64{const xs:Array<int64>=[1];const n:int8=xs.length;return int64(n);}`,
+		`function result():int64{const xs:Array<int64>=[1];const n:string=xs.length;return len(n);}`,
 		`function result():int64{const m=new Map<int64,int64>();m.at(0);return 0;}`,
 		`function at(this:int64,i:int64):int64{return 0;}function result():int64{return "x".at(0).value;}`,
 	} {

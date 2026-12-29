@@ -26,8 +26,14 @@ func validateNativeObjectBinding(function Function) error {
 	if err := validateNativeObjectTemplates(f); err != nil {
 		return err
 	}
-	if f.Effects != "stateful" || !f.NoThrow || !f.NoEscape || f.Safety != "trusted" || strings.TrimSpace(f.TrustReason) == "" {
-		return fmt.Errorf("native object operations require trusted stateful, nonthrowing, nonescaping contracts")
+	if err := validateNativeMemberTypeUse(function); err != nil {
+		return err
+	}
+	if f.Effects != "stateful" || !f.NoEscape || f.Safety != "trusted" || strings.TrimSpace(f.TrustReason) == "" {
+		return fmt.Errorf("native object operations require trusted stateful, nonescaping contracts")
+	}
+	if err := validateForeignExceptionContract(function); err != nil {
+		return err
 	}
 	if !validForeignHeader(f.Header) || !isCIdentifier(function.Symbol) {
 		return fmt.Errorf("invalid native object header or wrapper symbol")

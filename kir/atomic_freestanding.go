@@ -9,6 +9,9 @@ import (
 // EmitFreestandingCPP emits the C++ portion of a validated freestanding core.
 // The native driver verifies any MMIO C translation unit and audits the object.
 func EmitFreestandingCPP(module Module) ([]byte, error) {
+	if slices.ContainsFunc(module.Functions, func(f Function) bool { return f.ExportC && cABIUsesRecord(f) }) {
+		return nil, fmt.Errorf("C ABI aggregate exports require hosted library output")
+	}
 	cpp, err := emitCPPModule(module, true)
 	if err != nil {
 		return nil, err

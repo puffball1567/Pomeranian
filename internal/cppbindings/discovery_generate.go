@@ -15,7 +15,11 @@ func GenerateDiscoveredCatalog(ast io.Reader, p DiscoveryPlan) ([]byte, error) {
 	if err := validateDiscoveryPlan(p); err != nil {
 		return nil, err
 	}
-	result, err := discoverBindings(ast, p, false, false)
+	index, err := readDiscoveryAST(ast)
+	if err != nil {
+		return nil, err
+	}
+	result, err := discoverBindings(index, p, false, false)
 	if err != nil {
 		return nil, err
 	}
@@ -30,12 +34,8 @@ type discoveredBindings struct {
 
 // Live discovery verifies provisional computed exception specifications with
 // Clang before exposing a binding.
-func discoverBindings(ast io.Reader, p DiscoveryPlan, verifyComputedNoexcept, automatic bool) (discoveredBindings, error) {
+func discoverBindings(x discoveryIndex, p DiscoveryPlan, verifyComputedNoexcept, automatic bool) (discoveredBindings, error) {
 	var result discoveredBindings
-	x, err := readDiscoveryAST(ast)
-	if err != nil {
-		return result, err
-	}
 	x.verifyComputedNoexcept = verifyComputedNoexcept
 	types, err := x.scalarTypes()
 	if err != nil {
@@ -172,10 +172,9 @@ func (x discoveryIndex) functionDefinition(p DiscoveryPlan, s DiscoverySelection
 		return definition{}, fmt.Errorf("internal-linkage or variadic native functions are unsupported")
 	}
 	result, noThrow, err := discoveryFunctionType(n.Type.Qual)
-	exactPointer := n.Kind == "FunctionDecl" || n.Kind == "CXXMethodDecl" && n.Storage == "static"
-	// Both free-function adapters use an exact noexcept function pointer,
-	// including when inputs or results require native ownership or projection.
-	if err != nil && x.verifyComputedNoexcept && c.linkage != "c" && exactPointer {
+	// A computed specification needs the live compiler and an exact
+	// noexcept adapter check before discovery can publish the binding.
+	if err != nil && x.verifyComputedNoexcept && c.linkage != "c" {
 		if spelling, suffix, shapeErr := discoveryFunctionShape(n.Type.Qual); shapeErr == nil && computedNoexceptSuffix(suffix) {
 			result, noThrow, err = spelling, true, nil
 		}
@@ -184,7 +183,7 @@ func (x discoveryIndex) functionDefinition(p DiscoveryPlan, s DiscoverySelection
 		return definition{}, err
 	}
 	if c.linkage != "c" && !noThrow {
-		return definition{}, fmt.Errorf("C++ declaration must have a resolved nonthrowing exception specification")
+		return definition{}, fmt.Errorf("C++ declaration must have a nonthrowing exception specification (%s)", n.Type.Qual)
 	}
 	f := definition{Name: s.Name, Parameters: []kir.Value{}, Contract: discoveryContract(p, s)}
 	f.Contract.LanguageLinkage = c.linkage
@@ -205,7 +204,7 @@ func (x discoveryIndex) functionDefinition(p DiscoveryPlan, s DiscoverySelection
 		return f, err
 	}
 	if s.scalarOnly && f.Result != kir.TypeVoid && !automaticValue(f.Result, c.linkage) {
-		return f, fmt.Errorf("automatic imports require a scalar, scoped enum or void result; use an explicit binding")
+		return f, fmt.Errorf("automatic imports require a scalar, fixed-base enum or void result; use an explicit binding")
 	}
 	ownerResult := discoveryNativeOwner(f.Result)
 	if ownerResult {
@@ -226,7 +225,7 @@ func (x discoveryIndex) functionDefinition(p DiscoveryPlan, s DiscoverySelection
 			return f, err
 		}
 		if s.scalarOnly && (mode != "value" || !automaticValue(typ, c.linkage)) {
-			return f, fmt.Errorf("automatic imports require by-value scalar parameters or scoped enums; use an explicit binding")
+			return f, fmt.Errorf("automatic imports require by-value scalar parameters or fixed-base enums; use an explicit binding")
 		}
 		f.Parameters = append(f.Parameters, discoveryArgument(fmt.Sprintf("p%d", len(f.Parameters)), typ, mode))
 		f.Contract.ParameterPassing = append(f.Contract.ParameterPassing, mode)

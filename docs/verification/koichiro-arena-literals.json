@@ -1,0 +1,207 @@
+{
+  "schemaVersion": 1,
+  "sourceFiles": {
+    "scripts/verify-koichiro-arena.py": "c054e83c1bad735c07d9b7ac7ba274af3975129cc8f1ba62163282fa1a84a1ab",
+    "examples/koichiro-checks/arena.kirsrc": "9edcde5184f89e71e8fc71f9f2599e00df7cc8eb243e10c5f114a0cce53ff5fb",
+    "examples/koichiro-checks/arena-reference.cpp": "31d88a228dfa69bb7083c2dab14849548a1540952d84d08bbd31438f0908032b",
+    "scripts/verify-koichiro-contracts.py": "323de025045145c39dccbb5ae62e14bc10958d12b80bb78f8fc98533e1e3ace6",
+    "scripts/verify-bootstrap.py": "89087071d8606749a22e44bd6f0d145cb633fb08dcd7d308c8e338699c964cf5"
+  },
+  "toolSHA256": {
+    "pomec": "578118165cc7ffd6f3a9f628748675506b7085d384e2ff1db400a3d614146f91",
+    "frontend": "4ca789ed565981ff805318ee219bcf4e715f495e8b0c38f81770a1e7a034f059",
+    "koichiro": "8c1d0f093bb8d1ebe862e4565b459d8e862d09a659ebdcdd7daf22aaa45aa6d2",
+    "cxx": "31925065812631303cf9af9a30b2f56427d2102667a87a9fb4ba03a306104589"
+  },
+  "koichiroRevision": "c7d83e383290f446916c45ff8b383e33d7d84fb3",
+  "koichiroVersion": "koichiro 0.4.4 (Ubuntu clang version 14.0.0-1ubuntu1.1)",
+  "markedLiterals": 4,
+  "scope": {
+    "functions": 74,
+    "modeled": 19,
+    "verified": 19,
+    "axes": [
+      "ownership",
+      "bounds",
+      "initialisation"
+    ]
+  },
+  "referenceScope": {
+    "functions": 1,
+    "modeled": 0,
+    "verified": 0,
+    "axes": [
+      "ownership",
+      "bounds",
+      "initialisation"
+    ]
+  },
+  "families": [
+    {
+      "name": "kir_array_region_f64",
+      "alloc": [
+        "kir_create_array_region_f64"
+      ],
+      "realloc": [],
+      "free": [
+        "kir_end_array_region_f64"
+      ],
+      "freeReturnsNull": [],
+      "freesFields": [],
+      "link": "",
+      "owner": "",
+      "declLine": 420
+    },
+    {
+      "name": "kir_array_region_i64",
+      "alloc": [
+        "kir_create_array_region_i64"
+      ],
+      "realloc": [],
+      "free": [
+        "kir_end_array_region_i64"
+      ],
+      "freeReturnsNull": [],
+      "freesFields": [],
+      "link": "",
+      "owner": "",
+      "declLine": 459
+    },
+    {
+      "name": "kir_array_region_u16",
+      "alloc": [
+        "kir_create_array_region_u16"
+      ],
+      "realloc": [],
+      "free": [
+        "kir_end_array_region_u16"
+      ],
+      "freeReturnsNull": [],
+      "freesFields": [],
+      "link": "",
+      "owner": "",
+      "declLine": 510
+    }
+  ],
+  "staticControls": {
+    "LEAK": [
+      446,
+      485,
+      497,
+      531
+    ],
+    "BORROW_OUTLIVES_OWNER": [
+      449,
+      488,
+      500,
+      534
+    ]
+  },
+  "builderFlows": [
+    {
+      "entry": "kir_build_array_region_i64",
+      "verified": true,
+      "blockers": []
+    },
+    {
+      "entry": "kir_build_array_region_u16",
+      "verified": true,
+      "blockers": []
+    },
+    {
+      "entry": "kir_build_borrowed_array_region_f64",
+      "verified": true,
+      "blockers": []
+    },
+    {
+      "entry": "kir_build_borrowed_array_region_i64",
+      "verified": true,
+      "blockers": []
+    }
+  ],
+  "stdout": "42\n",
+  "memory": [
+    {
+      "mode": "asan-O0",
+      "stdout": "42\n",
+      "exit": 0
+    },
+    {
+      "mode": "asan-O2",
+      "stdout": "42\n",
+      "exit": 0
+    },
+    {
+      "mode": "valgrind-O0",
+      "stdout": "42\n",
+      "exit": 0,
+      "memory": [
+        "in use at exit: 0 bytes in 0 blocks",
+        "total heap usage: 6 allocs, 6 frees, 76,856 bytes allocated",
+        "ERROR SUMMARY: 0 errors from 0 contexts (suppressed: 0 from 0)"
+      ]
+    },
+    {
+      "mode": "valgrind-O2",
+      "stdout": "42\n",
+      "exit": 0,
+      "memory": [
+        "in use at exit: 0 bytes in 0 blocks",
+        "total heap usage: 5 allocs, 5 frees, 76,848 bytes allocated",
+        "ERROR SUMMARY: 0 errors from 0 contexts (suppressed: 0 from 0)"
+      ]
+    },
+    {
+      "mode": "lsan-O2",
+      "exit": 0,
+      "stdout": "42\n"
+    }
+  ],
+  "frontendMemory": {
+    "exit": 0,
+    "memory": [
+      "in use at exit: 0 bytes in 0 blocks",
+      "ERROR SUMMARY: 0 errors from 0 contexts (suppressed: 0 from 0)"
+    ]
+  },
+  "ordinaryArrayMemory": {
+    "mode": "valgrind-O2",
+    "stdout": "42\n",
+    "exit": 0,
+    "memory": [
+      "in use at exit: 0 bytes in 0 blocks",
+      "total heap usage: 6 allocs, 6 frees, 76,856 bytes allocated",
+      "ERROR SUMMARY: 0 errors from 0 contexts (suppressed: 0 from 0)"
+    ]
+  },
+  "rejections": [
+    {
+      "case": "function",
+      "diagnostic": "Koichiro arena annotations require one numeric Array literal declaration"
+    },
+    {
+      "case": "scalar",
+      "diagnostic": "Koichiro arena annotations require one numeric Array literal declaration"
+    },
+    {
+      "case": "boolean",
+      "diagnostic": "Koichiro arena annotations require one numeric Array literal declaration"
+    },
+    {
+      "case": "nonliteral",
+      "diagnostic": "Koichiro arena annotations require one numeric Array literal declaration"
+    },
+    {
+      "case": "duplicate-allocator",
+      "diagnostic": "duplicate @arena_alloc"
+    },
+    {
+      "case": "wrong-borrow-line",
+      "diagnostic": "Koichiro omitted 1 expired arena findings"
+    },
+    {
+      "case": "unverified-builder",
+      "diagnostic": "Koichiro reports an unverified @arena flow"
+    }
+  ]
+}

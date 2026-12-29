@@ -30,7 +30,10 @@ static bool check_width() {
   constexpr auto width = sizeof(T) * CHAR_BIT;
   constexpr auto low = std::numeric_limits<T>::min();
   constexpr auto high = std::numeric_limits<T>::max();
-  if constexpr (std::is_signed_v<T>) {
+  // Narrow operands divide after promotion to int, where low / -1 is
+  // representable and converts back to low. For int and wider types the
+  // quotient is not representable, which is undefined ([expr.mul]/4).
+  if constexpr (std::is_signed_v<T> && sizeof(T) < sizeof(int)) {
     if (kir_div(low, T(-1)) != low || kir_rem(low, T(-1)) != 0) return false;
   }
   for (auto value : {low, T(-3), T(-1), T(0), T(1), T(3), high}) {

@@ -1,0 +1,18 @@
+{
+  "version": 1,
+  "entry": "main.pome",
+  "includeDirs": ["."],
+  "libraryDirs": ["."],
+  "libraries": ["fixture"],
+  "cHeaders": [{
+    "name": "rows",
+    "header": "api.h",
+    "standard": "c17",
+    "implementation": ["api.c"],
+    "trustReason": "The C call reads and writes the supplied fixed rows without retaining their addresses.",
+    "functions": [{
+      "name": "edit_rows",
+      "buffers": [{"pointer": "rows", "count": "count", "extent": 2, "writable": true, "invalidResult": -99}]
+    }]
+  }]
+}

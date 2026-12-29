@@ -124,12 +124,12 @@ func TestCPPFrontendNativeScalarRejections(t *testing.T) {
 		`type double = double;`, `type A = double; type double = A;`,
 		`type E = CppEnum<"native_enums.hpp","enum_fixture::U8",double>;`,
 		`function bad(): uint8_t { return 256; }`,
-		`function bad(): bool { return 1; }`,
-		`function bad(x: double): int32_t { return x as int32_t; }`,
+		`function bad(): bool { return "text"; }`,
+		`function bad(x: string): int32_t { return x as int32_t; }`,
 		`function bad(): int64_t { return 1 as bool; }`,
 		`function bad(): double { return double(); }`,
 		`function bad(): double { return double(1, 2); }`,
-		`function bad(): int32_t { return int32_t(1.25); }`,
+		`function bad(): int32_t { return int32_t([1]); }`,
 		`function bad(): double { return double(true); }`,
 	} {
 		out, diagnostic, err := invoke(t, frontend, source+`function result(): int64 { return 0; }`)

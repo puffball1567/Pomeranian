@@ -1,0 +1,35 @@
+import * as console from "std/console";
+import cpp { State, Port, Wide } from "device";
+
+// int8_t-based State promotes to int32_t; double needs a conversion.
+function pick(n: int32_t): int64_t { return 1; }
+function pick(n: double): int64_t { return 2; }
+// A fixed-base enum converts to its own base before the promoted base.
+function base(n: uint16_t): int64_t { return 3; }
+function base(n: int32_t): int64_t { return 4; }
+// Floating-integral conversions after the enum-to-integer step.
+function scaled(n: double): int64_t { return int64_t(n * 2.0); }
+function flag(n: bool): int64_t { return n ? 5 : 6; }
+
+function narrowed(): int8_t { return Port.Last; }
+
+function result(): int64_t {
+  console.log(pick(State.Ready));
+  console.log(base(Port.Last));
+  console.log(scaled(State.Failed));
+  console.log(flag(State.Ready) * int64_t(10) + flag(State.Idle));
+  const d: double = Port.Last;
+  const b: bool = State.Idle;
+  const n: int8_t = Port.Last;
+  let w: uint8_t = 0;
+  w = Wide.Top;
+  console.log(int64_t(d));
+  console.log(b ? 1 : 0);
+  console.log(n);
+  console.log(w);
+  console.log(narrowed());
+  // The promoted int difference narrows in copy-initialization.
+  const difference: int8_t = State.Failed - State.Ready;
+  console.log(difference);
+  return 0;
+}

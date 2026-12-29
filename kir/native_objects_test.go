@@ -50,11 +50,14 @@ func TestNativeObjectOwnership(t *testing.T) {
 
 func TestNativeObjectRejections(t *testing.T) {
 	for name, mutate := range map[string]func(*Module){
-		"no hosted":              func(m *Module) { m.Memory = "" },
-		"wrong class":            func(m *Module) { m.Functions[0].ForeignCPP.Symbol = "other::Counter" },
-		"wrong header":           func(m *Module) { m.Functions[0].ForeignCPP.Header = "other.hpp" },
-		"unknown operation":      func(m *Module) { m.Functions[0].ForeignCPP.ObjectOperation = "delete" },
-		"throwing":               func(m *Module) { m.Functions[0].ForeignCPP.NoThrow = false },
+		"no hosted":         func(m *Module) { m.Memory = "" },
+		"wrong class":       func(m *Module) { m.Functions[0].ForeignCPP.Symbol = "other::Counter" },
+		"wrong header":      func(m *Module) { m.Functions[0].ForeignCPP.Header = "other.hpp" },
+		"unknown operation": func(m *Module) { m.Functions[0].ForeignCPP.ObjectOperation = "delete" },
+		"throwing C linkage": func(m *Module) {
+			m.Functions[0].ForeignCPP.NoThrow = false
+			m.Functions[0].ForeignCPP.LanguageLinkage = "c"
+		},
 		"escaping":               func(m *Module) { m.Functions[1].ForeignCPP.NoEscape = false },
 		"pure":                   func(m *Module) { m.Functions[1].ForeignCPP.Effects = "pure" },
 		"untrusted":              func(m *Module) { m.Functions[1].ForeignCPP.TrustReason = " " },

@@ -53,6 +53,10 @@ func (c Config) Expand(patterns []string, required bool) ([]string, error) {
 				return err
 			}
 			for _, e := range entries {
+				// Another target may be staging generated sources below the project root.
+				if e.IsDir() && strings.HasPrefix(e.Name(), ".pomec-build-") {
+					continue
+				}
 				match, _ := path.Match(parts[i], e.Name())
 				if !match {
 					continue

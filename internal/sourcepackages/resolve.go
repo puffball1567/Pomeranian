@@ -10,10 +10,13 @@ import (
 	"path/filepath"
 	"slices"
 	"strings"
+
+	"github.com/puffball1567/pomeranian/internal/nativecompat"
 )
 
 type Location struct {
 	Importer, Name, Scope, Root, Entry string
+	Compatibility                      *nativecompat.Declaration
 }
 
 // Open holds a shared guard until the frontend has read its source graph.
@@ -105,7 +108,7 @@ func (l *packageLocator) locate(dep dependency) (Location, error) {
 	for name, child := range children {
 		l.add(scope, name, child)
 	}
-	return Location{Scope: scope, Root: root, Entry: filepath.Join(root, filepath.FromSlash(dep.Entry))}, nil
+	return Location{Scope: scope, Root: root, Entry: filepath.Join(root, filepath.FromSlash(dep.Entry)), Compatibility: dep.Compatibility}, nil
 }
 
 func (l *packageLocator) add(importer, name string, location Location) {

@@ -2,7 +2,7 @@ package main
 
 // This catalog separates C++ expression power from managed conveniences. It is
 // a versioned work list, not an enumeration of the C++ standard or npm APIs.
-const cppSurfaceCatalogVersion = 13
+const cppSurfaceCatalogVersion = 14
 
 type cppSurfaceSpec struct {
 	ID, Layer, Parent, CPP, Source, Acceptance, Remaining string
@@ -10,11 +10,11 @@ type cppSurfaceSpec struct {
 }
 
 func cppSurfaceSpecs() []cppSurfaceSpec {
-	return []cppSurfaceSpec{
+	original := []cppSurfaceSpec{
 		{"bool", "low-level", "boolean-values", "bool", "boolean; true; false", "Boolean values, signatures and logical operators.", "", false},
 		{"fixed-integers", "low-level", "fixed-width-integers", "std::int8_t … std::uint64_t", "int8 … uint64", "Fixed-width scalar storage and signatures; arithmetic is a separate row.", "", false},
 		{"target-integers", "low-level", "machine-width-integers", "size_t, ptrdiff_t, uintptr_t and C data models", "usize; isize; uintptr; c_long", "Preserve selected target widths and native ABI distinctions.", "Complete nominal ABI identity, pointer conversions and target execution matrix.", false},
-		{"floating-values", "low-level", "floating-point", "float; double", "float32; float64", "Typed IEEE values, arithmetic, conversions and native boundaries.", "Constant math, native FP/target profiles.", false},
+		{"floating-values", "low-level", "floating-point", "float; double", "float32; float64", "Typed IEEE values, arithmetic, conversions and native boundaries.", "Additional constant math and native floating-point target profiles.", false},
 		{"numeric-operators", "low-level", "numeric-operations", "Arithmetic, bitwise, shifts and conversions", "Arithmetic and bitwise expressions; explicit conversions", "Expose numeric operations with documented semantics and evaluation order.", "C++ signed-overflow semantics are not assumed; general numeric types and casts remain.", false},
 		{"if-else", "low-level", "blocks-conditionals", "if / else if / else; lexical blocks", "if (…) { … } else { … }", "Branches, lexical scopes, return paths and resource-safe joins.", "General owner/alias joins and C++ condition conversion parity.", false},
 		{"loops", "low-level", "for-loops", "for; while; do/while; break; continue", "for / while / do; labeled loop jumps", "Loop scope, post execution, jumps and safe resource lifetimes.", "General owner backedges, native iterators and non-loop labels.", false},
@@ -41,7 +41,7 @@ func cppSurfaceSpecs() []cppSurfaceSpec {
 		{"unions", "low-level", "", "union and active-member lifetime", "type Payload = union { timestamp: uint64; … }; payload.timestamp = 42", "Preserve union storage, active member and destruction rules.", "Native imports and public union ABI, nontrivial members, general cross-scope active-member proofs and user-defined destruction.", true},
 		{"namespaces", "low-level", "", "namespace declarations and using declarations", "namespace Math { function add(…) … }", "Native namespace/name lookup from source declarations.", "Source namespace/name lookup; emitted library namespaces are not this feature.", true},
 		{"operator-overloads", "low-level", "", "User-defined operators and conversion operators", "class Word { operator +(other: Word): Word { … } }", "Explicit native operator definitions and checked overload selection.", "Source syntax, KIR and C++ conversion/overload semantics.", true},
-		{"atomics", "low-level", "", "std::atomic and memory orders", `atomicLoad(value, "acquire"); atomicStore(value, next, "release")`, "Typed atomic operations with explicit memory-order contracts.", "Cross-target and board evidence, additional payload types, and object-specific lock-free queries.", true},
+		{"atomics", "low-level", "", "std::atomic and memory orders", `atomicLoad(value, "acquire"); atomicStore(value, next, "release")`, "Typed atomic operations with explicit memory-order contracts.", "Cross-target and board evidence and additional payload types.", true},
 		{"mmio", "low-level", "", "volatile and device register access", "mmioRead<uint32>(address); mmioWrite<uint32>(address, value)", "Checked MMIO layout, access widths and hardware protocol boundaries.", "Register views, computed addresses, read-modify-write, ordering, device protocols and cross-target hardware evidence.", true},
 		{"header-discovery", "low-level", "", "Clang header/type/template discovery", "import cpp using explicit catalogs today", "Discover native declarations without handwritten per-symbol catalogs.", "Header importer and reusable ownership/effect metadata discovery.", true},
 		{"is-finite", "low-level", "floating-point", "std::isfinite(float/double)", "isFinite(value)", "Binary32/binary64 finite-value predicate, including NaNs/infinities and one evaluation.", "", false},
@@ -68,4 +68,5 @@ func cppSurfaceSpecs() []cppSurfaceSpec {
 		{"bounded-storage", "high-level", "cpp-bounded-memory", "Fixed pools and capacity-limited allocation", "BoundedBox<T>; tryBox; build-configured capacity", "Automatic release with build-configured capacity and ordinary exhaustion.", "General resources/collections and total heap/stack/work budgets.", false},
 		{"numeric-library", "high-level", "standard-library", "Numeric utility functions", "import { clamp, inRange } from \"std/numeric\"", "Documented typed utilities without a JavaScript runtime.", "Additional numeric/math utilities, remaining text/formatting and I/O modules; npm compatibility is excluded.", false},
 	}
+	return append(original, standardSpecs()...)
 }

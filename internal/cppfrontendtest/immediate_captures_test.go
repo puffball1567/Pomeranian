@@ -52,7 +52,7 @@ func TestCPPFrontendImmediateCaptureRejections(t *testing.T) {
 		`const x=1;let f=():int64=>x;return f();`,
 		`const x=1;let f=[():int64=>x];return f[0]();`,
 		`const x=1;return ((value:int64):int64=>x+value)();`,
-		`const x=1;return ((value:int64):int64=>x+value)(true);`,
+		`const x=1;return ((value:int64):int64=>x+value)("bad");`,
 		`const x=1;return (():int64=>Missing+x)();`,
 		`const x=1;return (():int64=>{const f=():int64=>x;let copied=f;return copied();})();`,
 	} {

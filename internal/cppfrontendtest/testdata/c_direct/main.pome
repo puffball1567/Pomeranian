@@ -1,0 +1,92 @@
+import c {
+  Slot, hasSlot, nullSlot, slot_create, slot_open, slot_close, slot_value, slot_live, slot_open_calls,
+  row_identity, copied_identity, edit_rows, copied_edit_rows,
+  optional_identity, optional_record_sum, scale_register, scale_fire
+} from "direct";
+
+function triple(value: int32_t): int32_t { return value * int32_t(3); }
+
+// An owned handle is released when its owner leaves the scope, and
+// assigning a new handle releases the previous one.
+function scopedValue(): int32_t {
+  let s = slot_create(int32_t(5));
+  s = slot_create(int32_t(6));
+  return slot_value(s);
+}
+
+function owned(): int32_t {
+  if (scopedValue() != int32_t(6) || slot_live() != int32_t(0)) { return int32_t(-41); }
+  return int32_t(0);
+}
+
+// T ** keeps both the C status and the written handle. Calling the release
+// function releases a handle early.
+function handles(): int32_t {
+  let failed = nullSlot();
+  if (slot_open(int32_t(-1), failed) != int32_t(-2) || hasSlot(failed)) { return int32_t(-1); }
+  let warned = nullSlot();
+  if (slot_open(int32_t(0), warned) != int32_t(1) || !hasSlot(warned)) { return int32_t(-2); }
+  const zero = slot_value(warned);
+  slot_close(warned);
+  let opened = nullSlot();
+  if (slot_open(int32_t(40), opened) != int32_t(0) || slot_live() != int32_t(1)) { return int32_t(-3); }
+  const made = slot_create(int32_t(2));
+  if (!hasSlot(made) || slot_live() != int32_t(2)) { return int32_t(-4); }
+  const total = slot_value(opened) + slot_value(made) + zero;
+  slot_close(opened);
+  slot_close(made);
+  if (slot_live() != int32_t(0) || slot_open_calls() != int32_t(3)) { return int32_t(-5); }
+  return total;
+}
+
+// Direct rows lend the caller's storage. The copy adapter lends a temporary.
+function rows(): int32_t {
+  const a: int32_t[2][3] = [[1, 2, 3], [4, 5, 6]];
+  const b: int32_t[2][3] = [[7, 8, 9], [10, 11, 12]];
+  const ia = row_identity(a);
+  const ib = row_identity(b);
+  if (ia < int32_t(0) || ib < int32_t(0) || ia == ib || row_identity(a) != ia) { return int32_t(-11); }
+  const copy = copied_identity(a);
+  if (copy < int32_t(0) || copy == ia || copy == ib) { return int32_t(-12); }
+  let m: int32_t[2][3] = [[2, -3, 1], [7, 11, 4]];
+  const original = m;
+  const im = edit_rows(m, int32_t(6));
+  if (im < int32_t(0) || im == ia || im == ib || m[0][1] != int32_t(6) || m[1][2] != int32_t(-3)) { return int32_t(-13); }
+  if (row_identity(m) != im || original[0][1] != int32_t(-3)) { return int32_t(-14); }
+  const copied = copied_edit_rows(m, int32_t(9));
+  if (copied < int32_t(0) || copied == im || m[0][1] != int32_t(9) || m[1][2] != int32_t(6)) { return int32_t(-15); }
+  return int32_t(0);
+}
+
+// A nullable pointer lends a dynamic array or passes null for an empty one.
+function nullable(): int32_t {
+  const empty: Array<uint8_t> = [];
+  const bytes: Array<uint8_t> = [uint8_t(1), uint8_t(2), uint8_t(3)];
+  const other: Array<uint8_t> = [uint8_t(4), uint8_t(5)];
+  if (optional_identity(empty) != int32_t(-1)) { return int32_t(-21); }
+  const first = optional_identity(bytes);
+  const second = optional_identity(other);
+  if (first < int32_t(0) || second < int32_t(0) || first == second || optional_identity(bytes) != first) { return int32_t(-22); }
+  const pair: uint8_t[2] = [uint8_t(20), uint8_t(22)];
+  if (optional_record_sum({present: false, value: pair}) != int32_t(-1)) { return int32_t(-23); }
+  if (optional_record_sum({present: true, value: pair}) != int32_t(42)) { return int32_t(-24); }
+  return int32_t(0);
+}
+
+function callbacks(): int32_t {
+  if (scale_register(triple) != int32_t(0)) { return int32_t(-31); }
+  if (scale_fire(int32_t(14)) != int32_t(42) || scale_fire(int32_t(-2)) != int32_t(-6)) { return int32_t(-32); }
+  return int32_t(0);
+}
+
+function result(): int64_t {
+  const r = rows();
+  if (r != int32_t(0)) { return int64_t(r); }
+  const n = nullable();
+  if (n != int32_t(0)) { return int64_t(n); }
+  const c = callbacks();
+  if (c != int32_t(0)) { return int64_t(c); }
+  const o = owned();
+  if (o != int32_t(0)) { return int64_t(o); }
+  return int64_t(handles());
+}

@@ -67,7 +67,7 @@ func TestCPPFrontendForRejections(t *testing.T) {
 		`const i=0;i+=1;return i;`,
 		`for(;;){break;}`, `for(;;){continue;return 1;}return 0;`,
 		`for(let i=0;i<1;j++){let j=0;}return 0;`,
-		`for(let i=0;i<1;i=true){}return 0;`,
+		`for(let i=0;i<1;i="bad"){}return 0;`,
 	} {
 		out, diagnostic, err := invoke(t, frontend, "function result():int64{"+body+"}")
 		if err == nil || len(out) != 0 || diagnostic == "" {

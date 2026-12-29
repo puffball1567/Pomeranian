@@ -44,7 +44,7 @@ func TestCPPFrontendNativeStructUpdateRejections(t *testing.T) {
 	for _, test := range []struct{ name, body, diagnostic string }{
 		{"boolean arithmetic", `let f: Frame = {}; f.flag += true;`, "compound update requires"},
 		{"aggregate arithmetic", `let f: Frame = {}; f.cell += {};`, "compound update requires"},
-		{"wrong width", `let f: Frame = {}; f.grid[1][2] += 1 as uint32;`, "field update type mismatch"},
+		{"non-arithmetic operand", `let f: Frame = {}; f.grid[1][2] += "bad";`, "field update type mismatch"},
 		{"negative shift", `let f: Frame = {}; f.cell.count <<= -1;`, "negative constant shift count"},
 		{"incomplete array path", `let f: Frame = {}; f.grid[0] += 1;`, "exactly their declared dimensions"},
 		{"out of bounds", `let f: Frame = {}; f.grid[0][3]++;`, "constant array index out of bounds"},

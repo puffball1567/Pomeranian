@@ -9,7 +9,7 @@ import (
 func TestCPPFrontendSourceErrorsControlFlow(t *testing.T) {
 	source := `function Evaluate(n:int64):int64{
  let score=0;
- for(let i=0;i<8;i++){
+ for(let i:int64=0;i<8;i++){
   try{if(i==n%8){throw i;}if(i==2){continue;}if(i==6){break;}score+=i;}
   catch(error){score+=error*7;continue;}
   score+=100;

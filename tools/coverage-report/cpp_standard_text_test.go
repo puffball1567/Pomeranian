@@ -16,14 +16,12 @@ func TestCPPStandardTextScope(t *testing.T) {
 		t.Fatal(err)
 	}
 	var got []string
-	for _, file := range []string{"source_stdlib_text.cpp", "source_stdlib_text_transforms.cpp", "source_stdlib_text_bytes.cpp", "source_stdlib_text_hex.cpp", "source_stdlib_text_base64.cpp", "source_stdlib_text_utf8.cpp", "source_stdlib_text_sizing.cpp"} {
-		data, err := os.ReadFile(filepath.Join(root, "frontend/cpp", file))
-		if err != nil {
-			t.Fatal(err)
-		}
-		for _, m := range regexp.MustCompile(`export function ([A-Za-z][A-Za-z0-9]*)\(`).FindAllStringSubmatch(string(data), -1) {
-			got = append(got, m[1])
-		}
+	data, err := os.ReadFile(filepath.Join(root, "frontend/cpp/source_stdlib_text.cpp"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, m := range regexp.MustCompile(`export function ([A-Za-z][A-Za-z0-9]*)\(`).FindAllStringSubmatch(string(data), -1) {
+		got = append(got, m[1])
 	}
 	sort.Strings(got)
 	want := []string{"isValidUtf8", "countUtf8CodePoints", "decodeUtf8", "encodeUtf8", "utf8CodePointAt", "sliceUtf8CodePoints", "indexOfUtf8", "lastIndexOfUtf8", "splitUtf8", "splitNUtf8", "replaceUtf8", "replaceAllUtf8", "isEmpty", "isBlankAscii", "trimAsciiStart", "trimAsciiEnd", "trimAscii", "stripPrefix", "stripSuffix", "cut", "cutLast", "split", "splitN", "join", "toLowerAscii", "toUpperAscii", "toBytes", "fromBytes", "encodeHex", "decodeHex", "encodeBase64", "decodeBase64", "encodeBase64Url", "decodeBase64Url"}

@@ -70,7 +70,7 @@ to update checker keys in an existing project and its build scripts.
 | `package.dependencies` | CMake dependencies as `PACKAGE=PACKAGE::TARGET` strings. |
 | `optimization` | Integer 0..3, equivalent to `-O`. |
 | `boxSlots` | Scalar-owner pool capacity 0..4096; not a total-heap bound. |
-| `maxKirMiB` | Serialized frontend KIR budget in MiB, from 1 through 256. Zero or omission uses 64. `-max-kir-mib` overrides it. |
+| `maxKirMiB` | Frontend KIR output budget in MiB. Use 1 through 256, or omit it for the 64 MiB default. `-max-kir-mib` overrides it. |
 | `buildTimeout` | Positive duration for generation/check/compile, such as `2m`. |
 | `runTimeout` | Nonnegative execution duration; `0s` means unlimited. |
 | `sourceRegistry` | Local catalog path or HTTPS catalog URL for initial source package lookup by name. |
@@ -127,11 +127,9 @@ Build failure preserves a previous executable. The selected configuration file
 is also a protected input, including hard-linked aliases; it cannot be replaced
 as a build output. `run` retains its temporary cleanup and stream/status rules.
 
-Version 1 selects the existing hosted Linux x86_64 native profile. Cross targets,
-freestanding project builds, standard-library/ABI selection and arbitrary
-compiler flags remain outside this format. The wider
-[target profile design](target-toolchains.md) describes their planned model;
-unsupported settings are rejected rather than silently ignored.
+Version 1 supports hosted Linux x86-64 builds. Unsupported targets and
+unknown settings are rejected. See [native build requirements](target-toolchains.md)
+when linking external libraries.
 
 ## Verification
 

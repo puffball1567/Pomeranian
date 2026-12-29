@@ -3,6 +3,7 @@ package nativebuild
 import (
 	"context"
 	"fmt"
+	"github.com/puffball1567/pomeranian/internal/bundle"
 	"github.com/puffball1567/pomeranian/internal/freestandingaudit"
 	"github.com/puffball1567/pomeranian/internal/projectcache"
 	"io"
@@ -34,9 +35,18 @@ func Build(ctx context.Context, o Options, log io.Writer) error {
 		return fmt.Errorf("bridge sources require a linked executable")
 	}
 	if o.Cache && !o.Object {
-		o.store, err = projectcache.Open(o.Source.PackageProject)
+		store, err := projectcache.Open(o.Source.PackageProject)
 		if err != nil {
 			fmt.Fprintln(log, "Cache unavailable:", err)
+		} else {
+			o.store = &buildStore{Store: store}
+			defer o.store.close()
+			if len(o.CPPLibraries) > 0 {
+				o.store.projectDigest, err = bundle.Digest(o.Source.PackageProject)
+				if err != nil {
+					return err
+				}
+			}
 		}
 	}
 	checked, err := checkSource(ctx, o, stage, log)
@@ -62,7 +72,7 @@ func Build(ctx context.Context, o Options, log io.Writer) error {
 	}
 	if checked.mmio != nil {
 		err = compileMMIO(ctx, o.CXX, stage, checked, binary, log)
-	} else if o.store != "" || len(o.CPPSources) > 0 {
+	} else if o.store != nil || len(o.CPPSources) > 0 {
 		bridges, e := o.checkBridges(ctx, stage, checked.flags, log)
 		if e != nil {
 			return e
@@ -84,6 +94,11 @@ func Build(ctx context.Context, o Options, log io.Writer) error {
 	}
 	if err = ctx.Err(); err != nil {
 		return err
+	}
+	if o.store != nil && o.store.projectDigest != "" {
+		if err = unchanged(o.Source.PackageProject, o.store.projectDigest); err != nil {
+			return err
+		}
 	}
 	if err = o.checkOutput(); err != nil {
 		return err

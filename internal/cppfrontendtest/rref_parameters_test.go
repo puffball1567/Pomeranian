@@ -16,8 +16,8 @@ function Add(slot: CppRRef<int64_t>): int64_t { slot++; return slot; }
 function View(slot: CppRRef<const int64_t>): int64_t { return slot; }
 function Read(slot: CppRef<const int64_t>): int64_t { return slot; }
 function result(): int64_t {
-    let x = 1;
-    const y = 2;
+    let x: int64_t = 1;
+    const y: int64_t = 2;
     let cell: Cell = {};
     let items: int64_t[2] = [1,2];
     const p: CppPtr<int64_t> = addressOf(x);

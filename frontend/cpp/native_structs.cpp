@@ -135,7 +135,10 @@ RecordFields native_struct_fields(const std::string& type) {
   auto separator = type.find(':', prefix.size());
   if (!native_struct_type(type) || separator == std::string::npos)
     throw std::runtime_error("invalid native struct type");
-  if (type.compare(separator + 1, 6, "align=") == 0)
+  // An imported C struct carries its C binding before the members.
+  if (type.compare(separator + 1, 2, "c=") == 0)
+    separator = type.find(':', separator + 1);
+  if (separator != std::string::npos && type.compare(separator + 1, 6, "align=") == 0)
     separator = type.find(':', separator + 1);
   if (separator == std::string::npos) throw std::runtime_error("invalid native struct alignment");
   return record_fields("record:" + type.substr(separator + 1));

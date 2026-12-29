@@ -52,7 +52,9 @@ func ownedScenarioModule() Module {
 		)
 		makeCall := func(value Expression) Expression { return ownedCall(create, owner, value) }
 		readCall := func(name string) Expression { return ownedCall(read, typ, ownedVar(name, owner)) }
-		op := "+"
+		// Exclusive or combines every observed value without the signed
+		// overflow that a native C++ addition would leave undefined.
+		op := "^"
 		if typ == TypeBool {
 			op = "!="
 		}

@@ -9,7 +9,7 @@ import (
 
 func recordSlot(index int) string { return fmt.Sprintf("F%d", index) }
 func cppRecordBaseName(typ Type) string {
-	fields, _ := RecordInfo(typ)
+	fields, _ := recordFields(typ)
 	names := make([]string, len(fields))
 	for i, field := range fields {
 		names[i] = field.Name
@@ -19,7 +19,7 @@ func cppRecordBaseName(typ Type) string {
 
 func cppRecordName(typ Type) string {
 	name := cppRecordBaseName(typ)
-	fields, _ := RecordInfo(typ)
+	fields, _ := recordFields(typ)
 	parameters := make([]string, len(fields))
 	for i, field := range fields {
 		parameters[i] = cppType(field.Type)
@@ -31,13 +31,18 @@ func cppRecordName(typ Type) string {
 }
 
 func recordTypeParameters(typ Type) []string {
-	fields, ok := RecordInfo(typ)
+	fields, ok := recordFields(typ)
 	if !ok {
 		return nil
 	}
 	found := map[string]bool{}
+	seen := map[Type]bool{}
 	var visit func(Type)
 	visit = func(current Type) {
+		if !strings.Contains(string(current), "parameter:") || seen[current] {
+			return
+		}
+		seen[current] = true
 		if key, value, ok := MapInfo(current); ok {
 			visit(key)
 			visit(value)
@@ -52,7 +57,7 @@ func recordTypeParameters(typ Type) []string {
 		if _, element, ok := ArrayInfo(current); ok {
 			visit(element)
 		}
-		if nested, ok := RecordInfo(current); ok {
+		if nested, ok := recordFields(current); ok {
 			for _, field := range nested {
 				visit(field.Type)
 			}
@@ -169,16 +174,20 @@ func emitCPPRecords(types []Type) string {
 		}
 		declaration, specialization, constraint, comparable := "template<>", baseName, "", "true"
 		if len(classes) != 0 {
-			declaration = "template <" + strings.Join(classes, ", ") + ">"
-			arguments := "<" + strings.Join(parameters, ", ") + ">"
+			declaration = cppRecordTemplate("template ", classes)
+			arguments := cppRecordTemplate("", parameters)
 			specialization += arguments
 			comparable = "fields_comparable" + arguments
 			constraint = " requires " + comparable
 			output.WriteString(declaration + "\n")
 		}
 		fmt.Fprintf(&output, "struct %s {\n", baseName)
-		for i := range fields {
-			fmt.Fprintf(&output, "  kir_field%d %s{};\n", i, recordSlot(i))
+		for i, field := range fields {
+			fmt.Fprintf(&output, "  kir_field%d %s{};", i, recordSlot(i))
+			if isCIdentifier(field.Name) {
+				fmt.Fprintf(&output, " // %s", field.Name)
+			}
+			output.WriteByte('\n')
 		}
 		fmt.Fprintf(&output, "  bool operator==(const %s&) const noexcept%s = default;\n", baseName, constraint)
 		output.WriteString("};\n")
@@ -186,6 +195,14 @@ func emitCPPRecords(types []Type) string {
 	}
 	output.WriteString("}\n")
 	return output.String()
+}
+
+func cppRecordTemplate(base string, arguments []string) string {
+	inline := base + "<" + strings.Join(arguments, ", ") + ">"
+	if len(inline) <= 160 {
+		return inline
+	}
+	return base + "<\n  " + strings.Join(arguments, ",\n  ") + "\n>"
 }
 
 func emitRecordExpression(e Expression, arguments []string, cpp bool) string {

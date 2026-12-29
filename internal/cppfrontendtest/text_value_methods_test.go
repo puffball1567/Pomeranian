@@ -24,7 +24,6 @@ func TestCPPFrontendTextValueMethods(t *testing.T) {
 		return
 	}
 	t.Run("Example", testTextValueExample)
-	t.Run("RelatedInputs", testCollectionMethodInputs)
 	t.Run("CompilerMemory", func(t *testing.T) {
 		inputs := textValueCompilerInputs(t)
 		checkFrontendModuleMemoryCases(t, inputs)

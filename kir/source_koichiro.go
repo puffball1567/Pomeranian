@@ -55,7 +55,7 @@ func (m Module) SourceKoichiroChecks() (koichirochecks.Set, error) {
 	if err != nil {
 		return 0, err
 	}
-	if m.hasKoichiroStatement(func(s Statement) bool { return s.Destructor || s.CPPAlias != "" }) {
+	if m.hasKoichiroStatement(func(s Statement) bool { return s.Destructor || s.CPPAlias != "" }) || usesNativeViews(m) {
 		result |= koichirochecks.References
 	}
 	if m.KoichiroCallsCount() != 0 {

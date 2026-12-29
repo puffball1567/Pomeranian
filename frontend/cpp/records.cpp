@@ -1,5 +1,6 @@
 // @koichiro
 #include "records.hpp"
+#include "overload_numeric.hpp"
 #include "record_encoding.hpp"
 #include "tuple_types.hpp"
 #include "native_enums.hpp"
@@ -184,6 +185,18 @@ std::string record_field_type(const std::string& type, const std::string& name) 
   throw std::runtime_error("unknown record field: " + name);
 }
 void check_record_literal(Expression& expression, const std::string& expected) {
+  // Fields of a record literal with a known record type are
+  // list-initialized: non-narrowing implicit conversions apply
+  // ([dcl.init.list]/7).
+  if (!expected.empty() && record_type_name(expected) && !class_type_name(expected)) {
+    const auto declared = record_fields(expected);
+    for (std::size_t i = 0; i < expression.arguments.size() && i < expression.fields.size(); ++i)
+      for (const auto& field : declared)
+        if (field.first == expression.fields.at(i) &&
+            !convert_list_element(expression.arguments.at(i), field.second))
+          throw std::runtime_error("record literal shape/type mismatch for field " + field.first +
+              ": expected " + field.second + ", got " + expression.arguments.at(i).type);
+  }
   RecordFields fields;
   for (std::size_t i = 0; i < expression.arguments.size(); ++i)
     fields.emplace_back(expression.fields.at(i), expression.arguments.at(i).type);

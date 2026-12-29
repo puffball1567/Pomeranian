@@ -1,5 +1,18 @@
 package kir
 
+// A comparison consumes the element immediately. Keep the normal value
+// read for temporary arrays and when later evaluation may mutate the array.
+func cppBorrowStringElement(e Expression, i int) bool {
+	switch e.Op {
+	case "string-equal", "string-not-equal", "string-less", "string-less-equal", "string-greater", "string-greater-equal":
+		arg := e.Arguments[i]
+		return arg.Op == "array-index" && arg.Type == TypeString &&
+			arg.Arguments[0].Op == "variable" && isArray(arg.Arguments[0].Type) &&
+			cppReadOnlyOperand(arg.Arguments[1]) && cppStringOperandBinding(e, i) == "const auto&"
+	}
+	return false
+}
+
 // String operators stage their operands in source order. A borrowed operand is
 // valid only while subsequent operand evaluation cannot modify its storage.
 // Unknown operations and all calls retain snapshots, independent of declared
@@ -66,6 +79,11 @@ func cppReadOnlyOperand(e Expression) bool {
 	case "string-base64-encode", "string-base64-decode", "string-base64-encode-url", "string-base64-decode-url":
 	case "array-new", "dynamic-new", "dynamic-concat":
 		if isOwnedArray(e.Type) {
+			return false
+		}
+	case "select":
+		// Both possible branches and the condition must be readonly.
+		if len(e.Arguments) != 3 || !nativeAggregateScalar(e.Type) {
 			return false
 		}
 	case "binary", "unary", "convert":

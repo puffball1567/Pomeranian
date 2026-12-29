@@ -37,8 +37,8 @@ func ownedSetterShapes() []string {
 	return []string{
 		ownedSetterCell + `function result():int64{let p=new Cell(box(0));p.value=42;return p.value;}`,
 		`class Cell{owner:Box<int64>;get value():int64{return boxRead(this.owner);}set value(v:int64){if(v<0){return;}boxWrite(this.owner,v);}}function result():int64{let p=new Cell(box(42));p.value=-1;return p.value;}`,
-		`class Cell{owner:Box<int64>;get value():int64{return boxRead(this.owner);}set input(v:Box<int64>){boxWrite(this.owner,boxRead(v));}}function result():int64{let p=new Cell(box(0));const own=box(21);p.input=own;return p.value+boxRead(own);}`,
-		`class Cell{owner:Box<int64>;get value():int64{return boxRead(this.owner);}set replace(v:Box<int64>){this.owner=v;}}function result():int64{let p=new Cell(box(0));const own=box(42);p.replace=own;return p.value;}`,
+		`class Cell{owner:Box<int64>;get value():int64{return boxRead(this.owner);}set input(v:Box<int64>){boxWrite(this.owner,boxRead(v));}}function result():int64{let p=new Cell(box(0));const own:Box<int64>=box(21);p.input=own;return p.value+boxRead(own);}`,
+		`class Cell{owner:Box<int64>;get value():int64{return boxRead(this.owner);}set replace(v:Box<int64>){this.owner=v;}}function result():int64{let p=new Cell(box(0));const own:Box<int64>=box(42);p.replace=own;return p.value;}`,
 		`class Cell{owner:Box<int64>;get value():int64{return boxRead(this.owner);}set replace(v:Box<int64>){this.owner=v;}}function result():int64{let p=new Cell(box(42));p.replace=box(p.value);return p.value;}`,
 		`class Cell{owner:Box<int64>;get value():int64{return boxRead(this.owner);}get fresh():Box<int64>{return box(this.value);}set replace(v:Box<int64>){this.owner=v;}}function result():int64{let p=new Cell(box(42));p.replace=p.fresh;return p.value;}`,
 		`class Cell{owner:Box<int64>;get value():int64{return boxRead(this.owner);}set value(v:int64){const old=boxRead(this.owner);try{boxWrite(this.owner,v);if(v<0){throw 7;}}catch(e){boxWrite(this.owner,old);return;}}}function result():int64{let p=new Cell(box(42));p.value=-1;return p.value;}`,
@@ -56,7 +56,7 @@ func ownedSetterBadSources() []ownedArrayCrossBadSource {
 	var out []ownedArrayCrossBadSource
 	for _, s := range []string{
 		ownedSetterCell + `function result():int64{const p=new Cell(box(0));p.value=42;return 0;}`,
-		ownedSetterCell + `function result():int64{let p=new Cell(box(0));p.value=true;return 0;}`,
+		ownedSetterCell + `function result():int64{let p=new Cell(box(0));p.value="wrong";return 0;}`,
 		`class Cell{readonly owner:Box<int64>;set value(v:int64){this.owner=box(v);}}function result():int64{return 0;}`,
 		`class Cell{owner:Box<int64>;readonly count:int64=0;set value(v:int64){this.count=v;}}function result():int64{return 0;}`,
 		`class Cell{owner:Box<int64>;set value(v:int64){return v;}}function result():int64{return 0;}`,
@@ -73,7 +73,7 @@ func ownedSetterBadSources() []ownedArrayCrossBadSource {
 		`class Cell{owner:Box<int64>;Read():int64{const moved=this;return 0;}}function result():int64{return 0;}`,
 		`class Cell{owner:Box<int64>;get value():int64{const moved=this;return 0;}}function result():int64{return 0;}`,
 		ownedSetterCell + `function result():int64{let p=new Cell(box(0));let next=p;p.value=42;return next.value;}`,
-		`class Cell{owner:Box<int64>;set replace(v:Box<int64>){this.owner=v;}}function result():int64{let p=new Cell(box(0));const own=box(42);p.replace=own;return boxRead(own);}`,
+		`class Cell{owner:Box<int64>;set replace(v:Box<int64>){this.owner=v;}}function result():int64{let p=new Cell(box(0));const own:Box<int64>=box(42);p.replace=own;return boxRead(own);}`,
 		`class Cell{owner:Box<int64>;set replace(v:Box<int64>){this.owner=v;}}function result():int64{let p=new Cell(box(0));let other=new Cell(box(42));p.replace=other.owner;return 0;}`,
 	} {
 		out = append(out, ownedArrayCrossBadSource{s, false})

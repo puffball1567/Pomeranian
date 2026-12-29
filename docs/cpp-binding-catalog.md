@@ -197,14 +197,14 @@ remain unsupported. No source unsafe/manual-memory path is enabled. This
 bounded free-function connection counts as partial source support, not full
 C++ interoperability.
 
-### Scoped native enums
+### Native enums
 
-[Native enum contracts](cpp-native-enums.md) preserve scoped C++ enum identity
-and exact fixed-width representation. Value calls use `CppEnum` types; named
+[Native enum contracts](cpp-native-enums.md) preserve C++ enum identity
+and exact fixed-width representation. Value calls use `CppEnum` or `CppUnscopedEnum` types. Named
 enumerators use pure zero-argument `enum-member` bindings. Explicit
 `enumValue`/`enumFromValue` conversions keep integer and enum values separate.
 The profile includes private fixed-array/record storage and excludes public
-native-enum ABI, unscoped enums and unreviewed comparison overloads.
+native-enum ABI, enums without fixed bases and unreviewed comparison overloads.
 
 ### Inline native class owners
 

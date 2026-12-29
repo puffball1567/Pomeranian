@@ -19,7 +19,7 @@ export function ConsumeRecord(r:Resource):int64{const owned=r;return Score(owned
 const lazyOwnerTemporarySource = `
 import {Make,Read,Take,Positive,Record,Score,ConsumeRecord} from "./owners.kirsrc";
 function Evaluate(seed:int64):string{
- const n=seed%1000;const flag=n%2==0;let trace=box(0);
+ const n=seed%1000;const flag=n%2==0;let trace:Box<int64>=box(0);
  const first=Positive(Make(trace,1,n))?Read(Make(trace,2,n+1)):Take(Make(trace,3,n-1));
  const andValue=flag&&Positive(Make(trace,4,n));
  const orValue=flag||Positive(Make(trace,5,n));

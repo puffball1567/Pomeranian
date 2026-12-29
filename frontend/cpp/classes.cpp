@@ -63,13 +63,14 @@ public:
     ++position;
     std::vector<ClassFieldTokens> fields;
     const bool derived = take("extends");
+    std::string base;
     if (derived) {
-      const auto base = peek();
-      if (name == base || !module.implicit_fields.count(base))
-        throw std::runtime_error("extends requires an earlier base class with an implicit constructor");
+      base = peek();
+      if (name == base || !module.base_fields.count(base))
+        throw std::runtime_error("extends requires an earlier base class without its own base");
       ++position;
       module.bases.emplace(name, base);
-      fields = module.implicit_fields.at(base);
+      fields = module.base_fields.at(base);
       if (readonly_fields.count(base)) readonly_fields[name] = readonly_fields.at(base);
     }
     expect("{"); std::vector<Token> methods;
@@ -124,12 +125,15 @@ public:
         continue;
       }
       if (member == "constructor") {
-        if (derived) throw std::runtime_error("derived classes require an implicit field-order constructor");
         if (static_method) throw std::runtime_error("static constructor is not supported");
         ++position;
         ClassConstructorTokens constructor;
         constructor.parameters = balanced("(", ")"); constructor.body = balanced("{", "}");
-        for (auto& property : expand_class_parameter_properties(constructor)) {
+        extract_constructor_initializer(constructor, name, base);
+        auto properties = expand_class_parameter_properties(constructor);
+        if (!properties.empty() && constructor.initializer_kind == ClassInitializerKind::delegation)
+          throw std::runtime_error("delegating constructor cannot declare parameter properties");
+        for (auto& property : properties) {
           const auto field = property.field.name;
           if (method_names.count(field) || (field_names.count(field) && !property_names.count(field)))
             throw std::runtime_error("constructor property conflicts with member: " + field);
@@ -258,13 +262,70 @@ public:
       }
     }
     take(";");
+    // A base with explicit constructors is constructed only through one of
+    // them. Such a derived class is a C++ aggregate whose base element is
+    // omitted: new Derived(a, b) corresponds to Derived{{}, a, b}. The base is
+    // default-initialized first ([dcl.init.aggr]/5, [class.base.init]/9),
+    // then each derived field from its argument or its default initializer.
+    // One overload per accepted arity keeps initializers in field order.
+    // Overload resolution of super() rejects a base without a usable default
+    // constructor.
+    std::vector<std::vector<ClassFieldTokens>> constructor_fields;
+    const auto require_default_base = [&]() {
+      if (!module.default_constructors.count(base))
+        throw std::runtime_error("implicit base initialization requires a default constructor of " + base +
+                                 "; call super(...) explicitly");
+    };
+    for (const auto& constructor : constructors) if (constructor.implicit_base) require_default_base();
+    if (derived && constructors.empty() && module.explicit_constructors.count(base)) {
+      require_default_base();
+      const auto inherited = module.base_fields.at(base).size();
+      auto required = fields.size();
+      while (required > inherited && !fields.at(required - 1).initializer.empty()) --required;
+      const auto count = fields.size();
+      for (auto arity = required; arity <= count; ++arity) {
+        constructors.emplace_back();
+        constructor_fields.push_back(fields);
+        auto& implicit = constructors.back();
+        auto& overload_fields = constructor_fields.back();
+        implicit.parameters.push_back(token("("));
+        implicit.body.push_back(token("{"));
+        for (std::size_t i = inherited; i < arity; ++i) {
+          auto& field = overload_fields.at(i);
+          if (i != inherited) implicit.parameters.push_back(token(","));
+          append(implicit.parameters, {token(field.name), token(":")});
+          append(implicit.parameters, field.type);
+          // A supplied field is initialized from its argument in field order
+          // and does not evaluate its default initializer.
+          field.initializer = {token(field.name)};
+        }
+        implicit.parameters.push_back(token(")"));
+        implicit.body.push_back(token("}"));
+        extract_constructor_initializer(implicit, name, base);
+      }
+    }
     append(output, {token("type"), token(name), token("="), token("{")});
     for (const auto& field : fields) { append(output, {token(field.name), token(":")}); append(output, field.type); output.push_back(token(";")); }
     append(output, {token("}"), token(";")});
     if (constructors.empty()) append_class_factory(output, name, fields, nullptr, input.at(position).offset);
-    else for (const auto& constructor : constructors)
-      append_class_factory(output, name, fields, &constructor, input.at(position).offset);
-    if (!derived && constructors.empty()) module.implicit_fields.emplace(name, std::move(fields));
+    else for (std::size_t i = 0; i < constructors.size(); ++i) {
+      const auto& constructor = constructors.at(i);
+      const std::set<std::string> empty;
+      const auto& owner = constructor.initializer_kind == ClassInitializerKind::delegation ? name : base;
+      const auto initialized = readonly_fields.find(owner);
+      append_class_factory(output, name, constructor_fields.empty() ? fields : constructor_fields.at(i), &constructor, input.at(position).offset,
+                           initialized == readonly_fields.end() ? empty : initialized->second);
+    }
+    if (!derived) {
+      module.base_fields.emplace(name, std::move(fields));
+      if (!constructors.empty()) module.explicit_constructors.insert(name);
+      bool default_constructible = constructors.empty();
+      for (const auto& field : module.base_fields.at(name))
+        if (constructors.empty() && field.initializer.empty()) default_constructible = false;
+      for (const auto& constructor : constructors)
+        if (default_constructor_parameters(constructor.parameters)) default_constructible = true;
+      if (default_constructible) module.default_constructors.insert(name);
+    }
     append(output, methods);
     return {name, position};
   }

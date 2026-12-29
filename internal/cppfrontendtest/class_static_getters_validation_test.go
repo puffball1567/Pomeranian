@@ -26,7 +26,7 @@ var classStaticGetterRejections = []string{
 	`class A{static get n():{v:int64}{return {v:1};}}function result():int64{A.n.v=2;return 0;}`,
 	`class A{static get n():int64{return 1;}}function result():int64{const key="n";return A[key];}`,
 	`class A{static get f():(v:int64)=>int64{return Plus;}}function Plus(v:int64):int64{return v;}function result():int64{return A.f();}`,
-	`class A{static get f():(v:int64)=>int64{return Plus;}}function Plus(v:int64):int64{return v;}function result():int64{return A.f(true);}`,
+	`class A{static get f():(v:int64)=>int64{return Plus;}}function Plus(v:int64):int64{return v;}function result():int64{return A.f("x");}`,
 	`class A{static get f():(v:int64)=>int64{return Plus;}}function Plus(v:int64=1):int64{return v;}function result():int64{return A.f();}`,
 	`class A{static get f():(v:int64)=>int64{return Plus;}}function Plus(v:boolean):int64{return 1;}function result():int64{return 0;}`,
 	`class A{static get n():uint8{return 256;}}function result():int64{return 0;}`,

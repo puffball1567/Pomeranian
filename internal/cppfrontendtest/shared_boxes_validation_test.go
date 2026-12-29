@@ -53,7 +53,11 @@ func TestCPPFrontendSharedBoxesRejections(t *testing.T) {
 		`export c function expose(p:SharedBox<int64>):int64{return sharedRead(p).value;}`,
 	} {
 		out, diag, err := invokeLibrary(t, frontend, source)
-		if err == nil || len(out) != 0 || !strings.Contains(diag, "public library") {
+		want := "public library"
+		if strings.HasPrefix(source, "export c ") {
+			want = "C ABI export parameter"
+		}
+		if exit, ok := err.(*exec.ExitError); !ok || exit.ExitCode() != 1 || len(out) != 0 || !strings.Contains(diag, want) {
 			t.Fatal("undefined public shared ABI", err, diag)
 		}
 	}

@@ -48,7 +48,7 @@ func TestCPPFrontendIndexedRangeDifferential(t *testing.T) {
 func TestCPPFrontendIndexedRangeControl(t *testing.T) {
 	source := `function First(x:int64):int64{for(const [i,n] of [x,x+1].entries()){return i+n;}return 0;}
  function Evaluate(x:int64):int64{
- let index=7;let value=x;let total=0;
+ let index:int64=7;let value=x;let total:int64=0;
  for(const [index,value] of [index,value].entries()){total+=index+value;}
  for(let [i,row] of [[x,x+1],[x+2,x+3]].entries()){row[0]+=5;total+=row[0]+i;break;}
  for(const [i,n] of (x<0?[x,x+1]:[x+2,x+3]).entries()){
@@ -105,5 +105,5 @@ func TestCPPFrontendIndexedRangeRejections(t *testing.T) {
 }
 
 func TestCPPFrontendIndexedRangeTrap(t *testing.T) {
-	checkCPPFrontendTrap(t, `function Crash():int64{return 1/0;}function result():int64{for(const [i,v] of [1,Crash()].entries()){break;}return 0;}`)
+	checkCPPFrontendTrap(t, `function Crash():int64{return 1/0;}function result():int64{for(const [i,v] of [int64(1),Crash()].entries()){break;}return 0;}`)
 }

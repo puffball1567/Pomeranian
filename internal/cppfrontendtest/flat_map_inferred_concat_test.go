@@ -70,7 +70,7 @@ func TestCPPFrontendFlatMapInferredConcat(t *testing.T) {
 
 func TestCPPFrontendFlatMapInferredConcatDeclaredFunction(t *testing.T) {
 	const source = `function concat(first: [1]int64, second: [1]uint8): [1]uint8 {
-  return [uint8(first[0]) + second[0]];
+  return [uint8(uint8(first[0]) + second[0])];
 }
 function result(): int64 {
   const input: Array<int64> = [0];

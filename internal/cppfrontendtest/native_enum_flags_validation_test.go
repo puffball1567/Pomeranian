@@ -33,7 +33,7 @@ func enumFlagShapes() []string {
 		if c.predicate {
 			condition = "value==" + c.expected
 		}
-		result = append(result, enumFlagAlias+`function Next(c:Box<int64>,v:uint8):E{boxWrite(c,boxRead(c)*10+int64(v));return enumFromValue<E>(v);}function result():int64{let c=box(0);const value=`+expression+`;return `+condition+fmt.Sprintf("&&boxRead(c)==%d?42:0;}", trace))
+		result = append(result, enumFlagAlias+`function Next(c:Box<int64>,v:uint8):E{boxWrite(c,boxRead(c)*10+int64(v));return enumFromValue<E>(v);}function result():int64{let c:Box<int64>=box(0);const value=`+expression+`;return `+condition+fmt.Sprintf("&&boxRead(c)==%d?42:0;}", trace))
 	}
 	return result
 }
@@ -54,14 +54,14 @@ func enumFlagBadSources() []ownedArrayCrossBadSource {
 		`const v=enumWithout();return 0;`,
 		`const f=enumOr;return 0;`,
 		`const a=enumFromValue<E>(uint8(1));const v:uint8=enumOr(a,a);return 0;`,
-		`const a=enumFromValue<E>(uint8(1));return enumHasAny(a,a);`,
+		`const a=enumFromValue<E>(uint8(1));const s:string=enumHasAny(a,a);return 0;`,
 		`const a=enumFromValue<E>(uint8(1));const enumOr=0;const v=enumOr(a,a);return 0;`,
 	} {
 		cases = append(cases, ownedArrayCrossBadSource{enumFlagAlias + `function result():int64{` + body + `}`, true})
 	}
 	cases = append(cases,
-		ownedArrayCrossBadSource{enumFlagAlias + `function First(c:Box<int64>):E{const moved=c;return enumFromValue<E>(uint8(boxRead(moved)));}function Next(c:Box<int64>):E{return enumFromValue<E>(uint8(boxRead(c)));}function result():int64{const c=box(42);const v=enumOr(First(c),Next(c));return int64(enumValue(v));}`, false},
-		ownedArrayCrossBadSource{enumFlagAlias + `function Next(c:Box<int64>):E{boxWrite(c,boxRead(c)+1);return enumFromValue<E>(uint8(1));}function Outer(v:E,n:int64):int64{return n;}function result():int64{let c=box(0);return Outer(enumOr(Next(c),Next(c)),boxRead(c));}`, false})
+		ownedArrayCrossBadSource{enumFlagAlias + `function First(c:Box<int64>):E{const moved=c;return enumFromValue<E>(uint8(boxRead(moved)));}function Next(c:Box<int64>):E{return enumFromValue<E>(uint8(boxRead(c)));}function result():int64{const c:Box<int64>=box(42);const v=enumOr(First(c),Next(c));return int64(enumValue(v));}`, false},
+		ownedArrayCrossBadSource{enumFlagAlias + `function Next(c:Box<int64>):E{boxWrite(c,boxRead(c)+1);return enumFromValue<E>(uint8(1));}function Outer(v:E,n:int64):int64{return n;}function result():int64{let c:Box<int64>=box(0);return Outer(enumOr(Next(c),Next(c)),boxRead(c));}`, false})
 	return cases
 }
 func TestCPPFrontendNativeEnumFlagsShapes(t *testing.T) {

@@ -20,7 +20,9 @@ def registry(source):
         for plugin in plugins:
             keys.update(re.findall(r'^\s*register\w+\("(@\w+)"', plugin.read_text(), re.M))
         return keys
-    collectors = source / "src/cfront_annotations.nim"
+    collectors = source / "src/read_annotations.nim"
+    if not collectors.is_file():
+        collectors = source / "src/cfront_annotations.nim"
     core = re.search(r"^const engineCoreDirectives\* = \[(.*?)\]", collectors.read_text(), re.M | re.S)
     if core is None:
         raise ValueError("Koichiro core directive registry not found")
@@ -51,6 +53,35 @@ def check_binary(tool, keys):
             raise ValueError(f"selected Koichiro does not strip the expected directives: {lines}")
         if "@valid_after_move" in keys:
             check_valid_after_move(tool, path)
+        check_owned_returns(tool, path)
+
+
+def check_owned_returns(tool, path):
+    """Confirm ownership declarations are checked against the function body."""
+    for expression, expected in (
+        ("std::malloc(8)", set()),
+        ("&storage", {"CONTRACT_NOT_HONORED"}),
+        ("unknown()", {"OWNED_RETURN_UNPROVEN"}),
+    ):
+        path.write_text(f"""// @koichiro file
+#include <cstdlib>
+extern void *unknown();
+static int storage;
+// @owns(ret)
+void *factory() {{ return {expression}; }}
+""")
+        check_report(tool, path, f"@owns {expression}", expected)
+
+
+def check_report(tool, path, name, expected):
+    run = subprocess.run([tool, "--format=json", path, "--", "-std=c++20"],
+                         capture_output=True, text=True, timeout=30)
+    report = json.loads(run.stdout)
+    compare(name, {entry["code"] for entry in report["findings"]}, expected)
+    if (run.returncode != int(bool(expected)) or report["tool"] != "koichiro"
+            or report["version"] != 1 or report["coverage"]["unsafeVouches"] != []
+            or (not expected and report["coverage"]["red"] != 0)):
+        raise ValueError(f"unexpected Koichiro report for {name}")
 
 
 def check_valid_after_move(tool, path):
@@ -76,14 +107,7 @@ int read_label(Label value) {
          {"USE_AFTER_MOVE", "VALID_AFTER_MOVE_NOT_ESTABLISHED"}),
     ):
         path.write_text(code)
-        run = subprocess.run([tool, "--format=json", path, "--", "-std=c++20"],
-                             capture_output=True, text=True, timeout=30)
-        report = json.loads(run.stdout)
-        compare(name, {entry["code"] for entry in report["findings"]}, expected)
-        if (run.returncode != int(bool(expected)) or report["tool"] != "koichiro"
-                or report["version"] != 1 or report["coverage"]["unsafeVouches"] != []
-                or (not expected and report["coverage"]["red"] != 0)):
-            raise ValueError(f"unexpected @valid_after_move report for {name}")
+        check_report(tool, path, f"@valid_after_move {name}", expected)
 
 
 def main():

@@ -28,7 +28,7 @@ function Compose(value:float64):int64 {
 }
 function Next(count:Box<int64>):float64{boxWrite(count,boxRead(count)+1);return 255.5;}
 function Once():int64 {
- let count=box(0);const a=tryInteger<uint8>(Next(count));const b=tryInteger<int8>(Next(count));
+ let count:Box<int64>=box(0);const a=tryInteger<uint8>(Next(count));const b=tryInteger<int8>(Next(count));
  return boxRead(count)+(a.ok?int64(a.value):0)+(!b.ok?1000:0)+int64(b.value);
 }
 function Discard(value:float64):void{tryInteger<int64>(value);}

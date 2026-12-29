@@ -1,0 +1,58 @@
+import c { Reading, Frame, ExtendedBits, Envelope, CompactBits,
+           shift_frame, exchange_envelope, invert_flags } from "telemetry";
+
+function result(): int64_t {
+  for (let i: int32_t = 0; i < 32; i++) {
+    const delta: int32_t = i % int32_t(16) - int32_t(8);
+    const channel: uint32_t = uint32_t(i) + uint32_t(96);
+    const enabled = i % int32_t(2) == 0;
+    const first: Reading = {delta, channel, enabled, quality: uint32_t(17), marker: int32_t(100)};
+    const last: Reading = {delta: int32_t(7), channel: uint32_t(31), enabled: true, quality: uint32_t(i), marker: int32_t(200)};
+    const input: Frame = {readings: [first, last], count: int32_t(3)};
+    const output = shift_frame(input);
+    const a = output.readings[0];
+    const b = output.readings[1];
+    if (a.delta != int32_t(-1) - delta ||
+        a.channel != (uint32_t(3) * channel + uint32_t(7)) % uint32_t(32) ||
+        a.enabled == enabled || a.quality != uint32_t(17) || a.marker != 100 ||
+        b.delta != 7 || b.channel != uint32_t(31) || !b.enabled ||
+        b.quality != (uint32_t(63) ^ uint32_t(i)) ||
+        b.marker != 203 || output.count != 3 ||
+        input.readings[0].channel != channel || input.readings[1].marker != 200) {
+      return -1;
+    }
+    const small = int8_t(i - int32_t(16));
+    const trim = int16_t(i - int32_t(2048));
+    const medium = uint16_t(i + int32_t(8192));
+    const large = uint64_t(i) + uint64_t(35184372088832);
+    const signedLarge = int64_t(i) - int64_t(8796093022208);
+    const format = uint8_t(int32_t(13) + i % int32_t(2));
+    const sample: ExtendedBits = {format, small, trim, medium, large,
+                                  signed_large: signedLarge, offsets: [i, int32_t(37)]};
+    const previous: ExtendedBits = {format: uint8_t(2), small: int8_t(3), trim: int16_t(17),
+                                    medium: uint16_t(91), large: uint64_t(56), signed_large: int64_t(47),
+                                    offsets: [int32_t(13), int32_t(29)]};
+    const envelope: Envelope = {data: [sample, previous], epoch: uint32_t(i)};
+    const exchanged = exchange_envelope(envelope);
+    const prior = exchanged.data[0];
+    const latest = exchanged.data[1];
+    if (prior.format != uint8_t(2) || prior.small != int8_t(3) || prior.trim != int16_t(17) ||
+        prior.medium != uint16_t(91) || prior.large != uint64_t(56) || prior.signed_large != int64_t(47) ||
+        prior.offsets[0] != 13 || prior.offsets[1] != 29 || exchanged.epoch != uint32_t(i) + uint32_t(1) ||
+        latest.format != uint8_t(format % uint8_t(8)) || latest.small != small || latest.trim != trim ||
+        latest.medium != uint16_t(i) || latest.large != uint64_t(i) ||
+        latest.signed_large != signedLarge ||
+        latest.offsets[0] != i || latest.offsets[1] != 37 ||
+        envelope.data[0].format != format || envelope.data[0].large != large) {
+      return -2;
+    }
+    const flags = uint8_t(i + int32_t(32));
+    const compact: CompactBits = {kind: format, flags};
+    const inverted = invert_flags(compact);
+    if (inverted.kind != uint8_t(format % uint8_t(8)) ||
+        inverted.flags != uint8_t(int32_t(31) ^ i) || compact.flags != flags) {
+      return -3;
+    }
+  }
+  return 42;
+}

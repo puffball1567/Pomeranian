@@ -35,7 +35,7 @@ function main(): void {
   console.log(len(words), words.at(0).value, words.at(1).value, words.at(2).value,
     words.at(3).value, saved.at(0).value)
 
-  let owner = box(0)
+  let owner = box(int64(0))
   const states = concat(concat(stateFixed(owner, 1), stateOwning(owner, 2)), stateFixed(owner, 3))
   console.log(len(states), states.at(0).value, states.at(1).value, states.at(2).value, boxRead(owner))
 

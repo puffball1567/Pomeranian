@@ -64,6 +64,9 @@ func runFrontend(ctx context.Context, o Options, input io.Reader, catalog *cppbi
 	args := append([]string{}, extra...)
 	if o.SourceFile != "" {
 		args = append(args, "--source-file", o.SourceFile)
+		if len(extra) == 0 && o.DebugLocations {
+			args = append(args, "--source-locations")
+		}
 	}
 	if o.ModuleRoot != "" {
 		args = append(args, "--module-root", o.ModuleRoot)
@@ -73,6 +76,9 @@ func runFrontend(ctx context.Context, o Options, input io.Reader, catalog *cppbi
 		return nil, err
 	}
 	defer release()
+	if err := sourcepackages.CheckNative(o.PackageProject, o.HostedTarget); err != nil {
+		return nil, err
+	}
 	for _, dependency := range packages {
 		args = append(args, "--source-package-edge", dependency.Importer, dependency.Name, dependency.Scope, dependency.Root, dependency.Entry)
 	}
@@ -137,7 +143,7 @@ func runFrontend(ctx context.Context, o Options, input io.Reader, catalog *cppbi
 		if ctx.Err() != nil {
 			return nil, fmt.Errorf("frontend: %w", ctx.Err())
 		}
-		return nil, fmt.Errorf("frontend failed: %w: %s", err, diagnostic.String())
+		return nil, &FrontendError{Process: err, Diagnostic: diagnostic.String()}
 	}
 	return out.Bytes(), ctx.Err()
 }

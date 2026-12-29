@@ -24,7 +24,8 @@ func TestCPPFrontendNativeInheritedMethods(t *testing.T) {
 	for _, spelling := range []string{
 		"kir_native_owner<native_counters::Owner>", "(::vendor::v1::Counter::*)",
 		"(::native_counters::Inspect::*)", "&native_counters::Owner::inspect",
-		"&native_counters::Owner::read", "&::native_counters::Owner::scale", "std::move(p0.get()).*method",
+		"&native_counters::Owner::read", "&::native_counters::Owner::scale",
+		"static_cast<::vendor::v1::Counter&&>(std::move(p0.get())).*method",
 	} {
 		if !strings.Contains(string(cpp), spelling) {
 			t.Fatalf("generated C++ is missing %s", spelling)

@@ -18,8 +18,8 @@ function TakeEntry(entry: Entry): int64 {
 function Evaluate(x: int64, bits: uint64): int64 {
     let remaining = x < 0 ? -(x % 8) : x % 8;
     let value = box(remaining);
-    let calls = box(0);
-    let total = 0;
+    let calls = box(int64(0));
+    let total: int64 = 0;
     while (Take(value, calls) > 0) {
         remaining -= 1;
         switch (remaining) {
@@ -39,16 +39,16 @@ function Evaluate(x: int64, bits: uint64): int64 {
         left -= 1;
         entry = EntryOf(left);
     }
-    let optional = box(0);
+    let optional = box(int64(0));
     while ((bits & 1) == 0 && Take(optional, calls) > 0) {
-        optional = box(0);
+        optional = box(int64(0));
     }
     let selected = box(x % 3);
     switch (Take(selected, calls)) {
         case -1: total += 9;
-        case 0: selected = box(3); break;
-        case 1: selected = box(10); break;
-        default: selected = box(20);
+        case 0: selected = box(int64(3)); break;
+        case 1: selected = box(int64(10)); break;
+        default: selected = box(int64(20));
     }
     return (total + boxRead(value) + boxRead(selected)) * 100 + boxRead(calls);
 }

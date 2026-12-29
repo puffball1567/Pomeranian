@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"math"
 	"math/rand"
+	"slices"
 	"strings"
 )
 
@@ -58,7 +59,17 @@ func numericConstraintInputs() [][2]uint64 {
 	for i := 0; i < 256; i++ {
 		rows = append(rows, [2]uint64{rng.Uint64(), rng.Uint64()})
 	}
-	return rows
+	return slices.DeleteFunc(rows, func(row [2]uint64) bool {
+		x, y := row[0], row[1]
+		return unrepresentableNumericConstraintDivision(int32(x), int32(y), math.MinInt32) ||
+			unrepresentableNumericConstraintDivision(int64(x), int64(y), math.MinInt64)
+	})
+}
+
+// Calculate divides both the input and the fixed-width product by b.
+// Neither quotient can represent min / -1 at the promoted signed width.
+func unrepresentableNumericConstraintDivision[T int32 | int64](a, b, min T) bool {
+	return b == -1 && (a == min || (a+b)*(a-b) == min)
 }
 
 type testNumeric interface {

@@ -15,7 +15,7 @@
 namespace source_frontend {
 namespace {
 const std::map<std::string, std::string> names{
- {"+","add"},{"-","subtract"},{"*","multiply"},{"/","divide"},{"%","remainder"},
+ {"as","as"},{"+","add"},{"-","subtract"},{"*","multiply"},{"/","divide"},{"%","remainder"},
  {"&","and"},{"|","or"},{"^","xor"},{"<<","left"},{">>","right"},
  {"==","equal"},{"!=","not_equal"},{"<","less"},{"<=","less_equal"},
  {">","greater"},{">=","greater_equal"},{"!","not"},{"~","complement"}
@@ -43,8 +43,8 @@ std::string class_operator_name(const std::string& operation) {
  const auto found = names.find(operation);
  return found == names.end() ? "" : "$operator_" + found->second;
 }
-void validate_class_operators(const std::vector<Function>& functions) {
- for (const auto& fn : functions) {
+void prepare_class_operators(std::vector<Function>& functions) {
+ for (auto& fn : functions) {
   if (fn.value_method_name.rfind("$operator_", 0) != 0) continue;
   if (!fn.class_member || !fn.value_method || fn.parameters.empty() ||
       !class_type_name(fn.parameters.front().type) || fn.c_export || fn.public_export ||
@@ -53,7 +53,14 @@ void validate_class_operators(const std::vector<Function>& functions) {
   std::string operation;
   for (const auto& [token, name] : names) if (fn.value_method_name == "$operator_" + name) operation = token;
   const auto count = fn.parameters.size();
-  const bool unary = count == 1 && (operation == "+" || operation == "-" || operation == "!" || operation == "~");
+  if (operation == "as") {
+   if (count != 1 || (fn.result_type != "bool" && !numeric_type(fn.result_type)))
+    throw std::runtime_error("operator as requires no arguments and a numeric or boolean result");
+   // Target aliases have already resolved. Equivalent spellings must collide.
+   fn.value_method_name += "_" + fn.result_type;
+   fn.name += "_" + fn.result_type;
+  }
+  const bool unary = count == 1 && (operation == "as" || operation == "+" || operation == "-" || operation == "!" || operation == "~");
   const bool binary = count == 2 && !operation.empty() && operation != "!" && operation != "~";
   if (!unary && !binary) throw std::runtime_error("invalid class operator operand count");
   const bool predicate = operation == "!" || operation == "==" || operation == "!=" ||
@@ -65,16 +72,37 @@ void validate_class_operators(const std::vector<Function>& functions) {
     throw std::runtime_error("class operator operands require fixed nonallocating values without defaults");
  }
 }
+// Only boolean contexts select an explicit operator bool without a cast.
+// Handle the operand in place so the RHS of && and || stays conditional.
+void lower_class_boolean_operand(Expression& expression, std::size_t index,
+    const checking::Signatures& signatures,
+    const std::function<void(Expression&, const std::string&)>& check_argument) {
+ const bool condition = expression.kind == "decision-boolean" ||
+     (expression.kind == "select" && index == 0) ||
+     (expression.kind == "unary" && expression.text == "!") ||
+     (expression.kind == "binary" && (expression.text == "&&" || expression.text == "||"));
+ if (!condition) return;
+ auto& value = expression.arguments.at(index);
+ if (!class_type_name(value.type) || !has_operator("$operator_as_bool", value.type, signatures)) return;
+ Expression cast{"convert", "bool", {}, "bool"};
+ auto& checked = cast.arguments.emplace_back(Expression{"checked-value", "", {}, value.type});
+ checked.arguments.push_back(std::exchange(value, Expression{}));
+ value = std::move(cast);
+ check_argument(value, "bool");
+}
+
 bool lower_class_operator(Expression& expression, const checking::Scope& scope,
     const checking::Signatures& signatures,
     const std::function<void(Expression&, const std::string&)>& check_argument) {
- if ((expression.kind != "unary" && expression.kind != "binary") || expression.arguments.empty() ||
+ if ((expression.kind != "unary" && expression.kind != "binary" && expression.kind != "convert") || expression.arguments.empty() ||
      !class_type_name(expression.arguments.front().type)) return false;
- auto name = class_operator_name(expression.text);
+ const bool conversion = expression.kind == "convert";
+ auto name = conversion ? "$operator_as_" + expression.text : class_operator_name(expression.text);
  if (name.empty()) return false;
  const auto receiver = expression.arguments.front().type;
  bool negate = false;
  if (!has_operator(name, receiver, signatures)) {
+  if (conversion) throw std::runtime_error("no exact operator as for the requested type");
   // Preserve C++20's != rewrite for a declared == when != is absent.
   if (expression.text != "!=" || !has_operator(class_operator_name("=="), receiver, signatures)) return false;
   name = class_operator_name("=="); negate = true;

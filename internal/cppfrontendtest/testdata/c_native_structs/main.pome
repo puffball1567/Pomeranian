@@ -1,0 +1,13 @@
+import c { Point, Reading, adjust_reading, reading_digest } from "telemetry";
+
+function result(): int64_t {
+  let input: Reading = {
+    tag: 7, delta: -14, enabled: true, total: 1000,
+    origin: {y: -2, x: 40}, lanes: [[1, 2, 3], [4, 5, 250]]
+  };
+  input.channel = uint32_t(97);
+  const output = adjust_reading(input, uint32_t(40));
+  if (input.channel != uint32_t(1) || input.lanes[1][2] != uint8_t(250)) { return -1; }
+  if (output.channel != uint32_t(9) || output.delta != int32_t(15) || output.enabled || output.origin.x != int16_t(41)) { return -2; }
+  return reading_digest(output) + int64_t(output.lanes[1][2]);
+}

@@ -19,9 +19,6 @@ func TestCPPFrontendOptionalSourceCalls(t *testing.T) {
 	if !inputs || !values || !effects {
 		return
 	}
-	if !t.Run("KnownRegression", testOptionalKnownValues) || !t.Run("KnownEffects", testOptionalKnownEffects) {
-		return
-	}
 	t.Run("CompilerMemory", func(t *testing.T) {
 		cases := optionalSourceCompilerInputs()
 		checkFrontendCompilerMemoryCases(t, cases)

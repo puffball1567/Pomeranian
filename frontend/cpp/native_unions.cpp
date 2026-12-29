@@ -4,6 +4,8 @@
 #include "native_unions.hpp"
 #include "constant_extents.hpp"
 #include "function_types.hpp"
+#include "integer_promotion.hpp"
+#include "overload_numeric.hpp"
 #include "scalar_types.hpp"
 #include "value_writes.hpp"
 #include <set>
@@ -49,14 +51,19 @@ void lower_native_union_assignment(Statement& statement, Expression receiver,
   const auto& field = statement.path.front().field;
   const auto member = native_union_field(receiver.type, field);
   const bool shift = statement.operation == "<<" || statement.operation == ">>";
-  check(statement.value, shift ? "" : member);
-  if (statement.kind == "value-update") {
+  const bool update = statement.kind == "value-update";
+  check(statement.value, shift ? "" : update ? copy_argument_context(statement.value, member) : member);
+  if (update) {
     check_value_update(statement, member);
     // A read in the RHS requires an active member before the write can
     // complete. A plain assignment has no such read and can activate it.
     Expression read{"native-union-read", field, {receiver}, member};
     statement.value = Expression{"binary", statement.operation,
         {std::move(read), std::move(statement.value)}, member};
+    promote_integer_operands(statement.value);
+    statement.value.type = statement.value.arguments.front().type;
+    diagnose_constant_integer_operation(statement.value);
+    convert_compound_result(statement.value, member);
   } else if (statement.value.type != member) {
     throw std::runtime_error("native union assignment type mismatch");
   }

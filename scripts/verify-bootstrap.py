@@ -221,7 +221,7 @@ def verify(root, bundle, checker, cxx):
             result["examples"].append(entry)
             print(name + ": " + ", ".join(MODES), flush=True)
         invalid = work / "invalid.kirsrc"
-        invalid.write_text("function result():int64{return true;}")
+        invalid.write_text('function result():int64{return "invalid";}')
         failed = invoke([driver, "-koichiro", checker, "-executable", invalid], cwd=work)
         if failed.returncode != 1 or failed.stdout or not failed.stderr:
             raise RuntimeError("invalid source did not fail without a partial artifact")

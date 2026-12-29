@@ -14,7 +14,7 @@ function bump(counter: Box<int64>): int64 {
 }
 
 function result(): int64 {
-  let counter = box(40)
+  let counter: Box<int64> = box(40)
   const enabled = boxRead(counter) > 0 && bump(counter) == 41
   return enabled ? bump(counter) : boxRead(counter)
 }
@@ -34,7 +34,7 @@ function take(owner: Box<int64>): int64 {
 }
 
 function choose(flag: boolean): int64 {
-  let owner = box(7)
+  let owner: Box<int64> = box(7)
   const value = flag ? take(owner) : take(owner)
   owner = box(42)
   return boxRead(owner) + value

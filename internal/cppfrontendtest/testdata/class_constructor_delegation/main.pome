@@ -1,0 +1,54 @@
+import { println } from "std/console";
+
+function argument(value: int64): int64 { println("argument"); return value; }
+function offset(value: int64): int64 { println("default argument"); return value + 1; }
+function initialValue(id: int64): int64 { println("field default"); return id * 2; }
+
+class Identified {
+    readonly id: int64;
+    constructor(id: int64) { println("base body"); this.id = id; }
+    destructor() { println("base cleanup"); }
+}
+
+class Counter extends Identified {
+    value: int64 = initialValue(this.id);
+    constructor(id: int64, adjustment: int64 = offset(id)) {
+        super(id);
+        println("primary body");
+        this.value += adjustment;
+    }
+    constructor(flag: boolean) {
+        this(argument(flag ? 4 : -4))
+        println("boolean body");
+        this.value += 3;
+    }
+    constructor() {
+        this(true);
+        println("zero parameter body");
+        this.value += 5;
+    }
+    total(): int64 { return this.id + this.value; }
+    destructor() { println("counter cleanup"); }
+}
+
+class Adjusted {
+    constructor(public readonly base: int64) { this.value = this.base; }
+    constructor({n}: {n: int64}) { this(n); this.value += 1; }
+    value: int64;
+}
+
+function Evaluate(n: int64): int64 {
+    const adjustment = new Adjusted({n}).value;
+    if (n < 0) {
+        const counter = new Counter(n);
+        return counter.total() + adjustment;
+    }
+    if (n == 0) {
+        const counter = new Counter();
+        return counter.total() + adjustment;
+    }
+    const counter = new Counter(n % 2 == 0);
+    return counter.total() + adjustment;
+}
+
+function result(): int64 { return Evaluate(2); }

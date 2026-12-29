@@ -68,7 +68,7 @@ function result():int64{let a=[[0,0],[0,0]];[a[Index()][Index()],a[1][1]]=Values
 
 func TestCPPFrontendDestructureTargetsWidths(t *testing.T) {
 	var source strings.Builder
-	source.WriteString(`function Evaluate(x:int64):int64{let total=0;`)
+	source.WriteString(`function Evaluate(x:int64):int64{let total:int64=0;`)
 	var widths []func(int64) int64
 	for _, width := range []string{"int8", "uint8", "int16", "uint16", "int32", "uint32", "int64", "uint64"} {
 		fmt.Fprintf(&source, `let box_%s={values:[%s(0),%s(0)]};[box_%s.values[0],box_%s.values[1]]=[%s(x),%s(x+1)];total+=int64(box_%s.values[0])+int64(box_%s.values[1]);`,

@@ -55,7 +55,6 @@ func TestCPPFrontendNativeEnumAliasExportsRejections(t *testing.T) {
 	for _, tc := range []struct{ name, want string }{
 		{"StatePointer", "native declaration not found"},
 		{"ConstState", "native declaration not found"},
-		{"LegacyAlias", "requires a scoped declaration"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			program := `import cpp { ` + tc.name + ` } from "service"; function result(): int64 { return 0; }`

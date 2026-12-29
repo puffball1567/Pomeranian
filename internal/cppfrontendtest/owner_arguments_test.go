@@ -14,9 +14,7 @@ func TestCPPFrontendOwnerArguments(t *testing.T) {
 	effects := t.Run("Effects", testOwnerArgumentEffects)
 	bounded := t.Run("Bounded", testOwnerArgumentBounded)
 	library := t.Run("Library", testOwnerArgumentLibrary)
-	native := t.Run("NativeRejections", testNativeControlInputs)
-	loops := t.Run("LoopRejections", testLoopJoinInputs)
-	if inputs && effects && bounded && library && native && loops {
+	if inputs && effects && bounded && library {
 		t.Run("CompilerMemory", func(t *testing.T) {
 			catalog := ownerArgumentCatalog(t)
 			cases := ownerArgumentCompilerCases(t)

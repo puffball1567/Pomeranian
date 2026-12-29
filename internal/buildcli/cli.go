@@ -7,6 +7,7 @@ import (
 	"github.com/puffball1567/pomeranian/internal/nativebuild"
 	"github.com/puffball1567/pomeranian/internal/projectcache"
 	"io"
+	"slices"
 )
 
 func Run(parent context.Context, args []string, diagnostics io.Writer) error {
@@ -18,12 +19,16 @@ func Run(parent context.Context, args []string, diagnostics io.Writer) error {
 		return err
 	}
 	if o.all {
-		for _, t := range o.Targets {
-			if err := buildTarget(parent, o.ForSelection(t), diagnostics); err != nil {
-				return fmt.Errorf("example %s: %w", t.Name, err)
+		return nativebuild.RunJobs(parent, o.Native.Jobs, len(o.Targets), diagnostics, func(ctx context.Context, i, budget int, log io.Writer) error {
+			target := o.Targets[i]
+			selected := o.ForSelection(target)
+			selected.Native.Jobs = budget
+			selected.Native.ProtectedInputs = slices.Clip(selected.Native.ProtectedInputs)
+			if err := buildTarget(ctx, selected, log); err != nil {
+				return fmt.Errorf("example %s: %w", target.Name, err)
 			}
-		}
-		return nil
+			return nil
+		})
 	}
 	return buildTarget(parent, o, diagnostics)
 }

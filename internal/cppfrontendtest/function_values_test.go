@@ -16,7 +16,8 @@ function UseVoid(f:(v:int64)=>void,x:int64):void{f(x);}
 function Evaluate(x:int64):int64{
  let selected=Choose(x<0);const original=selected;selected=Inc;
  const forwarded=Forward(original);UseVoid(Ignore,x);
- return Apply(selected,x)+forwarded(x)+Default(x)+Default(x,Twice);
+ let identity=(v:int64)=>v;
+ return Apply(selected,identity(x))+forwarded(x)+Default(x)+Default(x,Twice);
 }function result():int64{return Evaluate(5);}`
 
 func TestCPPFrontendFunctionValuesDifferential(t *testing.T) {
@@ -62,14 +63,14 @@ func TestCPPFrontendFunctionArrayCallbacks(t *testing.T) {
 
 func TestCPPFrontendFunctionValueRejections(t *testing.T) {
 	frontend := buildFrontend(t)
-	prefix := `function F(x:int64):int64{return x;}function N(x:int8):int8{return x;}function V():void{}function D(x:int64=1):int64{return x;}`
+	prefix := `function F(x:int64):int64{return x;}function V():void{}function D(x:int64=1):int64{return x;}`
 	for _, body := range []string{
-		`let f=F;f();`, `let f=F;f(true);`, `let f=F;f(1,2);`,
-		`let f=N;f(128);`, `let f=F;f=V;`, `const f=F;f=F;`,
+		`let f=F;f();`, `let f=F;f("bad");`, `let f=F;f(1,2);`,
+		`let f=F;f=V;`, `const f=F;f=F;`,
 		`let f:(v:int8)=>int8=F;`, `let f=Missing;`, `let f=result;`,
 		`let f=F;const a=[f,V];`, `let f=F;let same=f==f;`,
 		`let f=true?F:V;`, `let f=D;f();`, `f(1);let f=F;`,
-		`let F=1;F(1);`, `let f=V;let x=f();`, `let f=(x:int64)=>x;`,
+		`let F=1;F(1);`, `let f=V;let x=f();`, `let f=(x:int64)=>x;f("bad");`,
 		`let f=F;switch(f){default:break;}`,
 	} {
 		out, diagnostic, err := invoke(t, frontend, prefix+`function result():int64{`+body+`return 0;}`)

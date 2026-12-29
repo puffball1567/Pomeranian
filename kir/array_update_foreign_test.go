@@ -18,6 +18,11 @@ func foreignArrayUpdateModule() Module {
 		f.Body = []Statement{voidDiscard(ownedCall("v_reset", TypeVoid, seed))}
 		for mode, operator := range arrayUpdateOperators {
 			operand := effectBinary("|", TypeU32, seed, effectConstant(1))
+			if operator == "<<" || operator == ">>" {
+				// A count not less than 32 is undefined for a uint32_t
+				// shift in C++; mask the runtime count into range.
+				operand = effectBinary("&", TypeU32, operand, effectConstant(31))
+			}
 			right := ownedCall("switch_probe", TypeU32, effectConstant(4), operand)
 			if mode >= 11 {
 				right = effectConstant(1)

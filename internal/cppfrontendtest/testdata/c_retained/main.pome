@@ -1,0 +1,46 @@
+import c {
+  open_source, close_source, subscribe, unsubscribe, publish, nextEvent as poll,
+  open_view, read_view, close_view, live_objects
+} from "events";
+
+function scoped(): int32_t {
+  let source = open_source();
+  const view = open_view(source);
+  const active = subscribe(source, "scoped");
+  if (active.status != int32_t(0)) { return int32_t(-1); }
+  return read_view(view);
+}
+
+function result(): int64_t {
+  if (scoped() != int32_t(42) || live_objects() != int32_t(0)) { return 1; }
+  let source = open_source();
+  const view = open_view(source);
+  if (read_view(view) != int32_t(42)) { return 2; }
+  close_view(view);
+  const reg = subscribe(source, "first");
+  if (reg.status != int32_t(0)) { return 3; }
+  const failed = subscribe(source, "busy");
+  if (failed.status == int32_t(0)) { return 4; }
+  if (publish(source, int32_t(10)) != uint32_t(7)) { return 5; }
+  if (publish(source, int32_t(20)) != uint32_t(7)) { return 6; }
+  if (publish(source, int32_t(30)) != uint32_t(7)) { return 7; }
+  const first = poll(source, reg.value);
+  if (!first.present || !first.overflow || first.value.kind != int32_t(10) || first.value.serial != uint64_t(1)) { return 8; }
+  if (unsubscribe(source, uint64_t(99)) == int32_t(0)) { return 9; }
+  if (publish(source, int32_t(40)) != uint32_t(7)) { return 10; }
+  const second = poll(source, reg.value);
+  const third = poll(source, reg.value);
+  const empty = poll(source, reg.value);
+  if (second.overflow || second.value.kind != int32_t(20) || third.value.kind != int32_t(40) || empty.present) { return 11; }
+  if (unsubscribe(source, reg.value) != int32_t(0)) { return 12; }
+  const removed = poll(source, reg.value);
+  if (removed.present) { return 13; }
+  const again = subscribe(source, "again");
+  if (again.status != int32_t(0)) { return 14; }
+  let moved = source;
+  if (publish(moved, int32_t(50)) != uint32_t(7)) { return 15; }
+  const last = poll(moved, again.value);
+  if (!last.present || last.value.kind != int32_t(50)) { return 16; }
+  close_source(moved);
+  return 42 - int64_t(live_objects());
+}

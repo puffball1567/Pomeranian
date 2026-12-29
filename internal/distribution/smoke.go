@@ -91,8 +91,11 @@ func validateSmoke(data []byte, m bundle.Manifest, root, manifestHash string) er
 	modes := map[string]bool{"O0": true, "O2": true, "asan-O0": true, "asan-O2": true, "valgrind-O0": true, "valgrind-O2": true}
 	seen := map[string]bool{}
 	for _, e := range report.Examples {
-		if expected[e.Name] == "" || expected[e.Name] != e.Source || seen[e.Name] || !bundle.ValidDigest(e.CPP) || !validScope(e.Koichiro) || e.CPPStdout != "42\n" {
+		if expected[e.Name] == "" || expected[e.Name] != e.Source || seen[e.Name] || !bundle.ValidDigest(e.CPP) || e.CPPStdout != "42\n" {
 			return fmt.Errorf("incomplete/duplicate smoke example")
+		}
+		if !validScope(e.Koichiro) {
+			return fmt.Errorf("smoke example %q: incomplete Koichiro scope (%d/%d modeled memory functions verified, axes %v)", e.Name, e.Koichiro.Verified, e.Koichiro.Modeled, e.Koichiro.Axes)
 		}
 		seen[e.Name] = true
 		if e.Name == "native-strings" && e.Koichiro.Modeled == 0 {

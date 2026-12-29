@@ -7,7 +7,7 @@ class Counter {
   }
 }
 function result(): int64 {
-  let counter = new Counter(box(20));
-  const source = { owner: box(22) };
+  let counter = new Counter(box(int64(20)));
+  const source = { owner: box(int64(22)) };
   return counter.Copy(source.owner, counter.Read());
 }

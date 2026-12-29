@@ -18,8 +18,10 @@ static std::uint64_t consume_operator(const native_operators::Number n){return s
 static std::uint64_t finish_operator(native_operators::Number n){return consume_operator(std::move(n));}
 static std::array<std::uint64_t,15> reference(std::uint64_t x,std::uint64_t y){
  using native_operators::Number;native_operators::reset();std::array<std::uint64_t,15> r{};
- {Number a(x);const Number b(y);Number sum=a+b;const Number neg=-a;
- r[0]=sum.read();r[1]=a+std::uint64_t(7);r[2]=neg.read();r[3]=a(9);r[4]=a[2];r[5]=a==b;r[6]=static_cast<bool>(a);
+ // Name the borrowed operand through the member call so the checker
+ // can resolve the same operator declaration and its argument contract.
+ {Number a(x);const Number b(y);Number sum=a.operator+(b);const Number neg=-a;
+ r[0]=sum.read();r[1]=a+std::uint64_t(7);r[2]=neg.read();r[3]=a(9);r[4]=a[2];r[5]=a.operator==(b);r[6]=static_cast<bool>(a);
  r[7]=a++;++a;a+=3;r[8]=a.read();r[9]=finish_operator(std::move(sum));r[10]=a.operator()<std::uint64_t>(10,11);}
  r[11]=native_operators::live_count();r[12]=native_operators::created_count();r[13]=native_operators::released_count();r[14]=native_operators::move_count();return r;
 }

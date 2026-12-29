@@ -43,9 +43,9 @@ function Make(n:int64):Cell{return new Cell(box(n));}
 function Forward(p:Cell):Cell{return p;}`
 
 const temporaryReceiversScalarSource = temporaryReceiversCell + `
-function Exercise(seed:int64):[4]int64{let sum=0;for(let i=0;i<64;i++){
+function Exercise(seed:int64):[4]int64{let sum:int64=0;for(let i:int64=0;i<64;i++){
  sum+=Make(seed+i).Change(seed+i+1);sum+=Make(seed-i).Read();sum+=Make(seed).Swap(box(i));}
- return [sum,Make(seed).Read(),Make(seed).Change(seed+42),Make(seed).Swap(box(3))];}
+ return [sum,Make(seed).Read(),Make(seed).Change(seed+42),Make(seed).Swap(box(int64(3)))];}
 function result():int64{return 0;}`
 
 const temporaryReceiversOrder = `class Trace{owner:Box<int64>;Step(n:int64):int64{boxWrite(this.owner,boxRead(this.owner)*10+n);return boxRead(this.owner);}Read():int64{return boxRead(this.owner);}}
@@ -82,7 +82,7 @@ func temporaryReceiversBadSources() []string {
 		temporaryReceiversCell + `function result():int64{let p=Make(41);const a=(true?p:Make(0)).Read();return p.Read()+a;}`,
 		temporaryReceiversCell + `function result():int64{const p=Make(41);p.Change(42);return p.Read();}`,
 		`class Cell{owner:Box<int64>;Escape():Cell{return this;}}function result():int64{return 0;}`,
-		`class Cell{owner:Box<int64>;Take(v:Box<int64>):int64{const moved=v;return boxRead(moved);}}function result():int64{let p={owner:box(42)};return (new Cell(box(0))).Take(p.owner);}`,
+		`class Cell{owner:Box<int64>;Take(v:Box<int64>):int64{const moved=v;return boxRead(moved);}}function result():int64{let p={owner:box(int64(42))};return (new Cell(box(0))).Take(p.owner);}`,
 		temporaryReceiversCell + `function Consume(p:Cell):Box<int64>{const moved=p;return box(moved.Read());}function result():int64{let p=Make(20);return Forward(p).Swap(Consume(p));}`,
 		`class Cell{owner:Box<int64>;View():Ref<int64>{return boxRef(this.owner);}}function result():int64{const view=(new Cell(box(42))).View();return refRead(view).value;}`,
 	}

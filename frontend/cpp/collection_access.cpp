@@ -12,6 +12,27 @@
 #include <utility>
 
 namespace source_frontend {
+bool builtin_int64_argument(const Expression& call, std::size_t index) {
+  if (index == 0) return false;
+  const auto& op = call.kind;
+  if (op == "string-find" || op == "string-find-last" || op == "string-includes" ||
+      op == "string-prefix" || op == "string-suffix" || op == "string-split-n" ||
+      op == "dynamic-box-index-of" || op == "dynamic-box-last-index-of" ||
+      op == "dynamic-box-includes")
+    return index == 2;
+  if (op == "string-repeat-bytes" || op == "string-pad-start-bytes" ||
+      op == "string-pad-end-bytes")
+    return index == 1 || index + 1 == call.arguments.size();
+  if (op == "dynamic-box-clone-range" || op == "dynamic-box-extract-range" ||
+      op == "dynamic-box-erase-range" || op == "dynamic-box-rotate-at" ||
+      op == "dynamic-box-copy-within")
+    return true;
+  if (op == "dynamic-box-fill") return index >= 2;
+  if (op == "dynamic-box-splice") return index <= 2;
+  return (op == "array-slice" || op == "array-splice") && index <= 2 &&
+      !dynamic_array_element(call.arguments.at(0).type).empty();
+}
+
 bool lower_collection_property(Expression& value) {
   if (value.kind != "record-field" || value.arguments.size() != 1) return false;
   const auto& type = value.arguments.front().type;

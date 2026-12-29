@@ -128,21 +128,21 @@ func (x discoveryIndex) objectDefinition(p DiscoveryPlan, s DiscoverySelection, 
 	if c.node.Variadic {
 		return definition{}, fmt.Errorf("variadic native members are unsupported")
 	}
-	// Live discovery checks the exact member pointer or the actual
-	// construction expression in the emitted adapter.
-	verifyComputed := x.verifyComputedNoexcept && (isDiscoveryMethod(c.node) || c.node.Kind == "CXXConstructorDecl")
-	result, noThrow, readonly, qualifier, err := discoveryMemberType(c.node.Type.Qual, verifyComputed)
+	result, noThrow, readonly, qualifier, err := discoveryMemberType(c.node.Type.Qual)
 	if err != nil {
 		return definition{}, err
 	}
-	// Clang may leave a defaulted exception specification unresolved in
-	// the dump. Live discovery checks the actual value initialization via
-	// the generated adapter's nothrow construction trait.
-	deferredDefault := x.verifyComputedNoexcept && c.node.Kind == "CXXConstructorDecl" &&
-		c.node.Defaulted == "default" && c.node.Type.Qual == "void ()" &&
-		!hasDiscoveryConstructorParameters(c.node)
-	if !noThrow && !deferredDefault {
-		return definition{}, fmt.Errorf("native object operation requires noexcept")
+	// Clang can leave computed and defaulted specifications unresolved in its
+	// AST dump. Live discovery checks the actual adapter, including inherited
+	// construction and the derived object's other members.
+	deferredDefault := c.node.Kind == "CXXConstructorDecl" && c.node.Type.Qual == "void ()" &&
+		c.node.Defaulted == "default" && !hasDiscoveryConstructorParameters(c.node)
+	computed := discoveryComputedNoexcept(c.node.Type.Qual)
+	if computed && !x.verifyComputedNoexcept {
+		return definition{}, fmt.Errorf("unsupported exception specification without live Clang verification (%s)", c.node.Type.Qual)
+	}
+	if !noThrow && !(x.verifyComputedNoexcept && (computed || deferredDefault)) {
+		return definition{}, fmt.Errorf("native object operation requires noexcept (%s)", c.node.Type.Qual)
 	}
 	f := definition{Name: s.Name, Parameters: []kir.Value{}, Contract: discoveryContract(p, s)}
 	f.Contract.ReceiverQualifier = qualifier

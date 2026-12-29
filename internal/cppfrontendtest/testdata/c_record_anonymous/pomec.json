@@ -1,0 +1,8 @@
+{
+  "version": 1,
+  "entry": "main.pome",
+  "includeDirs": ["."],
+  "libraryDirs": ["."],
+  "libraries": ["fixture"],
+  "cHeaders": [{"name": "packets", "header": "api.h", "standard": "c17", "implementation": ["api.c"]}]
+}

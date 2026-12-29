@@ -35,7 +35,7 @@ export function ConsumeBreak(n:int64,count:int64):int64{
 const loopJoinMain = `
 import {Fresh,Cycle,ForCycle,DoCycle,Nested,Stop,PickLoop,ConsumeBreak} from "./loops.kirsrc";
 function EvaluateLoopJoins(seed:int64):string{
- const n=seed%1000;const rem=seed%4;const count=rem<0?-rem:rem;const flag=seed%2==0;let trace=box(0);
+ const n=seed%1000;const rem=seed%4;const count=rem<0?-rem:rem;const flag=seed%2==0;let trace:Box<int64>=box(0);
  let incoming=Fresh(n);const saved=incoming.label;const r=Cycle(incoming,count,seed,trace);
  const s=ForCycle(Fresh(n+20),count,trace);const d=DoCycle(Fresh(n+40),count);
  const selected=PickLoop(Fresh(n+50),Fresh(n+60),count,flag);

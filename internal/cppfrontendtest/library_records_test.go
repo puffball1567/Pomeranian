@@ -52,8 +52,9 @@ int main(){std::int64_t x;std::size_t n;while(std::cin>>x>>n){
  const auto wrapped=sample::Wrap(wrapper);
  auto independent=result;independent.name="modified";independent.samples[0]=0;
  Print(input);Print(result);for(const auto& p:batch)Print(p);for(const auto& row:nested)Print(row[0]);for(const auto& p:wrapped.rows)Print(p);
- Print(sample::Arrow(Packet(input)));Print(sample::Transform(std::move(input)));
- // Do not inspect moved-from members until the entire value is reassigned.
+ Print(sample::Arrow(Packet(input)));
+ Print(sample::Transform(Packet{.meta=input.meta,.name=std::move(input.name),.samples=input.samples}));
+ // Restore the record after transferring its string into the by-value argument.
  input=saved;Print(input);
  Handler handler{};handler.call=Flip;handler.note=saved.name;
  const auto installed=sample::Install(handler);
@@ -98,6 +99,7 @@ func TestCPPFrontendLibraryRecordsDifferential(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
+	checkNativeOwnerKoichiroFlags(t, []string{"-I" + dir}, filepath.Join(dir, "library.cpp"), filepath.Join(dir, "client.cpp"))
 	type packet struct {
 		name    string
 		samples [3]int64

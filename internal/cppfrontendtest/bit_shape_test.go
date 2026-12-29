@@ -13,7 +13,7 @@ const bitShapeSource = `function Evaluate(x:int64):int64{
  const flags={a:hasSingleBit(a),b:hasSingleBit(b),c:hasSingleBit(c),d:hasSingleBit(d)};
  const ceil=(v:uint64):uint64=>bitCeil(v);
  bitFloor(a);
- return widths[0]+widths[1]+widths[2]+widths[3]+int64(bitFloor(a))+int64(bitFloor(b))+int64(bitFloor(c))+int64(bitFloor(d))+int64(bitCeil(a&127))+int64(bitCeil(b&32767))+int64(bitCeil(c&2147483647))+int64(ceil(d&9223372036854775807))+(flags.a?1:0)+(flags.b?1:0)+(flags.c?1:0)+(flags.d?1:0);
+ return widths[0]+widths[1]+widths[2]+widths[3]+int64(bitFloor(a))+int64(bitFloor(b))+int64(bitFloor(c))+int64(bitFloor(d))+int64(bitCeil(uint8(a&127)))+int64(bitCeil(uint16(b&32767)))+int64(bitCeil(c&2147483647))+int64(ceil(d&9223372036854775807))+(flags.a?1:0)+(flags.b?1:0)+(flags.c?1:0)+(flags.d?1:0);
 }function result():int64{return Evaluate(5);}`
 
 func bitShapeOracle(v uint64) int64 {
@@ -45,7 +45,7 @@ func TestCPPFrontendBitShapeDifferential(t *testing.T) {
 func TestCPPFrontendBitShapePowers(t *testing.T) {
 	for _, width := range []int{8, 16, 32, 64} {
 		t.Run(fmt.Sprint(width), func(t *testing.T) {
-			source := fmt.Sprintf(`function Evaluate(x:int64):int64{let total=x;for(let i=0;i<%d;i++){const p=uint%d(1)<<i;total+=int64(bitCeil(p))+int64(bitFloor(p))+bitWidth(p)+(hasSingleBit(p)?1:0)+int64(bitCeil(p-1));}return total+int64(bitCeil(uint%d(0)));}function result():int64{return Evaluate(5);}`, width, width, width)
+			source := fmt.Sprintf(`function Evaluate(x:int64):int64{let total=x;for(let i=0;i<%d;i++){const p=uint%d(uint64(1)<<i);total+=int64(bitCeil(p))+int64(bitFloor(p))+bitWidth(p)+(hasSingleBit(p)?1:0)+int64(bitCeil(uint%d(p-1)));}return total+int64(bitCeil(uint%d(0)));}function result():int64{return Evaluate(5);}`, width, width, width, width)
 			checkScalarLoopDifferential(t, source, func(x int64) int64 {
 				total := x
 				for i := 0; i < width; i++ {

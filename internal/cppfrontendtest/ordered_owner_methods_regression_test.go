@@ -21,7 +21,7 @@ func TestCPPFrontendOrderedOwnerMethodRegression(t *testing.T) {
 // A projected field's completed mutation may precede a fresh value read in
 // the next ordered operand; the field borrow is no longer held over that read.
 func TestCPPFrontendOrderedOwnerFieldRegression(t *testing.T) {
-	source := fieldOwnerMethodCell + `function result():int64{let p=Make(40);let source={owner:box(0)};return p.Mutate(source.owner,p.Read()+2)+boxRead(source.owner);}`
+	source := fieldOwnerMethodCell + `function result():int64{let p=Make(40);let source={owner:box(int64(0))};return p.Mutate(source.owner,p.Read()+2)+boxRead(source.owner);}`
 	m := standardTextModule(t, map[string]string{"main.kirsrc": source}, "main.kirsrc", sourcecompiler.Options{})
 	cpp, err := kir.EmitExecutable(m, kir.BackendCPP)
 	if err != nil {

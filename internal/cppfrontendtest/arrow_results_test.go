@@ -40,7 +40,7 @@ func TestCPPFrontendArrowResultInferenceRejections(t *testing.T) {
 		{`let base = 41; const fn = (value:int64) => base + value;`, "initialized const"},
 		{`const fn = (value:int64) => value + base; const base = 41;`, "initialized const"},
 		{`const fn:(value:int64)=>boolean = (value:int64) => value;`, "return type mismatch"},
-		{`const fn = (value:int64) => value + true;`, "operand"},
+		{`const fn = (value:int64) => value % 1.0;`, "operand type mismatch"},
 	} {
 		source := `function result():int64{` + test.body + `return 0;}`
 		_, err := sourcecompiler.Generate(context.Background(), sourcecompiler.Options{Frontend: buildFrontend(t), Emit: "kir"}, strings.NewReader(source))

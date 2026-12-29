@@ -1,7 +1,6 @@
 package cppfrontendtest
 
 import (
-	"fmt"
 	"github.com/puffball1567/pomeranian/internal/sourcecompiler"
 	"path/filepath"
 	"strings"
@@ -14,7 +13,7 @@ func tupleTransformsShapes() []string {
 		`function result():int64{const pair:[int64,boolean,string]=[1,true,"answer"];const tail=pair.slice(-2,99);return tail[0]&&tail[1]=="answer"?42:0;}`,
 		`function result():int64{const pair:[int64,int64,int64]=[20,22,99];const first=pair.slice(0,-1);return first[0]+first[1];}`,
 		`function result():int64{const pair:[int64,boolean]=[42,true];const empty=pair.slice(9,-9);const again=pair.concat(empty);const reverse=empty.toReversed();return again[0]+len(reverse);}`,
-		`const END:uint64=18446744073709551615;function result():int64{const pair:[int64,boolean]=[42,true];const all=pair.slice(-9223372036854775808,END);return all[1]?all[0]:0;}`,
+		`const END:uint64=18446744073709551615;function result():int64{const pair:[int64,boolean]=[42,true];const all=pair.slice(-9223372036854775807-1,END);return all[1]?all[0]:0;}`,
 		`function result():int64{const one:[int8,]=[1];const changed=one.withElement(-1,42);return int64(changed[0]);}`,
 		`function result():int64{const empty:[]=[];const values=empty.concat([40,2]);return values[0]+values[1];}`,
 		`function slice(this:[int64,int64]):int64{return 42;}function result():int64{const pair:[int64,int64]=[1,2];return pair.slice();}`,
@@ -52,16 +51,9 @@ func tupleTransformsBadSources() []string {
 	return sources
 }
 func TestCPPFrontendTupleTransformsShapes(t *testing.T) {
-	for i, source := range tupleTransformsShapes() {
-		t.Run(fmt.Sprint(i), func(t *testing.T) {
-			cpp, err := generateCPPImport(t, source, sourcecompiler.Options{Emit: "cpp", Executable: true})
-			if err != nil {
-				t.Fatal(err)
-			}
-			checkMapNativeModes(t, enumMapKeyChecked(cpp), "", "42\n", []string{"O0", "O2", "asan", "valgrind"})
-		})
-	}
+	checkNativeShapePrograms(t, nil, tupleTransformsShapes())
 }
+
 func TestCPPFrontendTupleTransformsRejections(t *testing.T) {
 	for i, source := range tupleTransformsBadSources() {
 		cpp, err := generateCPPImport(t, source, sourcecompiler.Options{Emit: "cpp"})

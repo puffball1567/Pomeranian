@@ -19,7 +19,7 @@ var nativeControlRejections = []struct {
 	{`function Bad(c:Counter):int64{while(false){const moved=c;break;}return Read(c);}`, "used after consume", false},
 	{`function Bad(c:Counter):int64{switch(0){case 0:{const moved=c;}default:return Read(c);}}`, "used after consume", false},
 	{`function Bad(c:Counter):int64{switch(Drain(c)){default:break;}return Read(c);}`, "used after consume", false},
-	{`function Bad(c:Counter):int64{switch(0){case Drain(c):break;default:break;}return Read(c);}`, "used after consume", false},
+	{`function Bad(c:Counter):int64{switch(int64(0)){case Drain(c):break;default:break;}return Read(c);}`, "used after consume", false},
 	{`function Bad():int64{const c=Create(1);while(false){Add(c,1);}return 0;}`, "read-only", false},
 	{`function Bad(c:Counter):int64{while(false){Add(c,Read(c));}return 0;}`, "incompatible within one expression", false},
 	{`function Bad(c:Counter):int64{const got=Pass(c);switch(0){default:return Read(c);}}`, "used after consume", false},

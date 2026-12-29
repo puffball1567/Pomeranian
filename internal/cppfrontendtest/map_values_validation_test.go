@@ -27,7 +27,7 @@ func mapValueCompilerInputs() []compilerMemoryCase {
 		`function result():int64{const m=new Map<string,(v:Channel<int64>)=>int64>();return len(m);}`,
 		`function result():int64{const m=new Map<float64,Array<int64>>();return len(m);}`,
 		`function result():int64{const m=new Map<string,[2]int64>();return mapSet(m,"x",[1]).size;}`,
-		`function result():int64{const m=new Map<string,Array<int64>>();mapSet(m,"x",[true]);return 0;}`,
+		`function result():int64{const m=new Map<string,Array<int64>>();mapSet(m,"x",["incompatible"]);return 0;}`,
 		`function result():int64{const m=new Map<string,{items:Array<int64>}>();mapSet(m,"x",{items:[1],extra:2});return 0;}`,
 		`function result():int64{const m=new Map<string,[0]int64>();const other=new Map<string,[1]int64>();mapMerge(m,other);return 0;}`,
 		`function result():int64{const entries:Array<{key:string,value:[1]int64}>=[];const m=new Map<string,[2]int64>(entries);return len(m);}`,
@@ -55,7 +55,7 @@ func testMapValueRejections(t *testing.T) {
 			t.Fatal("Map escaped hosted profile", typ, err)
 		}
 	}
-	const source = `function Input(owner:Box<int64>):Map<int64,{value:int64}>{return mapSet(new Map<int64,{value:int64}>(),0,{value:boxRead(owner)});}function Drop(owner:Box<int64>):int64{let moved=owner;return boxRead(moved);}function result():int64{let owner=box(1);return mapGet(Input(owner),0).value.value+Drop(owner);}`
+	const source = `function Input(owner:Box<int64>):Map<int64,{value:int64}>{return mapSet(new Map<int64,{value:int64}>(),0,{value:boxRead(owner)});}function Drop(owner:Box<int64>):int64{let moved=owner;return boxRead(moved);}function result():int64{let owner:Box<int64>=box(1);return mapGet(Input(owner),0).value.value+Drop(owner);}`
 	out, err := generateCPPImport(t, source, sourcecompiler.Options{Emit: "cpp"})
 	if err == nil || len(out) != 0 {
 		t.Fatal("aggregate Map hid conflicting owner use", err)

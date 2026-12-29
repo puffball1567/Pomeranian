@@ -75,6 +75,21 @@ esac
 	if output, err := run("update", "-source", "vcpkg"); err != nil || !strings.Contains(read(manifest), `"new"`) {
 		t.Fatalf("update: %s %v", output, err)
 	}
+	if out, err := run("outdated", "-source", "vcpkg"); err != nil || !strings.Contains(out, "baseline-preview") {
+		t.Fatal(out, err)
+	}
+	if _, err := run("update", "-source", "vcpkg", "--require-hosted"); err == nil {
+		t.Fatal("unexpected hosted guard on vcpkg")
+	}
+	if output, err := run("upgrade", "-source", "vcpkg", "--dry-run"); err != nil || !strings.Contains(output, "baseline-preview") {
+		t.Fatal(output, err)
+	}
+	if output, err := run("upgrade", "-source", "vcpkg"); err != nil {
+		t.Fatal(output, err)
+	}
+	if _, err := run("upgrade", "vcpkg:sqlite3"); err == nil {
+		t.Fatal("single port baseline upgrade accepted")
+	}
 	if output, err := run("uninstall", "vcpkg:sqlite3"); err != nil {
 		t.Fatalf("uninstall: %s %v", output, err)
 	}
@@ -84,7 +99,8 @@ esac
 	want := []string{
 		"x-update-baseline --add-initial-baseline", "add port sqlite3", "install --x-manifest-root=",
 		"install --x-manifest-root=", "x-update-baseline --dry-run", "x-update-baseline --x-manifest-root=",
-		"install --x-manifest-root=", "x-update-baseline --x-manifest-root=", "install --x-manifest-root=", "install --x-manifest-root=",
+		"install --x-manifest-root=", "x-update-baseline --x-manifest-root=", "install --x-manifest-root=",
+		"x-update-baseline --dry-run", "x-update-baseline --dry-run", "x-update-baseline --x-manifest-root=", "install --x-manifest-root=", "install --x-manifest-root=",
 	}
 	lines := strings.Split(strings.TrimSpace(read(log)), "\n")
 	if len(lines) != len(want) {

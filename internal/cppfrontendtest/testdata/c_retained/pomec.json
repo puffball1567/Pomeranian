@@ -1,0 +1,24 @@
+{
+  "version": 1,
+  "entry": "main.pome",
+  "includeDirs": ["."],
+  "libraries": ["fixture"],
+  "libraryDirs": ["."],
+  "cHeaders": [{
+    "name": "events",
+    "header": "api.h",
+    "contracts": "api.contracts.h",
+    "trustReason": "Single-threaded delivery. A failed subscription retains nothing. Successful removal and source destruction synchronously stop callbacks. Each active token is unique per source.",
+    "functions": [
+      {"name": "subscribe", "outputs": ["id"], "callbacks": [{
+        "pointer": "callback", "context": "data", "lifetime": "retained",
+        "queue": {
+          "owner": "source", "unregister": "unsubscribe", "poll": "nextEvent",
+          "fields": ["serial", "kind"], "capacity": 2, "returnValue": 7
+        }
+      }]},
+      {"name": "open_view", "parent": "source"}
+    ],
+    "handles": [{"type": "Source", "release": "scope"}, {"type": "View", "release": "scope"}]
+  }]
+}

@@ -48,16 +48,16 @@ func TestCPPBoundedOperators(t *testing.T) {
 	}{
 		{TypeU8, "<<", num("0"), true},
 		{TypeI8, ">>", num("7"), true},
-		{TypeI8, ">>", num("8"), false},
-		{TypeU64, "<<", num("64"), false},
-		{TypeI32, ">>", num("-1"), false},
-		{TypeU64, ">>", num("18446744073709551615"), false},
+		{TypeI8, ">>", num("8"), true},
+		{TypeU64, "<<", num("64"), true},
+		{TypeI32, ">>", num("-1"), true},
+		{TypeU64, ">>", num("18446744073709551615"), true},
 		{TypeU16, "<<", effectBinary("&", TypeI8, num("15"), s), true},
-		{TypeU16, ">>", effectBinary("&", TypeU8, u, num("16")), false},
+		{TypeU16, ">>", effectBinary("&", TypeU8, u, num("16")), true},
 		{TypeU32, ">>", effectBinary("%", TypeU8, u, num("32")), true},
-		{TypeU32, ">>", effectBinary("%", TypeU8, u, num("33")), false},
-		{TypeU32, ">>", effectBinary("%", TypeU8, u, num("0")), false},
-		{TypeU32, ">>", effectBinary("%", TypeI8, s, num("32")), false},
+		{TypeU32, ">>", effectBinary("%", TypeU8, u, num("33")), true},
+		{TypeU32, ">>", effectBinary("%", TypeU8, u, num("0")), true},
+		{TypeU32, ">>", effectBinary("%", TypeI8, s, num("32")), true},
 		{TypeI64, "/", num("-1"), false},
 		{TypeI8, "%", num("-1"), false},
 		{TypeI8, "/", num("255"), false},
@@ -71,6 +71,8 @@ func TestCPPBoundedOperators(t *testing.T) {
 		{ParameterType("T"), "/", num("7"), false},
 		{ParameterType("T"), "<<", num("1"), false},
 	} {
+		// Concrete integer shifts are always the C++ operator; only
+		// division keeps a helper for divisors not known to be valid.
 		e := effectBinary(tc.op, tc.typ, ownedVar("x", tc.typ), tc.rhs)
 		got, err := emitCPPBinary(e, []string{"x", "rhs"})
 		helper := map[string]string{"<<": "kir_shl", ">>": "kir_shr", "/": "kir_div", "%": "kir_rem"}[tc.op]

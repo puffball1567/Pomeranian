@@ -65,11 +65,15 @@ type object struct {
 	Data        []byte
 }
 
+func (s Store) objectPath(id, key string) string {
+	return s.path(id+"\x00"+key, ".object")
+}
+
 func (s Store) Load(id, key string) ([]byte, bool) {
 	if s == "" || key == "" {
 		return nil, false
 	}
-	path := s.path(id, ".object")
+	path := s.objectPath(id, key)
 	info, err := os.Lstat(path)
 	if err != nil || !info.Mode().IsRegular() || info.Mode().Perm()&0077 != 0 || info.Size() > 96<<20 {
 		return nil, false
@@ -93,7 +97,7 @@ func (s Store) Save(id, key, path string) error {
 	if err != nil {
 		return err
 	}
-	return s.write(s.path(id, ".object"), object{key, hash(data), data})
+	return s.write(s.objectPath(id, key), object{key, hash(data), data})
 }
 
 type receipt struct{ Path, Digest string }

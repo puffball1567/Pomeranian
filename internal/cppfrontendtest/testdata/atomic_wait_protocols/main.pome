@@ -1,0 +1,80 @@
+// Wait and notification protocols whose results do not depend on whether a
+// waiter is already blocked when the notification is issued.
+
+function pong(counter: Atomic<int64>, rounds: int64): int64 {
+  for (let k: int64 = 0; k < rounds; k++) {
+    if (!atomicWait(counter, 2 * k, "acquire")) { return -1; }
+    const seen = atomicLoad(counter, "relaxed");
+    if (!seen.ok || seen.value != 2 * k + 1) { return -2; }
+    if (!atomicStore(counter, 2 * k + 2, "release") || !atomicNotifyOne(counter)) { return -3; }
+  }
+  return rounds;
+}
+
+function pingPong(rounds: int64): int64 {
+  const counter = new Atomic<int64>(0);
+  if (!atomicHas(counter)) { return -1; }
+  const partner = startTask(pong, counter, rounds);
+  for (let k: int64 = 0; k < rounds; k++) {
+    if (!atomicStore(counter, 2 * k + 1, "release") || !atomicNotifyOne(counter)) { return -2; }
+    if (!atomicWait(counter, 2 * k + 1, "acquire")) { return -3; }
+    const seen = atomicLoad(counter, "relaxed");
+    if (!seen.ok || seen.value != 2 * k + 2) { return -4; }
+  }
+  const done = taskJoin(partner);
+  return done.ok && done.value == rounds ? 1 : -5;
+}
+
+function arrive(arrivals: Atomic<int32>, gate: Atomic<int64>): int64 {
+  if (!atomicFetchAdd(arrivals, 1, "acq_rel").ok || !atomicNotifyOne(arrivals)) { return -1; }
+  if (!atomicWait(gate, 0, "acquire")) { return -2; }
+  const opened = atomicLoad(gate, "relaxed");
+  return opened.ok ? opened.value : -3;
+}
+
+function waitFor(arrivals: Atomic<int32>, target: int32): boolean {
+  while (true) {
+    const current = atomicLoad(arrivals, "acquire");
+    if (!current.ok) { return false; }
+    if (current.value == target) { return true; }
+    if (!atomicWait(arrivals, current.value, "acquire")) { return false; }
+  }
+  return false;
+}
+
+function gate(value: int64): int64 {
+  const arrivals = new Atomic<int32>(0);
+  const open = new Atomic<int64>(0);
+  const a = startTask(arrive, arrivals, open);
+  const b = startTask(arrive, arrivals, open);
+  const c = startTask(arrive, arrivals, open);
+  if (!waitFor(arrivals, 3)) { return -1; }
+  if (!atomicStore(open, value, "release") || !atomicNotifyAll(open)) { return -2; }
+  const ra = taskJoin(a);
+  const rb = taskJoin(b);
+  const rc = taskJoin(c);
+  if (!ra.ok || !rb.ok || !rc.ok || ra.value != value || rb.value != value || rc.value != value) { return -3; }
+  return 1;
+}
+
+// Boundary cases: a value that already differs returns at once, notification
+// without waiters is a no-op, and an empty handle reports failure.
+function boundaries(): int64 {
+  const ready = new Atomic<boolean>(true);
+  if (!atomicWait(ready, false, "seq_cst") || !atomicNotifyOne(ready) || !atomicNotifyAll(ready)) { return -1; }
+  const wide = new Atomic<uint64>(18446744073709551615);
+  if (!atomicWait(wide, 0, "relaxed")) { return -2; }
+  const empty: Atomic<int64> = null;
+  if (atomicWait(empty, 0, "acquire") || atomicNotifyOne(empty) || atomicNotifyAll(empty)) { return -3; }
+  return 1;
+}
+
+function result(): int64 {
+  let total: int64 = 0;
+  for (let round: int64 = 1; round <= 24; round++) {
+    const parts = pingPong(round) + gate(round * 11) + boundaries();
+    if (parts != 3) { return -round; }
+    total += round;
+  }
+  return total;
+}

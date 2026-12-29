@@ -29,7 +29,7 @@ func argumentContextCompilerInputs(t *testing.T) []standardTextCompilerInput {
 		`function Pick<T>(seed:T,value:T):T{return value;}function F():int8{return Pick(int8(1),128);}`,
 		`function Pick<T>(seed:T,value:T):T{return value;}function F():uint8{return Pick(uint8(1),256);}`,
 		`function Pick<T>(seed:T,value:T):T{return value;}function F():int8{return Pick(int8(1),int64(2));}`,
-		`function V<T>(seed:T,xs:Array<T>):Array<T>{return xs;}function F():int64{return len(V(int8(1),[true]));}`,
+		`function V<T>(seed:T,xs:Array<T>):Array<T>{return xs;}function F():int64{return len(V(int8(1),["wrong"]));}`,
 		`function V<T>(seed:T,xs:Array<T>):Array<T>{return xs;}function F():int64{const xs:[1]int8=[int8(1)];return len(V(int8(1),xs));}`,
 		`function V<T>(seed:T,xs:Array<T>):Array<T>{return xs;}function F():int64{const xs:Array<int64>=[1];return len(V(int8(1),xs));}`,
 		`function Id<T>(v:T):T{return v;}function Apply<T extends comparable>(callback:(v:T)=>T,seed:T):T{return callback(seed);}function F():int64{return Apply(Id,42);}`,
@@ -43,7 +43,7 @@ func argumentContextCompilerInputs(t *testing.T) []standardTextCompilerInput {
 		`function Row<T>(seed:T,value:{v:T}):T{return value.v;}function F():int64{return Row(42,{other:42});}`,
 		`function Row<T>(seed:T,value:{v:T}):T{return value.v;}function F():int64{return Row(42,{v:true});}`,
 		`function F<T,U>(seed:T,callback:(v:U)=>U):T{return seed;}function Id<V>(v:V):V{return v;}function Run():int64{return F(42,Id);}`,
-		`function V<T>(seed:T,xs:Array<T>):Array<T>{return xs;}function F():int64{return len(V<boolean>(1,[true]));}`,
+		`function V<T>(seed:T,xs:Array<T>):Array<T>{return xs;}function F():int64{return len(V<boolean>("wrong",[true]));}`,
 	} {
 		dir := writeSourceModules(t, map[string]string{"main.kirsrc": source + `function result():int64{return 0;}`})
 		cases = append(cases, standardTextCompilerInput{filepath.Join(dir, "main.kirsrc"), true})

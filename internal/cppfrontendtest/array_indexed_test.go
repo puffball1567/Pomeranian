@@ -37,9 +37,9 @@ func TestCPPFrontendArrayIndexedDifferential(t *testing.T) {
 
 func TestCPPFrontendArrayIndexedOrder(t *testing.T) {
 	source := `function Predicate(v:int64,i:int64):boolean{if(i==2){return true;}return 1/0==0;}
- function Evaluate(x:int64):int64{return x+findLastIndex([7,8,9],Predicate)
-  +(every([7,8],(v:int64,i:int64):boolean=>i==0?false:1/0==0)?10:0)
-  +(some([7,8],(v:int64,i:int64):boolean=>i==0?true:1/0==0)?1:10);}
+	 function Evaluate(x:int64):int64{const values:int64[3]=[7,8,9];const pair:int64[2]=[7,8];return x+findLastIndex(values,Predicate)
+  +(every(pair,(v:int64,i:int64):boolean=>i==0?false:1/0==0)?10:0)
+  +(some(pair,(v:int64,i:int64):boolean=>i==0?true:1/0==0)?1:10);}
  function result():int64{return Evaluate(0);}`
 	checkScalarLoopDifferential(t, source, func(x int64) int64 { return x + 3 })
 }
@@ -64,10 +64,10 @@ func TestCPPFrontendArrayIndexedRejections(t *testing.T) {
 
 func TestCPPFrontendArrayIndexedTraps(t *testing.T) {
 	for _, body := range []string{
-		`const cb:(s:int64,v:int64,i:int64)=>int64=null;reduceRight([1],cb,0);`,
-		`const a:[0]int64=[];reduceRight(a,(s:int64,v:int64):int64=>s,1/0);`,
-		`reduceRight([1/0],(s:int64,v:int64):int64=>s,0);`,
-		`reduceRight([1],(s:int64,v:int64,i:int64):int64=>1/0,0);`,
+		`const cb:(s:int64,v:int64,i:int64)=>int64=null;reduceRight([int64(1)],cb,0);`,
+		`const a:[0]int64=[];reduceRight(a,(s:int64,v:int64):int64=>s,int64(1)/0);`,
+		`reduceRight([int64(1)/0],(s:int64,v:int64):int64=>s,0);`,
+		`reduceRight([int64(1)],(s:int64,v:int64,i:int64):int64=>1/0,0);`,
 	} {
 		t.Run(body, func(t *testing.T) { checkCPPFrontendTrap(t, `function result():int64{`+body+`return 0;}`) })
 	}

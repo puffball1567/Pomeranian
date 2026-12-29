@@ -21,7 +21,7 @@ func TestCPPFrontendFlatMapEmptyConcat(t *testing.T) {
 		t.Fatal(err)
 	}
 	module := standardTextModule(t, map[string]string{"main.kirsrc": string(source)}, "main.kirsrc", sourcecompiler.Options{})
-	wantChunks := []kir.Type{kir.ArrayType(2, kir.TypeString), kir.ArrayType(1, kir.TypeI64),
+	wantChunks := []kir.Type{kir.ArrayType(2, kir.TypeString), kir.ArrayType(1, kir.TypeI32),
 		kir.DynamicArrayType(kir.TypeBool), kir.DynamicArrayType(kir.TypeString)}
 	fixed := 0
 	for _, function := range module.Functions {
@@ -41,7 +41,7 @@ func TestCPPFrontendFlatMapEmptyConcat(t *testing.T) {
 				}
 				wantChunks = wantChunks[1:]
 			case "array-flat":
-				if value.Type != kir.ArrayType(2, kir.TypeI64) {
+				if value.Type != kir.ArrayType(2, kir.TypeI32) {
 					t.Fatalf("unexpected fixed flatMap result %s", value.Type)
 				}
 				fixed++

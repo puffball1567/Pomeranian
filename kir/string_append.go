@@ -1,8 +1,7 @@
 package kir
 
-// Only a whole-string self-concatenation with an independent, read-only suffix
-// can reuse the destination. Calls, unknown operations, source reads of the
-// destination and borrowed parameters keep the ordinary snapshot lowering.
+// std::string supports direct self-append. A derived suffix that observes
+// the destination still needs an independent snapshot before mutation.
 func cppStringAppendAssignment(s Statement, f Function) bool {
 	if s.Op != "assign" || s.Value == nil || s.Value.Op != "string-concat" || s.Value.Type != TypeString || len(s.Value.Arguments) != 2 {
 		return false
@@ -15,6 +14,9 @@ func cppStringAppendAssignment(s Statement, f Function) bool {
 		if p.Name == s.Name && p.Ownership != OwnershipValue {
 			return false
 		}
+	}
+	if suffix.Op == "variable" {
+		return true
 	}
 	var reads func(Expression) bool
 	reads = func(e Expression) bool {

@@ -35,4 +35,16 @@ template <typename R, typename To, typename From> static inline R kir_try_intege
   return R{true, static_cast<To>(truncated)};
 }
 
+// C++ floating-integral conversion truncates toward zero. A NaN or a value
+// whose truncation does not fit the destination is undefined in C++
+// ([conv.fpint]/1); the conversion traps instead of invoking it.
+template <typename To, typename From> static inline To kir_float_integer(From value) noexcept {
+  const From truncated = std::trunc(value);
+  constexpr auto digits = std::numeric_limits<To>::digits;
+  constexpr From upper = static_cast<From>(std::uint64_t{1} << (digits - 1)) * From{2};
+  constexpr From lower = std::numeric_limits<To>::is_signed ? -upper : From{0};
+  if (!(truncated >= lower && truncated < upper)) kir_trap();
+  return static_cast<To>(truncated);
+}
+
 `

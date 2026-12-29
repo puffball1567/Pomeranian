@@ -26,7 +26,7 @@ func TestCPPFrontendArrowDeclarationsRejections(t *testing.T) {
 	frontend := buildFrontend(t)
 	for _, source := range []string{
 		`let result=():int64=>1;`, `const result=()=>1;`,
-		`const result=():int64=>true;`, `const result=():int64=>{};`,
+		`const result=():int64=>"text";`, `const result=():int64=>{};`,
 		`const F=(x):int64=>x;function result():int64{return F(1);}`,
 		`const result=():int64=>missing;`,
 		`const F=():int64=>1;function F():int64{return 2;}function result():int64{return F();}`,

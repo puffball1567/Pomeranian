@@ -33,7 +33,7 @@ func TestCPPFrontendDynamicIterationModules(t *testing.T) {
 
 const dynamicIterationLibrarySource = `
 function Score(seed:uint64,n:uint32):int64{
- const value=int64(seed);let values:Array<int64> = slice([value,0,value,-1,1],0,int64(n));let sum=0;
+ const value=int64(seed);let values:Array<int64> = slice([value,int64(0),value,int64(-1),int64(1)],0,int64(n));let sum:int64=0;
  for(let [index,item] of concat(values,values).entries()){values=append(values,9);index+=2;if(index%3==0){continue;}sum+=item*index;}
  return sum+values.length*17;
 }

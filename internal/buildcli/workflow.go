@@ -34,7 +34,7 @@ func (w *workflow) flags(f *flag.FlagSet, command string) {
 	}
 	if command == "build" || command == "test" || command == "run" {
 		f.BoolVar(&w.release, "release", false, "optimize at level 3 unless -O is given")
-		f.BoolVar(&w.cache, "cache", false, "reuse checked project objects")
+		f.BoolVar(&w.cache, "cache", false, "reuse checked project objects and discover ./pomec.json when -project is omitted")
 		f.BoolVar(&w.noCache, "no-cache", false, "disable checked object reuse")
 		f.BoolVar(&w.allowScripts, "allow-scripts", false, "trust this project's prebuild shell commands for this invocation")
 	}
@@ -51,7 +51,7 @@ func (o *Options) resolve(command, project string, sources []string, selected ma
 		return fmt.Errorf("--cache conflicts with --no-cache")
 	}
 	explicit := project != ""
-	if !explicit && len(sources) == 0 {
+	if !explicit && (len(sources) == 0 || o.cache) {
 		var err error
 		project, err = projectconfig.Discover()
 		if err != nil {
@@ -110,7 +110,7 @@ func (o *Options) resolve(command, project string, sources []string, selected ma
 				return fmt.Errorf("project declares prebuild commands: review %s and pass --allow-scripts", project)
 			}
 			o.Native.Cache = (c.Cache || o.cache) && !o.noCache
-			if o.Native.Object && (len(c.Native.CPP.Sources) > 0 || o.cache) {
+			if o.Native.Object && (len(c.Native.CPP.Sources) > 0 || len(c.Native.CPP.Libraries) > 0 || o.cache) {
 				return fmt.Errorf("-c cannot link project C++ sources or use --cache")
 			}
 		}

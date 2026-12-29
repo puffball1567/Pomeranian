@@ -34,6 +34,25 @@ func TestCPPFrontendSnapshotExport(t *testing.T) {
 	if err := writeFrontendSnapshot(out, src, compiler, binary); err == nil {
 		t.Fatal("existing snapshot replaced")
 	}
+	for _, profile := range []string{"asan", "lsan"} {
+		flags := frontendSnapshotProfiles[profile]
+		if got := frontendSnapshotProfile(flags); got != profile {
+			t.Fatalf("expected %s profile, got %s", profile, got)
+		}
+		profileDir := filepath.Join(d, profile)
+		if err := writeFrontendSnapshot(profileDir, src, compiler, binary, flags...); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := readFrontendSnapshot(profileDir, src, compiler, flags...); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := readFrontendSnapshot(profileDir, src, compiler); err == nil {
+			t.Fatalf("accepted %s snapshot as plain", profile)
+		}
+		if _, err := readFrontendSnapshot(out, src, compiler, flags...); err == nil {
+			t.Fatalf("accepted plain snapshot as %s", profile)
+		}
+	}
 	write(filepath.Join(src, "types.hpp"), "changed")
 	if _, err := readFrontendSnapshot(out, src, compiler); err == nil {
 		t.Fatal("stale exported snapshot accepted")

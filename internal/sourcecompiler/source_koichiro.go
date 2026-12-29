@@ -153,6 +153,9 @@ func checkImplementation(ctx context.Context, o Options, tool string, implementa
 		if ctx.Err() != nil {
 			return ctx.Err()
 		}
+		if o.DebugLocations {
+			err = LocateKoichiroError(path, err)
+		}
 		return fmt.Errorf("source Koichiro verification: %w", err)
 	}
 	if after, err := bundle.Digest(path); err != nil || before != after {

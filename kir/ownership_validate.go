@@ -304,6 +304,9 @@ func validateOwnershipExpression(expression Expression, flow *ownershipFlow, fun
 					return fmt.Errorf("mutable native alias parameter %s requires writable storage", p.Name)
 				}
 			}
+			if callee.writableCBuffer(index) && (flow.readOnly[argument.Name] || flow.modes[argument.Name] != OwnershipValue) {
+				return fmt.Errorf("writable C buffer requires mutable array storage %s", argument.Name)
+			}
 			mode := callee.Parameters[index].Ownership
 			parameterType := substituteType(callee.Parameters[index].Type, substitutions)
 			if mode == OwnershipConsume && !isOwnershipBearing(parameterType) {

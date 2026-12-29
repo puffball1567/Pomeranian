@@ -29,9 +29,7 @@ func TestCPPFrontendTextTransforms(t *testing.T) {
 		}
 		checkMapNativeModes(t, cpp, "", "42\n", []string{"O2", "asan", "valgrind"})
 	})
-	previousMatrix := t.Run("PreviousMatrix", testTextValueMatrix)
-	previousInputs := t.Run("PreviousInputs", testTextValueInputs)
-	if !inputs || !matrix || !effects || !library || !example || !previousMatrix || !previousInputs {
+	if !inputs || !matrix || !effects || !library || !example {
 		return
 	}
 	t.Run("CompilerMemory", func(t *testing.T) {

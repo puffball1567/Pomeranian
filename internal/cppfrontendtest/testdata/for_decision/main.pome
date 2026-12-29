@@ -4,8 +4,8 @@ function Observe(calls: Box<int64>, value: int64): int64 {
 }
 
 function Evaluate(x: int64, bits: uint64): int64 {
-    let calls = box(0);
-    let total = 0;
+    let calls = box(int64(0));
+    let total: int64 = 0;
     let next = x < 0 ? 0 : x % 9;
     walk: for (let stride = 1; let item = Observe(calls, next);
                next -= stride, total += item, Observe(calls, -1)) {

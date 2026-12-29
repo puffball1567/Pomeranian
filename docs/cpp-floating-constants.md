@@ -31,6 +31,7 @@ See the [runnable example](../examples/floating-constants.kirsrc).
 | `==`, `!=`, `<`, `<=`, `>`, `>=` | Ordinary IEEE comparisons, including unordered NaNs and equal opposite-signed zeros. |
 | `min`, `max` | Retain the floating width, propagate NaN, and choose negative/positive zero according to the operation. |
 | `abs`, `floor`, `ceil`, `trunc`, `round` | Evaluate at the original width. `round` breaks ties away from zero. |
+| [Unary elementary functions](cpp-floating-math.md#elementary-functions) | Evaluate with the frontend host's typed `<cmath>` overload. Approximation can differ from a different target math library. |
 | `copySign`, `nextAfter`, `nextUp`, `nextDown` | Transfer the sign bit or step to an adjacent representable value at the original width. `nextAfter` returns the target for equal inputs, including opposite-signed zeros. |
 | `float32(value)`, `float64(value)` | Convert fixed integers and matching/different floating widths. Integer rounding is resolved before conversion; narrowing handles overflow and underflow. |
 | `tryInteger<To>(value)` | Truncate toward zero and return the checked result record. Nonfinite or out-of-range values yield the failure record. |
@@ -69,7 +70,7 @@ bits, so generated code does not reparse decimal renderings of the result.
 Existing node/string budgets, parser limits and module dependency checks remain
 in force.
 
-Arbitrary user-defined constant functions, transcendental math, byte-array bit casts,
+Arbitrary user-defined constant functions, multi-argument elementary functions, byte-array bit casts,
 complex/capability constants and native public constant storage remain outside
 this folding subset. The corresponding supported runtime operations retain
 their existing behavior.

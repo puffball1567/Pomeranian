@@ -99,6 +99,7 @@ func main() {
 	progressOnly := flag.Bool("progress-only", false, "report capability checklists without executing coverage workloads")
 	cppSourceOnly := flag.Bool("cpp-source-only", false, "report the independent C++ source frontend checklist")
 	surfaceOnly := flag.Bool("surface-only", false, "report separate C++/Pomeranian low-level and managed API mappings")
+	milestones := flag.Bool("surface-milestones", false, "report individual C++ and Pomeranian feature milestones")
 	implementationProfile := flag.String("implementation-profile", "", "optional merged Go coverprofile for compiler and ownership implementation")
 	upstreamRoot := flag.String("upstream-root", "", "optional upstream product checkout used to verify the aligned compatibility registry")
 	upstreamLabel := flag.String("upstream-label", defaultUpstreamProductLabel, "display label for the upstream product")
@@ -114,15 +115,23 @@ func main() {
 	if err != nil {
 		fatal(err)
 	}
-	if *surfaceOnly {
+	if *surfaceOnly || *milestones {
+		if *surfaceOnly && *milestones {
+			fatal(fmt.Errorf("select either -surface-only or -surface-milestones"))
+		}
 		if *cppSourceOnly || *progressOnly || *implementationProfile != "" || *upstreamRoot != "" {
-			fatal(fmt.Errorf("-surface-only cannot be combined with other collection modes"))
+			fatal(fmt.Errorf("surface reports cannot be combined with other collection modes"))
 		}
 		report, err := collectCPPSurface(root)
 		if err != nil {
 			fatal(err)
 		}
-		output, err := formatCPPSurface(*format, report)
+		var output []byte
+		if *milestones {
+			output, err = formatMilestones(*format, report.Milestones)
+		} else {
+			output, err = formatCPPSurface(*format, report)
+		}
 		if err != nil {
 			fatal(err)
 		}

@@ -17,7 +17,6 @@ func connectCPPSourceArrayMethodCallbacks(rows []backendCapability) {
 			backendEvidence{"internal/cppfrontendtest/array_method_callbacks_integration_test.go", "TestCPPFrontendArrayMethodCallbacksCLI"},
 			backendEvidence{"internal/cppfrontendtest/array_method_callbacks_library_test.go", "TestCPPFrontendArrayMethodCallbacksLibrary"},
 			backendEvidence{"internal/cppfrontendtest/array_method_callbacks_validation_test.go", "TestCPPFrontendArrayMethodCallbacksRejections"},
-			backendEvidence{"internal/cppfrontendtest/array_method_callbacks_validation_test.go", "TestCPPFrontendArrayMethodCallbacksLegacy"},
 			backendEvidence{"internal/cppfrontendtest/array_method_callbacks_validation_test.go", "TestCPPFrontendArrayMethodCallbacksCompilerMemory"})
 	}
 }

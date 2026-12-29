@@ -81,6 +81,12 @@ const MemoryHosted MemoryPolicy = "hosted"
 type Function struct {
 	Name   string `json:"name"`
 	Symbol string `json:"symbol"`
+	// Optional locations are carried by frontend debug builds. Statements
+	// share their containing function's source file.
+	SourceFile   string `json:"sourceFile,omitempty"`
+	SourceName   string `json:"sourceName,omitempty"`
+	SourceLine   uint32 `json:"sourceLine,omitempty"`
+	SourceColumn uint32 `json:"sourceColumn,omitempty"`
 	// Target restricts a function to an explicitly selected backend. Empty is
 	// portable; emitters reject functions targeted at another backend.
 	Target         Target          `json:"target,omitempty"`
@@ -191,6 +197,8 @@ const (
 )
 
 type Statement struct {
+	SourceLine   uint32 `json:"sourceLine,omitempty"`
+	SourceColumn uint32 `json:"sourceColumn,omitempty"`
 	// MaintainsInvariant requests a Koichiro preservation check on an assignment.
 	MaintainsInvariant   bool     `json:"maintainsInvariant,omitempty"`
 	KoichiroCopy         bool     `json:"koichiroCopy,omitempty"`
@@ -253,18 +261,21 @@ type Expression struct {
 	// SnapshotArguments completes independent value arguments, in order, before
 	// borrowing stable nonconsuming receiver roots (or one fresh receiver).
 	// Validation checks every root and the complete call shape.
-	SnapshotArguments bool         `json:"snapshotArguments,omitempty"`
-	Fields            []string     `json:"fields,omitempty"` // record-new argument names in evaluation order
-	Op                string       `json:"op"`
-	Type              Type         `json:"type"`
-	Name              string       `json:"name,omitempty"`
-	Value             string       `json:"value,omitempty"`
-	Operator          string       `json:"operator,omitempty"`
-	Target            string       `json:"target,omitempty"`
-	Intrinsic         string       `json:"intrinsic,omitempty"`
-	TypeArguments     []Type       `json:"typeArguments,omitempty"`
-	Arguments         []Expression `json:"arguments,omitempty"`
-	cppCallTargets    []string
+	SnapshotArguments bool `json:"snapshotArguments,omitempty"`
+	// GoFixedWidth preserves Go's oversized shifts and signed minimum
+	// divided by -1 when lowering the retained Go frontend.
+	GoFixedWidth   bool         `json:"goFixedWidth,omitempty"`
+	Fields         []string     `json:"fields,omitempty"` // record-new argument names in evaluation order
+	Op             string       `json:"op"`
+	Type           Type         `json:"type"`
+	Name           string       `json:"name,omitempty"`
+	Value          string       `json:"value,omitempty"`
+	Operator       string       `json:"operator,omitempty"`
+	Target         string       `json:"target,omitempty"`
+	Intrinsic      string       `json:"intrinsic,omitempty"`
+	TypeArguments  []Type       `json:"typeArguments,omitempty"`
+	Arguments      []Expression `json:"arguments,omitempty"`
+	cppCallTargets []string
 }
 
 func ParameterType(name string) Type { return Type("parameter:" + name) }

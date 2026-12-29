@@ -69,7 +69,8 @@ is introduced by this syntax change. Unsupported types and malformed
 boundaries remain ordinary compile-time diagnostics, not runtime tests.
 
 Verification is implemented by `TestCPPFrontendTypeDelimiters`, including
-compact/trivia-separated KIR equivalence, handwritten Go observations, all eight
-integer widths, original diagnostic offsets and compiler/generated-program
-memory checks. See the dated executed results in
+compact/trivia-separated KIR equivalence, a handwritten C++ comparison for
+shifts across all eight integer types, original diagnostic offsets and
+compiler/generated-program memory checks. The comparison covers counts
+through the promoted width minus one. See the dated executed results in
 [the verification record](koichiro-compiler-verification.md).

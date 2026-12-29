@@ -13,8 +13,8 @@ const destructureTargetsSource = `
 function Plus(x:int64):int64{return x+3;}
 function Evaluate(x:int64):int64 {
  let box={point:{x,y:x+1},rows:[[x+2,x+3],[x+4,x+5]],tail:[x,x],extra:{y:x,z:x},callback:Plus};
- let index=0;
- [index,box.rows[index][1],box.point.x]=[1,x+4,x+5];
+ let index:int64=0;
+ [index,box.rows[index][1],box.point.x]=[int64(1),x+4,x+5];
  [box.rows[0][0],box.rows[0][1]]=[box.rows[0][1],box.rows[0][0]];
  ({x:box["point"]["y"],inner:[box.rows[1][0],box.rows[0][0]]}={x:x+6,inner:[x+7,x+8]});
  [box.point.x,...box.tail]=[x+9,x+10,x+11];
@@ -22,7 +22,7 @@ function Evaluate(x:int64):int64 {
  [box.callback]=[(v:int64):int64=>v+7];
  [box.point.x,box.point.x]=[x+15,x+16];
  let total=0;
- for(let i=0;i<3;[i,box.point.y]=[i+1,box.point.y+1]){if(i==1){continue;}total+=i;}
+ for(let i:int64=0;i<3;[i,box.point.y]=[i+1,box.point.y+1]){if(i==1){continue;}total+=i;}
  return total+index+box.point.x+box.point.y+box.rows[0][0]+box.rows[0][1]+box.rows[1][0]+box.rows[1][1]+box.tail[0]+box.tail[1]+box.extra.y+box.extra.z+box.callback(x);
 }
 function result():int64{return Evaluate(5);}`

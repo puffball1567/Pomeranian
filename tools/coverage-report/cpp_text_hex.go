@@ -10,7 +10,7 @@ func connectCPPSourceTextHex(rows []backendCapability) {
 			continue
 		}
 		rows[i].Scope += cppTextHexScope
-		rows[i].Implementation = append(rows[i].Implementation, "frontend/cpp/text_hex.cpp", "frontend/cpp/source_stdlib_text_hex.cpp", "frontend/cpp/strings.cpp", "frontend/cpp/collection_methods.cpp", "frontend/cpp/call_expressions.hpp")
+		rows[i].Implementation = append(rows[i].Implementation, "frontend/cpp/text_hex.cpp", "frontend/cpp/source_stdlib_text.cpp", "frontend/cpp/strings.cpp", "frontend/cpp/collection_methods.cpp", "frontend/cpp/call_expressions.hpp")
 		rows[i].Evidence = append(rows[i].Evidence, backendEvidence{"internal/cppfrontendtest/text_hex_test.go", "TestCPPFrontendTextHex"})
 	}
 }

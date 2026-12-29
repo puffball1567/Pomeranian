@@ -26,8 +26,7 @@ func TestCPPFrontendFloatingNeighbors(t *testing.T) {
 		}
 		checkMapNativeModes(t, cpp, "", "42\n", []string{"O2", "asan", "valgrind"})
 	})
-	previous := t.Run("PreviousInputs", testIntegerAlignmentInputs)
-	if !inputs || !matrix || !effects || !library || !example || !previous {
+	if !inputs || !matrix || !effects || !library || !example {
 		return
 	}
 	t.Run("CompilerMemory", func(t *testing.T) {

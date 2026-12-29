@@ -71,10 +71,10 @@ func TestCPPFrontendPointerInputLibrary(t *testing.T) {
 func TestCPPFrontendPointerInputRejections(t *testing.T) {
 	catalog := writeOutCatalog(t, pointerInputBindings())
 	for _, source := range []string{
-		`cReadu8(true);`, `cReadu8([uint8(1)]);`, `cReadu8({present:true,value:uint8(1)});`,
+		`cReadu8("bad");`, `cReadu8([uint8(1)]);`, `cReadu8({present:true,value:uint8(1)});`,
 		`cMaybeu8(uint8(1));`, `cMaybeu8({value:uint8(1)});`, `cMaybeu8({present:uint8(1),value:uint8(1)});`,
-		`cMaybeu8({present:true,value:uint16(1)});`, `cMaybeu8({present:true,value:uint8(1),extra:1});`,
-		`cSumu8([uint8(1),uint8(2)]);`, `cSumu8([uint16(1),uint16(2),uint16(3)]);`,
+		`const value:{present:boolean;value:uint16}={present:true,value:1}; cMaybeu8(value);`, `cMaybeu8({present:true,value:uint8(1),extra:1});`,
+		`cSumu8([uint8(1),uint8(2)]);`, `const values:uint16[3]=[1,2,3]; cSumu8(values);`,
 		`cSumu8(uint8(1));`, `cEmpty([uint8(1)]);`,
 	} {
 		_, err := generateCPPImport(t, `import cpp {cReadu8,cMaybeu8,cSumu8,cEmpty} from "output";function result():int64{`+source+`return 0;}`, sourcecompiler.Options{Emit: "kir", CPPBindings: catalog})

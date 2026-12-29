@@ -10,18 +10,18 @@ const guardedCallsOwnershipSource = guardedCallsCore + `
 function Read(owner:Box<int64>):void{boxWrite(owner,boxRead(owner)*10+1);}
 function Consume(owner:Box<int64>):void{let taken=owner;boxRead(taken);}
 function Own(flag:boolean):int64{
- let counter=box(0);flag?Read(counter):Read(counter);flag&&Read(counter);flag||Read(counter);
+ let counter:Box<int64>=box(0);flag?Read(counter):Read(counter);flag&&Read(counter);flag||Read(counter);
  boxRead(counter)==11?Read(counter):Read(counter);
- let moved=box(99);flag?Consume(moved):Consume(moved);return boxRead(counter);
+ let moved:Box<int64>=box(99);flag?Consume(moved):Consume(moved);return boxRead(counter);
 }
 function Raise(code:int64):void{const held=box(code);throw boxRead(held);}
 function Errors(flag:boolean,code:int64):int64{
- let answer=7;const outside=box(3);
+ let answer:int64=7;const outside=box(3);
  try{flag?Raise(code):Text(4);answer+=11;}catch(error:int64){answer+=error;}
  return answer+boxRead(outside);
 }
 function LogicalErrors(flag:boolean,code:int64):int64{
- let answer=0;try{flag&&Raise(code);flag||Raise(code+1);answer=9;}catch(error){answer=error;}return answer;
+ let answer:int64=0;try{flag&&Raise(code);flag||Raise(code+1);answer=9;}catch(error){answer=error;}return answer;
 }
 function Scope(tag:int64):void{defer Hit(9);Hit(tag);}
 function Deferred(flag:boolean):uint64{Reset();flag?Scope(1):Scope(2);return Trace();}

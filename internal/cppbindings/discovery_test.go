@@ -77,6 +77,9 @@ func TestClangDiscovery(t *testing.T) {
 	if f[0].Parameters[0].Type != kir.TypeI64 || f[0].ForeignCPP.ParameterPassing[1] != "const-ref" || f[0].ForeignCPP.Effects != "stateful" || f[2].Result != kir.TypeVoid {
 		t.Fatal("lost discovered signature", f)
 	}
+	if !f[0].ForeignCPP.NoThrow {
+		t.Fatal("lost discovered nonthrowing exception specification", f[0].ForeignCPP)
+	}
 	mixed := p
 	mixed.Functions = append(append([]DiscoverySelection(nil), p.Functions...), DiscoverySelection{Name: "CEntry", Symbol: "sample::c_entry", TrustReason: "Reviewed scalar C linkage."})
 	if out, err := Discover(context.Background(), mixed, DiscoveryOptions{IncludeDirs: []string{d}}); err == nil || len(out) != 0 || !strings.Contains(err.Error(), "conflicting language linkage") {
@@ -87,10 +90,10 @@ func TestClangDiscovery(t *testing.T) {
 		borrow       bool
 		signature    *DiscoverySignature
 	}{
-		{"choose", "overloaded", false, nil}, {"add", "noEscape", false, nil}, {"throws", "nonthrowing", false, nil},
+		{"choose", "overloaded", false, nil}, {"add", "noEscape", false, nil},
 		{"pointer", "mapping", false, nil}, {"mutable_ref", "mutable", true, nil}, {"result_ref", "reference results", false, nil},
 		{"variable", "variadic", false, nil}, {"internal", "internal-linkage", false, nil}, {"generic", "templates", false, nil}, {"Object::missing", "not found", false, nil},
-		{"immediate", "signature validation", false, nil}, {"deleted", "deleted", false, nil},
+		{"throws", "nonthrowing", false, nil}, {"immediate", "signature validation", false, nil}, {"deleted", "deleted", false, nil},
 		{"reference", "ambiguous", true, &DiscoverySignature{Parameters: []kir.Type{kir.TypeI64}, Result: kir.TypeI64}},
 	} {
 		t.Run(test.symbol+test.word, func(t *testing.T) {

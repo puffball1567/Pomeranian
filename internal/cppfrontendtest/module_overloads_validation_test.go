@@ -13,7 +13,7 @@ func moduleOverloadCompilerInputs(t *testing.T) []standardTextCompilerInput {
 	t.Helper()
 	valid := []map[string]string{moduleOverloadFiles(true), moduleOverloadFiles(false),
 		{"core.kirsrc": `export default function F(value:int64=7):int64{return value;}function F(value:boolean):int64{return value?1:0;}`, "main.kirsrc": `import F,* as API from "./core.kirsrc";function result():int64{return F()+API.default(true);}`},
-		{"main.kirsrc": `export function F(value:int64):int64{return value;}function F(value:boolean):int64{return value?1:0;}function result():int64{return F(42);}`},
+		{"main.kirsrc": `export function F(value:int64):int64{return value;}function F(value:boolean):int64{return value?1:0;}function result():int64{return F(int64(42));}`},
 		{"core.kirsrc": `function F(value:int64):int64{return value;}function F(value:string):string{return value;}export {F};`, "api.kirsrc": `import {F} from "./core.kirsrc";export {F as Apply};export default F;`, "main.kirsrc": `import F,{Apply} from "./api.kirsrc";function result():int64{const n:(x:int64)=>int64=F;const s:(x:string)=>string=Apply;return n(1)+len(s("a\0🐱"));}`},
 	}
 	var inputs []standardTextCompilerInput

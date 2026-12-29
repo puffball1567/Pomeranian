@@ -23,8 +23,11 @@ function result(): int64 {
 
 ## Operations and lifetime
 
-`startTask(worker, argument)` accepts a direct, nongeneric function reference
-with one copied argument and one result. Results can contain concrete booleans,
+`startTask(worker, argument, ...)` accepts a direct, nongeneric function
+reference followed by one to eight arguments, one for each worker parameter,
+and the worker returns one result. Like `std::async`, each argument is copied
+into the asynchronous operation; the copies are made left to right before the
+worker starts. Results can contain concrete booleans,
 fixed-width integers, float32/float64 values, fixed arrays and structural records
 recursively containing those data types. Arguments accept the same copied data
 or a synchronized [Channel<T>](cpp-channels.md) or [Atomic<T>](cpp-atomics.md#shared-atomic-storage)
@@ -99,7 +102,7 @@ operations, and [checked numeric operations](cpp-numeric-workers.md).
 Nongeneric helpers can pass/return exact scalar `{ok, value}` and integer
 `{overflow, value}` records, including value-only construction and copies.
 General scalar/array/record data can also flow through helpers. Helpers may
-return `void`; a Task root takes one copied-data or synchronized handle argument and returns
+return `void`; a Task root takes one to eight copied-data or synchronized handle arguments and returns
 copied data.
 Recursive calls are subject to ordinary program termination/resource limits.
 

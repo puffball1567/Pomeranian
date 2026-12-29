@@ -16,7 +16,7 @@ function load(value: int64): Array<uint8> {
 }
 
 function main(): void {
-  const input = [0, 1, 2]
+  const input: int64[3] = [0, 1, 2]
   const chosen: Array<uint8> = input.flatMap(value => decide(value) ? take(value) : load(value))
   console.log(len(chosen), chosen.at(0).value, chosen.at(1).value, chosen.at(4).value)
 
@@ -35,6 +35,6 @@ function main(): void {
 
   const empty: int64[0] = []
   const none: Array<uint8> = flatMap(empty, value => take(value))
-  const many: Array<uint8> = flatMap(repeat(1, 2049), value => value === 1 ? [1, 2] : [3, 4])
+  const many: Array<uint8> = flatMap(repeat(int64(1), 2049), value => value === 1 ? [1, 2] : [3, 4])
   console.log(len(none), len(many), many.at(4097).value)
 }

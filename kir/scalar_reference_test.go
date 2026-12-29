@@ -25,6 +25,21 @@ func scalarReferenceModule() Module {
 	return m
 }
 
+func TestScalarReferencePreludeWithoutOwner(t *testing.T) {
+	empty := Expression{Op: "ref-nil", Type: ScalarRefType(TypeU32)}
+	present := Expression{Op: "ref-has", Type: TypeBool, Arguments: []Expression{ownedVar("view", empty.Type)}}
+	m := Module{Version: Version, Name: "nullable", Memory: MemoryHosted, Entry: "entry",
+		Functions: []Function{{Name: "Entry", Symbol: "entry", ExportC: true, Result: TypeBool,
+			Body: []Statement{scalarRefDeclaration("view", empty), ownedReturn(present)}}}}
+	code, err := EmitCPP(m)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(code), "class kir_scalar_ref") || strings.Contains(string(code), "class kir_owned_scalar") {
+		t.Fatal("a nullable reference without a Box requires only the reference type")
+	}
+}
+
 func TestScalarReferenceValidation(t *testing.T) {
 	m := scalarReferenceModule()
 	if err := Validate(m); err != nil {

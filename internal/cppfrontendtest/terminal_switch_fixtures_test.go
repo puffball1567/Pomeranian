@@ -66,7 +66,7 @@ function EvaluateTerminal(seed:int64):string{
  const partial=ConsumeOrRead(Fresh(n+60),seed);const conditional=Conditional(Fresh(n+70),flag);
  const rem=seed%4;const depth=rem<0?-rem:rem;const recursive=Recurse(Fresh(n+80),depth);const fromLoop=LoopPick(n+90);const after=NoDefault(Fresh(n+100),seed);
  const callback=(v:int64):int64=>{let local=box(v);switch(v%2){case 0:{const moved=local;return boxRead(moved)+3;}default:return boxRead(local)+4;}};const callbacks:[2]int64=[n,-n].map(callback);
- let disposeTrace=box(0);let disposed=Fresh(n+110);Dispose(disposed,disposeTrace,flag);
+ let disposeTrace:Box<int64>=box(0);let disposed=Fresh(n+110);Dispose(disposed,disposeTrace,flag);
  const values:[27]int64=[boxRead(picked.owner),picked.tag,boxRead(picked.second),Observe(picked),boxRead(boolPicked.owner),boolPicked.tag,boxRead(textPicked.owner),textPicked.tag,boxRead(textPicked.second),partial,boxRead(conditional.owner),conditional.tag,boxRead(recursive.owner),recursive.tag,boxRead(fromLoop.owner),fromLoop.tag,after,identity,depth,picked.data[0],arrayRead(boolPicked.items,0).value,mapGet(textPicked.lookup,"key\0").value,boxRead(picked.gate)?1:0,len(textKey),callbacks[0],callbacks[1],boxRead(disposeTrace)];
  return values.map((v:int64):string=>formatInteger(v)).join("|")+"|"+oldLabel+"|"+picked.label+"|"+boolPicked.meta.text+"|"+textKey+"|"+textPicked.label+"|"+recursive.items.map((v:int64):string=>formatInteger(v)).join(",");
 }function result():int64{return 0;}`

@@ -16,7 +16,7 @@ function Evaluate(x:int64):int64{
  const records=[[[{value:x}]]];let values=flat(records,2);values[0].value=99;assert(records[0][0][0].value==x);
  const callbacks=flat([[[Plus]]],2);assert(callbacks[0](x)==x+1);
  const narrow:[1][1][2]uint8=[[[1,2]]];assert(flat(narrow,2)==[uint8(1),uint8(2)]);
- let total=0;for(const v of output){total+=v;}return total+flat(deep,7)[0];
+ let total:int64=0;for(const v of output){total+=v;}return total+flat(deep,7)[0];
 }function result():int64{return Evaluate(5);}`
 
 func TestCPPFrontendArrayFlatDepthDifferential(t *testing.T) {

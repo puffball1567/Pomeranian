@@ -1,8 +1,10 @@
 package cppfrontendtest
 
 import (
-	"github.com/puffball1567/pomeranian/internal/sourcecompiler"
+	"strings"
 	"testing"
+
+	"github.com/puffball1567/pomeranian/internal/sourcecompiler"
 )
 
 func mapSnapshotsRejections() []string {
@@ -36,14 +38,14 @@ func testMapSnapshotsRejections(t *testing.T) {
 		}
 	}
 	const helpers = `function Input(owner:Box<int64>):Map<int64,int64>{let table=new Map<int64,int64>();return mapSet(table,7,boxRead(owner));}function Drop(owner:Box<int64>):int64{let taken=owner;return boxRead(taken);}function ConsumeMap(owner:Box<int64>):Map<int64,int64>{let taken=owner;let table=new Map<int64,int64>();return mapSet(table,7,boxRead(taken));}function Mutate(owner:Box<int64>):Map<int64,int64>{boxWrite(owner,2);return Input(owner);}`
-	for _, body := range []string{
-		`return mapKeys(Input(owner)).length+Drop(owner);`,
-		`const values=mapValues(ConsumeMap(owner));return values.length+boxRead(owner);`,
-		`const view=boxRef(owner);const values=mapValues(Mutate(owner));return values.length+refRead(view);`,
+	for _, test := range []struct{ body, want string }{
+		{`return mapKeys(Input(owner)).length+Drop(owner);`, "incompatible within one expression"},
+		{`const values=mapValues(ConsumeMap(owner));return values.length+boxRead(owner);`, "used after consume"},
+		{`const view=boxRef(owner);const values=mapValues(Mutate(owner));return values.length+refRead(view).value;`, "live read-only reference"},
 	} {
-		out, err := generateCPPImport(t, helpers+`function result():int64{let owner=box(1);`+body+`}`, sourcecompiler.Options{Emit: "cpp"})
-		if err == nil || len(out) != 0 {
-			t.Fatal("snapshot weakened ownership", body, err)
+		out, err := generateCPPImport(t, helpers+`function result():int64{let owner:Box<int64>=box(1);`+test.body+`}`, sourcecompiler.Options{Emit: "cpp"})
+		if err == nil || len(out) != 0 || !strings.Contains(err.Error(), test.want) {
+			t.Fatalf("snapshot ownership: %s: got %v, want %q", test.body, err, test.want)
 		}
 	}
 }

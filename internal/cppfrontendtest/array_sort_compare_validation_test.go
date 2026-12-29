@@ -26,9 +26,9 @@ func TestCPPFrontendArraySortCompareRejections(t *testing.T) {
 
 func TestCPPFrontendArraySortCompareTraps(t *testing.T) {
 	for _, body := range []string{
-		`const absent:(a:int64,b:int64)=>int64=null;toSorted([1,2],absent);`,
-		`toSorted([1,2],(a:int64,b:int64):int64=>1/0);`,
-		`toSorted([1/0],(a:int64,b:int64):int64=>0);`,
+		`const absent:(a:int64,b:int64)=>int64=null;const values:int64[2]=[1,2];toSorted(values,absent);`,
+		`const values:int64[2]=[1,2];toSorted(values,(a:int64,b:int64):int64=>1/0);`,
+		`toSorted([int64(1)/0],(a:int64,b:int64):int64=>0);`,
 		`const empty:[0]int64=[];const callbacks:[0](a:int64,b:int64)=>int64=[];let i=0;toSorted(empty,callbacks[i]);`,
 	} {
 		t.Run(body, func(t *testing.T) { checkCPPFrontendTrap(t, `function result():int64{`+body+`return 0;}`) })
@@ -44,7 +44,7 @@ function result():int64{return Evaluate(5);}`, func(x int64) int64 { return x*2 
 func TestCPPFrontendArraySortCompareCompilerMemory(t *testing.T) {
 	checkFrontendCompilerMemoryCases(t, []compilerMemoryCase{
 		{arraySortCompareSource, false},
-		{`function result():int64{toSorted([1,2],(a:int64,b:int64):boolean=>a<b);return 0;}`, true},
-		{`function result():int64{let n=1;toSorted([1,2],(a:int64,b:int64):int64=>n);return 0;}`, true},
+		{`function result():int64{const values:int64[2]=[1,2];toSorted(values,(a:int64,b:int64):boolean=>a<b);return 0;}`, true},
+		{`function result():int64{let n=1;const values:int64[2]=[1,2];toSorted(values,(a:int64,b:int64):int64=>n);return 0;}`, true},
 	})
 }

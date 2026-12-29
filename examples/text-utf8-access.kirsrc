@@ -2,13 +2,13 @@ import {utf8CodePointAt} from "std/text";
 
 function result(): int64 {
   const text = "A\0🐱日本語";
-  const cat = utf8CodePointAt(text, 2);
-  const part = text.sliceUtf8CodePoints(2, 4);
-  const empty = text.sliceUtf8CodePoints(6, 6);
+  const cat = utf8CodePointAt(text, int64(2));
+  const part = text.sliceUtf8CodePoints(int64(2), int64(4));
+  const empty = text.sliceUtf8CodePoints(int64(6), int64(6));
   if (!cat.ok || cat.value != 0x1f431 || !part.ok || part.value != "🐱日") {
     return -1;
   }
-  if (!empty.ok || empty.value != "" || "A\xff".utf8CodePointAt(0).ok) {
+  if (!empty.ok || empty.value != "" || "A\xff".utf8CodePointAt(int64(0)).ok) {
     return -2;
   }
   return 42;

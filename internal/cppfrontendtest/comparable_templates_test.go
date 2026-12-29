@@ -26,7 +26,7 @@ static_assert(AcceptsEquality<std::int64_t>);
 static_assert(AcceptsEquality<std::string>);
 static_assert(AcceptsEquality<Scoped>);
 static_assert(AcceptsEquality<std::array<std::array<std::string, 2>, 3>>);
-static_assert(!AcceptsEquality<Unscoped>);
+static_assert(AcceptsEquality<Unscoped>);
 static_assert(!AcceptsEquality<Callback>);
 static_assert(!AcceptsEquality<std::array<Callback, 0>>);
 static_assert(!AcceptsEquality<std::vector<std::int64_t>>);

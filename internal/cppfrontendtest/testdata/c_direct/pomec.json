@@ -1,0 +1,25 @@
+{
+  "version": 1,
+  "entry": "main.pome",
+  "includeDirs": ["."],
+  "libraryDirs": ["."],
+  "libraries": ["fixture"],
+  "cHeaders": [{
+    "name": "direct",
+    "header": "api.h",
+    "standard": "c17",
+    "implementation": ["api.c"],
+    "trustReason": "Row and byte pointers are read or written within the declared extent during the call; their addresses are recorded only as integers. A retained scale function has static storage duration.",
+    "functions": [
+      {"name": "row_identity", "buffers": [{"pointer": "rows", "extent": 2}]},
+      {"name": "copied_identity", "buffers": [{"pointer": "rows", "extent": 2, "adapter": "copy-rows"}]},
+      {"name": "edit_rows", "buffers": [{"pointer": "rows", "count": "count", "extent": 2, "writable": true, "invalidResult": -99}]},
+      {"name": "copied_edit_rows", "buffers": [
+        {"pointer": "rows", "count": "count", "extent": 2, "writable": true, "invalidResult": -99, "adapter": "copy-rows"}
+      ]},
+      {"name": "optional_identity", "buffers": [{"pointer": "values", "count": "count", "extent": 2, "nullable": true}]},
+      {"name": "optional_record_sum", "buffers": [{"pointer": "values", "extent": 2, "nullable": true, "adapter": "optional-record"}]},
+      {"name": "scale_register", "callbacks": [{"pointer": "scale", "lifetime": "retained"}]}
+    ]
+  }]
+}

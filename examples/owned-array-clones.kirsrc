@@ -2,7 +2,7 @@
 function result(): int64 {
   let source: Array<Box<int64>> = [box(20), box(22)];
   let copy = source.clone();
-  const tail = source.cloneRange(-1);
+  const tail = source.cloneRange(int64(-1));
   const snapshot = source.toValues();
   const changed = arrayBoxWrite(source,0, 1);
   return changed && copy.read(0).value == 20 && tail.read(0).value == 22

@@ -29,6 +29,8 @@ std::string atomic_operation(std::string_view name) {
   if (name == "atomicThreadFence") return "atomic-thread-fence";
   if (name == "atomicSignalFence") return "atomic-signal-fence";
   if (name == "atomicIsAlwaysLockFree") return "atomic-always-lock-free";
+  if (name == "atomicIsLockFree") return "atomic-is-lock-free";
+  if (name == "atomicIsLockFreeChecked") return "atomic-is-lock-free-checked";
   if (name == "atomicRequiredAlignment") return "atomic-required-alignment";
   return {};
 }
@@ -65,6 +67,10 @@ void check_atomic_operation(Expression& value, const std::string& operation, con
   const bool wait = operation == "atomic-wait";
   const bool notification = operation == "atomic-notify-one" || operation == "atomic-notify-all";
   const bool presence = operation == "atomic-has";
+  // atomicIsLockFree has the std::atomic<T>::is_lock_free shape. The checked
+  // adapter reports an empty Atomic handle as {ok: false, value: false}.
+  const bool checked_lock_free = operation == "atomic-is-lock-free-checked";
+  const bool lock_free = operation == "atomic-is-lock-free" || checked_lock_free;
   const bool compare_exchange = operation.starts_with("atomic-compare-exchange");
   const bool compare_ref = operation == "atomic-compare-exchange-ref" || operation == "atomic-compare-exchange-weak-ref";
   const bool fence = operation == "atomic-thread-fence" || operation == "atomic-signal-fence";
@@ -90,8 +96,11 @@ void check_atomic_operation(Expression& value, const std::string& operation, con
     throw std::runtime_error("atomic compare-exchange requires storage, expected, desired and up to two memory orders");
   if ((notification || presence) && count != 1)
     throw std::runtime_error("atomic presence and notification require one Atomic handle");
+  if (lock_free && count != 1)
+    throw std::runtime_error(checked_lock_free ? "atomicIsLockFreeChecked requires exactly one Atomic handle and no memory order"
+                                               : "atomicIsLockFree requires exactly one storage binding and no memory order");
   const auto operands = compare_exchange ? 3U : load ? 1U : 2U;
-  if (!compare_exchange && !notification && !presence && count != operands && count != operands + 1)
+  if (!compare_exchange && !notification && !presence && !lock_free && count != operands && count != operands + 1)
     throw std::runtime_error("atomic operation has the wrong storage, value or memory-order arguments");
   auto& storage = value.arguments.front();
   const auto binding = scope.find(storage.text);
@@ -114,10 +123,12 @@ void check_atomic_operation(Expression& value, const std::string& operation, con
   if (!atomic_payload(type)) throw std::runtime_error("atomic storage requires a fixed-width integer or boolean");
   if (type == "bool" && operation.rfind("atomic-fetch-", 0) == 0)
     throw std::runtime_error("atomic fetch operations require integer storage");
-  if (notification || presence) {
-    value.kind = operation;
+  if (checked_lock_free && shared.empty())
+    throw std::runtime_error("atomicIsLockFreeChecked requires an Atomic handle");
+  if (notification || presence || lock_free) {
+    value.kind = lock_free ? "atomic-is-lock-free" : operation;
     value.text.clear();
-    value.type = "bool";
+    value.type = checked_lock_free ? record_type({{"ok", "bool"}, {"value", "bool"}}) : "bool";
     return;
   }
   const auto order = count > operands ? atomic_order(value.arguments.at(operands)) : std::string("seq_cst");

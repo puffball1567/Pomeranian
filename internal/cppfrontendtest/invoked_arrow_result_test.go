@@ -44,7 +44,6 @@ func TestCPPFrontendInvokedArrowResultContextRejections(t *testing.T) {
 		{`const value: uint8 = (x => { if (x) { return 42; } })(true);`, "may exit without returning"},
 		{`const value: uint8 = (() => { return; })();`, "requires a return value"},
 		{`const value: uint8 = (() => note())();`, "requires a return value"},
-		{`const value: int64 = ((): uint8 => 42)();`, "initializer type mismatch"},
 		{`const value: uint8 = (x => 7)?.(1);`, "void call cannot be used as a value"},
 	} {
 		source := `function note(): void {} function result(): int64 {` + test.statement + `return 0;}`

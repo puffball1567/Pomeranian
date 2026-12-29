@@ -2,6 +2,15 @@ package cppbindings
 
 import "strings"
 
+func discoveryComputedNoexcept(q string) bool {
+	_, suffix, err := discoveryFunctionShape(q)
+	if err != nil {
+		return false
+	}
+	i := strings.Index(suffix, "noexcept(")
+	return i >= 0 && computedNoexceptSuffix(suffix[i:])
+}
+
 // Recognize only the extent of a computed exception specification. Clang
 // determines the value when it checks the generated native adapter.
 func computedNoexceptSuffix(suffix string) bool {

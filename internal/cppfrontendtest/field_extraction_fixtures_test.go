@@ -56,7 +56,7 @@ function TypedFieldExtraction%s(seed:int64):[7]int64{
  Reset();const flag=seed%%2==0;let p=Fresh%s(%s).value;
  const selected=flag?Fresh%s(%s).value:Fresh%s(%s).other;
  const first=View%s(p,Step(1,3));const a=TakeField%s(p,Step(2,5));const b=TakeField%s(Fresh%s(%s).other,Step(3,7));
- let chosen=0;{const r=Fresh%s(%s);const s=Fresh%s(%s);const q=(flag?r:s).value;chosen=TakeField%s(q,Step(4,11));}
+ let chosen:int64=0;{const r=Fresh%s(%s);const s=Fresh%s(%s);const q=(flag?r:s).value;chosen=TakeField%s(q,Step(4,11));}
  const record:FieldRecord%s={value:Fresh%s(%s).other,other:box(%s),tag:seed};
  return [first,a,b,%s,chosen,View%s(record.value,Step(5,13)),Count()];
 }`, f.name, f.name, asInt("boxRead(q)"), f.name, f.name, left, f.name, left, f.name, right, f.name, f.name, f.name, f.name, right, f.name, left, f.name, right, f.name, f.name, f.name, left, right, asInt("boxRead(selected)"), f.name)

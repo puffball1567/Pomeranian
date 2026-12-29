@@ -41,7 +41,16 @@ func checkNativeStructSignature(f Function, t Type) error {
 		return nil
 	}
 	if f.ExportC {
-		return fmt.Errorf("KIR function %s: native struct signatures are not supported by the C ABI", f.Name)
+		// Library C exports pass a C ABI struct by value; the validator checks
+		// the module mode and the member layout with the other signature rules.
+		if f.ForeignCPP == nil && len(f.TypeParameters) == 0 && cABIStruct(t) {
+			return nil
+		}
+		return fmt.Errorf("KIR function %s: native struct signatures in the C ABI require a by-value C ABI struct", f.Name)
+	}
+	// A generated C adapter passes and returns a declared C struct by value.
+	if isNativeCStruct(t) && f.ForeignCPP != nil && f.ForeignCPP.ObjectOperation == CFunctionOperation {
+		return nil
 	}
 	if !nativeStructValueType(t) || f.ForeignCPP != nil || len(f.TypeParameters) != 0 {
 		return fmt.Errorf("KIR function %s: native struct signatures require a direct internal function", f.Name)

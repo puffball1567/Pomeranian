@@ -61,7 +61,7 @@ func savedRestFunctionCompilerInputs(t *testing.T) []standardTextCompilerInput {
 		`const f=F;const xs:Array<Array<int64>>=[[1,2]];const r=map(xs,f);return len(r);`,
 		`const f=F;const g=f;const xs:Array<Array<int64>>=[[1,2]];const r=map(xs,g);return len(r);`,
 		`const f=F;return len(f(true));`,
-		`const f=F;return len(f(...[true]));`,
+		`const f=F;const flags:boolean[1]=[true];return len(f(...flags));`,
 		`const f=F;return len(f([1]));`,
 		`const f=F;return len(f<int64>());`,
 		`const f=F;f<int64>?.();return 0;`,

@@ -10,6 +10,7 @@ type nativeObjectDescriptor struct {
 	Header                 string                     `json:"header"`
 	Symbol                 string                     `json:"symbol"`
 	TemplateSpecialization *[]ForeignTemplateArgument `json:"templateSpecialization,omitempty"`
+	Member                 string                     `json:"member,omitempty"`
 }
 
 // NativeObjectType identifies an inline, move-only C++ owner. Construction and
@@ -40,6 +41,11 @@ func nativeObjectDescription(typ Type) (nativeObjectDescriptor, bool) {
 			return nativeObjectDescriptor{}, false
 		}
 		canonical = NativeObjectTemplateType(d.Header, d.Symbol, *d.TemplateSpecialization)
+		if d.Member != "" {
+			canonical = NativeObjectMemberType(canonical, d.Member)
+		}
+	} else if d.Member != "" {
+		return nativeObjectDescriptor{}, false
 	}
 	return d, canonical == typ
 }
@@ -49,9 +55,10 @@ func isNativeObject(typ Type) bool { _, _, ok := NativeObjectInfo(typ); return o
 func nativeObjectHeaders(module Module) []string {
 	headers := map[string]bool{}
 	check := func(typ Type) {
-		if h, _, ok := NativeObjectInfo(typ); ok {
+		nativeTemplateTypes(typ, func(object Type) {
+			h, _, _ := NativeObjectInfo(object)
 			headers[h] = true
-			for _, arg := range nativeObjectTemplateArguments(typ) {
+			for _, arg := range nativeObjectTemplateArguments(object) {
 				for t := arg.Type; ; {
 					if h, _, _, ok := NativeEnumInfo(t); ok {
 						headers[h] = true
@@ -64,7 +71,7 @@ func nativeObjectHeaders(module Module) []string {
 					t = element
 				}
 			}
-		}
+		})
 	}
 	var body func([]Statement)
 	body = func(statements []Statement) {

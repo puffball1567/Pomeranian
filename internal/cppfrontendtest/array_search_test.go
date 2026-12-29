@@ -36,8 +36,9 @@ func TestCPPFrontendArraySearchDifferential(t *testing.T) {
 func TestCPPFrontendArraySearchOrder(t *testing.T) {
 	source := `function Match(v:int64):boolean{if(v==1){return true;}return 1/0==0;}
  function Evaluate(x:int64):int64{
-  return x+findIndex([1,0],Match)+findLastIndex([0,1],Match)
-   +findIndex([2,3],(v:int64):boolean=>false)+findLastIndex([2,3],(v:int64):boolean=>false);
+  const first:int64[2]=[1,0];const last:int64[2]=[0,1];const missing:int64[2]=[2,3];
+  return x+findIndex(first,Match)+findLastIndex(last,Match)
+   +findIndex(missing,(v:int64):boolean=>false)+findLastIndex(missing,(v:int64):boolean=>false);
  }function result():int64{return Evaluate(0);}`
 	checkScalarLoopDifferential(t, source, func(x int64) int64 { return x - 1 })
 }
@@ -56,12 +57,12 @@ func TestCPPFrontendArraySearchRejections(t *testing.T) {
 func TestCPPFrontendArraySearchTraps(t *testing.T) {
 	for _, name := range []string{"findIndex", "findLastIndex", "countIf"} {
 		for _, body := range []string{
-			`const cb:(v:int64)=>boolean=null;` + name + `([1],cb);`,
-			name + `([1/0],(v:int64):boolean=>true);`,
-			name + `([0],(v:int64):boolean=>1/0==0);`,
+			`const cb:(v:int64)=>boolean=null;` + name + `([int64(1)],cb);`,
+			name + `([int64(1)/0],(v:int64):boolean=>true);`,
+			name + `([int64(0)],(v:int64):boolean=>1/0==0);`,
 		} {
 			t.Run(name+body, func(t *testing.T) { checkCPPFrontendTrap(t, `function result():int64{`+body+`return 0;}`) })
 		}
 	}
-	checkCPPFrontendTrap(t, `function Match(v:int64):boolean{if(v==1){return true;}return 1/0==0;}function result():int64{return countIf([1,0],Match);}`)
+	checkCPPFrontendTrap(t, `function Match(v:int64):boolean{if(v==1){return true;}return 1/0==0;}function result():int64{const values:int64[2]=[1,0];return countIf(values,Match);}`)
 }

@@ -20,6 +20,7 @@ type cppLockTarget struct {
 	symbol   string
 	edits    []cppTextEdit
 	reverse  []cppTextEdit
+	shared   cppTextEdit
 	guard    []cppTextEdit
 	accesses map[int]bool
 	instance string
@@ -137,11 +138,15 @@ func (target *cppLockTarget) resolveGuard(body string, offset int, source string
 	start := offset + structs[0][2] + fields[0][0]
 	target.edits = append(target.edits, cppTextEdit{start, start, "/* @guarded_by(" + g.Mutex + ") */ "})
 	object := regexp.MustCompile(`\b` + record + `[ \t]+([A-Za-z_][A-Za-z_0-9]*)[ \t]*\{`)
-	instances := object.FindAllStringSubmatch(body, -1)
+	instances := object.FindAllStringSubmatchIndex(body, -1)
 	if len(instances) != 1 {
 		return fmt.Errorf("@guarded_by requires one directly initialized local %s instance", g.Record)
 	}
-	target.instance = instances[0][1]
+	target.instance = body[instances[0][2]:instances[0][3]]
+	// Automatic storage is initially thread-local in Koichiro. Check the
+	// explicit guard contract on a separate shared-storage copy as well.
+	at := offset + instances[0][0]
+	target.shared = cppTextEdit{at, at, "static "}
 	initializer := regexp.MustCompile(`\b` + record + `[ \t]+` + regexp.QuoteMeta(target.instance) +
 		`[ \t]*\{\s*PTHREAD_MUTEX_INITIALIZER\s*[,}]`)
 	if !mutex.MatchString(strings.TrimSpace(strings.SplitN(members, ";", 2)[0])+";") || !initializer.MatchString(body) {

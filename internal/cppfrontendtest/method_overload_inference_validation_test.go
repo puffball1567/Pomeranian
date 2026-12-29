@@ -38,10 +38,6 @@ func TestCPPFrontendMethodOverloadInferenceAllocations(t *testing.T) {
 	checkBorrowedInferenceAllocations(t, methodOverloadInferenceScalar())
 }
 
-func TestCPPFrontendMethodOverloadInferenceLegacyInputs(t *testing.T) {
-	t.Run("instance", testInstanceGenericInputs)
-	t.Run("extension", testGenericExtensionInputs)
-}
 func TestCPPFrontendMethodOverloadInferenceCompilerMemory(t *testing.T) {
 	var cases []standardTextCompilerInput
 	for _, s := range append(append([]string{methodOverloadInferenceSource(), methodOverloadInferenceScalar()}, methodOverloadInferenceShapes()...), methodOverloadInferenceBadPrograms()...) {

@@ -19,7 +19,7 @@ func constructorCatchShapes() []string {
 		constructorCatchShapeHooks + `class A{x:int64;constructor(n:int64){if(n>0){let total=40;for(let i=0;i<4;i++){try{defer Finish(i);if(i==0){throw 1;}if(i==2){break;}total++;}catch(e){total+=e;continue;}}this.x=total;}else{this.x=42;}}}function result():int64{return new A(1).x;}`,
 		constructorCatchShapeHooks + `class A{x:int64;constructor(n:int64){if(n>0){let total=40;switch(n){case 1:try{throw 2;}catch(e){total+=e;break;}default:total++;}this.x=total;}else{this.x=42;}}}function result():int64{return new A(1).x;}`,
 		constructorCatchShapeHooks + `class A{x:int64;constructor(n:int64){if(n>0){let text="before";try{defer Finish(len(text));text+="after";throw 31;}catch(e){text+="!";Finish(e);}this.x=30+len(text);}else{this.x=42;}}}function result():int64{return new A(1).x;}`,
-		constructorCatchShapeHooks + `class A{x:int64;constructor(n:int64){if(n>0){let total=0;try{const p=box(41);const value=boxRead(p);H.take=p;throw value;}catch(e){const p=box(e+1);total=boxRead(p);}this.x=total;}else{this.x=42;}}}function result():int64{return new A(1).x;}`,
+		constructorCatchShapeHooks + `class A{x:int64;constructor(n:int64){if(n>0){let total=0;try{const p:Box<int64>=box(41);const value=boxRead(p);H.take=p;throw value;}catch(e){const p=box(e+1);total=boxRead(p);}this.x=total;}else{this.x=42;}}}function result():int64{return new A(1).x;}`,
 		constructorCatchShapeHooks + `class A{base:int64=40;x:int64;constructor(n:int64){if(n>0){let total=0;try{Raise(this.base);}catch(e){total=this.base+e-38;}this.x=total;}else{this.x=42;}}}function result():int64{return new A(1).x;}`,
 		constructorCatchShapeHooks + `class A{x:int64;constructor(n:int64){if(n>0){let total=40;try{{const total=2;Raise(total);}}catch(e){{const total=e;Finish(total);}total+=e;}this.x=total;}else{this.x=42;}}}function result():int64{return new A(1).x;}`,
 		constructorCatchShapeHooks + `class A{x:int64;constructor(n:int64){if(n>0){let total=0;try{throw 41;}catch(e){const saved=e;const read=():int64=>saved+1;total=read();}this.x=total;}else{this.x=42;}}}function result():int64{return new A(1).x;}`,
@@ -88,8 +88,8 @@ func TestCPPFrontendConstructorCatchCompilerMemory(t *testing.T) {
 }
 func TestCPPFrontendConstructorCatchOwnershipRejections(t *testing.T) {
 	for _, s := range []string{
-		constructorCatchShapeHooks + `class A{x:int64;constructor(n:int64){if(n>0){const p=box(42);let total=0;try{H.take=p;throw 1;}catch(e){total=e;}this.x=boxRead(p)+total;}else{this.x=42;}}}function result():int64{return new A(1).x;}`,
-		constructorCatchShapeHooks + `class A{x:int64;constructor(n:int64){if(n>0){let p=box(42);try{p=box(0);throw 1;}catch(e){}this.x=boxRead(p);}else{this.x=42;}}}function result():int64{return new A(1).x;}`,
+		constructorCatchShapeHooks + `class A{x:int64;constructor(n:int64){if(n>0){const p:Box<int64>=box(42);let total=0;try{H.take=p;throw 1;}catch(e){total=e;}this.x=boxRead(p)+total;}else{this.x=42;}}}function result():int64{return new A(1).x;}`,
+		constructorCatchShapeHooks + `class A{x:int64;constructor(n:int64){if(n>0){let p:Box<int64>=box(42);try{p=box(0);throw 1;}catch(e){}this.x=boxRead(p);}else{this.x=42;}}}function result():int64{return new A(1).x;}`,
 	} {
 		out, err := sourcecompiler.Generate(context.Background(), sourcecompiler.Options{Frontend: buildFrontend(t), Emit: "cpp"}, strings.NewReader(s))
 		if err == nil || len(out) != 0 || !strings.Contains(err.Error(), "outer owner") {

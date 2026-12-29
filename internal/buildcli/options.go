@@ -52,6 +52,10 @@ func Parse(command string, args []string, diagnostics io.Writer) (Options, error
 		f.PrintDefaults()
 	}
 	n := &o.Native
+	if command == "build" || command == "run" || command == "test" || command == "package" {
+		f.IntVar(&n.Jobs, "jobs", 0, "maximum concurrent native compilation jobs")
+		f.IntVar(&n.Jobs, "j", 0, "alias for --jobs")
+	}
 	if command == "build" || command == "emit" || command == "package" {
 		label := "output executable or object"
 		if command == "emit" {
@@ -94,6 +98,7 @@ func Parse(command string, args []string, diagnostics io.Writer) (Options, error
 	}
 	boxSlots := -1
 	if command != "doctor" && command != "deps" {
+		f.BoolVar(&n.Source.DebugLocations, "g", false, "include source locations and native debug information")
 		sourcecli.KIRLimitFlag(f, &n.Source)
 		sourcecli.KoichiroChecksFlag(f, &n.Source)
 		sourcecli.CPPDefinesFlag(f, &n.Source)
@@ -120,6 +125,9 @@ func Parse(command string, args []string, diagnostics io.Writer) (Options, error
 	}
 	selected := map[string]bool{}
 	f.Visit(func(entry *flag.Flag) { selected[entry.Name] = true })
+	if selected["jobs"] && selected["j"] || (selected["jobs"] || selected["j"]) && n.Jobs < 1 {
+		return o, fmt.Errorf("use either --jobs or -j with a positive integer")
+	}
 	if selected["project"] && *project == "" {
 		return o, fmt.Errorf("-project requires a nonempty configuration path")
 	}

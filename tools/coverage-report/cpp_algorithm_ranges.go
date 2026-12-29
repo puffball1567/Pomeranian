@@ -12,6 +12,6 @@ func connectCPPAlgorithmRanges(rows []backendCapability, source bool) {
 			rows[i].Implementation = append(rows[i].Implementation, "kir/dynamic_algorithms_emit.go")
 			rows[i].Evidence = append(rows[i].Evidence, backendEvidence{"kir/dynamic_algorithms_test.go", "TestDynamicAlgorithmsValidationAndEmission"})
 		}
-		rows[i].Evidence = append(rows[i].Evidence, backendEvidence{"internal/cppfrontendtest/partial_types_integration_test.go", "TestCPPFrontendPartialTypesAlgorithms"})
+		rows[i].Evidence = append(rows[i].Evidence, backendEvidence{"internal/cppfrontendtest/dynamic_algorithms_test.go", "TestCPPFrontendDynamicAlgorithms"})
 	}
 }

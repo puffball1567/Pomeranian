@@ -29,7 +29,7 @@ func complexValueRejections() []struct{ source, diagnostic string } {
 		{`let a=box(complex128(1,2));return 0;`, "Box"},
 		{`let a:complex128=1;return 0;`, "initializer type mismatch"},
 		{`switch(complex128(1,2)){default:return 0;}`, "complex switch"},
-		{`let a=min(complex128(1,2),complex128(2,3));return 0;`, "integer"},
+		{`let a=min(complex128(1,2),complex128(2,3));return 0;`, "min/max requires numeric arguments"},
 	} {
 		cases = append(cases, struct{ source, diagnostic string }{`function result():int64{` + item.body + `}`, item.diagnostic})
 	}
@@ -51,7 +51,11 @@ func TestCPPFrontendComplexValuesRejections(t *testing.T) {
 		`export c function expose(a:complex128):float64{return real(a);}`,
 	} {
 		out, diag, err := invokeLibrary(t, frontend, source)
-		if err == nil || len(out) != 0 || !strings.Contains(diag, "public library") {
+		want := "public library"
+		if strings.HasPrefix(source, "export c ") {
+			want = "C ABI export parameter"
+		}
+		if exit, ok := err.(*exec.ExitError); !ok || exit.ExitCode() != 1 || len(out) != 0 || !strings.Contains(diag, want) {
 			t.Fatal("undefined public complex ABI accepted", err, diag)
 		}
 	}

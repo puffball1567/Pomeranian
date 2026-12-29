@@ -21,7 +21,8 @@ func TestCPPFrontendBorrowedSort(t *testing.T) {
 	var h, input, want strings.Builder
 	h.WriteString(`#include <iostream>
 #include <bit>
-template<class T>static void Write(T v){if constexpr(std::is_same_v<T,std::string>){constexpr char hex[]="0123456789abcdef";std::cout<<'h';for(unsigned char c:v)std::cout<<hex[c>>4]<<hex[c&15];}else if constexpr(std::is_same_v<T,float>)std::cout<<std::bit_cast<std::uint32_t>(v);else if constexpr(std::is_same_v<T,double>)std::cout<<std::bit_cast<std::uint64_t>(v);else std::cout<<static_cast<std::uint64_t>(v);std::cout<<' ';}
+` + nativeHexTextCPP + `
+template<class T>static void Write(T v){if constexpr(std::is_same_v<T,std::string>){Text(v);}else if constexpr(std::is_same_v<T,float>)std::cout<<std::bit_cast<std::uint32_t>(v);else if constexpr(std::is_same_v<T,double>)std::cout<<std::bit_cast<std::uint64_t>(v);else std::cout<<static_cast<std::uint64_t>(v);std::cout<<' ';}
 int main(){std::uint64_t seed;while(std::cin>>seed){`)
 	for _, f := range collectionFixtures() {
 		fn, ok := functions["Sorted_"+f.name]

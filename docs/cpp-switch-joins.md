@@ -1,10 +1,49 @@
 # Ownership in switch dispatch and case bodies
 
+## Integral promotion
+
+The subject undergoes integral promotion ([stmt.switch]/2 in [C++20](https://timsong-cpp.github.io/cppwp/n4861/stmt.switch)): a boolean or an
+integer subject narrower than `int` is promoted to `int` (`int32_t` on the
+supported data models). Wider fixed-width subjects retain their type. Each
+constant case label is a converted constant expression of the promoted
+type: its value must fit that type, and an operation with undefined
+behavior in a label (for example `case 2147483647 + 1` or `case 1 / 0`) is
+rejected. Duplicate checks use the converted value, so `true` and `1`
+cannot both appear as labels in the same integral switch.
+
+```ts
+function classify(code: uint8_t): int64_t {
+  switch (code) {
+    case 256: return -1;
+    case uint16_t(255): return 1;
+    default: return 0;
+  }
+}
+```
+
+The first case is legal and never matches. It cannot wrap to zero.
+This changes the earlier behavior that rejected constants outside the
+original byte range. The conversion applies to the switch comparison,
+leaving the stored value unchanged. Scoped enums retain their type identity.
+See the [native comparison](verification/scalar-parity.md).
+
+When every case label is a constant, the generated C++ is a `switch` on
+the promoted subject with one `case` per label, `[[fallthrough]]` between
+cases that fall through and `default` where the source places it. Such a
+switch has the meaning of the same C++ `switch`. See the
+[emission and comparison tests](verification/integer-promotions.md#c-rules-on-2026-12-27).
+
 Switch bodies can transfer scalar Box, flat owning-record and bounded owners,
 then reinitialize their bindings before later use. A subject expression can
 also consume an owner. Reached case labels can transfer an owner into a call.
 
 ## Runtime labels
+
+A case label that is not a constant expression is a Pomeranian extension;
+C++ requires constant case labels ([stmt.switch]/2), so such a program is
+not valid C++. Accepting it does not change the meaning of any switch whose
+labels are all constants. A switch with at least one runtime label is
+lowered to an ordered search instead of a C++ `switch`.
 
 ```ts
 function take(value: Box<int64>): int64 {
@@ -13,7 +52,7 @@ function take(value: Box<int64>): int64 {
 }
 
 function choose(key: int64): int64 {
-  let value = box(42)
+  let value: Box<int64> = box(42)
   switch (key) {
     case 0: return boxRead(value)
     default: return -1
@@ -27,8 +66,7 @@ key 42 the call consumes the box and the last case returns 1. For every
 other key the call also consumes the box before control reaches `default`.
 Reading `value` in that default would therefore fail validation.
 
-Pomeranian evaluates runtime labels in source order. C++ requires constant
-case values. For consuming labels, [generated C++](../kir/switch_dispatch_cpp.go)
+Pomeranian evaluates runtime labels in source order. For consuming labels, [generated C++](../kir/switch_dispatch_cpp.go)
 keeps comparisons next to the selected bodies so the checker can see when an
 earlier match avoids a move. A native switch provides the break target.
 A middle default connected by fallthrough uses indexed dispatch for the

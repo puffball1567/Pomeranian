@@ -6,7 +6,7 @@ function tap(label: string, value: int64): uint8 {
 }
 
 function main(): void {
-  const fixed = [1, 2]
+  const fixed: int64[2] = [1, 2]
   const pair: uint8[4] = fixed.flatMap(value => [value === 1 ? 41 : 42, 7])
   const discarded: uint8[0] = fixed.flatMap((value: int64) => [])
   const empty: int64[0] = []
@@ -28,7 +28,7 @@ function main(): void {
   const copied: Array<uint8> = dynamic.flatMap(value => known)
   console.log(len(fromFixed), fromFixed.at(0).value, len(nothing), mixed.at(0).value, mixed.at(2).value, len(copied))
 
-  const owners: Array<Box<int64>> = [box(1), box(2), box(3)]
+  const owners: Array<Box<int64>> = [box(int64(1)), box(int64(2)), box(int64(3))]
   const label = "captured text with independent storage"
   const kept: Array<string> = owners.flatMap((value: int64, index: int64) => value === 2 ? [] : [label])
   const bytes: Array<uint8> = arrayBoxFlatMap(owners, (value: int64) => [3, 4])

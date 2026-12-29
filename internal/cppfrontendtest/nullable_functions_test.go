@@ -55,7 +55,7 @@ func TestCPPFrontendNullableFunctionRejections(t *testing.T) {
 		`let b=null==null;`, `let b=null==1;`, `let b=true!=null;`,
 		`let f:Callback=null;let b=f<null;`, `let f:Callback=null;let b=f+null;`,
 		`let f:Callback=null;if(f){return 1;}`, `let f:Callback=null;let b=!f;`,
-		`let f:Callback=null;f(true);`, `const f:Callback=null;f=F;`,
+		`let f:Callback=null;f("bad");`, `const f:Callback=null;f=F;`,
 		`let null=F;`, `let f:Callback=true?null:1;`,
 	} {
 		out, diagnostic, err := invoke(t, frontend, prefix+`function result():int64{`+body+`return 0;}`)

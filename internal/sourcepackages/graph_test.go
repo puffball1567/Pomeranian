@@ -111,6 +111,15 @@ func TestRemoteManifestCannotSelectLocalRepository(t *testing.T) {
 func TestLegacyLockRestoresWithoutAddingManifest(t *testing.T) {
 	workspace := graphWorkspace(t)
 	repository := makeGraphRepository(t, workspace, "legacy", []byte(`{"version":1,"dependencies":{"absent":{"repository":"../absent","version":"1.0.0"}}}`))
+	if err := os.WriteFile(filepath.Join(repository, "pomec.compat.json"), []byte(`{"version":1,"targets":{"linux-x86_64":{"compiler":"gcc"}}}`), 0644); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(repository, "compile_commands.json"), []byte("[]"), 0644); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(repository, "CMakeLists.txt"), []byte("set(CMAKE_CXX_COMPILER g++)"), 0644); err != nil {
+		t.Fatal(err)
+	}
 	publishGraphRelease(t, repository, "v1.0.0", "existing project source")
 	ctx := context.Background()
 	commit, err := gitOutput(ctx, "-C", repository, "rev-parse", "HEAD")
@@ -139,6 +148,15 @@ func TestLegacyLockRestoresWithoutAddingManifest(t *testing.T) {
 	}
 	if _, err = os.Stat(filepath.Join(locations[0].Root, manifestName)); !os.IsNotExist(err) {
 		t.Fatal("legacy restore changed the locked snapshot", err)
+	}
+	if _, err = os.Stat(filepath.Join(locations[0].Root, "pomec.compat.json")); !os.IsNotExist(err) {
+		t.Fatal("legacy restore added compatibility data", err)
+	}
+	if _, err = os.Stat(filepath.Join(locations[0].Root, "compile_commands.json")); !os.IsNotExist(err) {
+		t.Fatal("legacy restore added command database", err)
+	}
+	if _, err = os.Stat(filepath.Join(locations[0].Root, "CMakeLists.txt")); !os.IsNotExist(err) {
+		t.Fatal("legacy restore added build script", err)
 	}
 }
 

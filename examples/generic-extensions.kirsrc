@@ -39,7 +39,7 @@ function result(): int64 {
   const lookupSaved = table.lookup
   table = mapSet(table, "value", 99)
   assert(lookupSaved(0) == 40)
-  assert(table.lookup(0) == 99)
+  assert(table.lookup(int64(0)) == 99)
   const callback: (value: int64) => int64 = increment
   const applySaved = callback.apply
   assert(applySaved(41) == 42)

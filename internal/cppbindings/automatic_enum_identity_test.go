@@ -93,3 +93,48 @@ func TestAutomaticEnumForwardDeclaration(t *testing.T) {
 		t.Fatalf("opaque enum did not acquire its definition: %+v, %+v", binding, advance)
 	}
 }
+
+func TestAutomaticUnscopedEnumHeaders(t *testing.T) {
+	if _, err := exec.LookPath("clang++"); err != nil {
+		t.Skip("Clang unavailable")
+	}
+	dir := filepath.Join("..", "cppfrontendtest", "testdata")
+	for _, tc := range []struct {
+		fixture, header, namespace, name, symbol, member string
+		base                                             kir.Type
+	}{
+		{"automatic_enum_imports", "api.hpp", "app", "OldMode", "app::OldMode", "Older", kir.TypeU16},
+		{"automatic_enum_alias_exports", "api.hpp", "service", "LegacyAlias", "engine::v1::Legacy", "LegacyValue", kir.TypeU16},
+		{"automatic_enum_using", "api.hpp", "service", "Legacy", "model::v1::Legacy", "LegacyReady", kir.TypeU16},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			o := DiscoveryOptions{IncludeDirs: []string{filepath.Join(dir, tc.fixture)}}
+			headers := []AutomaticHeader{{Name: "api", Header: tc.header, Namespace: tc.namespace, TrustReason: "Reviewed fixed-base enum."}}
+			catalog, err := WithAutomatic(context.Background(), nil, headers, []ImportRequest{{"api", tc.name}}, o)
+			if err != nil {
+				t.Fatal(err)
+			}
+			binding := catalog.enumTypes["api"][tc.name]
+			if binding.typ != kir.NativeUnscopedEnumType(tc.header, tc.symbol, tc.base) || !slices.Equal(binding.members, []string{tc.member}) {
+				t.Fatal("unexpected enum declaration", binding)
+			}
+		})
+	}
+	t.Run("alias across headers", func(t *testing.T) {
+		o := DiscoveryOptions{IncludeDirs: []string{filepath.Join(dir, "unscoped_enums")}}
+		headers := []AutomaticHeader{
+			{Name: "device", Header: "device.hpp", Namespace: "device", TrustReason: "Reviewed fixed-base enum."},
+			{Name: "view", Header: "view.hpp", Namespace: "view", TrustReason: "Reviewed re-export."},
+		}
+		requests := []ImportRequest{{"device", "State"}, {"device", "readState"}, {"view", "Status"}, {"view", "echo"}}
+		catalog, err := WithAutomatic(context.Background(), nil, headers, requests, o)
+		if err != nil {
+			t.Fatal(err)
+		}
+		want := kir.NativeUnscopedEnumType("device.hpp", "device::State", kir.TypeI8)
+		echo := catalog.libraries["view"]["echo"]
+		if catalog.enumTypes["device"]["State"].typ != want || catalog.enumTypes["view"]["Status"].typ != want || catalog.libraries["device"]["readState"].Result != want || echo.Parameters[0].Type != want || echo.Result != want {
+			t.Fatalf("enum identity changed across headers: %+v", echo)
+		}
+	})
+}

@@ -144,6 +144,10 @@ func helper() int {
 				r.Scope[0].Axes["bounds"] = koichirogate.Axis{Mode: "off"}
 			case "finding":
 				r.Findings = []koichirogate.Finding{{Code: "LEAK", Severity: "error"}}
+			case "bridge-red":
+				if strings.HasSuffix(args[1], "bridge.cpp") {
+					*r.Coverage.Red = 1
+				}
 			case "red":
 				*r.Coverage.Red = 1
 			case "missing-red":
@@ -177,6 +181,10 @@ func helper() int {
 		}
 		defer f.Close()
 		json.NewEncoder(f).Encode(command)
+		return 0
+	}
+	if len(args) == 4 && args[0] == "--build" && args[2] == "--parallel" {
+		record("parallel-" + args[3])
 		return 0
 	}
 	if len(args) == 2 && args[0] == "--build" {
@@ -233,6 +241,10 @@ func helper() int {
 			unit = arg
 		}
 	}
+	if mode == "parallel" && strings.HasSuffix(output, ".cpp.o") {
+		os.Stderr.WriteString("compiling " + output + "\n")
+		mode = "object-file"
+	}
 	if mode == "compiler-mutates" {
 		os.WriteFile(unit, []byte("changed"), 0600)
 	}
@@ -241,7 +253,7 @@ func helper() int {
 	}
 	if mode != "missing-binary" {
 		permission := os.FileMode(0700)
-		if mode == "nonexecutable-binary" || mode == "freestanding-atomic" || mode == "freestanding-native-struct" || mode == "freestanding-aggregate-cast" {
+		if mode == "object-file" || mode == "nonexecutable-binary" || mode == "freestanding-atomic" || mode == "freestanding-native-struct" || mode == "freestanding-aggregate-cast" {
 			permission = 0600
 		}
 		if err := os.WriteFile(output, artifact(mode), permission); err != nil {

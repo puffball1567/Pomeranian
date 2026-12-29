@@ -36,9 +36,9 @@ func TestCPPFrontendArrayFindRejections(t *testing.T) {
 
 func TestCPPFrontendArrayFindNormalStops(t *testing.T) {
 	for _, body := range []string{
-		`const nilPredicate:(v:int64)=>boolean=null;find([1],nilPredicate);`,
-		`const nilPredicate:(v:int64)=>boolean=null;findLast([1],nilPredicate);`,
-		`findOr([1],(v:int64):boolean=>true,Bad());`,
+		`const nilPredicate:(v:int64)=>boolean=null;find([int64(1)],nilPredicate);`,
+		`const nilPredicate:(v:int64)=>boolean=null;findLast([int64(1)],nilPredicate);`,
+		`findOr([int64(1)],(v:int64):boolean=>true,Bad());`,
 		`const empty:[0]int64=[];findLastOr(empty,(v:int64):boolean=>true,Bad());`,
 		`find([Bad()],(v:int64):boolean=>true);`,
 	} {
@@ -48,7 +48,7 @@ func TestCPPFrontendArrayFindNormalStops(t *testing.T) {
 
 func TestCPPFrontendArrayFindWidths(t *testing.T) {
 	var source strings.Builder
-	source.WriteString(`function Evaluate(x:int64):int64{let total=0;`)
+	source.WriteString(`function Evaluate(x:int64):int64{let total:int64=0;`)
 	for i, width := range []string{"int8", "uint8", "int16", "uint16", "int32", "uint32", "int64", "uint64"} {
 		fmt.Fprintf(&source, `const a%d=[%s(x),%s(x+1),%s(x+2)];const f%d=find(a%d,(v:%s,i:int64):boolean=>i!=1);const l%d=findLast(a%d,(v:%s):boolean=>true);total+=int64(f%d.value)+int64(l%d.value)+int64(findOr(a%d,(v:%s):boolean=>false,0))+int64(findLastOr(a%d,(v:%s):boolean=>false,1));`, i, width, width, width, i, i, width, i, i, width, i, i, i, width, i, width)
 	}
@@ -76,7 +76,7 @@ function Evaluate(x:int64):int64{
 func TestCPPFrontendArrayFindCompilerMemory(t *testing.T) {
 	checkFrontendCompilerMemoryCases(t, []compilerMemoryCase{
 		{arrayFindSource, false}, {arrayFindValues, false},
-		{`function result():int64{const offset=1;const small:[2]uint8=[1,2];const selected=findLastOr(small,(v:uint8,i:int64):boolean=>i==offset,0);const row=find([[1,2],[3,4]],(v:[2]int64):boolean=>v[0]==offset);return int64(selected)+row.value[1];}`, false},
+		{`function result():int64{const offset=1;const small:[2]uint8=[1,2];const selected=findLastOr(small,(v:uint8,i:int64):boolean=>i==offset,0);const matrix:int64[2][2]=[[1,2],[3,4]];const row=find(matrix,(v:int64[2]):boolean=>v[0]==offset);return int64(selected)+row.value[1];}`, false},
 		{`function result():int64{const a=findOr([1],(v:int64):boolean=>true,false);return 0;}`, true},
 		{`function result():int64{let n=1;const a=findLast([1],(v:int64):boolean=>v==n);return 0;}`, true},
 	})
@@ -87,9 +87,9 @@ func TestCPPFrontendArrayFindLimits(t *testing.T) {
 		expression string
 		reject     bool
 	}{
-		{`find(repeat(1,4096),(v:int64):boolean=>true)`, false},
-		{`find(repeat([1],4096),(v:[1]int64):boolean=>true)`, false},
-		{`findOr(repeat(1,4096),(v:int64):boolean=>false,0)`, false},
+		{`find(repeat(int64(1),4096),(v:int64):boolean=>true)`, false},
+		{`find(repeat([int64(1)],4096),(v:int64[1]):boolean=>true)`, false},
+		{`findOr(repeat(int64(1),4096),(v:int64):boolean=>false,0)`, false},
 		{`find(empty,(v:[4095]int64):boolean=>true)`, false},
 		{`find(large,(v:[4096]int64):boolean=>true)`, true},
 		{`findOr(large,(v:[4096]int64):boolean=>true,repeat(0,4096))`, false},

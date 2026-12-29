@@ -95,7 +95,7 @@ func cppAliasParameterType(p Value) string {
 // A nested call can mutate a local observed by a sibling argument. Evaluating
 // all calls before reading those siblings would lose the earlier value.
 func containsCPPAliasCall(e Expression, functions map[string]Function) bool {
-	if e.Op == "call" && functions[e.Target].hasCPPAliasParameters() {
+	if e.Op == "call" && functions[e.Target].hasStorageParameters() {
 		return true
 	}
 	for _, a := range e.Arguments {

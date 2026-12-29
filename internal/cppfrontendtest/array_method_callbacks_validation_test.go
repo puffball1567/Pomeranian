@@ -39,12 +39,6 @@ func TestCPPFrontendArrayMethodCallbacksRejections(t *testing.T) {
 		}
 	}
 }
-func TestCPPFrontendArrayMethodCallbacksLegacy(t *testing.T) {
-	TestCPPFrontendArrayCallbackOverloadsTransport(t)
-	TestCPPFrontendArrayCallbackOverloadsLegacy(t)
-	TestCPPFrontendArrayCallbackOverloadsRejections(t)
-	TestCPPFrontendArrayCallbackInferenceTransport(t)
-}
 func TestCPPFrontendArrayMethodCallbacksCompilerMemory(t *testing.T) {
 	d := writeSourceModules(t, arrayMethodCallbackFiles())
 	cases := []standardTextCompilerInput{{filepath.Join(d, "main.kirsrc"), false}}

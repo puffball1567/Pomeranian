@@ -48,8 +48,8 @@ func TestCPPFrontendBuiltinStatementsRejections(t *testing.T) {
 
 func TestCPPFrontendBuiltinStatementsTraps(t *testing.T) {
 	for _, body := range []string{
-		`parseInteger<int64>("1",1);`, `stringToBytes<2>("a");`, `bitCast<uint64>(1/0);`,
-		`fromBytesLE<int64>(toBytesLE(1/0));`, `uint8(1/0);`,
+		`parseInteger<int64>("1",1);`, `stringToBytes<2>("a");`, `bitCast<uint64>(int64(1)/0);`,
+		`fromBytesLE<int64>(toBytesLE(int64(1)/0));`, `uint8(1/0);`,
 		`const bad=():void=>parseInteger<int64>("1",0);bad();`,
 		`for(parseInteger<int64>("1",0);false;){}`,
 	} {

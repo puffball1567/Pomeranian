@@ -60,7 +60,7 @@ func TestCPPFrontendFixedFlatMapCallbacks(t *testing.T) {
 func TestCPPFrontendFixedFlatMapCallbacksRejections(t *testing.T) {
 	const prefix = `function pair(v: int64): [2]int64 { return [v, v]; }
 function indexed(v: int64, i: uint8): [1]int64 { return [v]; }
-function result(): int64 { const xs = [1];`
+function result(): int64 { const xs: int64[1] = [1];`
 	for _, test := range []struct{ statement, diagnostic string }{
 		{`const out: Array<uint8> = flatMap(xs, pair);`, "initializer type mismatch"},
 		{`const out: Array<int64> = flatMap(xs, indexed);`, "callback"},

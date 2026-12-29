@@ -6,8 +6,8 @@ function choose(first: Box<int64>, second: Box<int64>, useFirst: boolean): Box<i
 }
 
 function result(): int64 {
-  const first = box(40)
-  const second = box(41)
+  const first: Box<int64> = box(40)
+  const second: Box<int64> = box(41)
   const selected = choose(first, second, true)
   return boxRead(selected) + 2
 }

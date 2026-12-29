@@ -45,7 +45,7 @@ func integerConversionCompilerInputs(t *testing.T) []standardTextCompilerInput {
 		`function F<T extends number>(v:T):int64{return saturatingInteger<int64>(v);}function result():int64{return 0;}`,
 		`function F<T extends comparable>(v:T):boolean{return tryInteger<int64>(v).ok;}function result():int64{return 0;}`,
 		`function result():int64{const r:{overflow:boolean,value:int8}=tryInteger<int8>(1);return int64(r.value);}`,
-		`function result():int64{return tryInteger<int8>(1).value;}`,
+		`function result():string{return tryInteger<int8>(1).value;}`,
 	} {
 		add(source, true)
 	}

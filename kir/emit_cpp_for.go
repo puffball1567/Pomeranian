@@ -18,6 +18,9 @@ func cppScopedForInitializer(body []Statement) bool {
 // The surrounding statement or for header supplies the delimiter.
 func emitCPPAssignment(statement Statement, function Function, bindings map[string]string, bindingTypes map[string]Type, reads map[string]string, functions map[string]Function, foreignEffects map[string]bool) (string, error) {
 	if bindingTypes[statement.Name] == TypeString && cppStringAppendAssignment(statement, function) {
+		if suffix := statement.Value.Arguments[1]; suffix.Op == "string-literal" {
+			return cppAppendLiteral(bindings[statement.Name], suffix), nil
+		}
 		value, err := emitCPPExpressionWithEffects(statement.Value.Arguments[1], reads, functions, foreignEffects)
 		if err != nil {
 			return "", err

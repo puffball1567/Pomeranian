@@ -43,7 +43,7 @@ func TestCPPFrontendChannelsScalarWidths(t *testing.T) {
 }
 
 func TestCPPFrontendChannelsCapacityAndCleanup(t *testing.T) {
-	m, cpp := channelNativeProgram(t, `function result():int64{let total=0;for(let i=0;i<128;i++){const a=new Channel<int64>(2);const b=a;channelSend(b,i);const c=new Channel<int64>(0);const d=new Channel<int64>(-1);const e=new Channel<int64>(65537);const f=new Channel<int64>(65536);if(channelHas(a)&&channelHas(b)&&channelHas(f)&&!channelHas(c)&&!channelHas(d)&&!channelHas(e)){total+=1;}}return total;}`)
+	m, cpp := channelNativeProgram(t, `function result():int64{let total=0;for(let i:int64=0;i<128;i++){const a=new Channel<int64>(2);const b=a;channelSend(b,i);const c=new Channel<int64>(0);const d=new Channel<int64>(-1);const e=new Channel<int64>(65537);const f=new Channel<int64>(65536);if(channelHas(a)&&channelHas(b)&&channelHas(f)&&!channelHas(c)&&!channelHas(d)&&!channelHas(e)){total+=1;}}return total;}`)
 	cpp = append(cpp, []byte(fmt.Sprintf("\n#include <iostream>\nint main(){std::cout<<%s()<<'\\n';}\n", m.Entry))...)
 	checkNativeOwnerProgram(t, cpp)
 	checkMapNativeModes(t, cpp, "", "128\n", []string{"O0", "O2", "gcc", "asan", "lsan", "valgrind"}, "-pthread")

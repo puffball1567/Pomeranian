@@ -28,7 +28,7 @@ func TestCPPFrontendTaskControlsRejections(t *testing.T) {
 function Bad(x:int64):int64{const hidden=box(x);return boxRead(hidden);}
 function result():int64{let job:Task<int64>=null;`
 	for _, tc := range []struct{ name, body, want string }{
-		{"worker in label", `switch(0){case taskJoin(startTask(Bad,1)).value:break;}`, "task worker"},
+		{"worker in label", `switch(int64(0)){case taskJoin(startTask(Bad,1)).value:break;}`, "task worker"},
 		{"worker in subject", `switch(taskJoin(startTask(Bad,1)).value){case 1:break;}`, "task worker"},
 		{"worker in loop", `while(false){job=startTask(Bad,1);}`, "task worker"},
 		{"worker in case", `switch(1){case 0:job=startTask(Bad,1);}`, "task worker"},

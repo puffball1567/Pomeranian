@@ -24,14 +24,10 @@ func emitGoValuePath(s Statement, bindings map[string]string, functions map[stri
 	if err != nil {
 		return "", err
 	}
-	if s.Operator != "<<" && s.Operator != ">>" {
-		rhs = goCoerce(typ, s.Value.Type, rhs)
-	}
-	op := "="
 	if s.Op == "value-update" {
-		op = s.Operator + "="
+		return emitGoCompoundUpdate(typ, s.Operator, s.Value.Type, target, rhs), nil
 	}
-	return target + " " + op + " " + rhs, nil
+	return target + " = " + goCoerce(typ, s.Value.Type, rhs), nil
 }
 
 // Writes snapshot variable indices before the RHS can modify them. A simple
@@ -79,11 +75,14 @@ func emitCPPValueWrite(s Statement, bindings map[string]string, functions map[st
 	if s.Op == "value-set" {
 		return "{ " + staging + cppType(element) + " kir_rhs = " + cppCoerce(element, s.Value.Type, rhs) + "; " + target + " = kir_rhs; }", nil
 	}
-	updated, err := emitCPPUpdateValue(element, s.Operator, *s.Value)
+	if element == TypeString && s.Operator == "+" {
+		return "{ " + staging + cppStringElementAppend(target, rhs, *s.Value) + " }", nil
+	}
+	updated, err := emitCPPStagedUpdate(element, s.Operator, *s.Value)
 	if err != nil {
 		return "", err
 	}
-	return "{ " + staging + "auto kir_rhs = " + rhs + "; auto& kir_current = " + target + "; kir_current = " + updated + "; }", nil
+	return "{ " + staging + "auto kir_rhs = " + rhs + "; auto& kir_current = " + target + "; " + updated + "; }", nil
 }
 
 func emitCPPMixedRead(e, base Expression, path []ValueStep, bindings map[string]string, functions map[string]Function, effects map[string]bool) (string, error) {

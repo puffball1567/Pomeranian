@@ -1,3 +1,5 @@
+//go:build ignore
+
 #include "api.hpp"
 #include <array>
 #include <atomic>

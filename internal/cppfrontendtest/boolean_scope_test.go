@@ -95,9 +95,9 @@ func TestCPPFrontendBooleanScopeDifferential(t *testing.T) {
 func TestCPPFrontendBooleanScopeRejections(t *testing.T) {
 	frontend := buildFrontend(t)
 	for _, source := range []string{
-		`function result():boolean{return 1;}`,
-		`function result():int64{return read(true);}function read(x:int64):int64{return x;}`,
-		`function result():int64{return read(1);}function read(x:boolean):int64{return 0;}`,
+		`function result():boolean{return "bad";}`,
+		`function result():int64{return read("bad");}function read(x:int64):int64{return x;}`,
+		`function result():int64{return read("bad");}function read(x:boolean):int64{return 0;}`,
 		`function result():boolean{if(true){return true;}}`,
 		`function result():int64{let x=1;let x=2;return x;}`,
 		`function result():int64{return read(1);}function read(x:int64):int64{let x=2;return x;}`,

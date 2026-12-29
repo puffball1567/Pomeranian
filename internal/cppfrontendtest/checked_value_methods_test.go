@@ -33,7 +33,6 @@ func TestCPPFrontendCheckedValueMethods(t *testing.T) {
 		checkMapNativeModes(t, cpp, "", "42\n", []string{"O2", "asan", "valgrind"})
 	})
 	t.Run("RelatedInputs", func(t *testing.T) {
-		t.Run("Collections", testCollectionMethodInputs)
 		t.Run("MapRanges", testValueMethodMapRangeInputs)
 		t.Run("Iteration", testValueMethodIterationInputs)
 	})

@@ -8,10 +8,10 @@ import (
 	"os"
 	"path/filepath"
 	"runtime"
+	"slices"
 )
 
-// Explicit, task-local reuse is only for ordinary builds. TestMain still runs
-// its current-source Koichiro gate; instrumented builds never use this snapshot.
+// TestMain runs its current-source Koichiro gate before loading a snapshot.
 // Fingerprints check recency/integrity, not artifact authenticity or build proof.
 type frontendSnapshot struct {
 	Version  int               `json:"version"`
@@ -19,6 +19,21 @@ type frontendSnapshot struct {
 	Compiler string            `json:"compilerSHA256"`
 	Flags    []string          `json:"flags"`
 	Sources  map[string]string `json:"sources"`
+}
+
+var frontendSnapshotProfiles = map[string][]string{
+	"plain": nil,
+	"asan":  {"-fsanitize=address,undefined", "-fno-sanitize-recover=all", "-fno-pie", "-no-pie"},
+	"lsan":  {"-fsanitize=leak", "-fno-pie", "-no-pie"},
+}
+
+func frontendSnapshotProfile(flags []string) string {
+	for profile, expected := range frontendSnapshotProfiles {
+		if slices.Equal(flags, expected) {
+			return profile
+		}
+	}
+	return ""
 }
 
 func frontendBaseFlags() []string {
@@ -34,7 +49,7 @@ func frontendFileDigest(path string) (string, error) {
 	return hex.EncodeToString(h[:]), nil
 }
 
-func readFrontendSnapshot(dir, sourceDir, compiler string) (string, error) {
+func readFrontendSnapshot(dir, sourceDir, compiler string, flags ...string) (string, error) {
 	b, err := os.ReadFile(filepath.Join(dir, "manifest.json"))
 	if err != nil {
 		return "", err
@@ -43,14 +58,8 @@ func readFrontendSnapshot(dir, sourceDir, compiler string) (string, error) {
 	if err = json.Unmarshal(b, &m); err != nil {
 		return "", err
 	}
-	expected := frontendBaseFlags()
-	if m.Version != 1 || len(m.Flags) != len(expected) {
+	if m.Version != 1 || !slices.Equal(m.Flags, append(frontendBaseFlags(), flags...)) {
 		return "", fmt.Errorf("unsupported snapshot build profile")
-	}
-	for i, flag := range expected {
-		if m.Flags[i] != flag {
-			return "", fmt.Errorf("unsupported snapshot build profile")
-		}
 	}
 	entries, err := os.ReadDir(sourceDir)
 	if err != nil {

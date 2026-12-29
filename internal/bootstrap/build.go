@@ -12,7 +12,6 @@ import (
 	"os/exec"
 	"path/filepath"
 	"runtime"
-	"time"
 )
 
 type Options struct {
@@ -106,7 +105,7 @@ func Build(ctx context.Context, o Options, log io.Writer) error {
 		return err
 	}
 	defer os.RemoveAll(scratch)
-	gateCtx, cancel := context.WithTimeout(ctx, 10*time.Minute)
+	gateCtx, cancel := context.WithTimeout(ctx, koichirogate.FrontendTimeout)
 	var finish func(error)
 	summary, err := koichirogate.Verify(gateCtx, koichirogate.Options{
 		Tool: o.Koichiro, Files: sources, WorkDir: scratch,
@@ -152,7 +151,7 @@ func Build(ctx context.Context, o Options, log io.Writer) error {
 	inputs := sources
 	if o.Jobs > 0 {
 		progress.line("C++", fmt.Sprintf("Compiling %d frontend translation units", len(sources)))
-		inputs, err = compileObjects(ctx, o, root, scratch, sources, flags, progress)
+		inputs, err = CompileVerifiedObjects(ctx, o, root, scratch, sources, flags, log)
 		if err != nil {
 			progress.line("C++", "Compilation FAILED")
 			return err

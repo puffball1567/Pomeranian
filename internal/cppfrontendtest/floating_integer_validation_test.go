@@ -12,7 +12,7 @@ func floatingIntegerCompilerCases() []compilerMemoryCase {
 		`tryInteger<[2]int64>(1.0)`, `tryInteger<{value:int64}>(1.0)`,
 		`tryInteger<int64>(null)`, `tryInteger<int64>(true)`, `tryInteger<int64>("1")`,
 		`tryInteger<int64>([1.0])`, `tryInteger<int64>()`, `tryInteger<int64>(1.0,2.0)`,
-		`tryInteger<int64,float64>(1.0)`, `int64(1.0)`,
+		`tryInteger<int64,float64>(1.0)`, `int64("text")`,
 	} {
 		cases = append(cases, compilerMemoryCase{`function result():int64{const value=` + expression + `;return 0;}`, true})
 	}
@@ -26,10 +26,10 @@ func TestCPPFrontendFloatingIntegerCompilerMemory(t *testing.T) {
 func TestCPPFrontendFloatingIntegerRejectsInvalidBoundary(t *testing.T) {
 	for _, source := range []string{
 		`function Next(count:Box<int64>):float64{boxWrite(count,1);return 0.0;}
-function result():int64{const count=box(0);return tryInteger<int64>(Next(count)).value;}`,
+function result():int64{const count:Box<int64>=box(0);return tryInteger<int64>(Next(count)).value;}`,
 		`function result():int64{return tryInteger<int64>(1.0);}`,
-		`function result():int64{const value=tryInteger<uint8>(1.0);return value.value;}`,
-		`function result():int64{return int64(1.0);}`,
+		`function result():int64{const value=tryInteger<uint8>(1.0);const text:string=value.value;return len(text);}`,
+		`function result():int64{return int64("text");}`,
 		`function Convert<T>(value:float64):boolean{return tryInteger<T>(value).ok;}
 function result():int64{return Convert<int64>(1.0)?1:0;}`,
 		`function Convert<T extends number>(value:float64):boolean{return tryInteger<T>(value).ok;}

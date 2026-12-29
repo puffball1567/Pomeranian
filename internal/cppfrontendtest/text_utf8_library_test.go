@@ -28,7 +28,8 @@ export c function runC(i:int64):int64{return Run(i).length;}`
 #include "library.hpp"
 #include "cabi.h"
 #include <iostream>
-static void WriteText(const std::string& value){constexpr char hex[]="0123456789abcdef";std::cout<<'h';for(unsigned char c:value)std::cout<<hex[c>>4]<<hex[c&15];}
+#include <string_view>
+static void WriteText(const std::string& value){constexpr std::string_view hex="0123456789abcdef";std::cout<<'h';for(unsigned char c:value)std::cout<<hex.at(c>>4)<<hex.at(c&15);}
 int main(){std::int64_t n=0;while(std::cin>>n){WriteText(text_utf8::Run(n));std::cout<<' '<<runC(n)<<'\n';}}
 // @spatial
 // @initcheck

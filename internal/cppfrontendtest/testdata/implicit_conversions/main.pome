@@ -1,0 +1,111 @@
+import * as console from "std/console";
+
+// Single declarations: every argument copy-initializes its parameter.
+function promoted(n: int32_t): int64_t { return int64_t(n) * int64_t(10); }
+function narrowed(n: int8_t): int64_t { return int64_t(n); }
+function truncated(n: int32_t): int64_t { return int64_t(n); }
+function widened(n: double): double { return n * 2.0; }
+function truth(flag: bool): int64_t { return flag ? 1 : 0; }
+
+// A promotion beats a conversion; a floating promotion beats a
+// floating-integral conversion.
+function rank(n: int32_t): int64_t { return 1; }
+function rank(n: int64_t): int64_t { return 2; }
+function real(n: double): int64_t { return 3; }
+function real(n: int64_t): int64_t { return 4; }
+function choose(n: int32_t): int64_t { return 5; }
+function choose(n: string): int64_t { return 6; }
+
+// Returns copy-initialize the declared result type.
+function narrowResult(): uint8_t { return int64_t(258); }
+function truncResult(): int16_t { return -7.9; }
+function boolResult(): bool { return 0.25; }
+
+type Cell = { value: int16_t; scale: double };
+
+class Gauge {
+  level: int64_t;
+  constructor() { this.level = 0; }
+  set value(v: int64_t) { this.level = this.level * int64_t(10) + v; }
+}
+
+function result(): int64_t {
+  const small: int16_t = -3;
+  console.log(promoted(small));
+  console.log(promoted(uint8_t(255)));
+  console.log(promoted(true));
+  console.log(narrowed(int64_t(384)));
+  console.log(narrowed(uint32_t(4294967295)));
+  console.log(truncated(-2.75));
+  console.log(truncated(float(9.5)));
+  console.log(int64_t(widened(int32_t(21))));
+  console.log(truth(int64_t(2)) + truth(-0.0) * int64_t(10) + truth(0.5) * int64_t(100));
+  console.log(rank(int16_t(1)) * int64_t(10) + rank(int64_t(1)));
+  console.log(real(float(1.5)) * int64_t(10) + real(int64_t(1)));
+  console.log(choose(1.25));
+  // Calls through a function value convert their arguments too.
+  const viaPointer: (n: int32_t) => int64_t = promoted;
+  console.log(viaPointer(true) + viaPointer(int64_t(4294967297)));
+  const viaNarrowPointer: (n: int8_t) => int64_t = narrowed;
+  console.log(viaNarrowPointer(128));
+
+  // Copy-initialization and assignment.
+  const a: int32_t = int64_t(4294967298);
+  const b: uint16_t = int32_t(-1);
+  const c: int8_t = -100.9;
+  const d: double = uint64_t(9007199254740993);
+  const e: bool = int8_t(-1);
+  const f: float = 0.1;
+  let g: int32_t = 0;
+  g = uint64_t(18446744073709551615);
+  console.log(a);
+  console.log(b);
+  console.log(c);
+  console.log(d == 9007199254740992.0 ? 1 : 0);
+  console.log(e ? 1 : 0);
+  console.log(f == float(0.1) ? 1 : 0);
+  console.log(g);
+  console.log(narrowResult());
+  console.log(truncResult());
+  console.log(boolResult() ? 1 : 0);
+  const fromArrow: int64_t = ((): uint8_t => 200)();
+  console.log(fromArrow);
+  const narrowByte: int8_t = 1;
+  const widened16: int16_t = narrowByte;
+  const mixed: int16_t = int8_t(100) + int16_t(32700);
+  console.log(widened16);
+  console.log(mixed);
+
+  // Field and element writes use the same conversion.
+  let cell: Cell = { value: 1, scale: 1.0 };
+  cell.value = int64_t(65537);
+  cell.scale = int32_t(3);
+  let values: uint8_t[2] = [0, 0];
+  values[1] = -1.5 + 2.0;
+  values[0] = int32_t(511);
+  // List-initialization accepts only non-narrowing conversions.
+  const listed: Cell = { value: int8_t(-5), scale: float(2.5) };
+  const xs: int64_t[2] = [int32_t(-1), true];
+  const ys: Array<int64_t> = [uint32_t(4294967295), uint8_t(1)];
+  console.log(listed.value + int64_t(listed.scale * 2.0));
+  console.log(xs[0] + xs[1]);
+  console.log(ys.read(0).value + ys.read(1).value);
+  console.log(cell.value);
+  console.log(int64_t(cell.scale));
+  console.log(values[0]);
+  console.log(values[1]);
+
+  // A setter argument copy-initializes the setter parameter.
+  let gauge = new Gauge();
+  gauge.value = int8_t(-3);
+  gauge.value = 2.9;
+  gauge.value = true;
+  console.log(gauge.level);
+
+  // Integer arguments to <cmath> functions convert to double.
+  console.log(int64_t(sqrt(int32_t(49))));
+  console.log(int64_t(floor(7)));
+  console.log(int64_t(exp2(uint8_t(10))));
+  console.log(int64_t(cos(false)));
+  return 0;
+}

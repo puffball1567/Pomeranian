@@ -10,8 +10,8 @@ import (
 
 func ownedArrayInsertShapes() []string {
 	return []string{
-		`function result():int64{let xs:Array<Box<int64>>=[];for(let i=0;i<42;i++){arrayBoxPush(xs,box(i));}return len(xs);}`,
-		`function Add(xs:Array<Box<int64>>,p:Box<int64>):boolean{return arrayBoxInsert(xs,len(xs),p);}function Forward(xs:Array<Box<int64>>,p:Box<int64>):boolean{return Add(xs,p);}function result():int64{let xs:Array<Box<int64>>=[];const p=box(42);const ok=Forward(xs,p);return ok?arrayBoxRead(xs,0).value:0;}`,
+		`function result():int64{let xs:Array<Box<int64>>=[];for(let i:int64=0;i<42;i++){arrayBoxPush(xs,box(i));}return len(xs);}`,
+		`function Add(xs:Array<Box<int64>>,p:Box<int64>):boolean{return arrayBoxInsert(xs,len(xs),p);}function Forward(xs:Array<Box<int64>>,p:Box<int64>):boolean{return Add(xs,p);}function result():int64{let xs:Array<Box<int64>>=[];const p:Box<int64>=box(42);const ok=Forward(xs,p);return ok?arrayBoxRead(xs,0).value:0;}`,
 		`type H={a:Array<Box<int64>>;b:Array<Box<int64>>};function Change(h:H):boolean{const i=arrayBoxInsert(h.a,len(h.a),box(7));const t=arrayBoxTransferRange(h.a,h.b,0,len(h.b));return i&&t;}function result():int64{const a:Array<Box<int64>>=[];const b:Array<Box<int64>>=[box(42)];let h:H={a:a,b:b};const ok=Change(h);return ok&&len(h.b)==0?arrayBoxRead(h.a,1).value:0;}`,
 		`type H={items:Array<Box<int64>>};function Make():H{const xs:Array<Box<int64>>=[box(42)];return {items:xs};}function result():int64{let d:Array<Box<int64>>=[];const ok=arrayBoxTransferRange(d,Make().items,0,1);return ok?arrayBoxRead(d,0).value:0;}`,
 		`type H={items:Array<Box<int64>>};function Make():H{const xs:Array<Box<int64>>=[];return {items:xs};}function result():int64{const a=arrayBoxPush(Make().items,box(7));const b=arrayBoxInsert(Make().items,0,box(9));return a&&b?42:0;}`,
@@ -32,8 +32,8 @@ func ownedArrayInsertBadSources() []ownedArrayCrossBadSource {
 	return []ownedArrayCrossBadSource{
 		{`function result():int64{const xs:Array<Box<int64>>=[];arrayBoxPush(xs,box(1));return 0;}`, false},
 		{`function result():int64{const xs:Array<Box<int64>>=[];arrayBoxInsert(xs,0,box(1));return 0;}`, false},
-		{`function result():int64{let xs:Array<Box<int64>>=[];const p=box(42);const ok=arrayBoxInsert(xs,-1,p);return boxRead(p);}`, false},
-		{`function result():int64{let xs:Array<Box<int64>>=[];const p=box(42);arrayBoxPush(xs,p);arrayBoxPush(xs,p);return 0;}`, false},
+		{`function result():int64{let xs:Array<Box<int64>>=[];const p:Box<int64>=box(42);const ok=arrayBoxInsert(xs,-1,p);return boxRead(p);}`, false},
+		{`function result():int64{let xs:Array<Box<int64>>=[];const p:Box<int64>=box(42);arrayBoxPush(xs,p);arrayBoxPush(xs,p);return 0;}`, false},
 		{`function result():int64{const d:Array<Box<int64>>=[];let s:Array<Box<int64>>=[];arrayBoxTransferRange(d,s,0,0);return 0;}`, false},
 		{`function Index(s:Array<Box<int64>>):int64{return arrayBoxPop(s).value;}function result():int64{let d:Array<Box<int64>>=[];let s:Array<Box<int64>>=[box(1)];arrayBoxTransferRange(d,s,0,Index(s));return 0;}`, false},
 		{`function result():int64{let xs:Array<Box<int64>>=[];arrayBoxPush(xs,box(true));return 0;}`, true},

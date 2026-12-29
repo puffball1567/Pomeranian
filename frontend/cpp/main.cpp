@@ -1,4 +1,5 @@
 // @koichiro
+#include "integer_literals.hpp"
 #include "syntax.hpp"
 #include "source_modules.hpp"
 #include <algorithm>
@@ -24,6 +25,8 @@ int main(int argc, char** argv) {
     bool library = false;
     bool dependencies = false;
     bool cpp_imports = false;
+    bool check_buffer = false;
+    bool source_locations = false;
     unsigned pointer_bits = 0;
     std::string data_model;
     std::string prelude_path;
@@ -36,6 +39,8 @@ int main(int argc, char** argv) {
         return std::cout ? 0 : 1;
       }
       if (arg == "--library" && !library) library = true;
+      else if (arg == "--check-buffer" && !check_buffer) check_buffer = true;
+      else if (arg == "--source-locations" && !source_locations) source_locations = true;
       else if (arg == "--dependencies" && !dependencies) dependencies = true;
       else if (arg == "--cpp-imports" && !cpp_imports) cpp_imports = true;
       else if (arg == "--source-file" && source_path.empty() && argc >= 2 && i < argc - 1) source_path = argv[++i];
@@ -73,8 +78,13 @@ int main(int argc, char** argv) {
       if (pointer_bits != 0 && pointer_bits != expected) throw std::runtime_error("data model and pointer width disagree");
       pointer_bits = expected;
     }
+    source_frontend::set_integer_literal_data_model(data_model);
     if (!module_root.empty() && source_path.empty()) throw std::runtime_error("module root requires --source-file");
     if (!packages.empty() && source_path.empty()) throw std::runtime_error("source packages require --source-file");
+    if (source_locations && (source_path.empty() || dependencies || cpp_imports))
+      throw std::runtime_error("--source-locations requires a source file");
+    if (check_buffer && (!source_path.empty() || library || dependencies || cpp_imports || !prelude_path.empty()))
+      throw std::runtime_error("--check-buffer requires source on standard input");
     if (dependencies && (source_path.empty() || library || pointer_bits != 0 || !data_model.empty()))
       throw std::runtime_error("--dependencies requires a source file and the default data model");
     if (cpp_imports) {
@@ -106,7 +116,12 @@ int main(int argc, char** argv) {
       return std::cout ? 0 : 1;
     }
     auto functions = source_path.empty() ? source_frontend::parse(source_frontend::lex(source), pointer_bits, data_model, bindings) :
-        source_frontend::load_source_modules(source_path, module_root, pointer_bits, data_model, bindings, packages);
+        source_frontend::load_source_modules(source_path, module_root, pointer_bits, data_model, bindings,
+                                             packages, source_locations);
+    if (check_buffer) {
+      source_frontend::check_buffer(functions);
+      return 0;
+    }
     const auto entry = library ? "" : executable_entry(functions);
     const auto output = source_frontend::lower(std::move(functions), entry, pointer_bits, data_model);
     std::cout << output;

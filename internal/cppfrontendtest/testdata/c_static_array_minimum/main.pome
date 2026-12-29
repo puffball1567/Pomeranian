@@ -1,0 +1,12 @@
+import c { minimum_read, minimum_write, minimum_calls, ordinary_decayed } from "minimum";
+
+function result(): int64_t {
+  const values: int32_t[4] = [5, 2, 3, 7];
+  const decayed: int32_t[1] = [2];
+  let short: Array<int32_t> = [1, 2, 3];
+  let valid: Array<int32_t> = [0, 0, 0, 0, 0];
+  if (minimum_write(short, int32_t(28)) != int32_t(-9)) { return -1; }
+  if (minimum_calls() != uint32_t(0) || arrayRead(short, 2).value != int32_t(3)) { return -2; }
+  if (minimum_write(valid, int32_t(28)) != int32_t(5) || minimum_calls() != uint32_t(1)) { return -3; }
+  return int64_t(minimum_read(values) + ordinary_decayed(decayed) + arrayRead(valid, 3).value);
+}

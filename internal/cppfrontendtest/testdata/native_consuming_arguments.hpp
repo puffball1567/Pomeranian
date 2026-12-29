@@ -25,7 +25,9 @@ public:
 template<class T> class Slot {
  Owner<T> value;
 public:
- explicit Slot(Owner<T> input) noexcept:value(std::move(input)){}
+ explicit Slot(Owner<T> input) noexcept:
+   value(std::move(input)) // @move
+ {}
  Slot(const Slot&)=delete;Slot& operator=(const Slot&)=delete;
  Slot(Slot&&) noexcept=default;Slot& operator=(Slot&&) noexcept=default;
  ~Slot() noexcept=default;

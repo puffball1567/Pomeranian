@@ -11,7 +11,7 @@ function retain<T extends comparable>(values: [4]T, needle: T): Array<T> {
 }
 
 function result(): int64 {
-  const values = retain([21, 0, 21, 0], 21)
+  const values = retain<int64>([21, 0, 21, 0], 21)
   return reduce(values, (sum: int64, value: int64): int64 => sum + value, 0)
 }
 ```

@@ -72,7 +72,7 @@ func TestRunCommandAndExitStatus(t *testing.T) {
 }
 
 func TestCommandHelpAndVersionAliases(t *testing.T) {
-	for _, command := range []string{"build", "run", "check", "emit", "version"} {
+	for _, command := range []string{"build", "run", "check", "emit", "lsp", "version"} {
 		var out, log bytes.Buffer
 		err := run([]string{"help", command}, nil, &out, &log)
 		if err != nil && !errors.Is(err, flag.ErrHelp) || !strings.Contains(out.String(), "pomec "+command) || log.Len() != 0 {
@@ -91,14 +91,14 @@ func TestCommandHelpAndVersionAliases(t *testing.T) {
 }
 
 func TestCompilerManagementHelp(t *testing.T) {
-	for _, name := range []string{"self", "versions", "use", "install", "update", "uninstall"} {
+	for _, name := range []string{"self", "versions", "use", "install", "outdated", "update", "upgrade", "uninstall"} {
 		t.Run(name, func(t *testing.T) {
 			var out, log bytes.Buffer
 			err := run([]string{"help", name}, nil, &out, &log)
 			if !errors.Is(err, flag.ErrHelp) || !strings.Contains(out.String(), "pomec "+name) || log.Len() != 0 {
 				t.Fatal(err, out.String(), log.String())
 			}
-			if (name == "install" || name == "update" || name == "uninstall") && strings.Contains(out.String(), "pomec self") {
+			if (name == "install" || name == "outdated" || name == "update" || name == "upgrade" || name == "uninstall") && strings.Contains(out.String(), "pomec self") {
 				t.Fatal("package command was redirected")
 			}
 		})

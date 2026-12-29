@@ -12,7 +12,12 @@ import (
 	"path/filepath"
 	"slices"
 	"strings"
+	"time"
 )
+
+// FrontendTimeout covers a single report for the complete frontend inventory.
+// Individual generated programs retain their own shorter verification budgets.
+const FrontendTimeout = 30 * time.Minute
 
 type Options struct {
 	Tool              string
@@ -173,7 +178,7 @@ func Verify(ctx context.Context, o Options) (string, error) {
 		}
 	}
 	if err != nil || len(result.Coverage.UnsafeVouches) != 0 {
-		return "", fmt.Errorf("koichiro findings/unchecked overrides: %v; findings=%+v %s", err, result.Findings, unsafeVouchSummary(result.Coverage.UnsafeVouches))
+		return "", &FindingsError{Cause: err, Findings: result.Findings, Vouches: result.Coverage.UnsafeVouches}
 	}
 	if *result.Coverage.Red != 0 {
 		return "", fmt.Errorf("koichiro reported Red for %d memory functions", *result.Coverage.Red)

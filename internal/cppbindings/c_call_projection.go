@@ -3,7 +3,6 @@ package cppbindings
 import (
 	"fmt"
 	"github.com/puffball1567/pomeranian/kir"
-	"math"
 	"slices"
 	"strings"
 )
@@ -16,12 +15,14 @@ type cCallProjection struct {
 	prefix     string
 	signature  []string
 	before     []string
+	after      []string
 	argument   string
 	paired     string
 	pairedAt   int
+	guard      cBufferGuard
 }
 
-func (g *cGenerator) cProjections(name string, review CFunction, params []cNode) (map[int]cCallProjection, map[int]bool, error) {
+func (g *cGenerator) cProjections(name string, review CFunction, params []cNode, result cType) (map[int]cCallProjection, map[int]bool, error) {
 	inputs := map[int]cCallProjection{}
 	secondaries := map[int]bool{}
 	index := func(name string) (int, error) {
@@ -55,7 +56,7 @@ func (g *cGenerator) cProjections(name string, review CFunction, params []cNode)
 				return nil, nil, err
 			}
 		}
-		p, err := g.cBufferProjection(buffer, i, pair, params)
+		p, err := g.cBufferProjection(buffer, i, pair, params, result)
 		if err != nil {
 			return nil, nil, fmt.Errorf("buffer %s: %w", buffer.Pointer, err)
 		}
@@ -88,43 +89,6 @@ func (g *cGenerator) cProjections(name string, review CFunction, params []cNode)
 		}
 	}
 	return inputs, secondaries, nil
-}
-
-func (g *cGenerator) cBufferProjection(buffer CBuffer, pointer, count int, params []cNode) (cCallProjection, error) {
-	ptr, err := g.index.resolve(params[pointer].Type.Qual)
-	if err != nil || ptr.stars != 1 || !ptr.constant {
-		return cCallProjection{}, fmt.Errorf("requires a pointer to const scalar elements")
-	}
-	element, ok := cScalarTypes[ptr.base]
-	if !ok || element == kir.TypeBool || ptr.base == "long long" || ptr.base == "unsigned long long" {
-		return cCallProjection{}, fmt.Errorf("unsupported contiguous C buffer element %q", ptr.base)
-	}
-	projection := cCallProjection{
-		sourceType: kir.DynamicArrayType(element),
-		mode:       kir.CBufferParameter,
-		signature:  []string{"const " + g.native(element) + "* $arg", "std::size_t $arg_count"},
-		argument:   "$arg",
-		pairedAt:   count,
-	}
-	if buffer.Extent != nil {
-		if *buffer.Extent > math.MaxInt32 {
-			return cCallProjection{}, fmt.Errorf("fixed extent exceeds the array type limit")
-		}
-		projection.sourceType = kir.ArrayType(*buffer.Extent, element)
-	}
-	if count < 0 {
-		projection.before = append(projection.before, "static_cast<void>($arg_count);")
-		return projection, nil
-	}
-	size, err := g.index.resolve(params[count].Type.Qual)
-	lengthType := cScalarTypes[size.base]
-	if err != nil || size.stars != 0 || !strings.HasPrefix(string(lengthType), "i") && !strings.HasPrefix(string(lengthType), "u") {
-		return cCallProjection{}, fmt.Errorf("count must be a scalar C integer")
-	}
-	sizeC := g.spelling(size)
-	projection.before = append(projection.before, "if (!std::in_range<"+sizeC+">($arg_count)) kir_trap();")
-	projection.paired = fmt.Sprintf("static_cast<%s>($arg_count)", sizeC)
-	return projection, nil
 }
 
 func (g *cGenerator) cCallbackProjection(name string, pointer, context int, params []cNode) (cCallProjection, error) {

@@ -22,15 +22,7 @@ func testBoundedSnapshotAllocation(t *testing.T) {
 	h := fmt.Sprintf(`
 #include <cstdlib>
 #include <cstdio>
-static std::size_t allocations=0,releases=0;
-void* operator new(std::size_t size){if(void* p=std::malloc(size?size:1)){++allocations;return p;}throw std::bad_alloc();}
-void* operator new(std::size_t size,const std::nothrow_t&) noexcept {if(void* p=std::malloc(size?size:1)){++allocations;return p;}return nullptr;}
-// @frees(p)
-void operator delete(void* p) noexcept {if(p)++releases;std::free(p);}
-// @frees(p)
-void operator delete(void* p,std::size_t) noexcept {::operator delete(p);}
-// @frees(p)
-void operator delete(void* p,const std::nothrow_t&) noexcept {::operator delete(p);}
+`+nativeAllocationCounterCPP+`
 int main(){for(std::int64_t i=0;i<128;++i){const auto initial=allocations,initialFreed=releases;
  {auto p=%s(i);const auto before=allocations,freed=releases;
  if(%s(p)!=i+64){return 1;}

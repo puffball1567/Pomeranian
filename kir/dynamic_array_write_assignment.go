@@ -13,7 +13,11 @@ func emitCPPDynamicWriteAssignment(s Statement, f Function, bindings, reads map[
 	write := s.Value.Arguments[0]
 	element, vector := DynamicArrayInfo(s.Value.Type)
 	if write.Op != "dynamic-write" || len(write.Arguments) != 3 ||
-		!vector || !nativeAggregateScalar(element) || !cppCanReuseEditReceiver(s, write, f) {
+		!vector || !nativeAggregateScalar(element) {
+		return "", nil
+	}
+	destination := cppEditDestination(s, write, f, bindings, functions, effects)
+	if destination == "" {
 		return "", nil
 	}
 	index, err := emitCPPExpressionWithEffects(write.Arguments[1], reads, functions, effects)
@@ -24,7 +28,6 @@ func emitCPPDynamicWriteAssignment(s Statement, f Function, bindings, reads map[
 	if err != nil {
 		return "", err
 	}
-	destination := bindings[s.Name]
 	return fmt.Sprintf("%s{\n%s  const auto kir_write_index = %s;\n%s  const auto kir_write_value = %s;\n"+
 		"%s  if (kir_dynamic_in_range(%s, kir_write_index)) {\n"+
 		"%s    %s.at(static_cast<std::size_t>(kir_write_index)) = kir_write_value;\n%s  }\n%s}\n",

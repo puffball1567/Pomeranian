@@ -1,7 +1,7 @@
 function transfer(owner: Box<int64>): int64 {
   // @move
   const saved = owner
-  let destination = box(-1)
+  let destination: Box<int64> = box(-1)
   // @move
   destination = saved
   return boxRead(destination) + 2

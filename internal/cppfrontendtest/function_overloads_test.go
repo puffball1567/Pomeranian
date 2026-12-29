@@ -17,7 +17,7 @@ function Pick(v:Point):int64{v.x+=2;return v.x+v.y;}
 function Pick(v:C):int64{return v(5)+9;}
 function Pick(a:int64,b:int64):int64{return a-b;}
 function Walk(n:int64):int64{return n<=0?0:Walk(n-1)+1;}
-function Walk(n:boolean):int64{return n?Walk(3):0;}
+function Walk(n:boolean):int64{return n?Walk(int64(3)):0;}
 function Context(kind:boolean,values:[0]int64):int64{return len(values)+11;}
 function Context(kind:string,values:[0]string):int64{return len(values)+13;}
 function Nullable(kind:boolean,f:C):int64{return f==null?17:f(3);}
@@ -38,12 +38,12 @@ const functionOverloadEvaluate = `function Evaluate(x:int64):int64{
  const f:C=Pick;const alias=f;let current:C=Pick;current=(v:int64):int64=>v*2;
  const nested=(v:int64=Pick(n)):int64=>alias(v)+Pick(v<0);
  const calls:[2]C=[Pick,Choose()];const row:{f:C}={f:Pick};
- const mapped=map([n,2],alias);
+ const mapped=map([n,int64(2)],alias);
  total+=nested()+nested(4)+calls[0](2)+calls[1](3)+row.f(4)+mapped[0]+mapped[1];
  total+=Apply(Pick,n)+Default(n)+current(5)+Pick(Choose())+Walk(n%5)+Walk(true);
  total+=Context(true,[])+Context("X",[])+Nullable(true,null)+Nullable("X",null);
  const optional:C=null;const selected:C=optional??Pick;const conditional:C=n<0?Pick:Choose();
- total+=selected(6)+conditional(7)+Skip(8)+Skip(true);
+ total+=selected(6)+conditional(7)+Skip(int64(8))+Skip(true);
  Ignore(1);Ignore("x");const ignore:(v:int64)=>void=Ignore;ignore?.(2);
  {const Pick=(v:int64):int64=>v*3;total+=Pick(4);}
  return total+pair[0]+point.x;

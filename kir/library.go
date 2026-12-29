@@ -23,7 +23,7 @@ func libraryScalar(t Type) bool {
 }
 
 // Public records are translated field-by-field rather than exposing private
-// slots. C ABI validation remains scalar-only.
+// slots.
 func libraryValue(t Type) bool {
 	if _, element, ok := ArrayInfo(t); ok {
 		return libraryValue(element)
@@ -93,11 +93,15 @@ func validateLibrary(m Module, functions map[string]Function) error {
 		if !ok || f.Throws || len(f.TypeParameters) != 0 || f.ForeignCPP != nil {
 			return fmt.Errorf("KIR library export %s requires a concrete local function", e.Name)
 		}
-		if f.Result != TypeVoid && !libraryValue(f.Result) {
+		// The native C++ wrapper of a C ABI struct signature uses the same
+		// global declaration as the C header. The private implementation of
+		// a C export is validated again after its C linkage is removed.
+		cStruct := cABIStruct
+		if f.Result != TypeVoid && !libraryValue(f.Result) && !cStruct(f.Result) {
 			return fmt.Errorf("KIR library export %s requires a public scalar, string, array, callback, record or void result", e.Name)
 		}
 		for _, p := range f.Parameters {
-			if !libraryValue(p.Type) {
+			if !libraryValue(p.Type) && !cStruct(p.Type) {
 				return fmt.Errorf("KIR library export %s requires public scalar, string, array, callback or record parameters", e.Name)
 			}
 		}
@@ -172,6 +176,12 @@ func EmitLibrary(module Module, backend Backend, name string) (LibraryArtifact, 
 	}
 	private = renameExecutableSymbols(private, symbols)
 	if backend == BackendCPP {
+		for i, original := range module.Functions {
+			if original.ExportC && cABIUsesRecord(original) {
+				private.Functions[i].ExportC = false
+				private.Functions[i].ExportSymbol = ""
+			}
+		}
 		private = InferOwnership(private)
 	}
 	functions := functionMap(private)
@@ -181,7 +191,9 @@ func EmitLibrary(module Module, backend Backend, name string) (LibraryArtifact, 
 		var params, args []string
 		for i, p := range f.Parameters {
 			arg := fmt.Sprintf("p%d", i)
-			if backend == BackendCPP && libraryTypeContainsRecord(p.Type) {
+			if backend == BackendCPP && isNativeStruct(p.Type) {
+				args = append(args, cppCABIRecordTransfer(p.Type, arg, false))
+			} else if backend == BackendCPP && libraryTypeContainsRecord(p.Type) {
 				args = append(args, cppLibraryTransfer(p.Type, arg, "private"))
 			} else if backend == BackendCPP && typeUsesStrings(p.Type) {
 				// The wrapper owns its by-value parameter. Transfer it to the
@@ -199,6 +211,9 @@ func EmitLibrary(module Module, backend Backend, name string) (LibraryArtifact, 
 		call := f.Symbol + "(" + strings.Join(args, ", ") + ")"
 		if backend == BackendCPP && libraryTypeContainsRecord(f.Result) {
 			call = "::kir_library_to_public(" + call + ")"
+		}
+		if backend == BackendCPP && isNativeStruct(f.Result) {
+			call = cppCABIRecordTransfer(f.Result, call, true)
 		}
 		if f.Result != TypeVoid {
 			call = "return " + call
@@ -239,8 +254,9 @@ func EmitLibrary(module Module, backend Backend, name string) (LibraryArtifact, 
 	// Emit identical declarations into the implementation so compilation checks
 	// definitions without depending on a caller-selected header filename.
 	types := cppLibraryRecordDeclarations(private, name)
-	api := "namespace " + name + " {\n" + types + declarations.String()
+	api := cppCABIStructPrelude(module.Functions) + "namespace " + name + " {\n" + types + declarations.String()
 	code = append(code, []byte("\n"+api+"}\n"+cppLibraryRecordAdapters(private, name)+"namespace "+name+" {\n"+wrappers.String()+"}\n")...)
+	code = append(code, emitCPPCABIRecords(module, private)...)
 	includes := "#include <cstdint>\n#include <array>\n#include <type_traits>\n"
 	for _, e := range private.Exports {
 		f := functions[e.Symbol]

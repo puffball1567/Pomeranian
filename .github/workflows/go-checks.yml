@@ -34,7 +34,7 @@ jobs:
           go test -buildvcs=false -count=1 -timeout=20m
           ./internal/buildcli ./internal/nativebuild ./internal/runcli ./internal/nativerun
           ./internal/projectconfig ./internal/projectcache
-          ./internal/sourcepackages ./internal/sourcepackagecli
+          ./internal/nativecompat ./internal/sourcepackages ./internal/sourcepackagecli
           ./internal/checkcli ./internal/emitcli ./internal/sourceartifact
           ./internal/doctorcli ./internal/initcli ./internal/testcli ./internal/depscli
           ./internal/fmtcli ./internal/sourcefmt ./internal/sourcecompiler ./internal/sourcecli
@@ -54,7 +54,7 @@ jobs:
           ./internal/buildcli ./internal/nativebuild
           ./internal/runcli ./internal/nativerun
           ./internal/projectconfig ./internal/projectcache ./internal/toolchain
-          ./internal/sourcepackages ./internal/sourcepackagecli
+          ./internal/nativecompat ./internal/sourcepackages ./internal/sourcepackagecli
           ./internal/checkcli ./internal/emitcli ./internal/sourceartifact
           ./internal/doctorcli ./internal/initcli ./internal/testcli ./internal/depscli
           ./internal/fmtcli ./internal/sourcefmt

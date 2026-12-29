@@ -9,6 +9,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"strings"
 	"testing"
 )
 
@@ -75,6 +76,34 @@ func TestCPPFrontendNativeConsumingArgumentDiscovery(t *testing.T) {
 	checkMapNativeModes(t, enumMapKeyChecked(cpp), "", "42\n", []string{"O0", "O2", "gcc", "asan", "valgrind"}, "-I"+dir)
 }
 func TestCPPFrontendNativeConsumingArgumentSignatureGuards(t *testing.T) {
+	t.Run("moved-constructor-parameter", func(t *testing.T) {
+		header, err := os.ReadFile("testdata/native_consuming_arguments.hpp")
+		if err != nil {
+			t.Fatal(err)
+		}
+		const initializer = "value(std::move(input)) // @move\n {}"
+		source := strings.TrimPrefix(string(header), "#pragma once\n")
+		if !strings.Contains(source, initializer) {
+			t.Fatal("missing Slot ownership transfer")
+		}
+		source = strings.Replace(source, initializer, "value(std::move(input)) // @move\n { (void)input.read(); }", 1)
+		unit := filepath.Join(t.TempDir(), "use_after_move.cpp")
+		if err := os.WriteFile(unit, []byte(source), 0600); err != nil {
+			t.Fatal(err)
+		}
+		out, err := exec.Command(os.Getenv("KIR_KOICHIRO"), "--format=json", unit, "--", "-std=c++20").Output()
+		var report struct {
+			Findings []struct {
+				Code string `json:"code"`
+			} `json:"findings"`
+		}
+		exit, rejected := err.(*exec.ExitError)
+		if !rejected || exit.ExitCode() != 1 || json.Unmarshal(out, &report) != nil ||
+			len(report.Findings) != 1 || report.Findings[0].Code != "USE_AFTER_MOVE" {
+			t.Fatalf("expected the checker to reject reading the moved parameter: %v %s", err, out)
+		}
+	})
+
 	catalog := nativeConsumingCatalog(t)
 	for _, test := range []struct{ name, from, to string }{{"value", "Value_int64", "rvalue-ref"}, {"rvalue", "Rvalue_int64", "value"}, {"const", "ConstRvalue_int64", "rvalue-ref"}} {
 		raw, err := os.ReadFile(catalog)

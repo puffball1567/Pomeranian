@@ -65,11 +65,6 @@ func TestCPPFrontendCollectionMethods(t *testing.T) {
 		}
 		checkMapNativeModes(t, cpp, "", "42\n", []string{"O2", "asan", "valgrind"})
 	})
-	t.Run("RelatedInputs", func(t *testing.T) {
-		t.Run("SavedFunctions", testSavedRestFunctionInputs)
-		t.Run("Extensions", testModuleExtensionInputs)
-		t.Run("Optional", testOptionalSourceInputs)
-	})
 	t.Run("CompilerMemory", func(t *testing.T) {
 		inputs := collectionMethodCompilerInputs(t)
 		checkFrontendModuleMemoryCases(t, inputs)

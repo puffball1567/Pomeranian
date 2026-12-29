@@ -80,7 +80,7 @@ func TestCPPFrontendConsoleReadAll(t *testing.T) {
 
 func TestCPPFrontendConsoleReadAllRejectsInvalidLimits(t *testing.T) {
 	for _, test := range []struct{ call, diagnostic string }{
-		{`readAllBytes(true)`, "call argument type mismatch"},
+		{`readAllBytes("1")`, "call argument type mismatch"},
 		{`readAllText(1, 2)`, "argument count mismatch"},
 	} {
 		source := `import {readAllBytes,readAllText} from "std/console"; function main():void{ ` + test.call + `; }`

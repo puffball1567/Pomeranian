@@ -1,0 +1,54 @@
+import { println } from "std/console";
+
+function tag(n: int64): int64 { println("derived default"); return n; }
+
+class Base {
+    readonly id: int64;
+    constructor(seed: int64 = 7) { println("base default"); this.id = seed; }
+    constructor(flag: boolean) { println("base explicit"); this.id = flag ? 1 : 2; }
+    destructor() { println("base cleanup"); }
+}
+
+// No constructor: the base is default-initialized, then the derived fields.
+class Implicit extends Base {
+    first: int64;
+    extra: int64 = tag(this.id + this.first);
+}
+
+// A constructor without super(...) default-initializes the base.
+class Omitted extends Base {
+    value: int64 = this.id + 1;
+    constructor(n: int64) { println("omitted body"); this.value += n; }
+    constructor() { this(3); println("delegating body"); this.value *= 2; }
+    destructor() { println("omitted cleanup"); }
+}
+
+// A base without explicit constructors is default-constructible when every
+// field has a default initializer.
+class Plain {
+    count: int64 = tag(11);
+}
+
+class FromPlain extends Plain {
+    constructor(n: int64) { println("plain derived body"); this.count += n; }
+}
+
+function Evaluate(n: int64): int64 {
+    if (n < -16) {
+        const p = new FromPlain(n);
+        const a = new Implicit(n);
+        return p.count + a.id + a.extra;
+    }
+    if (n < 0) {
+        const a = new Implicit(n, 3);
+        return a.id + a.first + a.extra;
+    }
+    if (n == 0) {
+        const c = new Omitted();
+        return c.id + c.value;
+    }
+    const c = new Omitted(n);
+    return c.id + c.value;
+}
+
+function result(): int64 { return Evaluate(1); }

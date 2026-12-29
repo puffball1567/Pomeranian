@@ -8,7 +8,7 @@ class Events {
 
 function result(): int64 {
   type Local = Events
-  visit?.(7)
+  visit?.(int64(7))
   visit?.(true)
   Local["visit"]?.()
   const saved: (value: int64) => void = Local.visit

@@ -12,7 +12,7 @@ union alignas(32) Payload {
 
 static std::uint64_t update(std::uint64_t seed) noexcept {
   Payload payload{.primary = seed};
-  payload.primary += 5;
+  payload.primary += std::int16_t{5};
   ++payload.primary;
   payload.primary *= 3;
   payload.primary -= 2;
@@ -27,11 +27,11 @@ static std::uint64_t update(std::uint64_t seed) noexcept {
   const Payload saved = payload;
 
   payload.small = 250;
-  payload.small += 10;
+  payload.small += std::int64_t{10};
   const auto small = static_cast<std::uint64_t>(payload.small);
   payload.code = -8;
   --payload.code;
-  payload.code += 2;
+  payload.code += std::uint32_t{2};
   const auto magnitude = static_cast<std::uint64_t>(-static_cast<std::int64_t>(payload.code));
   payload.ready = true;
   if (payload.ready) payload.ready = saved.primary > 0;

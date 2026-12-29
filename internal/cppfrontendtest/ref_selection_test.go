@@ -15,8 +15,6 @@ func TestCPPFrontendReferenceSelection(t *testing.T) {
 	effects := t.Run("Effects", testRefSelectionEffects)
 	bounded := t.Run("Bounded", testRefSelectionBounded)
 	library := t.Run("Library", testRefSelectionLibrary)
-	previous := t.Run("FieldReferences", testFieldRefEffects)
-	rejected := t.Run("ScalarReferenceRejections", TestCPPFrontendScalarReferencesRejections)
 	example := t.Run("Example", func(t *testing.T) {
 		data, err := os.ReadFile("../../examples/reference-selection.kirsrc")
 		if err != nil {
@@ -29,7 +27,7 @@ func TestCPPFrontendReferenceSelection(t *testing.T) {
 		}
 		checkMapNativeModes(t, cpp, "", "42\n", []string{"O2", "asan", "valgrind"})
 	})
-	if inputs && effects && bounded && library && previous && rejected && example {
+	if inputs && effects && bounded && library && example {
 		t.Run("CompilerMemory", func(t *testing.T) { checkFrontendModuleMemoryCases(t, refSelectionCompilerCases(t)) })
 	}
 }

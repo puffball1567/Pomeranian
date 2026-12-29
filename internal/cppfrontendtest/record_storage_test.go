@@ -2,10 +2,12 @@ package cppfrontendtest
 
 import (
 	"bytes"
+	"context"
 	"fmt"
 	"strings"
 	"testing"
 
+	"github.com/puffball1567/pomeranian/internal/sourcecompiler"
 	"github.com/puffball1567/pomeranian/kir"
 )
 
@@ -95,4 +97,25 @@ func TestCPPFrontendNestedContainerRecordStorage(t *testing.T) {
 		t.Fatalf("type sharing changed C++ emission: %v", err)
 	}
 	t.Logf("frontend=%d KIR=%d", len(raw), len(encoded))
+}
+
+func TestCPPFrontendRecordArrayEdits(t *testing.T) {
+	cpp, err := sourcecompiler.Generate(context.Background(), sourcecompiler.Options{Frontend: buildFrontend(t), SourceFile: "testdata/record_array_edits/main.pome", Emit: "cpp", Executable: true}, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for pattern, count := range map[string]int{
+		".push_back(kir_append_":       5,
+		"const auto kir_write_index =": 4,
+		"auto kir_dynamic_arg0 =":      1, // Copy when assigning a different field.
+		"kir_merge_":                   0,
+	} {
+		if got := bytes.Count(cpp, []byte(pattern)); got != count {
+			t.Fatalf("%s: got %d want %d", pattern, got, count)
+		}
+	}
+	if !bytes.Contains(cpp, []byte("(const kir_records::")) {
+		t.Fatal("missing const reference")
+	}
+	checkScalarParity(t, "record_array_edits")
 }

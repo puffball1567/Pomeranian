@@ -36,10 +36,10 @@ const boundMethodEvaluate = `function Evaluate(x:int64):int64{
  const values:[3]int64=[-2,0,3];const mapped=map(values,pointAlias);
  const pairMapped=map(values,pairMethod);
  const predicate=n.Above;const found=findIndex(values,predicate);const counted=countIf(values,predicate);
- const reducer=({x:n,y:0}).Accumulate;const reduced=reduce(values,reducer,0);
+ const reducer=({x:n,y:int64(0)}).Accumulate;const reduced=reduce(values,reducer,0);
  const comparator=n.Compare;const sorted=toSorted(values,comparator);
- const check=true.Check;const checkAlias=check;checkAlias(0);checkAlias?.(1);forEach([0,1],checkAlias);
- const literal=42.Add;const temporary=(n+1).Add;
+ const check=true.Check;const checkAlias=check;checkAlias(0);checkAlias?.(1);const checked:int64[2]=[0,1];forEach(checked,checkAlias);
+ const literal=int64(42).Add;const temporary=(n+1).Add;
  const fields={Add:Identity};const fieldMethod=fields.Add;
  {const scalar=888;assert(scalarAlias(2)==n+2);}
  let iteration=0;for(const value of values){const perIteration=value.Add;iteration+=perIteration(2);}

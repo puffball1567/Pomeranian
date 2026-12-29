@@ -16,11 +16,11 @@ var boundedSnapshotRejections = []struct {
 }{
 	{`let r=Fresh();return Drop(r.owner,boxReadChecked(tryBox(2)).value);`, "scalar argument trees", false},
 	{`let r=Fresh();return Mutate(r.owner,boxReadChecked(tryBox(boxRead(r.other))).value);`, "incompatible within one expression", false},
-	{`const p=box(1);return Mutate(p,boxReadChecked(tryBox(2)).value);`, "read-only", false},
-	{`let p=box(1);const ref=boxRef(p);return Mutate(p,boxReadChecked(tryBox(2)).value);`, "live read-only reference", false},
-	{`let p=box(1);const result=Drop(p,boxReadChecked(tryBox(2)).value);return boxRead(p);`, "used after consume", false},
-	{`let p=tryBox(1);return Probe(p,boxReadChecked(true?p:tryBox(2)).value);`, "incompatible within one expression", false},
-	{`let p=box(1);let a=tryBox(2);let b=tryBox(3);const result=Borrow(p,boxReadChecked(true?a:b).value);return boxHas(a)?result:0;`, "used after consume", false},
+	{`const p:Box<int64>=box(1);return Mutate(p,boxReadChecked(tryBox(2)).value);`, "read-only", false},
+	{`let p:Box<int64>=box(1);const ref=boxRef(p);return Mutate(p,boxReadChecked(tryBox(2)).value);`, "live read-only reference", false},
+	{`let p:Box<int64>=box(1);const result=Drop(p,boxReadChecked(tryBox(2)).value);return boxRead(p);`, "used after consume", false},
+	{`let p:BoundedBox<int64>=tryBox(1);return Probe(p,boxReadChecked(true?p:tryBox(int64(2))).value);`, "incompatible within one expression", false},
+	{`let p:Box<int64>=box(1);let a=tryBox(2);let b=tryBox(3);const result=Borrow(p,boxReadChecked(true?a:b).value);return boxHas(a)?result:0;`, "used after consume", false},
 	{`const p=tryBox(1);const f=():boolean=>boxHas(p);return f()?1:0;`, "ownership signature", true},
 }
 

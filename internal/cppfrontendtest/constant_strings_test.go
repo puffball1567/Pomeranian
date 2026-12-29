@@ -11,6 +11,9 @@ import (
 type stringConstantCase struct{ expression, want string }
 
 func constantStringCases() []stringConstantCase {
+	// Spell the signed minimum as in portable C++: the magnitude of the
+	// single negated token is outside the signed decimal literal range.
+	const signedMinimum = `(-9223372036854775807 - 1)`
 	cases := []stringConstantCase{
 		{`""`, ""}, {`"\0\xff日本語"`, "\x00\xff日本語"},
 		{`"a\0"+"\xffb"`, "a\x00\xffb"},
@@ -18,7 +21,7 @@ func constantStringCases() []stringConstantCase {
 		{`slice("abc",uint8(0),uint64(3))`, "abc"},
 		{`true?"chosen":slice("bad",9,0)`, "chosen"},
 		{`false?formatInteger(1,0):"chosen"`, "chosen"},
-		{`§${true}${false}:${-9223372036854775808}:${uint64(18446744073709551615)}§`, "truefalse:-9223372036854775808:18446744073709551615"},
+		{`§${true}${false}:${` + signedMinimum + `}:${uint64(18446744073709551615)}§`, "truefalse:-9223372036854775808:18446744073709551615"},
 		{`§a${§(${int8(-128)})§}\0\xff§`, "a(-128)\x00\xff"},
 		{`replace("aaaa","aa","b")`, "baa"}, {`replaceAll("aaaaa","aa","b")`, "bba"},
 		{`replaceAll("abc","","-")`, "-a-b-c-"}, {`replace("abc","","-")`, "-abc"},
@@ -56,7 +59,7 @@ func constantStringCases() []stringConstantCase {
 		cases = append(cases, stringConstantCase{`§${` + c.expression + `}§`, strconv.FormatBool(c.want)})
 	}
 	for radix := 2; radix <= 36; radix++ {
-		expression := fmt.Sprintf(`formatInteger(-9223372036854775808,uint8(%d))+":"+formatInteger(uint64(18446744073709551615),%d)`, radix, radix)
+		expression := fmt.Sprintf(`formatInteger(%s,uint8(%d))+":"+formatInteger(uint64(18446744073709551615),%d)`, signedMinimum, radix, radix)
 		cases = append(cases, stringConstantCase{expression, strconv.FormatInt(-9223372036854775808, radix) + ":" + strconv.FormatUint(18446744073709551615, radix)})
 	}
 	for _, bits := range []int{8, 16, 32, 64} {

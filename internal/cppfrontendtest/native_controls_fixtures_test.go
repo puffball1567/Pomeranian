@@ -29,7 +29,7 @@ import cpp {Create,Read,Add} from "counter";
 import cpp {Live,Created,Released} from "native_stats";
 import {Cycle,ForCycle,DoCycle,Pick,SwitchCycle,Probe,Stop,ConsumeBreak} from "./controls.kirsrc";
 function EvaluateNativeControl(seed:int64):string{
- const before=Created();const freed=Released();const n=seed%1000;const rem=seed%4;const count=rem<0?-rem:rem;const flag=seed%2==0;let trace=box(0);
+ const before=Created();const freed=Released();const n=seed%1000;const rem=seed%4;const count=rem<0?-rem:rem;const flag=seed%2==0;let trace:Box<int64>=box(0);
  let inputR=Create(n);const r=Cycle(inputR,count,seed,trace);let inputS=Create(n+20);const s=ForCycle(inputS,n,count,trace);let inputD=Create(n+40);const d=DoCycle(inputD,count);
  let left=Create(n+50);let right=Create(n+60);const picked=Pick(left,right,seed);let switchInput=Create(n+60);const switched=SwitchCycle(switchInput,n,seed,trace);
  let stopInput=Create(n+90);const stopped=Stop(stopInput,count,flag);const broken=ConsumeBreak(n+100,count);

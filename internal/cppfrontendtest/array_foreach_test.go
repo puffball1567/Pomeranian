@@ -9,13 +9,13 @@ const arrayForEachSource = `function Check(v:int64,i:int64):void{assert(v==i+10)
 function Evaluate(x:int64):int64{
  const a=[x,x+1,x+2];
  forEach(a,(v:int64):void=>assert(v==v));
- forEach([10,11,12],Check);
+ const ordered:int64[3]=[10,11,12];forEach(ordered,Check);
  const run=(values:[3]int64):void=>forEach(values,Check);run([10,11,12]);
  forEach([{value:x},{value:x+1}],(v:{value:int64}):void=>assert(v.value==v.value));
- forEach([[1,2],[3,4]],(row:[2]int64,i:int64):void=>assert(row[0]==i*2+1));
+ const rows:int64[2][2]=[[1,2],[3,4]];forEach(rows,(row:[2]int64,i:int64):void=>assert(row[0]==i*2+1));
  forEach(["a","bb"],(s:string,i:int64):void=>assert(len(s)==i+1));
  const empty:[0]int64=[];const missing:(v:int64)=>void=null;forEach(empty,missing);
- const callbacks=[Check];forEach([10,11,12],callbacks[0]);
+ const callbacks=[Check];forEach(ordered,callbacks[0]);
  forEach([true,false],(v:boolean,i:int64):void=>assert(v==(i==0)));
  forEach([uint8(1)],(v:uint8):void=>assert(v==uint8(1)));
  return a[0]+a[1]+a[2];
@@ -53,9 +53,9 @@ func TestCPPFrontendArrayForEachRejections(t *testing.T) {
 
 func TestCPPFrontendArrayForEachTraps(t *testing.T) {
 	for _, body := range []string{
-		`const cb:(v:int64)=>void=null;forEach([1],cb);`,
-		`forEach([0,1,2],(v:int64):void=>assert(v!=2));`,
-		`forEach([1/0],(v:int64):void=>assert(true));`,
+		`const cb:(v:int64)=>void=null;forEach([int64(1)],cb);`,
+		`const values:int64[3]=[0,1,2];forEach(values,(v:int64):void=>assert(v!=2));`,
+		`forEach([int64(1)/0],(v:int64):void=>assert(true));`,
 		`const a:[0]int64=[];const cbs:[0](v:int64)=>void=[];let i=0;forEach(a,cbs[i]);`,
 	} {
 		t.Run(body, func(t *testing.T) { checkCPPFrontendTrap(t, `function result():int64{`+body+`return 0;}`) })
