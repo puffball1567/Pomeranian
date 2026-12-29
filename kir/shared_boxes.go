@@ -63,7 +63,7 @@ func validateSharedBox(e Expression) error {
 		if e.Op == "weak-read" {
 			element, ok = weakBoxElement(a.Type)
 		}
-		if !ok || e.Type != RecordType([]RecordField{{"ok", TypeBool}, {"value", element}}) {
+		if !ok || !matchesRecordLayout(e.Type, []RecordField{{"ok", TypeBool}, {"value", element}}) {
 			return fmt.Errorf("shared/weak read requires a matching checked scalar snapshot")
 		}
 	case "shared-equal", "weak-equal":

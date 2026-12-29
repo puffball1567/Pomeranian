@@ -45,6 +45,17 @@ func recordFields(typ Type) ([]RecordField, bool) {
 	return shape.fields, true
 }
 
+// matchesRecordLayout keeps legacy inline records readable beside compact ones.
+func matchesRecordLayout(typ Type, fields []RecordField) bool {
+	actual, ok := recordFields(typ)
+	if !ok || len(actual) != len(fields) {
+		return false
+	}
+	expected := slices.Clone(fields)
+	sort.Slice(expected, func(i, j int) bool { return expected[i].Name < expected[j].Name })
+	return slices.Equal(actual, expected)
+}
+
 // recordShape checks only the current record. Storage validators walk the
 // fields themselves so they retain their own nesting limits and value rules.
 func recordShape(typ Type) (recordInfoEntry, bool) {

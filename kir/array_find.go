@@ -21,7 +21,7 @@ func validateArrayFindResult(e Expression, element Type) error {
 		if e.Type != element || e.Arguments[2].Type != element {
 			return fmt.Errorf("array find fallback/result must match the element type")
 		}
-	} else if e.Type != RecordType([]RecordField{{"ok", TypeBool}, {"value", element}}) {
+	} else if !matchesRecordLayout(e.Type, []RecordField{{"ok", TypeBool}, {"value", element}}) {
 		return fmt.Errorf("array find requires an {ok: boolean, value: element} result")
 	}
 	return nil

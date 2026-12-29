@@ -252,7 +252,7 @@ def verify(root, driver, checker, cxx):
                                              for name in ("main.pome", "bridge.kirsrc", "value.pome")):
             raise RuntimeError("deps lost a .pome or .kirsrc source file")
         invalid = work / "invalid.kirsrc"
-        invalid.write_text("function result(): int64 { return true; }\n")
+        invalid.write_text('function result(): int64 { return "invalid"; }\n')
         run_temp = work / "test scratch"
         run_temp.mkdir()
         env = dict(os.environ, TMPDIR=str(run_temp))

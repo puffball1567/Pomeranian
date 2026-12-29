@@ -28,7 +28,7 @@ func validateArrayBucketResult(function Function, e Expression, element, callbac
 		}
 		return nil
 	}
-	if callbackResult != TypeBool || e.Type != RecordType([]RecordField{{"accepted", array}, {"rejected", array}}) {
+	if callbackResult != TypeBool || !matchesRecordLayout(e.Type, []RecordField{{"accepted", array}, {"rejected", array}}) {
 		return fmt.Errorf("partition requires a boolean callback and accepted/rejected Arrays")
 	}
 	return nil
