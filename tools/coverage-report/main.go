@@ -1,6 +1,5 @@
-// Command coverage-report measures the handwritten Go workloads used by the
-// Go-to-Nim differential suite and separately reports versioned capability
-// checklists. It never reinterprets statement coverage as language coverage.
+// Command coverage-report generates Pomeranian's versioned capability checklists.
+// It reports statement coverage for development test fixtures separately.
 package main
 
 import (
