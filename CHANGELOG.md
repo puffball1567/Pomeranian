@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.3.9
+
 - Use [Koichiro v0.6.4](docs/verification/koichiro-v0.6.4.md) for managed
   installations and native CI. Read the version and Linux archive and
   executable checksums from a shared release configuration.
