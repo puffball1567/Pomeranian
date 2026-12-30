@@ -17,9 +17,10 @@ func verifyReleaseChecker(ctx context.Context, checker, version string) error {
 		return fmt.Errorf("probe Koichiro %s: %w: %s", checker, err, strings.TrimSpace(string(output)))
 	}
 	fields := strings.Fields(string(output))
-	if len(fields) >= 2 && fields[0] == "koichiro" && fields[1] == buildinfo.KoichiroVersion {
+	expected := buildinfo.DefaultKoichiroRelease().Version
+	if len(fields) >= 2 && fields[0] == "koichiro" && fields[1] == expected {
 		return nil
 	}
 	return fmt.Errorf("Pomeranian v%s requires Koichiro %s, got %q. Use go run %s/tools/pomec@v%s self install --version v%s",
-		version, buildinfo.KoichiroVersion, strings.TrimSpace(string(output)), buildinfo.ModulePath, version, version)
+		version, expected, strings.TrimSpace(string(output)), buildinfo.ModulePath, version, version)
 }

@@ -1,6 +1,7 @@
 package bootstrap
 
 import (
+	_ "embed"
 	"encoding/json"
 	"fmt"
 	"github.com/puffball1567/pomeranian/internal/buildinfo"
@@ -11,6 +12,9 @@ import (
 	"path/filepath"
 	"runtime"
 )
+
+//go:embed pomeranian-tools.local.example.json
+var localToolSettings []byte
 
 func toolDigests(o Options) (map[string]string, error) {
 	inputs := map[string]string{"koichiro": o.Koichiro, "cxx": o.CXX, "go": o.Go}
@@ -58,5 +62,8 @@ func writeToolDefaults(stage string, o Options) error {
 	if err != nil {
 		return err
 	}
-	return os.WriteFile(filepath.Join(stage, projectconfig.BundleToolsFilename), append(data, '\n'), 0644)
+	if err := os.WriteFile(filepath.Join(stage, projectconfig.BundleToolsFilename), append(data, '\n'), 0644); err != nil {
+		return err
+	}
+	return os.WriteFile(filepath.Join(stage, projectconfig.LocalToolsFilename), localToolSettings, 0600)
 }

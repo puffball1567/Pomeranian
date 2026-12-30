@@ -6,13 +6,13 @@ The commands below build Pomeranian from the current checkout. The
 ## Requirements
 
 The documented verification environment is **Linux x86_64**, Go **1.26.10**,
-Clang **14.0.0** with C++20/libstdc++, and **Koichiro v0.6.0** with libclang.
+Clang **14.0.0** with C++20/libstdc++, and **Koichiro v0.6.4** with libclang.
 Koichiro is built with Go. Keep `koichiro` and `koichiro-c` together so the
 checker can read C and C++ files.
 
 To build Koichiro from source, use the tagged source and the commands below.
 Use the resulting `koichiro` path during setup. See the
-[release verification record](verification/koichiro-v0.6.0.md) for the binary
+[release verification record](verification/koichiro-v0.6.4.md) for the binary
 identity, tested features and known limits. The compiler stops on Red findings.
 
 [Go installation instructions](https://go.dev/doc/install) cover installing
@@ -60,16 +60,16 @@ is compiled by the positive controls.
 Build the checker from the release tag in a separate directory.
 
 ```sh
-git clone --depth 1 --branch v0.6.0 https://github.com/puffball1567/koichiro.git build/koichiro-v0.6.0
-(cd build/koichiro-v0.6.0 && test "$(git rev-parse HEAD)" = d352c22bc9d5500e44f5f4ff8036988d6b33297d && go build -trimpath -o . . ./cmd/koichiro-c)
-build/koichiro-v0.6.0/koichiro --version
+git clone --depth 1 --branch v0.6.4 https://github.com/puffball1567/koichiro.git build/koichiro-v0.6.4
+(cd build/koichiro-v0.6.4 && test "$(git rev-parse HEAD)" = 101e13fa46ff22e7f4c16993cd6ff080abcd23e4 && go build -trimpath -o . . ./cmd/koichiro-c)
+build/koichiro-v0.6.4/koichiro --version
 GOTOOLCHAIN=local go run -buildvcs=false ./tools/pomeranian-bootstrap \
-  -koichiro build/koichiro-v0.6.0/koichiro -out build/pomeranian-koichiro-v0.6.0
-env -u KIR_KOICHIRO build/pomeranian-koichiro-v0.6.0/pomec doctor
-env -u KIR_KOICHIRO build/pomeranian-koichiro-v0.6.0/pomec run examples/quickstart/main.pome
+  -koichiro build/koichiro-v0.6.4/koichiro -out build/pomeranian-koichiro-v0.6.4
+env -u KIR_KOICHIRO build/pomeranian-koichiro-v0.6.4/pomec doctor
+env -u KIR_KOICHIRO build/pomeranian-koichiro-v0.6.4/pomec run examples/quickstart/main.pome
 ```
 
-`doctor` should show Koichiro 0.6.0 at the versioned path. The quickstart
+`doctor` should show Koichiro 0.6.4 at the versioned path. The quickstart
 prints `42`. The installed compiler reads `pomeranian-tools.json` beside
 the executable. The KIR and frontend test suites locate the versioned
 executable automatically and check its reported version. Ordinary use of
@@ -83,6 +83,7 @@ The bundle contains:
 - `pomeranian-bindings`: selected Clang declaration discovery.
 - `pomeranian-frontend`: the matching independent C++ frontend.
 - `pomeranian-tools.json`: local paths to the Koichiro and Clang executables selected at setup.
+- `pomeranian-tools.local.json`: editable overrides for this installation.
 - `build-manifest.json`: version, relative source hashes, tool/artifact hashes,
   frontend flags and checker summary.
 - `LICENSE`, `NOTICE`, `THIRD_PARTY_NOTICES.md` and
@@ -93,12 +94,12 @@ The bundle contains:
 
 The manifest detects changed inputs and identifies artifacts. It is not a
 signature, a hermetic-build claim or a proof about arbitrary external libraries.
-Move the three executables together with `pomeranian-tools.json` when
+Move the three executables together with both tool settings files when
 the tool paths will remain valid. The driver finds both the frontend and the
 local settings beside its executable, including when invoked through a
-symlink. If you move Koichiro or Clang, update its path in
-`pomeranian-tools.json`. You can remove the file to use PATH, or select
-different tools with flags or in an explicit
+symlink. If you move Koichiro or Clang, select the new location in
+[`pomeranian-tools.local.json`](compiler-installation.md#change-the-tools-for-an-installed-compiler).
+You can also select different tools with flags or in an explicit
 [project file](project-files.md#fields-and-precedence).
 
 ```sh

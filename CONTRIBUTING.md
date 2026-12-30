@@ -70,8 +70,8 @@ go test -buildvcs=false -count=1 -timeout=20m ./internal/bootstrap ./internal/bu
   ./tools/pomeranian-bootstrap ./tools/pomeranian-dist ./tools/coverage-report
 ```
 
-Native work uses the [Koichiro v0.6.0 release build](docs/getting-started.md#select-a-fixed-koichiro-release).
-The KIR and frontend tests use `build/koichiro-v0.6.0/koichiro` by default.
+Native work uses the [Koichiro v0.6.4 release build](docs/getting-started.md#select-a-fixed-koichiro-release).
+The KIR and frontend tests use `build/koichiro-v0.6.4/koichiro` by default.
 Keep `koichiro-c` in the same directory.
 They check its version before use. Keep `KIR_KOICHIRO` unset for the default
 installation. Use an explicit path for comparisons with other releases.
@@ -147,6 +147,8 @@ After verification passes, record the commit, reported version, checker SHA256,
 tested profiles and findings in a new record. Update the baseline link and
 revision in the getting-started guide. Treat working-tree experiments separately
 from a validated revision so they can be reproduced.
+The managed installer and Linux CI read the same
+[release defaults](internal/buildinfo/koichiro-defaults.json).
 
 ### Release smoke tests
 

@@ -16,9 +16,9 @@ func TestVerifyReleaseChecker(t *testing.T) {
 		label, output string
 		accepted      bool
 	}{
-		{"matching", "koichiro " + buildinfo.KoichiroVersion + " (Clang)", true},
+		{"matching", "koichiro " + buildinfo.DefaultKoichiroRelease().Version + " (Clang)", true},
 		{"old", "koichiro 0.4.4 (Clang)", false},
-		{"malformed", "checker " + buildinfo.KoichiroVersion, false},
+		{"malformed", "checker " + buildinfo.DefaultKoichiroRelease().Version, false},
 	} {
 		t.Run(tc.label, func(t *testing.T) {
 			path := filepath.Join(t.TempDir(), "koichiro")
