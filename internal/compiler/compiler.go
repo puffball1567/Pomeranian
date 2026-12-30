@@ -1,4 +1,4 @@
-// Package compiler contains the private Go-to-Nim incubation compiler.
+// Package compiler provides Go-source translation for development and compatibility tests.
 package compiler
 
 import (

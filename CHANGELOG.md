@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+## 0.3.10
+
+- Clarify the Pomeranian project and maintenance tool descriptions shown on Go Packages.
+
 ## 0.3.9
 
 - Use [Koichiro v0.6.4](docs/verification/koichiro-v0.6.4.md) for managed

@@ -227,9 +227,6 @@ Koichiro, the toolchain and package tools.
 checks. The [source-candidate guide](docs/source-distribution.md) describes
 local, checksummed archives tied to a matching build and completed smoke matrix.
 
-The [retained development notes](docs/legacy-development.md) describe earlier
-Go-to-Nim and Kinmokusei bridge assets. Those paths remain available for
-engineering work and are not Pomeranian output commitments. Existing Go module
-paths and KIR serialization identities stay unchanged. Previous `pomeranian`,
-`hakuryu`, `hakuryu-bindings` and `kir-source` commands remain compatibility
-entrypoints.
+The [development notes](docs/legacy-development.md) describe compatibility
+tools and earlier compiler components. Previous `pomeranian`, `hakuryu`,
+`hakuryu-bindings` and `kir-source` commands remain compatibility entrypoints.
