@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"github.com/puffball1567/pomeranian/internal/bundle"
+	"github.com/puffball1567/pomeranian/internal/projectconfig"
 	"io"
 	"os"
 	"os/exec"
@@ -132,6 +133,24 @@ func TestInstallUseAndRollback(t *testing.T) {
 	}
 	if dirs, _ := m.installed(); len(dirs) != 2 {
 		t.Fatal(dirs)
+	}
+}
+
+func TestInstallLocalToolSettingsStayEditable(t *testing.T) {
+	m := newTestManager(t)
+	source := fixture(t, "0.3.1", false)
+	initial := []byte(`{"version":1,"tools":{}}`)
+	write(t, filepath.Join(source, projectconfig.LocalToolsFilename), initial)
+	command(t, m, "self", "install", "--from", source)
+	local := filepath.Join(m.root, "0.3.1", projectconfig.LocalToolsFilename)
+	if data, err := os.ReadFile(local); err != nil || !bytes.Equal(data, initial) {
+		t.Fatalf("copied override settings: %q, %v", data, err)
+	}
+	updated := []byte(`{"version":1,"tools":{"koichiro":"/opt/koichiro/bin/koichiro"}}`)
+	write(t, local, updated)
+	command(t, m, "use", "--offline", "0.3.1")
+	if data, err := os.ReadFile(local); err != nil || !bytes.Equal(data, updated) {
+		t.Fatalf("edited override settings: %q, %v", data, err)
 	}
 }
 

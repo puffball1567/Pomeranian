@@ -82,12 +82,37 @@ The script reads the checkout's exact release tag. For a source archive or an
 untagged checkout, pass `--version` with the intended release number explicitly.
 When read from standard input, the script installs through Go using `@latest`.
 
-The installer in this checkout downloads the pinned Koichiro 0.6.0 Linux archive
+The installer in this checkout downloads the pinned Koichiro 0.6.4 Linux archive
 and checks the SHA-256 of the archive, `koichiro` and `koichiro-c`. The official
 checker needs glibc 2.35 or newer and a compatible libclang installation.
-To reuse an existing Koichiro 0.6.0 build, set `KIR_KOICHIRO` to the absolute
+To reuse an existing Koichiro 0.6.4 build during installation, set `KIR_KOICHIRO` to the absolute
 `koichiro` path before installation and keep `koichiro-c` beside it. Each
 installed release records its checker path and both executable hashes.
+
+### Change the tools for an installed compiler
+
+Each new bundle includes an editable `pomeranian-tools.local.json` initialized
+from the [local settings template](../internal/bootstrap/pomeranian-tools.local.example.json).
+For a managed install, find it under
+`~/.local/bin/pomec-releases/current/` or the equivalent directory under
+your configured `POMEC_BIN`. Edit the file to select a compatible checker
+already installed on your machine.
+
+```json
+{
+  "version": 1,
+  "tools": {
+    "koichiro": "/opt/koichiro/bin/koichiro"
+  }
+}
+```
+
+Keep `koichiro-c` beside the selected checker. You can also set `tools.cxx`
+to select a C++ compiler. Omit either field to inherit its installation
+default. Explicit CLI and project tool selections still take precedence.
+`pomec doctor` shows the selected tools. Native builds still require a valid
+Koichiro report and stop on Red findings. Each installed compiler version has
+its own local settings file.
 Selecting an already installed release reuses that
 bundle. Changing the installer pin affects new builds only.
 To build an earlier release that requires a different checker, run its

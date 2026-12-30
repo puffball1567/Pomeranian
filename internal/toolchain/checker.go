@@ -16,16 +16,18 @@ import (
 	"github.com/puffball1567/pomeranian/internal/bundle"
 )
 
-const checkerVersion = buildinfo.KoichiroVersion
 const checkerPrefix = "koichiro-"
 const checkerSuffix = "-linux-x86_64"
-const checkerName = checkerPrefix + checkerVersion + checkerSuffix
-const checkerURL = "https://github.com/puffball1567/koichiro/releases/download/v" + checkerVersion + "/" + checkerName + ".tar.gz"
-const archiveSHA = "bd993fea97817389e7ebf9759dca9a130310173b13195009061a2028955f3401"
+const checkerArchiveLimit = 16 << 20
+
+var checkerRelease = buildinfo.DefaultKoichiroRelease()
+var checkerVersion = checkerRelease.Version
+var checkerName = checkerPrefix + checkerVersion + checkerSuffix
+var checkerURL = "https://github.com/puffball1567/koichiro/releases/download/v" + checkerVersion + "/" + checkerName + ".tar.gz"
 
 var checkerExecutables = map[string]string{
-	"koichiro":   "c3cae4429b2ad6666c7594d640ce21d8eaa61c836cdec5769263bdfab715bdc8",
-	"koichiro-c": "79807034559642799bba81b0f506bd3781e96e9fd870f30b8bbe9b680b4f3567",
+	"koichiro":   checkerRelease.LinuxAMD64.Executables.Koichiro,
+	"koichiro-c": checkerRelease.LinuxAMD64.Executables.Frontend,
 }
 
 // Older compiler bundles can still use their original checker side by side.
@@ -85,7 +87,7 @@ func (m manager) officialChecker(ctx context.Context) (string, error) {
 	path := filepath.Join(dest, "koichiro")
 	if _, err := os.Lstat(dest); os.IsNotExist(err) {
 		fmt.Fprintf(m.log, "[Koichiro] Downloading and verifying %s\n", checkerVersion)
-		data, err := checkedDownload(ctx, m.fetch, checkerURL, archiveSHA, 8<<20)
+		data, err := checkedDownload(ctx, m.fetch, checkerURL, checkerRelease.LinuxAMD64.ArchiveSHA256, checkerArchiveLimit)
 		if err != nil {
 			return "", err
 		}

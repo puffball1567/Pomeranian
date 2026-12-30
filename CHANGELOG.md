@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+## 0.3.9
+
+- Use [Koichiro v0.6.4](docs/verification/koichiro-v0.6.4.md) for managed
+  installations and native CI. Read the version and Linux archive and
+  executable checksums from a shared release configuration.
+- Edit `pomeranian-tools.local.json` in an installed bundle to select a
+  different Koichiro or C++ compiler for that installation.
+
 ## 0.3.8
 
 - Apply [C++20 integer promotions, literal types and implicit conversions](docs/cpp-integer-conversion.md#integer-operators-promotions-and-literals).

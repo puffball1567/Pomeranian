@@ -183,13 +183,11 @@ func Parse(command string, args []string, diagnostics io.Writer) (Options, error
 	if command != "deps" && !selected["cxx"] && n.CXX == "" {
 		cxxDefault = &n.CXX
 	}
-	toolConfig, err := projectconfig.FillToolDefaults(koichiroDefault, cxxDefault)
+	toolConfigs, err := projectconfig.FillToolDefaults(koichiroDefault, cxxDefault)
 	if err != nil {
 		return o, err
 	}
-	if toolConfig != "" {
-		n.ProtectedInputs = append(n.ProtectedInputs, toolConfig)
-	}
+	n.ProtectedInputs = append(n.ProtectedInputs, toolConfigs...)
 	n.Source.Koichiro = n.Koichiro
 	n.Source.CPPClang = n.CXX
 	n.Source.KoichiroIncludeDirs = n.IncludeDirs

@@ -13,7 +13,7 @@ import (
 	"github.com/puffball1567/pomeranian/internal/buildinfo"
 )
 
-const Version = buildinfo.KoichiroVersion
+var Version = buildinfo.DefaultKoichiroRelease().Version
 
 // Configure uses the same versioned executable as the development bundle.
 // An explicitly empty setting must still exercise the missing-checker path.

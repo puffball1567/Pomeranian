@@ -10,6 +10,7 @@ import (
 	"strings"
 
 	"github.com/puffball1567/pomeranian/internal/bundle"
+	"github.com/puffball1567/pomeranian/internal/projectconfig"
 )
 
 const managedCheckerBootstrap = "tools/pomeranian-bootstrap/managed_checker.go"
@@ -109,7 +110,13 @@ func copyBundle(source, dest string) error {
 	if err := os.Mkdir(dest, 0700); err != nil {
 		return err
 	}
-	for _, name := range []string{"pomec", "pomeranian-bindings", "pomeranian-frontend", "build-manifest.json", "pomeranian-tools.json", "LICENSE", "NOTICE", "THIRD_PARTY_NOTICES.md", "licenses", "docs"} {
+	files := []string{"pomec", "pomeranian-bindings", "pomeranian-frontend", "build-manifest.json", projectconfig.BundleToolsFilename, "LICENSE", "NOTICE", "THIRD_PARTY_NOTICES.md", "licenses", "docs"}
+	if _, err := os.Lstat(filepath.Join(source, projectconfig.LocalToolsFilename)); err == nil {
+		files = append(files, projectconfig.LocalToolsFilename)
+	} else if !os.IsNotExist(err) {
+		return err
+	}
+	for _, name := range files {
 		path := filepath.Join(source, name)
 		err := filepath.WalkDir(path, func(file string, entry os.DirEntry, err error) error {
 			if err != nil {
@@ -129,6 +136,8 @@ func copyBundle(source, dest string) error {
 			mode := os.FileMode(0644)
 			if rel == "pomec" || rel == "pomeranian-bindings" || rel == "pomeranian-frontend" {
 				mode = 0755
+			} else if rel == projectconfig.LocalToolsFilename {
+				mode = 0600
 			}
 			return copyFile(file, target, mode)
 		})
