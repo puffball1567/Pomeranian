@@ -7,41 +7,48 @@ import (
 )
 
 const BundleToolsFilename = "pomeranian-tools.json"
+const LocalToolsFilename = "pomeranian-tools.local.json"
 
-// FillToolDefaults reads installation defaults only for tools the caller needs.
-// A nil slot preserves any explicit selection for that tool.
-func FillToolDefaults(koichiro, cxx *string) (string, error) {
+// FillToolDefaults applies bundle defaults and then local overrides.
+// A nil slot preserves an explicit selection. Returned paths are build inputs.
+func FillToolDefaults(koichiro, cxx *string) ([]string, error) {
 	if koichiro == nil && cxx == nil {
-		return "", nil
+		return nil, nil
 	}
 	executable, err := os.Executable()
 	if err != nil {
-		return "", err
+		return nil, err
 	}
 	return fillToolDefaults(executable, koichiro, cxx)
 }
 
-func fillToolDefaults(executable string, koichiro, cxx *string) (string, error) {
+func fillToolDefaults(executable string, koichiro, cxx *string) ([]string, error) {
 	if actual, err := filepath.EvalSymlinks(executable); err == nil {
 		executable = actual
 	}
-	path := filepath.Join(filepath.Dir(executable), BundleToolsFilename)
-	config, err := Read(path)
-	if err != nil && !os.IsNotExist(err) {
-		return "", fmt.Errorf("installed tool settings %s: %w", path, err)
+	if koichiro != nil {
+		*koichiro = "koichiro"
 	}
-	for _, tool := range []struct {
-		destination *string
-		configured  *string
-		command     string
-	}{{koichiro, config.Tools.Koichiro, "koichiro"}, {cxx, config.Tools.CXX, "clang++"}} {
-		if tool.destination == nil {
+	if cxx != nil {
+		*cxx = "clang++"
+	}
+	var paths []string
+	for _, filename := range []string{BundleToolsFilename, LocalToolsFilename} {
+		path := filepath.Join(filepath.Dir(executable), filename)
+		config, err := Read(path)
+		if os.IsNotExist(err) {
 			continue
 		}
-		*tool.destination = tool.command
-		if tool.configured != nil {
-			*tool.destination = config.ToolPath(*tool.configured)
+		if err != nil {
+			return nil, fmt.Errorf("installed tool settings %s: %w", path, err)
 		}
+		if koichiro != nil && config.Tools.Koichiro != nil {
+			*koichiro = config.ToolPath(*config.Tools.Koichiro)
+		}
+		if cxx != nil && config.Tools.CXX != nil {
+			*cxx = config.ToolPath(*config.Tools.CXX)
+		}
+		paths = append(paths, config.Path)
 	}
-	return config.Path, nil
+	return paths, nil
 }

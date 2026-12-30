@@ -1,6 +1,7 @@
 # Historical compiler verification
 
-For the current checker, see [Koichiro v0.6.0 verification](verification/koichiro-v0.6.0.md). The following records describe the checker and project versions used for each run.
+For the current checker, see [Koichiro v0.6.4 verification](verification/koichiro-v0.6.4.md).
+The following records describe the checker and project versions used for each run.
 
 
 ## Historical checker build profile

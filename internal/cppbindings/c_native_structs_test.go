@@ -8,6 +8,7 @@ import (
 	"testing"
 
 	"github.com/puffball1567/pomeranian/kir"
+	"github.com/puffball1567/pomeranian/testsupport/koichirotest"
 )
 
 const nativeStructTestHeader = `#include <stdbool.h>
@@ -39,9 +40,13 @@ Enumed enumed(Enumed value);
 
 func nativeStructDiscovery(t *testing.T, names []string, native ...string) (cLibrary, error) {
 	t.Helper()
-	checker, err := filepath.Abs("../../build/koichiro-v0.6.0/koichiro")
-	if err != nil {
-		t.Fatal(err)
+	checker, selected := os.LookupEnv("KIR_KOICHIRO")
+	if !selected {
+		path, err := filepath.Abs(filepath.Join("..", "..", "build", "koichiro-v"+koichirotest.Version, "koichiro"))
+		if err != nil {
+			t.Fatal(err)
+		}
+		checker = path
 	}
 	if _, err := os.Stat(checker); err != nil {
 		t.Skip("the verified Koichiro build is required to read C contracts")

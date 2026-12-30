@@ -14,21 +14,21 @@ runs:
         sudo apt-get install -y clang clang-14 g++ g++-11 libclang1-14 valgrind
         printf '%s\n' 'KOICHIRO_LIBCLANG=/usr/lib/llvm-14/lib/libclang-14.so.1' >> "$GITHUB_ENV"
     - name: Install verified Koichiro release
-      # Keep the pin and hashes aligned with internal/toolchain/checker.go.
       shell: bash
       run: |
         cd "$RUNNER_TEMP"
-        archive=koichiro-0.6.0-linux-x86_64.tar.gz
+        defaults="$GITHUB_WORKSPACE/internal/buildinfo/koichiro-defaults.json"
+        version="v$(jq -er '.version' "$defaults")"
+        directory="koichiro-${version#v}-linux-x86_64"
+        archive="$directory.tar.gz"
         curl --fail --silent --show-error --location \
-          "https://github.com/puffball1567/koichiro/releases/download/v0.6.0/$archive" \
+          "https://github.com/puffball1567/koichiro/releases/download/$version/$archive" \
           --output "$archive"
-        printf '%s  %s\n' bd993fea97817389e7ebf9759dca9a130310173b13195009061a2028955f3401 "$archive" | sha256sum --check
+        printf '%s  %s\n' "$(jq -er '.linuxAMD64.archiveSHA256' "$defaults")" "$archive" | sha256sum --check
         tar -xzf "$archive"
-        cd koichiro-0.6.0-linux-x86_64
-        sha256sum --check <<'HASHES'
-        c3cae4429b2ad6666c7594d640ce21d8eaa61c836cdec5769263bdfab715bdc8  koichiro
-        79807034559642799bba81b0f506bd3781e96e9fd870f30b8bbe9b680b4f3567  koichiro-c
-        HASHES
+        cd "$directory"
+        jq -er '.linuxAMD64.executables | to_entries[] | "\(.value)  \(.key)"' "$defaults" |
+          sha256sum --check
         ./koichiro --version
         go version -m koichiro koichiro-c
         bash "$GITHUB_ACTION_PATH/configure-toolchain.sh" "$PWD/koichiro"

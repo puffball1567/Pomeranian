@@ -82,17 +82,21 @@ func SourceDigests(root string) (map[string]string, error) {
 			return nil, err
 		}
 	}
-	for _, name := range []string{"go.mod", "go.sum"} {
+	for _, name := range []string{
+		"go.mod", "go.sum",
+		"internal/buildinfo/koichiro-defaults.json",
+		"internal/bootstrap/pomeranian-tools.local.example.json",
+	} {
 		path := filepath.Join(root, name)
 		info, err := os.Lstat(path)
-		if os.IsNotExist(err) && name == "go.sum" {
+		if os.IsNotExist(err) && name != "go.mod" {
 			continue
 		}
 		if err != nil {
 			return nil, err
 		}
 		if !info.Mode().IsRegular() {
-			return nil, fmt.Errorf("module input is not a regular file: %s", name)
+			return nil, fmt.Errorf("build input is not a regular file: %s", name)
 		}
 		h, err := Digest(path)
 		if err != nil {
